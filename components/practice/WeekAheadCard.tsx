@@ -4,8 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AnimatedCount, BaseCard } from '@/components/common';
 import { SkiaDrawing } from '@/components/common/charts/SkiaDrawing';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { FONTS } from '@/constants/fonts';
-import { LAYOUT, LETTER_SPACING } from '@/constants/layout';
+import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { formatDueCount, isDueCountCapped } from '@/utils/dueCountText';
 import type { DueWordsForecast } from '@/utils/fsrsUtils';
@@ -135,12 +134,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   // The screen's one headline numeral. Everything else steps down from it:
-  // the recall count is `heading2`, the habit tiles smaller again.
+  // the recall count is `heading2`, the habit tiles smaller again. Size, weight
+  // and tracking are `heading1`'s own; this used to restate the first two and
+  // override the third with the 16pt value, so the largest numeral on the
+  // screen was the most loosely set.
   value: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.HUGE,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.HUGE * 1.15,
-    fontFamily: FONTS.ENGLISH_BOLD,
-    letterSpacing: LETTER_SPACING.TIGHT,
     includeFontPadding: false,
   },
   // Lifts the bars' baseline onto the numeral's, which sits above the bottom of

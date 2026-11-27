@@ -85,7 +85,7 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
   const navigationIndicator = (
     <View style={styles.chevron}>
       <Icon
-        color={colors.secondaryMetadataText}
+        color={colors.textTertiary}
         name={props.rightType === 'external' ? 'open-outline' : 'chevron-forward'}
         size={LAYOUT.BUTTON.ICON_SIZE.SMALL}
       />
@@ -102,7 +102,7 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
         if (stackValue) return navigationIndicator;
         return (
           <View style={styles.rightValue}>
-            <ThemedText type="body" colorName="secondaryMetadataText">
+            <ThemedText type="body" colorName="textTertiary">
               {props.rightText}
             </ThemedText>
             {navigationIndicator}
@@ -152,12 +152,12 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
               {label}
             </ThemedText>
             {subtitle && (
-              <ThemedText colorName="textTertiary" style={styles.subtitle} type="caption">
+              <ThemedText style={styles.subtitle} type="caption">
                 {subtitle}
               </ThemedText>
             )}
             {stackValue && props.rightType === 'text-chevron' && (
-              <ThemedText colorName="secondaryMetadataText" style={styles.subtitle} type="body">
+              <ThemedText colorName="textTertiary" style={styles.subtitle} type="body">
                 {props.rightText}
               </ThemedText>
             )}

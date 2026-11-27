@@ -76,11 +76,11 @@ function SettingsPickerComponent<T>({
                     />
                   </View>
                   <View style={styles.optionContent}>
-                    <ThemedText
-                      type="body"
-                      colorName={isSelected ? 'tint' : 'text'}
-                      style={styles.optionTitle}
-                    >
+                    {/* Body ink whether or not it is selected. The selected title
+                        used to turn tint, which on the card's own tinted fill
+                        was 4.4:1 — and a fourth mark for one state that the
+                        border, the fill and the check already carry. */}
+                    <ThemedText type="body" style={styles.optionTitle}>
                       {option.title}
                     </ThemedText>
                     {option.subtitle && (

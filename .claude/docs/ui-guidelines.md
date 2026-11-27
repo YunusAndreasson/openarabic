@@ -7,6 +7,9 @@
 - **Never use hardcoded hex values** - always reference theme colors
 - **Green tint preference**: light surfaces carry a faint green tint (the light
   theme's "white" is `#FCFFFD`), never pure `#FFFFFF`
+- **Hues are text inks too**: `tint`, `error`, `success`, `warning` and the
+  grammar colours all clear 4.5:1 on the page, cards and sheets in every theme.
+  `__tests__/constants/themeContrast.test.ts` fails if one is lightened
 
 ## Typography Hierarchy
 
@@ -16,6 +19,10 @@
 - **Arabic text**: Special handling with diacritics preservation
 - **Scaling**: the eight English roles in `ThemedText` use five sizes (13, 16, 18,
   24, 32). A size outside them needs a reason, not just a `fontSize`
+- **Tracking**: one `LETTER_SPACING` value per size, tighter as the size grows
+  (`HERO` 38pt, `DISPLAY` 32pt, `BODY` 16pt, `SLIGHT_POSITIVE` 13pt; 24pt and
+  18pt live in `TEXT_STYLES`). A style that overrides `fontSize` must take that
+  size's tracking too, or use the role that already pairs them
 
 ## Spacing Grid System
 

@@ -53,7 +53,7 @@ export function Auth({
           contentFit="contain"
         />
 
-        <ThemedText align="center" type="heading1" colorName="headingText">
+        <ThemedText align="center" type="heading1">
           {STRINGS.WELCOME_TITLE}
         </ThemedText>
 

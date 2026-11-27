@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   titleText: {
     width: '100%',
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXHUGE, // 38
-    letterSpacing: LETTER_SPACING.EXTRA_TIGHT, // -0.5
+    letterSpacing: LETTER_SPACING.HERO,
     lineHeight: Math.round(LAYOUT.TYPOGRAPHY.SCALE.XXHUGE * LINE_HEIGHT_MULTIPLIERS.TIGHT), // 1.2 — multi-line spacing
     textShadowOffset: LAYOUT.TEXT_SHADOW.offset,
     textShadowRadius: LAYOUT.TEXT_SHADOW.radius,
@@ -191,7 +191,6 @@ const ArticleContentInternal = function ArticleContent({
         <ThemedText
           accessibilityRole="header"
           type="heading1"
-          colorName="headingText"
           style={[styles.titleText, styles.leftAlign, { textShadowColor: colors.shadow }]}
         >
           {article.title}
@@ -200,11 +199,16 @@ const ArticleContentInternal = function ArticleContent({
 
       {/* Metadata line - author, category, and reading time */}
       <View style={authorContainerStyle}>
-        <ThemedText type="body" colorName="authorText" style={styles.authorText}>
+        <ThemedText type="body" colorName="secondaryText" style={styles.authorText}>
           {metadataText}
         </ThemedText>
         {article.book && (
-          <ThemedText type="label" weight="normal" colorName="authorText" style={styles.bookText}>
+          <ThemedText
+            type="label"
+            weight="normal"
+            colorName="secondaryText"
+            style={styles.bookText}
+          >
             {fillTemplate(STRINGS.SOURCE_BOOK, { book: article.book })}
           </ThemedText>
         )}

@@ -87,12 +87,7 @@ export const ReviewContextSentence = memo(({ example, onPlay }: Props) => {
       <ReviewSentenceWords sentence={example.arabic} words={example.words} />
 
       {example.english ? (
-        <ThemedText
-          type="caption"
-          colorName="textTertiary"
-          numberOfLines={ENGLISH_LINES}
-          style={STATIC_STYLES.english}
-        >
+        <ThemedText type="caption" numberOfLines={ENGLISH_LINES} style={STATIC_STYLES.english}>
           {example.english}
         </ThemedText>
       ) : null}

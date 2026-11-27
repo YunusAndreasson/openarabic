@@ -44,14 +44,14 @@ const DeleteAccountScreen = () => {
         </View>
 
         {/* Permanent Warning */}
-        <ThemedText type="body" weight="semibold" colorName="error" style={styles.permanentText}>
+        <ThemedText type="bodyBold" colorName="error" style={styles.permanentText}>
           {STRINGS.DELETE_ACCOUNT_PERMANENT}
         </ThemedText>
       </View>
 
       {/* Show Current Email */}
       <View style={styles.emailContainer}>
-        <ThemedText type="caption" colorName="textTertiary" style={styles.signedInLabel}>
+        <ThemedText type="caption" style={styles.signedInLabel}>
           {STRINGS.SIGNED_IN_AS}
         </ThemedText>
         <ThemedText type="body" style={styles.emailText}>

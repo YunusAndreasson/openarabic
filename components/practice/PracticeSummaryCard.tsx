@@ -36,7 +36,7 @@ interface PracticeCardFooterProps {
 export function PracticeCardFooter({ text, showDisclosure }: PracticeCardFooterProps) {
   return (
     <View style={styles.footer}>
-      <ThemedText type="caption" colorName="captionText" style={styles.footerText}>
+      <ThemedText type="caption" style={styles.footerText}>
         {text}
       </ThemedText>
       {showDisclosure && <DisclosureChevron />}

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
+import { LAYOUT, LETTER_SPACING, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
@@ -124,8 +124,11 @@ const styles = StyleSheet.create({
     marginBottom: LAYOUT.SPACING.LARGE,
     paddingVertical: LAYOUT.SPACING.MEDIUM,
   },
+  // The top of the type scale, with the tracking that size takes. It was 48pt,
+  // a size no token names, under `heading1`'s 32pt tracking.
   timeText: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.HUGE + LAYOUT.SPACING.LARGE,
+    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MASSIVE,
+    letterSpacing: LETTER_SPACING.HERO,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.HUGE + LAYOUT.SPACING.XXXLARGE,
   },
 });

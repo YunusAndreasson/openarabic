@@ -41,7 +41,7 @@ export function TutorialGradesStep() {
         <View key={grade.label} style={styles.row}>
           <View style={[styles.swatch, { backgroundColor: colors[grade.colorName] }]} />
           <View style={styles.rowText}>
-            <ThemedText type="body" weight="semibold" colorName={grade.colorName}>
+            <ThemedText type="bodyBold" colorName={grade.colorName}>
               {grade.label}
             </ThemedText>
             <ThemedText type="caption" colorName="secondaryText">

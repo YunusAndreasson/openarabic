@@ -26,13 +26,17 @@ import type { ThemeColors } from '@/types/ui/theme.types';
  * `text` at 75–90% opacity, plus a theme "boost" of +0.05/+0.08 on top, so the
  * declared values never rendered and the resulting grey was a blend of the ink
  * and whatever surface the text happened to sit on. Each now names the theme
- * ink closest to what that blend produced on the page — `captionText` for the
+ * ink closest to what that blend produced on the page — `textTertiary` for the
  * 75% caption, `subtitleText` for the 85–90% label and overline — which is a
  * fixed colour with a known contrast (≥4.5:1 on every surface, all themes)
  * rather than a different grey on every background.
+ *
+ * So `colorName="textTertiary"` on a caption says nothing; leave it off. A
+ * caption names an ink only to step up (`secondaryText`) or down
+ * (`subtleLabelText`) from its own tier.
  */
 const DEFAULT_COLOR_BY_TYPE: Partial<Record<TextTypeName, SolidColorName>> = {
-  caption: 'captionText',
+  caption: 'textTertiary',
   label: 'subtitleText',
   overline: 'subtitleText',
 };
@@ -60,16 +64,18 @@ const styles = StyleSheet.create({
   body: {
     fontFamily: FONTS.ENGLISH,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
-    letterSpacing: LETTER_SPACING.SLIGHT_POSITIVE,
+    letterSpacing: LETTER_SPACING.BODY,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
   },
+  // Same tracking as `body`: the two differ by weight alone, so a semibold
+  // title and the regular text beside it share one rhythm.
   bodyBold: {
     fontFamily: FONTS.ENGLISH_SEMIBOLD,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
-    letterSpacing: LETTER_SPACING.TIGHT,
+    letterSpacing: LETTER_SPACING.BODY,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
   },
-  // Secondary by colour (`captionText` — see DEFAULT_COLOR_BY_TYPE), not opacity.
+  // Secondary by colour (`textTertiary` — see DEFAULT_COLOR_BY_TYPE), not opacity.
   caption: {
     fontFamily: FONTS.ENGLISH,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
@@ -97,19 +103,6 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: FONTS.ENGLISH_SEMIBOLD,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
-    letterSpacing: LETTER_SPACING.RELAXED,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL,
-  },
-  // A quiet section label. It used to be 11pt ALL CAPS at +1.0 tracking — about
-  // +0.09em, four times the magnitude of the tightest heading and in the
-  // opposite direction, so the one place the scale spread its letters was also
-  // its smallest and least readable text, sitting directly above the content it
-  // was labelling. Sentence case at 13pt reads as a label without shouting.
-  // Every caller already passes a sentence-case string; the type was
-  // upper-casing them at render, so nothing in constants/strings.ts changes.
-  overline: {
-    fontFamily: FONTS.ENGLISH_SEMIBOLD,
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
     letterSpacing: LETTER_SPACING.SLIGHT_POSITIVE,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL,
   },
@@ -124,7 +117,14 @@ const BASE_STYLE_MAP = {
   heading2: styles.heading2,
   heading3: styles.heading3,
   label: styles.label,
-  overline: styles.overline,
+  // A quiet section label, and the same 13pt semibold as `label`: one style
+  // under two names, by reference so they cannot drift. `label` names a control
+  // or a field, `overline` the heading over a group. It used to be its own
+  // style — 11pt ALL CAPS at +1.0 tracking, about +0.09em, four times the
+  // magnitude of the tightest heading and in the opposite direction, so the one
+  // place the scale spread its letters was also its smallest and least readable
+  // text. Sentence case at 13pt reads as a label without shouting.
+  overline: styles.label,
 } as const;
 
 /** Maps semantic weight names to the Inter families bundled in assets/fonts. */
@@ -156,7 +156,7 @@ const WEIGHT_FONT_MAP = {
  * <ThemedText colorName="error">Error message</ThemedText>
  *
  * // Custom semantic color from enhanced system
- * <ThemedText colorName="authorText">Author byline</ThemedText>
+ * <ThemedText colorName="secondaryText">Author byline</ThemedText>
  */
 export function ThemedText(props: ThemedTextProps) {
   const { type } = props;

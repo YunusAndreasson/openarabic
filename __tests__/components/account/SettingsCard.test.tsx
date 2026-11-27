@@ -21,7 +21,7 @@ jest.mock('react-native-reanimated', () =>
 jest.mock('@/hooks/theme/useColors', () =>
   require('@/__tests__/helpers/componentMocks').useColorsMockFactory({
     interactiveSecondary: '#666666',
-    secondaryMetadataText: '#888888',
+    textTertiary: '#888888',
   }),
 );
 

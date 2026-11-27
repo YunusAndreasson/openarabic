@@ -10,7 +10,7 @@ import { STRINGS } from '@/constants/strings';
 const AudioErrorFallback = memo(function AudioErrorFallback() {
   return (
     <View style={styles.errorContainer}>
-      <ThemedText colorName="secondary" type="caption" style={styles.errorText}>
+      <ThemedText type="caption" style={styles.errorText}>
         {STRINGS.AUDIO_UNAVAILABLE}
       </ThemedText>
     </View>

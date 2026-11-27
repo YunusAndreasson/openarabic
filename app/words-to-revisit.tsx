@@ -71,11 +71,7 @@ function LeechRow({ word, divider, onSelect }: LeechRowProps): JSX.Element {
       arabic={letters}
       divider={divider}
       gloss={meaning}
-      trailing={
-        <ThemedText type="caption" colorName="textTertiary">
-          {formatForgotCount(lapses)}
-        </ThemedText>
-      }
+      trailing={<ThemedText type="caption">{formatForgotCount(lapses)}</ThemedText>}
       onPress={() => onSelect(word.root_id)}
     />
   );
@@ -117,7 +113,7 @@ function SeeAllRow({ total, shown }: { total: number; shown: number }): JSX.Elem
         <ThemedText type="body">
           {STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', String(total))}
         </ThemedText>
-        <ThemedText type="caption" colorName="textTertiary" numberOfLines={1}>
+        <ThemedText type="caption" numberOfLines={1}>
           {STRINGS.WORDS_TO_REVISIT_SEE_ALL_HINT.replace('{shown}', String(shown))}
         </ThemedText>
       </View>

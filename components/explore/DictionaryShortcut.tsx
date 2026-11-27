@@ -14,7 +14,7 @@ export function DictionaryShortcut({ onPress }: { onPress: () => void }) {
   return (
     <ListRow divider onPress={onPress}>
       <Icon name="book-outline" color={colors.tint} size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} />
-      <ThemedText type="body" weight="semibold" style={styles.label}>
+      <ThemedText type="bodyBold" style={styles.label}>
         {STRINGS.PUBLIC_DICTIONARY_TITLE}
       </ThemedText>
       <DisclosureChevron />

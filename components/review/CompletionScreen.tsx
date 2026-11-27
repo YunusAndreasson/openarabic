@@ -129,10 +129,10 @@ export const CompletionScreen = ({
     <View style={[styles.contentContainer, contentStyle]}>
       {/* Success Icon - Primary visual element */}
       <Animated.View entering={ENTERING_ICON} style={styles.iconContainer}>
-        <Icon color={colors.completionSuccess} name="checkmark-circle" size={iconSize} />
+        <Icon color={colors.success} name="checkmark-circle" size={iconSize} />
       </Animated.View>
 
-      <ThemedText colorName="headingText" style={styles.titleText} type="heading1">
+      <ThemedText style={styles.titleText} type="heading1">
         {title}
       </ThemedText>
 

@@ -45,6 +45,12 @@ const sageOKLCH = {
   mediumDark: { l: 0.225, c: 0.024, h: 156.0 }, // +4% L step (elevation2)
   medium: { l: 0.265, c: 0.026, h: 155.0 }, // +4% L step (elevation3 / tooltips)
   outline: { l: 0.305, c: 0.022, h: 154.0 }, // +4% above medium — dedicated dark-mode border
+  // The light theme's border. It used to be `light` below (L 0.95), which is
+  // 1.06:1 on the page: a hairline drawn in it under a dictionary row or a
+  // settings group was there in the code and absent on the screen. 0.93 gives
+  // 1.13 on the page, 1.17 on elevation1 and 1.21 on a card — the same ratios
+  // sepia's `paper.outline` takes, so a rule reads alike in both light themes.
+  outlineLight: { l: 0.93, c: 0.014, h: 162.0 },
   light: { l: 0.95, c: 0.0116, h: 162.0 }, // #E8F1EC (unchanged)
   lighter: { l: 0.9715, c: 0.0066, h: 160.1 }, // #F2F7F4 (unchanged)
   lightest: { l: 0.9833, c: 0.0025, h: 165.1 }, // #F8FAF9 (unchanged)
@@ -76,31 +82,32 @@ const disabledOKLCH = {
 
 /**
  * Semantic Colors - Status indicators
+ *
+ * A status colour is a TEXT ink, not only a fill: the review grade buttons set
+ * their label and interval in it ("Barely · 10 min"), the password meter its
+ * strength word, the word screen its difficulty. So the light values are pinned
+ * the way `tint` and the grammar palette are — the lightest that clears 4.5:1
+ * on the page. `success` sat at 4.23:1 and `warning` at 3.02:1 (3.25 on the
+ * card the grade buttons use), which made amber the one grade a learner had to
+ * squint at. Amber cannot stay amber that dark, so its hue moves 84° → 70° to
+ * land on a bronze rather than an olive, and to sit midway between the grammar
+ * palette's golden (50°) and amber (90°) instead of on top of one: at this
+ * lightness a hue is the only thing left to tell two of them apart.
  */
 const semanticOKLCH = {
-  error: { l: 0.568, c: 0.2002, h: 26.4 }, // #D32F2F
+  error: { l: 0.568, c: 0.2002, h: 26.4 }, // #D32F2F — 4.60:1 on the page
   errorDark: { l: 0.6427, c: 0.18, h: 28.8 }, // Slightly toned down so it doesn't dominate next to success
-  success: { l: 0.5498, c: 0.12, h: 151.8 }, // Higher chroma so positive feedback reads as colored, not gray
+  success: { l: 0.53, c: 0.12, h: 151.8 }, // 4.60:1 on the page (was 0.5498, 4.23:1)
   successDark: { l: 0.6728, c: 0.13, h: 152.1 }, // Balanced against errorDark for symmetric semantic weight
-  warning: { l: 0.65, c: 0.12, h: 84.2 }, // ~6.8:1 contrast
+  warning: { l: 0.55, c: 0.125, h: 70 }, // 4.59:1 on the page (was L 0.65 / 84°, 3.02:1)
   warningDark: { l: 0.76, c: 0.11, h: 88.4 }, // Maintains dark mode hierarchy
 } as const;
 
 /**
- * Azure Accent - Blue tones for diacritics and accents
- * Hue range: 210-230° (azure blue)
- * Complements sage green (tint) and golden orange (warning)
- */
-const azureOKLCH = {
-  light: { l: 0.55, c: 0.1, h: 230 }, // Medium azure for light mode
-  dark: { l: 0.7, c: 0.12, h: 230 }, // Lighter azure for dark mode
-  sepia: { l: 0.5, c: 0.08, h: 210 }, // Muted blue-gray for sepia
-} as const;
-
-/**
  * Chart Accent - Vivid azure data-ink for charts
- * Deeper, higher-chroma sibling of the azure family so data lines and points
- * pop against card surfaces where the low-chroma sage tint reads as dull.
+ * High-chroma blue so data lines and points pop against card surfaces where
+ * the low-chroma sage tint reads as dull. The one azure left in the theme: an
+ * `info` status colour used to share the hue and had no caller.
  * Validated ≥3:1 contrast + OKLCH chroma floor against each theme's card.
  */
 const chartAccentOKLCH = {
@@ -174,9 +181,9 @@ const sepiaPureOKLCH = {
  * 0.52-0.62 / 0.5-0.6, where ten of the twelve landed between 3.2:1 and 4.5:1 —
  * legible as large Arabic, under the bar as a gloss. Hue and chroma are
  * untouched, so the palette's relationships are unchanged; the closest pair is
- * still periwinkle/violet in sepia at the same 19.1 RGB as before. Dark already
- * cleared AA and is deliberately left alone. Re-check with a contrast solver
- * before moving any of these.
+ * still periwinkle/violet in sepia at the same 19.1 RGB as before. Dark cleared
+ * AA everywhere but for olive on a sheet (see its entry) and is otherwise left
+ * alone. `themeContrast.test.ts` now holds all twelve in all three themes.
  */
 const grammarOKLCH = {
   golden: {
@@ -196,7 +203,9 @@ const grammarOKLCH = {
   },
   olive: {
     light: { l: 0.52, c: 0.14, h: 125 },
-    dark: { l: 0.6, c: 0.14, h: 125 },
+    // 0.61, not the 0.6 its high-chroma neighbours take: at 0.6 this one hue
+    // was 4.49:1 on elevation2, the sheet the word gloss is set on.
+    dark: { l: 0.61, c: 0.14, h: 125 },
     sepia: { l: 0.5, c: 0.12, h: 128 },
   },
   yellowGreen: {
@@ -280,60 +289,88 @@ const autumnPaperOKLCH = {
  * Hue range: 60-62° (rich amber)
  */
 const autumnAccentOKLCH = {
-  primary: { l: 0.5627, c: 0.1025, h: 61.5 }, // #A0662F
-  primaryDark: { l: 0.6652, c: 0.099, h: 60.7 }, // #C08552
+  // Pinned by contrast, as the light theme's tint is. At 0.5627 (#A0662F) an
+  // outlined or ghost button's label, a text link and the selected tab label
+  // were 3.97:1 on the page and 4.10:1 on the tab bar. 0.53 is 4.58 and 4.73,
+  // and a filled button's label goes from 4.62 to 5.33.
+  //
+  // Chroma rises with it (0.1025 → 0.115). The grammar palette's golden — the
+  // definite article, the most frequent colour in a text — is 8° away, and the
+  // lighter accent was told apart from it by lightness. At one lightness the
+  // accent has to be the more saturated of the two to stay the accent.
+  primary: { l: 0.53, c: 0.115, h: 61.5 },
 } as const;
 
 /**
  * Autumn Semantic Colors
+ *
+ * Text inks, pinned to 4.5:1 on the sepia page for the reason given at
+ * `semanticOKLCH`. They were 3.51 (error), 3.15 (success) and 2.46 (warning),
+ * and a destructive button's white label was 4.08 on its own fill.
+ *
+ * Pinning lightness removes the one thing that used to tell them apart from
+ * each other and from the amber `tint` (61°), so the hues are spread instead:
+ * brick 30°, mustard 88°, moss 135°. Mustard is kept well clear of the tint,
+ * which shares screens and a role with it (a "Fair" password beside a tinted
+ * link); that leaves it close to the grammar palette's amber (93°), which
+ * colours Arabic and never a control. Do not move it toward 61° to fix that:
+ * at 78° it was indistinguishable from the accent. Success was an olive at
+ * 120°, which at this lightness is the same colour as the mustard beside it.
  */
 const autumnSemanticOKLCH = {
-  error: { l: 0.6019, c: 0.1438, h: 30.2 }, // #C85A4A
-  errorDark: { l: 0.69, c: 0.1295, h: 29.5 }, // #E07A6B
-  success: { l: 0.6054, c: 0.1085, h: 119.7 }, // #7A8B3A
-  successDark: { l: 0.7082, c: 0.1065, h: 117.9 }, // #9BAA5A
-  warning: { l: 0.68, c: 0.15, h: 76.5 }, // Slightly darker for consistency with main theme
-  warningDark: { l: 0.77, c: 0.14, h: 82.0 }, // Adjusted for sepia mode hierarchy
+  error: { l: 0.5375, c: 0.1438, h: 30.2 }, // 4.60:1 on the page
+  success: { l: 0.5125, c: 0.105, h: 135 }, // 4.58:1
+  warning: { l: 0.5225, c: 0.125, h: 88 }, // 4.61:1
 } as const;
 
 /**
- * Text Hierarchy - Perceptually uniform progressions
- * Dark mode: Even 6% lightness steps with consistent chroma for harmony
+ * Text Hierarchy - the neutral inks below `text`
  *
- * The receding light and sepia tiers are pinned by contrast, not by taste.
- * `tertiary`, `secondaryMetadata` and `subtleLabel` used to sit at L 0.58-0.63
- * (light) and 0.53-0.58 (sepia), between 3.2:1 and 4.4:1 on the page — under
- * the 4.5:1 AA floor for the 13pt captions they mostly set. Each is now the
- * lightest value that clears 4.5:1 on its theme's DARKEST text surface (the
- * page: light L 0.9715, sepia L 0.9406), with a little headroom for hex
- * rounding. They can recede no further than this; raise any of them only with
- * the ratio rechecked. Dark already cleared AA everywhere and is unchanged.
+ * Five tiers and no more: `text`, then `subtitle`, `secondary`, `tertiary` and
+ * `subtleLabel`. There used to be eight names here, and in every theme several
+ * of them were one colour — `caption`, `tertiary`, `secondaryMetadata` and
+ * `subtleLabel` were all L 0.53–0.54 in the light theme — so a call site that
+ * read as picking a tier was not picking anything.
+ *
+ * The tiers are matched across themes by perceived contrast (APCA Lc on the
+ * page), not by WCAG ratio, which overstates light-on-dark text:
+ *
+ *              text   subtitle   secondary   tertiary   subtleLabel
+ *   light       96       88         80          70          69
+ *   dark       107       93         81          69          58
+ *   sepia       92       86         81          72          66
+ *
+ * The receding light and sepia tiers are pinned by contrast, not by taste: each
+ * is at or above 4.5:1 on its theme's DARKEST text surface (the page: light
+ * L 0.9715, sepia L 0.9406), so they can recede no further than this and the
+ * bottom two meet in the light theme. Raise any of them only with the ratio
+ * rechecked — `themeContrast.test.ts` will say so.
  */
 const textHierarchyOKLCH = {
   light: {
-    subtitle: { l: 0.3767, c: 0.0256, h: 164.7 }, // #35463E (unchanged)
-    metadata: { l: 0.5229, c: 0.0276, h: 162.4 }, // #5C6F65 (unchanged) — 4.95:1 on the page
-    secondaryMetadata: { l: 0.54, c: 0.0309, h: 158.2 }, // 4.62:1 on the page (was 0.6295, 3.19:1)
-    caption: { l: 0.5326, c: 0.0284, h: 163.7 }, // #5E7268 - readable content, 4.75:1
-    subtleLabel: { l: 0.54, c: 0.028, h: 160.0 }, // 4.60:1 on the page (was 0.62, 3.31:1)
-    tertiary: { l: 0.535, c: 0.0315, h: 158.1 }, // textTertiary — 4.71:1 (was forest.light, 3.96:1)
+    subtitle: { l: 0.3767, c: 0.0256, h: 164.7 }, // #35463E — 9.24:1 on the page
+    tertiary: { l: 0.535, c: 0.0315, h: 158.1 }, // 4.71:1 (was forest.light, 3.96:1)
+    subtleLabel: { l: 0.54, c: 0.028, h: 160.0 }, // 4.60:1 (was 0.62, 3.31:1)
   },
   dark: {
-    // Even 6% lightness steps so each tier is perceptually distinct.
-    // Order (most prominent → recede): subtitle > metadata > caption > secondaryMetadata > subtleLabel.
+    // Even 6% lightness steps, four tiers. `secondary` used to share
+    // `subtitle`'s 0.93, which left the dark theme's secondary text Lc 93
+    // against 80 in the light theme: an English gloss was set almost as bright
+    // as the Arabic it explains, and the two were told apart by size alone.
+    // At 0.87 it is 13.4:1 on the page.
+    //
+    // The ladder also used to run one step further, to a `subtleLabel` at
+    // 0.69. WCAG scores that 7.15:1 and the eye does not: it was Lc 48, on the
+    // 13pt stat-tile labels. 0.75 is the floor; do not add a tier below it.
     subtitle: { l: 0.93, c: 0.014, h: 157.0 },
-    metadata: { l: 0.87, c: 0.014, h: 157.0 },
-    caption: { l: 0.81, c: 0.014, h: 157.0 },
-    secondaryMetadata: { l: 0.75, c: 0.014, h: 157.0 },
-    subtleLabel: { l: 0.69, c: 0.014, h: 157.0 },
+    secondary: { l: 0.87, c: 0.014, h: 157.0 },
+    tertiary: { l: 0.81, c: 0.014, h: 157.0 },
+    subtleLabel: { l: 0.75, c: 0.014, h: 157.0 },
   },
   sepia: {
     subtitle: { l: 0.3337, c: 0.0476, h: 51.1 }, // #4A2F1F
-    metadata: { l: 0.4287, c: 0.0619, h: 49.4 }, // #6B4530
-    secondaryMetadata: { l: 0.52, c: 0.0624, h: 65.0 }, // 4.66:1 on the page (was 0.5495, 4.13:1)
-    caption: { l: 0.4742, c: 0.0668, h: 51.9 }, // #7A5138 - readable content
-    subtleLabel: { l: 0.52, c: 0.055, h: 55.0 }, // 4.68:1 on the page (was 0.58, 3.65:1)
-    tertiary: { l: 0.515, c: 0.0702, h: 60.0 }, // textTertiary — 4.80:1 (was autumn.light, 4.44:1)
+    tertiary: { l: 0.4742, c: 0.0668, h: 51.9 }, // #7A5138 — 5.75:1 on the page
+    subtleLabel: { l: 0.52, c: 0.055, h: 55.0 }, // 4.68:1 (was 0.58, 3.65:1)
   },
 } as const;
 
@@ -346,7 +383,6 @@ const sage = convertFlatPalette(sageOKLCH);
 const tint = convertFlatPalette(tintOKLCH);
 const disabled = convertFlatPalette(disabledOKLCH);
 const semantic = convertFlatPalette(semanticOKLCH);
-const azure = convertFlatPalette(azureOKLCH);
 const chartAccent = convertFlatPalette(chartAccentOKLCH);
 const violet = convertFlatPalette(violetOKLCH);
 const indigo = convertFlatPalette(indigoOKLCH);
@@ -379,7 +415,6 @@ const basePalette = {
   tint,
   disabled,
   semantic,
-  azure,
   violet,
   indigo,
   coral,
@@ -513,34 +548,28 @@ const createCardOverlay = (darkest: string, dark: string, white: string) => ({
 
 const lightColors: ThemeColors = {
   // Core brand colors
-  secondary: basePalette.forest.medium, // Distinct from primary for visual hierarchy
   background: basePalette.sage.lighter,
   text: basePalette.forest.darkest,
   secondaryText: basePalette.forest.medium,
   // Its own value rather than `forest.light` (3.96:1 on the page), which stays
   // the light theme's `icon`: a glyph needs 3:1, a 13pt caption needs 4.5:1.
   textTertiary: textHierarchy.light.tertiary,
-  border: basePalette.sage.light,
+  border: basePalette.sage.outlineLight,
   card: basePalette.pure.white,
-  cardBorder: basePalette.sage.light,
+  cardBorder: basePalette.sage.outlineLight,
 
   // Semantic colors
   error: basePalette.semantic.error,
   success: basePalette.semantic.success,
   warning: basePalette.semantic.warning,
-  info: basePalette.azure.light, // Blue for stable/good state - distinct from Mastered green
-  accent: basePalette.indigo.light, // Distinct from info - used for interactive accents (e.g., diacritics)
+  accent: basePalette.indigo.light, // Grammar accent (e.g., diacritics), not a status colour
   violet: basePalette.violet.light,
 
-  // Text hierarchy
-  englishText: basePalette.forest.medium,
-  arabicText: basePalette.forest.darkest,
-  authorText: textHierarchy.light.subtitle,
-  headingText: basePalette.forest.darkest,
+  // Text hierarchy. `text`, `secondaryText` and `textTertiary` are above; the
+  // two content inks name what they paint and resolve to a tier.
+  arabicText: basePalette.forest.darkest, // = text
+  englishText: basePalette.forest.medium, // = secondaryText
   subtitleText: textHierarchy.light.subtitle,
-  metadataText: textHierarchy.light.metadata,
-  secondaryMetadataText: textHierarchy.light.secondaryMetadata,
-  captionText: textHierarchy.light.caption,
   subtleLabelText: textHierarchy.light.subtleLabel,
 
   // Interactive elements
@@ -548,7 +577,7 @@ const lightColors: ThemeColors = {
   tintBackground: withAlpha(basePalette.tint.primary, opacity.medium),
   onTint: basePalette.pure.white, // Text/icon color on tint backgrounds
   onError: basePalette.pure.white, // Text/icon on an `error` fill (destructive buttons)
-  onWarning: basePalette.forest.darkest, // Glyph on a `warning` fill: 4.54:1 (white is 3.27)
+  onWarning: basePalette.pure.white, // Glyph on a `warning` fill: 4.94:1 (the dark ink is 2.99)
   // `forest.lighter` measured 2.1:1 against the light tab bar (elevation1,
   // #F8FAF9) — below the 3:1 floor for a glyph, let alone the 4.5:1 the label
   // beside it needs. `medium` reads 6.9:1, which is where Material 3 puts
@@ -576,7 +605,6 @@ const lightColors: ThemeColors = {
   // Reading experience
   toastBorder: basePalette.pure.transparent, // No border needed in light mode
   gradientOverlay: basePalette.sage.lighter, // Base color for image/background gradients
-  wordTooltipBorder: basePalette.sage.light,
 
   // Navigation
   navigationRipple: withAlpha(basePalette.tint.primary, opacity.strong),
@@ -584,9 +612,14 @@ const lightColors: ThemeColors = {
   // UI semantics
   progressIndicator: basePalette.tint.primary,
   progressBackground: withAlpha(basePalette.tint.primary, opacity.border),
-  readingProgressIndicator: basePalette.forest.lighter,
-  readingProgressBackground: withAlpha(basePalette.forest.lighter, opacity.border),
-  completionSuccess: basePalette.semantic.success,
+  // The neutral `icon` ink: 4.26:1 on a card. It was `forest.lighter`, 2.19:1,
+  // under the 3:1 a bar that reports a quantity needs — and the same in sepia.
+  readingProgressIndicator: basePalette.forest.light,
+  // A solid track in the border colour, as the dark theme's is solid. It was the
+  // fill at 15% alpha, which on a white card is within a shade of the PAGE: the
+  // bar runs along a card's bottom edge, so the track read as page showing
+  // through and the card looked notched, with the fill hanging underneath it.
+  readingProgressBackground: basePalette.sage.outlineLight,
 
   // Chart UI colors
   chartGrid: basePalette.charts.ui.grid,
@@ -606,15 +639,10 @@ const lightColors: ThemeColors = {
 
 const darkColors: ThemeColors = {
   // Core brand colors
-  // The most recessive tier of the dark text ladder. It was `forest.light`, a
-  // mid-tone that set body and caption text at 3.53:1 on elevation3 and 4.31:1
-  // on a card — under AA. `subtleLabel` is 5.50:1 at worst and still reads as
-  // the quietest ink on the screen.
-  secondary: textHierarchy.dark.subtleLabel,
   background: basePalette.sage.darkest,
   text: basePalette.pure.white,
-  secondaryText: textHierarchy.dark.subtitle,
-  textTertiary: textHierarchy.dark.caption,
+  secondaryText: textHierarchy.dark.secondary,
+  textTertiary: textHierarchy.dark.tertiary,
   border: basePalette.sage.outline,
   card: basePalette.sage.dark,
   cardBorder: basePalette.sage.outline,
@@ -623,19 +651,13 @@ const darkColors: ThemeColors = {
   error: basePalette.semantic.errorDark,
   success: basePalette.semantic.successDark,
   warning: basePalette.semantic.warningDark,
-  info: basePalette.azure.dark, // Blue for stable/good state - distinct from Mastered green (dark mode)
-  accent: basePalette.indigo.dark, // Distinct from info - used for interactive accents (e.g., diacritics)
+  accent: basePalette.indigo.dark, // Grammar accent (e.g., diacritics), not a status colour
   violet: basePalette.violet.dark,
 
   // Text hierarchy
-  englishText: textHierarchy.dark.subtitle,
-  arabicText: basePalette.pure.white,
-  authorText: textHierarchy.dark.metadata,
-  headingText: basePalette.pure.white,
+  arabicText: basePalette.pure.white, // = text
+  englishText: textHierarchy.dark.secondary, // = secondaryText
   subtitleText: textHierarchy.dark.subtitle,
-  metadataText: textHierarchy.dark.metadata,
-  secondaryMetadataText: textHierarchy.dark.secondaryMetadata,
-  captionText: textHierarchy.dark.caption,
   subtleLabelText: textHierarchy.dark.subtleLabel,
 
   // Interactive elements
@@ -671,7 +693,6 @@ const darkColors: ThemeColors = {
   // Reading experience
   toastBorder: basePalette.sage.outline, // Subtle border for toast visibility on dark surfaces
   gradientOverlay: basePalette.pure.black, // True-black overlay base for image/background gradients
-  wordTooltipBorder: basePalette.forest.light, // Brighter border (L: 0.576 vs tooltip bg L: 0.265)
 
   // Navigation
   navigationRipple: withAlpha(basePalette.tint.primaryDark, opacity.active),
@@ -681,7 +702,6 @@ const darkColors: ThemeColors = {
   progressBackground: withAlpha(basePalette.tint.primaryDark, opacity.border),
   readingProgressIndicator: basePalette.forest.light, // L: 0.576 — visible on elevation1 cards
   readingProgressBackground: basePalette.sage.medium, // Solid track; alpha-blended forest.light was near-invisible
-  completionSuccess: basePalette.semantic.successDark,
 
   // Chart UI colors
   chartGrid: basePalette.charts.ui.gridDark,
@@ -701,7 +721,6 @@ const darkColors: ThemeColors = {
 
 const sepiaColors: ThemeColors = {
   // Core brand colors
-  secondary: basePalette.autumn.medium,
   background: basePalette.autumn.paper.lighter,
   text: basePalette.autumn.darkest,
   secondaryText: basePalette.autumn.medium,
@@ -718,19 +737,13 @@ const sepiaColors: ThemeColors = {
   error: basePalette.autumn.semantic.error,
   success: basePalette.autumn.semantic.success,
   warning: basePalette.autumn.semantic.warning,
-  info: basePalette.azure.sepia, // Blue-gray for stable/good state - distinct from Mastered (sepia mode)
-  accent: basePalette.indigo.sepia, // Distinct from info - used for interactive accents (e.g., diacritics)
+  accent: basePalette.indigo.sepia, // Grammar accent (e.g., diacritics), not a status colour
   violet: basePalette.violet.sepia,
 
   // Text hierarchy
-  englishText: basePalette.autumn.medium,
-  arabicText: basePalette.autumn.darkest,
-  authorText: textHierarchy.sepia.subtitle,
-  headingText: basePalette.autumn.darkest,
+  arabicText: basePalette.autumn.darkest, // = text
+  englishText: basePalette.autumn.medium, // = secondaryText
   subtitleText: textHierarchy.sepia.subtitle,
-  metadataText: textHierarchy.sepia.metadata,
-  secondaryMetadataText: textHierarchy.sepia.secondaryMetadata,
-  captionText: textHierarchy.sepia.caption,
   subtleLabelText: textHierarchy.sepia.subtleLabel,
 
   // Interactive elements
@@ -738,20 +751,17 @@ const sepiaColors: ThemeColors = {
   tintBackground: withAlpha(basePalette.autumn.accent.primary, opacity.medium),
   onTint: basePalette.sepiaPure.white, // Light text/icon on warm tint backgrounds
   onError: basePalette.sepiaPure.white, // Text/icon on an `error` fill (destructive buttons)
-  onWarning: basePalette.autumn.darkest, // 5.78:1 on sepia warning (white is 2.94)
+  onWarning: basePalette.sepiaPure.white, // 5.37:1 on sepia warning (the dark ink is 3.09)
   // Same correction as the light theme: `autumn.lighter` is 2.5:1 on the sepia
   // tab bar (elevation1, `paper.raised`), `autumn.medium` is 8.7:1. See the
   // light theme's `tabIconDefault` for why the step is two rungs and not one.
   tabIconDefault: basePalette.autumn.medium,
   tabIconSelected: basePalette.autumn.accent.primary,
-  // The one theme where the selected label cannot be the tint: the sepia accent
-  // is 4.10:1 on its own tab bar, the last sub-AA text left in the navigation.
-  // Deepening `autumn.accent.primary` itself would have reached every tinted
-  // surface in the theme, so the label steps to the ink ramp instead — 12.3:1,
-  // and still darker than the unselected `autumn.medium` beside it, so selection
-  // continues to read as weight. The tint stays where it belongs, on the filled
-  // pill and the icon directly above.
-  tabLabelSelected: basePalette.autumn.dark,
+  // The tint, as in the other two themes: 4.73:1 on the sepia tab bar now that
+  // the accent itself is pinned (see `autumnAccentOKLCH`). While the accent was
+  // 4.10:1 this label had to borrow `autumn.dark` from the ink ramp, which left
+  // sepia the one theme whose selected tab was two colours.
+  tabLabelSelected: basePalette.autumn.accent.primary,
   icon: basePalette.autumn.light,
   disabled: basePalette.disabled.universal,
   disabledButtonBg: basePalette.autumn.paper.light, // Disabled filled button surface
@@ -771,9 +781,6 @@ const sepiaColors: ThemeColors = {
   // Reading experience
   toastBorder: basePalette.pure.transparent, // No border needed in sepia mode
   gradientOverlay: basePalette.autumn.paper.lighter, // Warm base for image/background gradients
-  // Same value as `border`, as in the light theme. The tooltip fills with
-  // elevation1, which used to BE `paper.light`, so this edge was invisible.
-  wordTooltipBorder: basePalette.autumn.paper.outline,
 
   // Navigation
   navigationRipple: withAlpha(basePalette.autumn.accent.primary, opacity.strong),
@@ -781,9 +788,9 @@ const sepiaColors: ThemeColors = {
   // UI semantics
   progressIndicator: basePalette.autumn.accent.primary,
   progressBackground: withAlpha(basePalette.autumn.accent.primary, opacity.border),
-  readingProgressIndicator: basePalette.autumn.lighter,
-  readingProgressBackground: withAlpha(basePalette.autumn.lighter, opacity.border),
-  completionSuccess: basePalette.autumn.semantic.success,
+  readingProgressIndicator: basePalette.autumn.light, // 5.17:1 on a card (was `lighter`, 2.78:1)
+  // Solid, in the border colour — see the light theme's.
+  readingProgressBackground: basePalette.autumn.paper.outline,
 
   // Chart UI colors
   chartGrid: basePalette.charts.ui.gridSepia,

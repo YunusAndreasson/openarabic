@@ -115,9 +115,7 @@ export function BreakdownRow({
           <ThemedText type="body" colorName={count > 0 ? 'text' : 'textTertiary'}>
             {label}
           </ThemedText>
-          <ThemedText type="caption" colorName="textTertiary">
-            {caption}
-          </ThemedText>
+          <ThemedText type="caption">{caption}</ThemedText>
         </View>
 
         {/* A length, and only a length — the row says the count out loud beside it

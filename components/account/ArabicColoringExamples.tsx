@@ -70,9 +70,7 @@ export const ArabicColoringExamples = memo(() => {
           {LEGEND.map(role => (
             <View key={role} style={styles.legendItem}>
               <Dot color={colors.grammar[role]} />
-              <ThemedText type="caption" colorName="textTertiary">
-                {STRINGS.GRAMMAR_LEGEND[role]}
-              </ThemedText>
+              <ThemedText type="caption">{STRINGS.GRAMMAR_LEGEND[role]}</ThemedText>
             </View>
           ))}
         </View>
@@ -98,7 +96,7 @@ export const ArabicColoringExamples = memo(() => {
               type="body"
             />
           </View>
-          <ThemedText type="caption" colorName="textTertiary" style={styles.explanation}>
+          <ThemedText type="caption" style={styles.explanation}>
             {/* English formulas start LTR even when their first term is Arabic. */}
             {'\u200e'}
             {example.breakdown}
@@ -108,7 +106,7 @@ export const ArabicColoringExamples = memo(() => {
 
       {/* Note about single words */}
       <View style={[styles.noteContainer, { borderTopColor: colors.border }]}>
-        <ThemedText type="caption" colorName="textTertiary" style={styles.noteText}>
+        <ThemedText type="caption" style={styles.noteText}>
           {STRINGS.GRAMMAR_LEGEND_SINGLE_WORD_NOTE}
         </ThemedText>
       </View>

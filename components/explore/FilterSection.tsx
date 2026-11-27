@@ -74,7 +74,7 @@ function CompactNavCard({
           {label}
         </ThemedText>
         {count !== undefined && (
-          <ThemedText colorName="textTertiary" style={compactCardStyles.count} type="caption">
+          <ThemedText style={compactCardStyles.count} type="caption">
             {count}
           </ThemedText>
         )}

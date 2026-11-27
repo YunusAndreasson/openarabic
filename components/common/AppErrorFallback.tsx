@@ -45,7 +45,7 @@ export function AppErrorFallback({
         {STRINGS.PLEASE_TRY_AGAIN}
       </ThemedText>
       {showDetails && (
-        <ThemedText align={centered ? 'center' : undefined} colorName="textTertiary" type="caption">
+        <ThemedText align={centered ? 'center' : undefined} type="caption">
           {componentName ? `[${componentName}] ` : ''}
           {errorMessage}
         </ThemedText>
@@ -64,7 +64,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.LARGE,
     marginBottom: LAYOUT.SPACING.SMALL,
   },
   message: {

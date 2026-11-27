@@ -109,17 +109,27 @@ const TYPOGRAPHY_HIERARCHY = {
    * The display values are literals, deliberately. Deriving them from the size
    * scale is how two tokens previously rounded onto the same number and broke
    * a component — see the ThemedInput focus-ring incident.
+   *
+   * One value per SIZE, largest first, each tighter in em than the one below
+   * it. They follow Inter's own optical curve (its "dynamic metrics"), which
+   * crosses zero at about 13pt. The scale used to key some of these by weight
+   * instead: `bodyBold` took −0.3 (−0.019em) while `body`, the same 16pt, took
+   * +0.1, so a semibold title was set tighter than the 18pt heading above it
+   * and visibly condensed against the regular text beside it. And the 38pt
+   * article title — the largest English in the app — took −0.5, looser in em
+   * than every heading under it.
    */
   LETTER_SPACING: {
+    /** The article title, 38pt → −0.022em */
+    HERO: -0.84,
     /** heading1, 32pt → −0.020em */
     DISPLAY: -0.64,
-    EXTRA_TIGHT: -0.5,
-    TIGHT: -0.3,
-    NORMAL: 0,
+    /** body and bodyBold, 16pt → −0.011em */
+    BODY: -0.18,
+    /** caption, label and overline, 13pt: at this size Inter wants none taken off */
     SLIGHT_POSITIVE: 0.1,
+    /** 11–13pt set as a quiet aside (the article summary, the brand footer) */
     WIDE: 0.2,
-    RELAXED: 0.3,
-    ULTRA_WIDE: 0.5,
   },
 
   LINE_HEIGHT_MULTIPLIERS: {
@@ -138,10 +148,18 @@ const TYPOGRAPHY_HIERARCHY = {
         letterSpacing: -0.27,
         lineHeightMultiplier: 1.2,
       },
-      /** heading2, 24pt → −0.020em */
+      /**
+       * heading2, 24pt → −0.020em.
+       *
+       * 1.2, as the headings either side of it. It was 1.1 — tighter than the
+       * 32pt heading1, when leading should loosen as type gets smaller — and
+       * at 1.1 a second line sits closer than Inter's own ascent plus descent
+       * (1.21em), so a wrapped answer on the review card had its descenders in
+       * the next line's capitals.
+       */
       SECTION_HEADER: {
         letterSpacing: -0.48,
-        lineHeightMultiplier: 1.1,
+        lineHeightMultiplier: 1.2,
       },
       AUTHOR_BYLINE: {
         letterSpacing: 0.15,

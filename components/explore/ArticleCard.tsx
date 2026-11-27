@@ -8,7 +8,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { TIMING_CONSTANTS } from '@/constants/animation';
-import { GOLDEN_RATIO, LAYOUT, LINE_HEIGHT_MULTIPLIERS, TEXT_STYLES } from '@/constants/layout';
+import { GOLDEN_RATIO, LAYOUT } from '@/constants/layout';
 import { getArticleRoute } from '@/utils/routeBuilders';
 import { useArticlePrefetch } from '@/hooks/articles/useArticlePrefetch';
 import { useColors } from '@/hooks/theme/useColors';
@@ -76,13 +76,6 @@ const styles = StyleSheet.create({
   },
 });
 
-// Typography style for title using constants (2026: bolder, larger headlines)
-const TITLE_STYLE = {
-  fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE, // 24px - larger for hero card prominence
-  letterSpacing: TEXT_STYLES.CARD_TITLE.letterSpacing,
-  lineHeight: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE * LINE_HEIGHT_MULTIPLIERS.TIGHT,
-};
-
 /** Article card component optimized for list rendering */
 export function ArticleCard({
   title,
@@ -143,10 +136,12 @@ export function ArticleCard({
   const heading = (
     <>
       <ThemedText
-        colorName={wrapText ? 'headingText' : 'cardOverlayHeading'}
+        colorName={wrapText ? 'text' : 'cardOverlayHeading'}
         numberOfLines={wrapText ? undefined : 2}
-        weight="bold"
-        style={TITLE_STYLE}
+        // The 24pt bold role as it stands. This used to rebuild it locally from
+        // `body` — and with the 18pt card-title tracking, so the largest title
+        // on Explore was set looser than the section labels around it.
+        type="heading2"
       >
         {title}
       </ThemedText>
@@ -188,7 +183,7 @@ export function ArticleCard({
 
       {wrapText && <View style={styles.expandedTitle}>{heading}</View>}
       <View style={styles.contentContainer}>
-        <ThemedText colorName="captionText" type="caption" numberOfLines={wrapText ? undefined : 4}>
+        <ThemedText type="caption" numberOfLines={wrapText ? undefined : 4}>
           {summary}
         </ThemedText>
       </View>

@@ -25,7 +25,7 @@ const NATIVE_TITLE_FONT_SIZE = Platform.OS === 'ios' ? 17 : 22;
 export function createNavigationOptions(
   colors: {
     background: string;
-    headingText: string;
+    text: string;
   },
   options: {
     isRegularScreen?: boolean;
@@ -72,7 +72,7 @@ export function createNavigationOptions(
                 <Text
                   numberOfLines={1}
                   style={{
-                    color: colors.headingText,
+                    color: colors.text,
                     fontFamily: FONTS.ENGLISH_SEMIBOLD,
                     fontSize: NATIVE_TITLE_FONT_SIZE,
                   }}
@@ -83,7 +83,7 @@ export function createNavigationOptions(
             ),
           }
       : {}),
-    headerTintColor: colors.headingText,
+    headerTintColor: colors.text,
     headerBackButtonDisplayMode: 'minimal', // iOS: show only back chevron, no title text
     headerShadowVisible: false,
     ...restOverrides,

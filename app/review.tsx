@@ -111,7 +111,6 @@ const baseStyles = StyleSheet.create({
   },
   loadingText: {
     marginTop: LAYOUT.SPACING.MEDIUM,
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
     textAlign: 'center',
   },
   headerPadding: {
@@ -199,29 +198,29 @@ function ReviewDebugHud({
         },
       ]}
     >
-      <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+      <ThemedText type="caption" style={voiceDebugStyles.line}>
         {`model: ${modelLabel}`}
       </ThemedText>
-      <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+      <ThemedText type="caption" style={voiceDebugStyles.line}>
         {`phase: ${phase}`}
       </ThemedText>
       {debug.recorder && (
         <>
-          <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+          <ThemedText type="caption" style={voiceDebugStyles.line}>
             {`rec: ${debug.recorder.stopReason} @${debug.recorder.stopDecidedAtMs}ms · ${debug.recorder.gateUsed} · dur ${debug.recorder.durationMs}ms · ${debug.recorder.bufferCount}buf · 1st ${debug.recorder.firstBufferMs ?? 'never'}ms`}
           </ThemedText>
-          <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+          <ThemedText type="caption" style={voiceDebugStyles.line}>
             {`peak ${debug.recorder.peakRms.toFixed(5)} · room ${debug.recorder.noiseFloorDb?.toFixed(0) ?? 'never'}dB · voice ${debug.recorder.speechMs}ms · ${debug.recorder.heardSpeech ? 'speech' : 'silent'}`}
           </ThemedText>
         </>
       )}
       {debug.transcript.length > 0 && (
-        <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+        <ThemedText type="caption" style={voiceDebugStyles.line}>
           {`heard: "${debug.transcript}"`}
         </ThemedText>
       )}
       {debug.match && (
-        <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+        <ThemedText type="caption" style={voiceDebugStyles.line}>
           {`match: ${debug.match.matched ? '✓' : '✗'} ${debug.match.method} · sim ${debug.match.similarity.toFixed(2)} · expected "${debug.match.expected}"`}
         </ThemedText>
       )}
@@ -238,16 +237,11 @@ function ReviewDebugHud({
       >
         {`net: ${diag.counters.networkDownloads} dl (${diag.counters.networkMs}ms, ${diag.counters.networkFailures} fail) · cache ${diag.counters.cacheHits}`}
       </ThemedText>
-      <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+      <ThemedText type="caption" style={voiceDebugStyles.line}>
         {`mic: ${diag.counters.micArms}ok/${diag.counters.micArmFailures}fail · open ${diag.counters.lastPromptToMicMs}ms (worst ${diag.counters.worstPromptToMicMs}ms)`}
       </ThemedText>
       {diag.tail.map(entry => (
-        <ThemedText
-          key={`${entry.at}-${entry.event}`}
-          colorName="textTertiary"
-          type="caption"
-          style={voiceDebugStyles.line}
-        >
+        <ThemedText key={`${entry.at}-${entry.event}`} type="caption" style={voiceDebugStyles.line}>
           {`Δ${entry.delta} ${entry.event}`}
         </ThemedText>
       ))}

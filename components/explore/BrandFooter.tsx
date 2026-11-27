@@ -41,16 +41,16 @@ export const BrandFooter = memo(({ showDetails = false }: BrandFooterProps) => {
   return (
     <View style={styles.container}>
       {showDetails && (
-        <ThemedText type="caption" colorName="textTertiary" style={styles.version}>
+        <ThemedText type="caption" style={styles.version}>
           {versionDisplay}
         </ThemedText>
       )}
       {otaLabel && (
-        <ThemedText type="caption" colorName="textTertiary" style={styles.version}>
+        <ThemedText type="caption" style={styles.version}>
           {otaLabel}
         </ThemedText>
       )}
-      <ThemedText type="caption" colorName="textTertiary" style={styles.copyright}>
+      <ThemedText type="caption" style={styles.copyright}>
         {fillTemplate(STRINGS.COPYRIGHT, { year: CURRENT_YEAR })}
       </ThemedText>
       <Image

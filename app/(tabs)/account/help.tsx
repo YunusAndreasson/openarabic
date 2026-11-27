@@ -73,7 +73,7 @@ const FAQItemComponent = memo(({ item, isExpanded, onToggle }: FAQItemComponentP
                 // eslint-disable-next-line react/no-array-index-key
                 key={`${item.id}-paragraph-${index}`}
                 type="body"
-                colorName="metadataText"
+                colorName="secondaryText"
                 style={index > 0 ? styles.paragraphSpacing : undefined}
               >
                 {parseTextWithEmails(paragraph, 'body')}
@@ -166,7 +166,7 @@ const HelpScreen = () => {
             : { rightIcon: undefined, rightIconAccessibilityLabel: undefined })}
         />
         {searchQuery.trim() && (
-          <ThemedText type="caption" colorName="textTertiary" style={styles.resultCount}>
+          <ThemedText type="caption" style={styles.resultCount}>
             {totalResults}{' '}
             {totalResults === 1
               ? STRINGS.HELP_SEARCH_RESULTS_SINGULAR
@@ -211,7 +211,7 @@ const HelpScreen = () => {
             {/* Still Need Help? Footer */}
             <BaseCard style={styles.helpFooter}>
               <View style={styles.helpFooterContent}>
-                <ThemedText type="body" weight="semibold" style={styles.helpFooterTitle}>
+                <ThemedText type="bodyBold" style={styles.helpFooterTitle}>
                   {STRINGS.HELP_STILL_NEED_HELP_TITLE}
                 </ThemedText>
                 <ThemedText
