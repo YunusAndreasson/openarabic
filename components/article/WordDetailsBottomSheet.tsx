@@ -342,7 +342,7 @@ export function WordDetailsBottomSheet({
                     the sheet's job is to keep the learner reading, and the word
                     screen is where the full account lives. */}
                 {memory?.horizonDays != null && (
-                  <ThemedText type="caption" colorName="textTertiary" align="center">
+                  <ThemedText type="caption" align="center">
                     {memory.summaryLabel}
                   </ThemedText>
                 )}

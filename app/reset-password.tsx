@@ -202,7 +202,7 @@ export default function ResetPasswordScreen(): JSX.Element {
       <View style={styles.content}>
         {/* Header */}
         <View style={styles.headerContainer}>
-          <ThemedText align="center" type="heading1" colorName="headingText">
+          <ThemedText align="center" type="heading1">
             {STRINGS.RESET_PASSWORD_TITLE}
           </ThemedText>
           <ThemedText align="center" type="body" colorName="secondaryText" style={styles.subtitle}>

@@ -86,7 +86,7 @@ const WordExampleBlockComponent = ({
       />
 
       {sentence.english ? (
-        <ThemedText type="caption" colorName="captionText" style={styles.sentenceEnglish}>
+        <ThemedText type="caption" style={styles.sentenceEnglish}>
           {sentence.english}
         </ThemedText>
       ) : null}

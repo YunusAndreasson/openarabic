@@ -151,6 +151,8 @@ const TONAL_SURFACE = {
   FILL_PRESSED: 0.35,
   /** Hue over the resting fill. */
   BORDER: 0.35,
+  /** Body ink mixed into the hue for the label that sits on the fill. */
+  INK: 0.4,
 } as const;
 
 /**
@@ -173,6 +175,23 @@ export function tonalSurface(
     ),
     borderColor: withAlpha(hue, TONAL_SURFACE.BORDER),
   };
+}
+
+/**
+ * The label ink for a tonal control surface.
+ *
+ * Not the bare hue. A fill that is 22% hue has, by construction, less contrast
+ * against that hue than the surface it was mixed from: a tinted label on its
+ * own tonal fill measured 3.5–3.7:1 in the light and sepia themes, and a
+ * destructive one 3.7:1 in dark, all under the 4.5:1 a 16pt label needs. Mixing
+ * the theme's body ink into the hue keeps the colour and clears AA resting
+ * (≥5.6:1) and pressed (≥4.6:1) in every theme, for both tones.
+ *
+ * @param hue - The control's colour, as passed to `tonalSurface`
+ * @param ink - The theme's body text colour (`colors.text`)
+ */
+export function tonalInk(hue: string, ink: string): string {
+  return mixColors(hue, ink, TONAL_SURFACE.INK);
 }
 
 // =============================================================================

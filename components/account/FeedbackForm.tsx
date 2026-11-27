@@ -203,7 +203,7 @@ export const FeedbackForm = memo(() => {
       ) : null}
 
       <View style={styles.metaRow}>
-        <ThemedText type="caption" colorName="textTertiary">
+        <ThemedText type="caption">
           {user?.email
             ? fillTemplate(STRINGS.FEEDBACK_EMAIL_INCLUDED, { email: user.email })
             : STRINGS.FEEDBACK_EMAIL_UNAVAILABLE}

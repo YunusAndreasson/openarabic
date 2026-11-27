@@ -10,7 +10,7 @@ import { PRESS_ANIMATION_BUTTON, PRESS_ANIMATION_WIDE } from '@/hooks/animations
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { ThemedButtonProps } from '@/types/ui/button.types';
-import { tonalSurface } from '@/utils/colorUtils';
+import { tonalInk, tonalSurface } from '@/utils/colorUtils';
 import { createPadding } from '@/utils/layoutUtils';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -92,7 +92,9 @@ export function ThemedButton({
       : tone === 'destructive'
         ? 'error'
         : 'tint';
-  const textColor = colors[textColorName];
+  // A tonal fill is part hue, so the hue itself is under AA on it — see `tonalInk`.
+  const textColor =
+    variant === 'tonal' && !isInert ? tonalInk(hue, colors.text) : colors[textColorName];
   const iconSize = ICON_SIZE_MAP[size];
 
   // Android Material Design 3 ripple config (must be a prop, not style)
@@ -182,9 +184,8 @@ export function ThemedButton({
 
         <ThemedText
           skipDefaultColor
-          colorName={textColorName}
           numberOfLines={allowTitleWrap ? undefined : 1}
-          style={labelStyle}
+          style={[labelStyle, { color: textColor }]}
           type={TEXT_TYPE_MAP[size]}
         >
           {title}

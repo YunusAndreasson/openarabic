@@ -96,7 +96,7 @@ export function MemoryHorizonCard({
             silent
           />
           {hasMeasuredMemory && (
-            <ThemedText type="caption" colorName="textTertiary" style={styles.denominator}>
+            <ThemedText type="caption" style={styles.denominator}>
               {STRINGS.PRACTICE_RECALL_OF_TOTAL.replace('{total}', formatCount(practisedCount))}
             </ThemedText>
           )}

@@ -127,7 +127,7 @@ export const PlaylistItemCard = memo(
                   {/* Ink only, no opacity: a faded heading slips under AA. The
                       tint marks the article the player is on. */}
                   <ThemedText
-                    colorName={isNowPlaying ? 'tint' : 'headingText'}
+                    colorName={isNowPlaying ? 'tint' : 'text'}
                     style={styles.titleText}
                     type={compact ? 'body' : 'heading3'}
                     weight={compact ? 'semibold' : undefined}
@@ -139,7 +139,7 @@ export const PlaylistItemCard = memo(
                   <View style={styles.secondaryRow}>
                     <ThemedText
                       skipDefaultColor
-                      colorName="authorText"
+                      colorName="secondaryText"
                       numberOfLines={wrapText ? undefined : 1}
                       ellipsizeMode="tail"
                       style={styles.secondaryText}
@@ -234,15 +234,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: LAYOUT.SPACING.SMALL,
   },
+  // Along the bottom edge, but only its straight run: inset by the card's corner
+  // radius at both ends. Edge to edge, the bar's first and last 16pt lay inside
+  // the corner curve, where the card clipped it to a sliver — a low percentage
+  // was a wedge stuck under the corner, and the track coloured in the corners
+  // themselves, so on a light page the card looked notched. Inset, it is a plain
+  // pill on the card and the corners stay the card's.
   progressBar: {
     position: 'absolute',
     bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-    borderBottomLeftRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
-    borderBottomRightRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    left: LAYOUT.BORDER_RADIUS.MEDIUM,
+    right: LAYOUT.BORDER_RADIUS.MEDIUM,
   },
   dragHandleContainer: {
     alignItems: 'center',

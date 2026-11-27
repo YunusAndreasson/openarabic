@@ -1,5 +1,4 @@
 export interface ThemeColors {
-  secondary: string;
   background: string;
   text: string;
   secondaryText: string;
@@ -12,15 +11,10 @@ export interface ThemeColors {
   warning: string;
   englishText: string;
   arabicText: string;
-  authorText: string;
 
-  headingText: string;
   cardOverlayHeading: string;
   cardOverlayAuthor: string;
   subtitleText: string;
-  metadataText: string;
-  secondaryMetadataText: string;
-  captionText: string;
   subtleLabelText: string;
 
   tint: string;
@@ -42,7 +36,6 @@ export interface ThemeColors {
   elevation2: string;
   elevation3: string;
   white: string;
-  info: string;
   accent: string;
   violet: string;
 
@@ -51,7 +44,6 @@ export interface ThemeColors {
   backdropOverlay: string;
   toastBorder: string;
   gradientOverlay: string;
-  wordTooltipBorder: string;
 
   navigationRipple: string;
 
@@ -59,7 +51,6 @@ export interface ThemeColors {
   progressBackground: string;
   readingProgressIndicator: string;
   readingProgressBackground: string;
-  completionSuccess: string;
 
   // Chart UI colors
   chartGrid: string;

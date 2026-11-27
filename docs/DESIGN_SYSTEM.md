@@ -53,6 +53,14 @@ The English type roles are `heading1`, `heading2`, `heading3`, `body`,
 English `weight` prop to Arabic text because it would replace the selected
 Arabic font.
 
+Tracking belongs to a size, not to a weight or a component. `LETTER_SPACING`
+holds one value per size and each is tighter in em than the size below it
+(38pt −0.84, 32pt −0.64, 24pt −0.48, 18pt −0.27, 16pt −0.18, 13pt +0.1), which
+is Inter's own optical curve. Two roles at one size share a value, so `body` and
+`bodyBold` differ by weight alone. A local style that changes a role's size
+takes that size's tracking with it; better, it picks the role that already has
+both. All three headings lead at 1.2.
+
 Single-line inputs use a minimum height and intrinsic text measurement so they
 can grow with system text size. Empty-state actions share a bounded full-width
 column and wrap their labels. Auth prompts wrap onto another line when needed;
@@ -68,12 +76,30 @@ than the page in light and sepia, never darker. `border` differs from every
 surface it outlines. In dark mode, surface color provides hierarchy and
 `getElevation` suppresses shadows entirely.
 
-Text hierarchy is carried by colour alone. `ThemedText` applies no opacity: a
-type without a `colorName` takes its default ink (`caption` → `captionText`,
+Text hierarchy is carried by colour alone, on five neutral inks and no more:
+`text`, `subtitleText`, `secondaryText`, `textTertiary` and `subtleLabelText`,
+most prominent first. The tiers are matched across the three themes by
+perceived contrast, so a line that reads as secondary in one reads as secondary
+in all; the table is at `textHierarchyOKLCH` in `constants/colors.ts`.
+`arabicText` and `englishText` name the two content inks and resolve to `text`
+and `secondaryText`. Do not add a sixth name for a role that an existing tier
+already paints: eight names used to share four greys, and a call site that read
+as choosing a tier was choosing nothing.
+
+`ThemedText` applies no opacity: a
+type without a `colorName` takes its default ink (`caption` → `textTertiary`,
 `label` and `overline` → `subtitleText`, everything else → `text`). Every text
 ink clears 4.5:1 on every surface text sits on, in all three themes, and
 `__tests__/constants/themeContrast.test.ts` holds that line. Never dim text with
 a local `opacity`; choose a lower ink.
+
+A hue that sets text is held to the same 4.5:1: `tint` (button labels, links),
+`error`, `success` and `warning` (the review grades, the password meter, a
+word's difficulty) and all twelve grammar colours (the gloss in the word sheet).
+In the light and sepia themes that pins their lightness, so they are told apart
+by hue; do not lighten one to make it livelier. The same test holds an `on*` ink
+to 4.5:1 on its fill, an informative glyph or bar to 3:1, and `border` to more
+than 1.1:1 on every surface, which is what lets a hairline be seen.
 
 Shadows are CSS `boxShadow`, resolved through `getElevation(colors, role)` in
 `constants/elevation.ts`. The roles are `HAIRLINE`, `CARD`, `FLOATING`, and
@@ -96,7 +122,9 @@ inline: it fades each face's shadow across the flip seam from a worklet, and
 Status colors are reserved for meaning: success, warning, error, and info. A
 streak, a duration or an active timer is not a status; it takes `tint` or chart
 ink. A glyph or label on a status fill uses that fill's `on*` ink (`onTint`,
-`onError`, `onWarning`), never `white`. Toasts sit on `elevation2` with the
+`onError`, `onWarning`), never `white`. A tonal fill is part hue, so its label
+is `tonalInk(hue, colors.text)` and not the hue, which is under 4.5:1 on its own
+mix. Toasts sit on `elevation2` with the
 status colour on the icon alone, so the message is readable in every theme.
 Charts use `getChartColors()` so data ink, reference lines, and performance
 states remain consistent. Grammar colors are a dedicated educational palette

@@ -42,11 +42,11 @@ function FontPreviewCard({ option, isSelected, fontSize, onSelect }: FontPreview
     >
       <View style={styles.fontHeader}>
         <View style={styles.fontTitleRow}>
-          <ThemedText style={styles.fontName} type="body" weight="semibold">
+          <ThemedText style={styles.fontName} type="bodyBold">
             {option.displayName}
           </ThemedText>
         </View>
-        <ThemedText colorName="textTertiary" style={styles.fontDescription} type="caption">
+        <ThemedText style={styles.fontDescription} type="caption">
           {option.description}
         </ThemedText>
       </View>
@@ -101,7 +101,7 @@ export const ArabicFontSelector = () => {
       <BaseCard style={styles.sliderCard}>
         <View style={styles.sliderHeader}>
           <ThemedText type="body">{STRINGS.FONT_SIZE}</ThemedText>
-          <ThemedText colorName="textTertiary" type="caption">
+          <ThemedText type="caption">
             {fillTemplate(STRINGS.FONT_SIZE_VALUE, { size: roundedFontSize })}
           </ThemedText>
         </View>

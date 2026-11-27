@@ -16,12 +16,9 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { BottomSheetHeader } from '@/components/common/BottomSheetHeader';
 import { ThemedText } from '@/components/primitives/ThemedText';
 
-// Use shared mock factories from componentMocks.tsx. `captionText` is not in
-// the shared palette; the caption type's default ink needs a value to assert.
+// Use shared mock factories from componentMocks.tsx
 jest.mock('@/hooks/theme/useColors', () =>
-  require('@/__tests__/helpers/componentMocks').useColorsMockFactory({
-    captionText: '#5e7268',
-  }),
+  require('@/__tests__/helpers/componentMocks').useColorsMockFactory(),
 );
 
 jest.mock('@/hooks/theme/useThemeDetection', () =>
@@ -185,7 +182,7 @@ describe('ThemedText', () => {
     // whatever surface the text sat on.
     test.each([
       ['body', '#000000'],
-      ['caption', '#5e7268'],
+      ['caption', '#999999'],
       ['label', '#4a4a4a'],
       ['overline', '#4a4a4a'],
       ['heading1', '#000000'],
@@ -199,13 +196,13 @@ describe('ThemedText', () => {
 
     test('a named colour is never dimmed by the type it is set in', () => {
       const { getByText } = render(
-        <ThemedText colorName="textTertiary" type="caption">
+        <ThemedText colorName="secondaryText" type="caption">
           Quiet
         </ThemedText>,
       );
 
       const style = StyleSheet.flatten(getByText('Quiet').props.style);
-      expect(style?.color).toBe('#999999');
+      expect(style?.color).toBe('#666666');
       expect(style).not.toHaveProperty('opacity');
     });
 
@@ -287,6 +284,66 @@ describe('ThemedText', () => {
 
       const element = getByText('العربية');
       expect(element).toHaveStyle({ textAlign: 'right' });
+    });
+  });
+
+  // The scale's own rules, measured on what each role renders. `bodyBold` used
+  // to be tracked tighter than the 18pt heading above it and `heading2` led
+  // tighter than `heading1`; nothing failed when either drifted.
+  describe('Type scale', () => {
+    const ROLES = [
+      'heading1',
+      'heading2',
+      'heading3',
+      'body',
+      'bodyBold',
+      'label',
+      'caption',
+      'overline',
+    ] as const;
+
+    const styleOf = (type: (typeof ROLES)[number]) => {
+      const { getByText } = render(<ThemedText type={type}>{type}</ThemedText>);
+      const style = StyleSheet.flatten(getByText(type).props.style);
+      return {
+        fontSize: Number(style?.fontSize),
+        letterSpacing: Number(style?.letterSpacing),
+        lineHeight: Number(style?.lineHeight),
+      };
+    };
+
+    test('tracking belongs to the size: two roles at one size share it', () => {
+      const bySize = new Map<number, number>();
+      for (const role of ROLES) {
+        const { fontSize, letterSpacing } = styleOf(role);
+        const seen = bySize.get(fontSize);
+        if (seen !== undefined)
+          expect({ role, letterSpacing }).toEqual({ role, letterSpacing: seen });
+        bySize.set(fontSize, letterSpacing);
+      }
+    });
+
+    test('a larger size is never tracked looser, in em, than a smaller one', () => {
+      const sizes = [
+        ...new Map(ROLES.map(role => [styleOf(role).fontSize, styleOf(role)])).values(),
+      ].sort((a, b) => a.fontSize - b.fontSize);
+      for (let step = 1; step < sizes.length; step += 1) {
+        const smaller = sizes[step - 1];
+        const larger = sizes[step];
+        if (!smaller || !larger) continue;
+        // Equal is allowed: 24pt and 32pt both sit at −0.020em, where Inter's
+        // curve has flattened.
+        expect(larger.letterSpacing / larger.fontSize).toBeLessThanOrEqual(
+          smaller.letterSpacing / smaller.fontSize + Number.EPSILON,
+        );
+      }
+    });
+
+    test('every heading leads at 1.2, so a wrapped line clears the one above', () => {
+      for (const role of ['heading1', 'heading2', 'heading3'] as const) {
+        const { fontSize, lineHeight } = styleOf(role);
+        expect(lineHeight / fontSize).toBeCloseTo(1.2, 5);
+      }
     });
   });
 

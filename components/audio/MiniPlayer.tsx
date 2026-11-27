@@ -174,13 +174,7 @@ const MiniPlayerComponent = ({
 
       {/* Text Content Column */}
       <View style={styles.textColumn}>
-        <ThemedText
-          colorName="headingText"
-          style={styles.title}
-          type="heading3"
-          numberOfLines={2}
-          ellipsizeMode="tail"
-        >
+        <ThemedText style={styles.title} type="heading3" numberOfLines={2} ellipsizeMode="tail">
           {article.title}
         </ThemedText>
 
@@ -196,15 +190,13 @@ const MiniPlayerComponent = ({
 
         {/* Time and queue position */}
         <View style={styles.timeAndQueueRow}>
-          <ThemedText colorName="textTertiary" style={styles.timeDisplay} type="caption">
+          <ThemedText style={styles.timeDisplay} type="caption">
             {timeDisplay}
           </ThemedText>
           {queueDisplay && (
             <View style={styles.queueInfo}>
-              <ThemedText colorName="textTertiary" type="caption">
-                •
-              </ThemedText>
-              <ThemedText colorName="textTertiary" style={styles.queuePosition} type="caption">
+              <ThemedText type="caption">•</ThemedText>
+              <ThemedText style={styles.queuePosition} type="caption">
                 {queueDisplay}
               </ThemedText>
             </View>

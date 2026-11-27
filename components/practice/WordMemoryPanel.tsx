@@ -46,12 +46,12 @@ export const WordMemoryPanel = memo<WordMemoryPanelProps>(({ memory, dueLabel })
             />
           </SkiaDrawing>
           <View style={styles.captionRow}>
-            <ThemedText type="caption" colorName="captionText" style={styles.captionLead}>
+            <ThemedText type="caption" style={styles.captionLead}>
               {summaryLabel}
             </ThemedText>
             {/* Sits on the right, under the end of the curve, because it is a
                 reading of this moment rather than a property of the word. */}
-            <ThemedText type="caption" colorName="captionText">
+            <ThemedText type="caption">
               {STRINGS.WORD_RECALL_NOW.replace('{percent}', String(recallNow))}
             </ThemedText>
           </View>

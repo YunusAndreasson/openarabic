@@ -216,7 +216,7 @@ export const RootExplanation = ({
       {/* Attribution belongs with the full account. In the reading sheet it is
           one more line between the learner and the sentence they were reading,
           and the same citation is one tap away on the word screen. */}
-      <ThemedText colorName="textTertiary" style={styles.source} type="caption">
+      <ThemedText style={styles.source} type="caption">
         {fillTemplate(STRINGS.WORD_ROOT_SOURCE, { source: enrichment.source })}
       </ThemedText>
     </View>
@@ -251,9 +251,7 @@ const FamilyRow = ({ member, arabicFontSize, onOpen, canOpen }: FamilyRowProps) 
           {member.letters}
         </ThemedText>
         {!!member.transliteration && (
-          <ThemedText colorName="textTertiary" type="caption">
-            {member.transliteration}
-          </ThemedText>
+          <ThemedText type="caption">{member.transliteration}</ThemedText>
         )}
       </View>
       <ThemedText colorName="secondaryText" type="caption">
@@ -266,9 +264,7 @@ const FamilyRow = ({ member, arabicFontSize, onOpen, canOpen }: FamilyRowProps) 
           inside a left-to-right sentence — mixed-direction runs reorder. */}
       {!!member.plural && (
         <View style={styles.familyHeading}>
-          <ThemedText colorName="textTertiary" type="caption">
-            {STRINGS.WORD_ROOT_PLURAL}
-          </ThemedText>
+          <ThemedText type="caption">{STRINGS.WORD_ROOT_PLURAL}</ThemedText>
           <ThemedText style={{ fontSize: arabicFontSize }} type="arabicCompact">
             {member.plural}
           </ThemedText>

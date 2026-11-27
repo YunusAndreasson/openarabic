@@ -170,11 +170,7 @@ export const VoiceListeningIndicator = ({ state, level }: VoiceListeningIndicato
           <VoiceBar key={bar.id} level={smoothed} weight={bar.weight} color={barColor} />
         ))}
       </Animated.View>
-      {caption ? (
-        <ThemedText type="caption" colorName="textTertiary">
-          {caption}
-        </ThemedText>
-      ) : null}
+      {caption ? <ThemedText type="caption">{caption}</ThemedText> : null}
     </View>
   );
 };

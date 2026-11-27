@@ -125,7 +125,7 @@ export const DocCredit = ({ name, description }: { name: string; description: st
     <ThemedText style={styles.creditName} type="bodyBold">
       {name}
     </ThemedText>
-    <ThemedText colorName="textTertiary" style={styles.creditDescription} type="caption">
+    <ThemedText style={styles.creditDescription} type="caption">
       {description}
     </ThemedText>
   </>
@@ -133,7 +133,7 @@ export const DocCredit = ({ name, description }: { name: string; description: st
 
 /** The "Effective date: …" line that opens a document. */
 export const DocEffectiveDate = ({ children }: { children: ReactNode }) => (
-  <ThemedText colorName="textTertiary" style={styles.effectiveDate} type="caption">
+  <ThemedText style={styles.effectiveDate} type="caption">
     {children}
   </ThemedText>
 );
