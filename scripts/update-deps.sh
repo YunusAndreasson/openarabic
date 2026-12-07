@@ -77,7 +77,7 @@ const pinned = {
   jest: '~30.5.2',
   '@jest/globals': '30.5.2',
   '@types/jest': '30.0.0',
-  eslint: '10.15.0',
+  eslint: '10.16.0',
 };
 
 // Ranges another package dictates, derived rather than typed in so they cannot
@@ -96,9 +96,6 @@ if (downloaderPeer) pinned[downloader] = downloaderPeer;
 // Versions this repo holds deliberately. Each one has broken the build or the
 // test suite before; `yarn up --latest` walks straight back into them.
 const held = {
-  '@babel/runtime':
-    'babel-preset-expo peers on ^7.20.0. On 8.x Yarn cannot hoist babel-preset-expo ' +
-    'to the root, babel.config.js stops resolving it, and every jest suite fails.',
   '@testing-library/react-native':
     'RNTL 14 makes render, renderHook, and fireEvent async; test helpers and callers must migrate together.',
   '@react-native/jest-preset':

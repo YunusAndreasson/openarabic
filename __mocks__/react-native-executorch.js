@@ -18,6 +18,9 @@ module.exports = {
   // gate that loaded.
   createFsmnVoiceActivityDetector: notLoaded,
   download: source => Promise.resolve(source),
+  // Called before the download, so without it every load would fail on a
+  // TypeError instead of on the detector refusing to build.
+  setTelemetryEnabled: () => {},
   models: {
     voiceActivityDetection: { FSMN_VAD: { XNNPACK_FP32: FSMN_VAD, DEFAULT: FSMN_VAD } },
   },
