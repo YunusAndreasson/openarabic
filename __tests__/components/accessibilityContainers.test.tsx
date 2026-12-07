@@ -9,7 +9,7 @@
 
 import { describe, expect, jest, test } from '@jest/globals';
 import { render } from '@testing-library/react-native';
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 
 jest.mock('@/hooks/theme/useColors', () =>
   require('@/__tests__/helpers/componentMocks').useColorsMockFactory(),
@@ -19,28 +19,33 @@ import { TutorialOverlay } from '@/components/tutorials/TutorialOverlay';
 import { BrandedBottomSheet } from '@/components/ui/BrandedBottomSheet';
 
 describe('accessibility containers', () => {
-  test('the tutorial overlay leaves its controls individually reachable', () => {
-    const { UNSAFE_getAllByType, getByText } = render(
+  test('the tutorial overlay leaves its controls individually reachable', async () => {
+    const { root, getByText } = await render(
       <TutorialOverlay visible onDismiss={jest.fn()}>
         <Text>Next</Text>
       </TutorialOverlay>,
     );
 
     expect(getByText('Next')).toBeTruthy();
-    const pressables = UNSAFE_getAllByType(Pressable);
+    const pressables =
+      root?.queryAll(node => node.type === 'Pressable', { includeSelf: true }) ?? [];
     expect(pressables.length).toBeGreaterThan(0);
     for (const pressable of pressables) {
       expect(pressable.props.accessible).toBe(false);
     }
   });
 
-  test('a branded bottom sheet does not group its content into one element', () => {
-    const { UNSAFE_getByProps } = render(
+  test('a branded bottom sheet does not group its content into one element', async () => {
+    const { root } = await render(
       <BrandedBottomSheet isVisible onClose={jest.fn()}>
         <Text>Add to practice</Text>
       </BrandedBottomSheet>,
     );
 
-    expect(UNSAFE_getByProps({ accessible: false, index: 0 })).toBeTruthy();
+    expect(
+      root?.queryAll(node => node.props.accessible === false && node.props.index === 0, {
+        includeSelf: true,
+      }),
+    ).toHaveLength(1);
   });
 });

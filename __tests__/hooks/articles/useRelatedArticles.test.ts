@@ -48,8 +48,8 @@ describe('useRelatedArticles', () => {
     mockProgress.clear();
   });
 
-  test('lists the filter matches other than the article being read', () => {
-    const { result } = renderHook(() =>
+  test('lists the filter matches other than the article being read', async () => {
+    const { result } = await renderHook(() =>
       useRelatedArticles({
         currentArticleId: 1,
         articlesData: ARTICLES,
@@ -61,8 +61,8 @@ describe('useRelatedArticles', () => {
     expect(ids(result.current.articles)).toEqual([2, 3]);
   });
 
-  test('leaves out what the other list on the screen already shows', () => {
-    const { result } = renderHook(() =>
+  test('leaves out what the other list on the screen already shows', async () => {
+    const { result } = await renderHook(() =>
       useRelatedArticles({
         currentArticleId: 1,
         articlesData: ARTICLES,
@@ -75,11 +75,11 @@ describe('useRelatedArticles', () => {
     expect(ids(result.current.articles)).toEqual([3]);
   });
 
-  test('leaves out texts read past 20%', () => {
+  test('leaves out texts read past 20%', async () => {
     // 3 of 10 sentences read is 30%
     mockProgress.set(SAME_CATEGORY_ONLY.id, { last_sentence_read: 2, total_sentences: 10 });
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHook(() =>
       useRelatedArticles({
         currentArticleId: 1,
         articlesData: ARTICLES,

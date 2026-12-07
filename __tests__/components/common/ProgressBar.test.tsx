@@ -47,26 +47,26 @@ const fillStyle = (json: RenderedNode): ViewStyle => {
 
 describe('ProgressBar', () => {
   describe('Rendering', () => {
-    test('renders with default props', () => {
-      const { toJSON } = render(<ProgressBar progress={50} />);
+    test('renders with default props', async () => {
+      const { toJSON } = await render(<ProgressBar progress={50} />);
 
       expect(fillStyle(toJSON() as RenderedNode).width).toBe('50%');
     });
 
-    test('renders with zero progress', () => {
-      const { toJSON } = render(<ProgressBar progress={0} />);
+    test('renders with zero progress', async () => {
+      const { toJSON } = await render(<ProgressBar progress={0} />);
 
       expect(fillStyle(toJSON() as RenderedNode).width).toBe('0%');
     });
 
-    test('renders with full progress', () => {
-      const { toJSON } = render(<ProgressBar progress={100} />);
+    test('renders with full progress', async () => {
+      const { toJSON } = await render(<ProgressBar progress={100} />);
 
       expect(fillStyle(toJSON() as RenderedNode).width).toBe('100%');
     });
 
-    test('custom height also sets the pill radius to half of it', () => {
-      const { toJSON } = render(<ProgressBar progress={50} height={20} />);
+    test('custom height also sets the pill radius to half of it', async () => {
+      const { toJSON } = await render(<ProgressBar progress={50} height={20} />);
 
       expect(trackStyle(toJSON() as RenderedNode)).toMatchObject({
         height: 20,
@@ -76,14 +76,14 @@ describe('ProgressBar', () => {
   });
 
   describe('Progress Clamping', () => {
-    test('clamps progress above 100 to 100', () => {
-      const { toJSON } = render(<ProgressBar progress={150} />);
+    test('clamps progress above 100 to 100', async () => {
+      const { toJSON } = await render(<ProgressBar progress={150} />);
 
       expect(fillStyle(toJSON() as RenderedNode).width).toBe('100%');
     });
 
-    test('clamps negative progress to 0', () => {
-      const { toJSON } = render(<ProgressBar progress={-50} />);
+    test('clamps negative progress to 0', async () => {
+      const { toJSON } = await render(<ProgressBar progress={-50} />);
 
       expect(fillStyle(toJSON() as RenderedNode).width).toBe('0%');
     });
@@ -94,40 +94,40 @@ describe('ProgressBar', () => {
       ['NaN', NaN],
       ['Infinity', Infinity],
       ['negative Infinity', -Infinity],
-    ])('renders %s as 0%% rather than an invalid width', (_label, value) => {
-      const { toJSON } = render(<ProgressBar progress={value} />);
+    ])('renders %s as 0%% rather than an invalid width', async (_label, value) => {
+      const { toJSON } = await render(<ProgressBar progress={value} />);
 
       expect(fillStyle(toJSON() as RenderedNode).width).toBe('0%');
     });
   });
 
   describe('Custom Styling', () => {
-    test('custom style prop reaches the track', () => {
-      const { toJSON } = render(<ProgressBar progress={50} style={{ marginTop: 10 }} />);
+    test('custom style prop reaches the track', async () => {
+      const { toJSON } = await render(<ProgressBar progress={50} style={{ marginTop: 10 }} />);
 
       expect(trackStyle(toJSON() as RenderedNode).marginTop).toBe(10);
     });
 
-    test('custom fillStyle prop reaches the fill', () => {
-      const { toJSON } = render(<ProgressBar progress={50} fillStyle={{ opacity: 0.8 }} />);
+    test('custom fillStyle prop reaches the fill', async () => {
+      const { toJSON } = await render(<ProgressBar progress={50} fillStyle={{ opacity: 0.8 }} />);
 
       expect(fillStyle(toJSON() as RenderedNode).opacity).toBe(0.8);
     });
 
-    test('custom backgroundColor overrides the theme track colour', () => {
-      const { toJSON } = render(<ProgressBar progress={50} backgroundColor="#FF0000" />);
+    test('custom backgroundColor overrides the theme track colour', async () => {
+      const { toJSON } = await render(<ProgressBar progress={50} backgroundColor="#FF0000" />);
 
       expect(trackStyle(toJSON() as RenderedNode).backgroundColor).toBe('#FF0000');
     });
 
-    test('custom fillColor overrides the theme indicator colour', () => {
-      const { toJSON } = render(<ProgressBar progress={50} fillColor="#00FF00" />);
+    test('custom fillColor overrides the theme indicator colour', async () => {
+      const { toJSON } = await render(<ProgressBar progress={50} fillColor="#00FF00" />);
 
       expect(fillStyle(toJSON() as RenderedNode).backgroundColor).toBe('#00FF00');
     });
 
-    test('falls back to theme colours when none are passed', () => {
-      const { toJSON } = render(<ProgressBar progress={50} />);
+    test('falls back to theme colours when none are passed', async () => {
+      const { toJSON } = await render(<ProgressBar progress={50} />);
 
       expect(trackStyle(toJSON() as RenderedNode).backgroundColor).toBe('#E0E0E0');
       expect(fillStyle(toJSON() as RenderedNode).backgroundColor).toBe('#4CAF50');
@@ -135,8 +135,8 @@ describe('ProgressBar', () => {
   });
 
   describe('Animation', () => {
-    test('custom animationDuration drives the width transition', () => {
-      const { toJSON } = render(<ProgressBar progress={50} animationDuration={500} />);
+    test('custom animationDuration drives the width transition', async () => {
+      const { toJSON } = await render(<ProgressBar progress={50} animationDuration={500} />);
 
       expect(fillStyle(toJSON() as RenderedNode)).toMatchObject({
         transitionProperty: 'width',
@@ -146,32 +146,32 @@ describe('ProgressBar', () => {
 
     // A growing width is movement, and the CSS API animates it whatever the
     // OS setting says — it used to, here.
-    test('jumps to the new width under Reduce Motion', () => {
+    test('jumps to the new width under Reduce Motion', async () => {
       jest.mocked(useReducedMotion).mockReturnValue(true);
 
-      const { toJSON } = render(<ProgressBar progress={50} />);
+      const { toJSON } = await render(<ProgressBar progress={50} />);
 
       const fill = fillStyle(toJSON() as RenderedNode);
       expect(fill.width).toBe('50%');
       expect(fill).not.toHaveProperty('transitionProperty');
     });
 
-    test('carries no transition when the caller asked for no animation', () => {
-      const { toJSON } = render(<ProgressBar progress={50} animationDuration={0} />);
+    test('carries no transition when the caller asked for no animation', async () => {
+      const { toJSON } = await render(<ProgressBar progress={50} animationDuration={0} />);
 
       expect(fillStyle(toJSON() as RenderedNode)).not.toHaveProperty('transitionProperty');
     });
   });
 
   describe('Edge Cases', () => {
-    test('renders with very small progress', () => {
-      const { toJSON } = render(<ProgressBar progress={0.1} />);
+    test('renders with very small progress', async () => {
+      const { toJSON } = await render(<ProgressBar progress={0.1} />);
 
       expect(fillStyle(toJSON() as RenderedNode).width).toBe('0.1%');
     });
 
-    test('renders with fractional progress', () => {
-      const { toJSON } = render(<ProgressBar progress={33.33} />);
+    test('renders with fractional progress', async () => {
+      const { toJSON } = await render(<ProgressBar progress={33.33} />);
 
       expect(fillStyle(toJSON() as RenderedNode).width).toBe('33.33%');
     });

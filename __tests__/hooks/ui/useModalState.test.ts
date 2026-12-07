@@ -18,17 +18,17 @@ interface TestData {
 }
 
 describe('useModalState', () => {
-  test('should initialize with modal closed and no data', () => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  test('should initialize with modal closed and no data', async () => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
     expect(result.current.isVisible).toBeFalsy();
     expect(result.current.data).toBeNull();
   });
 
-  test('should open modal without data', () => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  test('should open modal without data', async () => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
-    act(() => {
+    await act(() => {
       result.current.open();
     });
 
@@ -36,12 +36,12 @@ describe('useModalState', () => {
     expect(result.current.data).toBeNull();
   });
 
-  test('should open modal with data payload', () => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  test('should open modal with data payload', async () => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
     const testData: TestData = { id: 1, name: 'Test' };
 
-    act(() => {
+    await act(() => {
       result.current.open(testData);
     });
 
@@ -49,19 +49,19 @@ describe('useModalState', () => {
     expect(result.current.data).toEqual(testData);
   });
 
-  test('should close modal and clear data', () => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  test('should close modal and clear data', async () => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
     const testData: TestData = { id: 1, name: 'Test' };
 
-    act(() => {
+    await act(() => {
       result.current.open(testData);
     });
 
     expect(result.current.isVisible).toBeTruthy();
     expect(result.current.data).toEqual(testData);
 
-    act(() => {
+    await act(() => {
       result.current.close();
     });
 
@@ -78,22 +78,22 @@ describe('useModalState', () => {
     },
     {
       description: 'open to closed',
-      setup: (result: any) => {
-        act(() => {
+      setup: async (result: any) => {
+        await act(() => {
           result.current.open();
         });
       },
       expectedBefore: true,
       expectedAfter: false,
     },
-  ])('should toggle modal from $description', ({ setup, expectedBefore, expectedAfter }) => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  ])('should toggle modal from $description', async ({ setup, expectedBefore, expectedAfter }) => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
-    setup(result);
+    await setup(result);
 
     expect(result.current.isVisible).toBe(expectedBefore);
 
-    act(() => {
+    await act(() => {
       result.current.toggle();
     });
 
@@ -103,12 +103,12 @@ describe('useModalState', () => {
     }
   });
 
-  test('should toggle with data payload when opening', () => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  test('should toggle with data payload when opening', async () => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
     const testData: TestData = { id: 2, name: 'Toggle Test' };
 
-    act(() => {
+    await act(() => {
       result.current.toggle(testData);
     });
 
@@ -116,39 +116,39 @@ describe('useModalState', () => {
     expect(result.current.data).toEqual(testData);
   });
 
-  test('should update data when opening modal multiple times', () => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  test('should update data when opening modal multiple times', async () => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
     const data1: TestData = { id: 1, name: 'First' };
     const data2: TestData = { id: 2, name: 'Second' };
 
-    act(() => {
+    await act(() => {
       result.current.open(data1);
     });
 
     expect(result.current.data).toEqual(data1);
 
-    act(() => {
+    await act(() => {
       result.current.close();
     });
 
-    act(() => {
+    await act(() => {
       result.current.open(data2);
     });
 
     expect(result.current.data).toEqual(data2);
   });
 
-  test('should maintain stable function references', () => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  test('should maintain stable function references', async () => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
     const { open, close, toggle } = result.current;
 
     // Open and close to trigger state changes
-    act(() => {
+    await act(() => {
       open();
     });
-    act(() => {
+    await act(() => {
       close();
     });
 
@@ -171,20 +171,20 @@ describe('useModalState', () => {
       type: 'object',
       value: { id: 1, name: 'Test' },
     },
-  ])('should work with $type data type', ({ value }) => {
-    const { result } = renderHook(() => useModalState<typeof value>());
+  ])('should work with $type data type', async ({ value }) => {
+    const { result } = await renderHook(() => useModalState<typeof value>());
 
-    act(() => {
+    await act(() => {
       result.current.open(value);
     });
 
     expect(result.current.data).toEqual(value);
   });
 
-  test('should handle undefined payload gracefully', () => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  test('should handle undefined payload gracefully', async () => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
-    act(() => {
+    await act(() => {
       result.current.open(undefined);
     });
 
@@ -192,13 +192,13 @@ describe('useModalState', () => {
     expect(result.current.data).toBeNull();
   });
 
-  test('should allow opening modal without closing first', () => {
-    const { result } = renderHook(() => useModalState<TestData>());
+  test('should allow opening modal without closing first', async () => {
+    const { result } = await renderHook(() => useModalState<TestData>());
 
     const data1: TestData = { id: 1, name: 'First' };
     const data2: TestData = { id: 2, name: 'Second' };
 
-    act(() => {
+    await act(() => {
       result.current.open(data1);
     });
 
@@ -206,7 +206,7 @@ describe('useModalState', () => {
     expect(result.current.data).toEqual(data1);
 
     // Open again without closing - should update data
-    act(() => {
+    await act(() => {
       result.current.open(data2);
     });
 
@@ -214,13 +214,13 @@ describe('useModalState', () => {
     expect(result.current.data).toEqual(data2);
   });
 
-  test('should handle complex object data', () => {
+  test('should handle complex object data', async () => {
     interface ComplexData {
       user: { id: number; name: string };
       metadata: { timestamp: string; tags: string[] };
     }
 
-    const { result } = renderHook(() => useModalState<ComplexData>());
+    const { result } = await renderHook(() => useModalState<ComplexData>());
 
     const complexData: ComplexData = {
       user: { id: 1, name: 'John' },
@@ -230,7 +230,7 @@ describe('useModalState', () => {
       },
     };
 
-    act(() => {
+    await act(() => {
       result.current.open(complexData);
     });
 

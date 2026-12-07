@@ -27,49 +27,49 @@ describe('useIsDarkMode', () => {
     jest.clearAllMocks();
   });
 
-  test('returns true when theme is dark', () => {
+  test('returns true when theme is dark', async () => {
     mockStoredTheme = Theme.Dark;
 
-    const { result } = renderHook(() => useIsDarkMode());
+    const { result } = await renderHook(() => useIsDarkMode());
 
     expect(result.current).toBeTruthy();
   });
 
-  test('returns false when theme is light', () => {
+  test('returns false when theme is light', async () => {
     mockStoredTheme = Theme.Light;
 
-    const { result } = renderHook(() => useIsDarkMode());
+    const { result } = await renderHook(() => useIsDarkMode());
 
     expect(result.current).toBeFalsy();
   });
 
-  test('a stored null theme is the shipped default, Dark, whatever the OS says', () => {
+  test('a stored null theme is the shipped default, Dark, whatever the OS says', async () => {
     // The OS-appearance fallback is gone: every reader of an unset theme now
     // agrees on Dark, and no theme reader subscribes to the system scheme.
     mockStoredTheme = null;
     mockedUseColorScheme.mockReturnValue('light');
 
-    const { result } = renderHook(() => useIsDarkMode());
+    const { result } = await renderHook(() => useIsDarkMode());
 
     expect(result.current).toBe(true);
     expect(mockedUseColorScheme).not.toHaveBeenCalled();
   });
 
-  test('returns false for sepia theme', () => {
+  test('returns false for sepia theme', async () => {
     mockStoredTheme = Theme.Sepia;
 
-    const { result } = renderHook(() => useIsDarkMode());
+    const { result } = await renderHook(() => useIsDarkMode());
 
     expect(result.current).toBeFalsy();
   });
 });
 
 describe('useNativeColorScheme', () => {
-  test('follows the app theme, with sepia as light', () => {
+  test('follows the app theme, with sepia as light', async () => {
     mockStoredTheme = Theme.Sepia;
-    expect(renderHook(() => useNativeColorScheme()).result.current).toBe('light');
+    expect((await renderHook(() => useNativeColorScheme())).result.current).toBe('light');
 
     mockStoredTheme = Theme.Dark;
-    expect(renderHook(() => useNativeColorScheme()).result.current).toBe('dark');
+    expect((await renderHook(() => useNativeColorScheme())).result.current).toBe('dark');
   });
 });

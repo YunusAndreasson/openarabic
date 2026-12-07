@@ -74,24 +74,24 @@ test('the receipt waits for a tap; denial keeps practice, recovery is once and o
       rootId: mockWord.root_id,
     },
   };
-  const first = renderHook(() => useReviewReminder('a', receipt), { wrapper });
+  const first = await renderHook(() => useReviewReminder('a', receipt), { wrapper });
   await waitFor(() => expect(first.result.current.state).toBe('offer'));
   expect(ask).not.toHaveBeenCalled();
   await act(() => first.result.current.act());
   await waitFor(() => expect(first.result.current.state).toBe('off'));
   expect(ask).toHaveBeenCalledTimes(1);
-  first.unmount();
+  await first.unmount();
   await backgroundReminderSession(now);
   jest.setSystemTime(now + 86400000);
   await enterReminderSession(false);
-  const later = renderHook(() => useReviewReminder('a'), { wrapper });
+  const later = await renderHook(() => useReviewReminder('a'), { wrapper });
   await waitFor(() => expect(later.result.current.state).toBe('recovery'));
   expect(later.result.current.settingsAction).toBe(true);
   expect(Linking.openURL).not.toHaveBeenCalled();
   await act(() => later.result.current.act());
   expect(Linking.openURL).toHaveBeenCalledWith('app-settings:notifications');
-  later.unmount();
-  const next = renderHook(() => useReviewReminder('a'), { wrapper });
+  await later.unmount();
+  const next = await renderHook(() => useReviewReminder('a'), { wrapper });
   await waitFor(() => expect(next.result.current.state).toBe('off'));
   expect(ask).toHaveBeenCalledTimes(1);
 });
@@ -121,7 +121,7 @@ test('the recovery target obeys the same Review cooldown as Practice', async () 
   };
   queryClient.setQueryData(fsrsQueries.all('a').queryKey, [recentlyReviewed, mockWord]);
   queryClient.setQueryData(fsrsQueries.lastCompletedAtKey('a'), Date.now());
-  const view = renderHook(() => useReviewReminder('a'), { wrapper });
+  const view = await renderHook(() => useReviewReminder('a'), { wrapper });
   await waitFor(() => expect(view.result.current.state).toBe('recovery'));
   expect(view.result.current.due?.root_id).toBe(mockWord.root_id);
 });

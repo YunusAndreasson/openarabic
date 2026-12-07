@@ -49,10 +49,10 @@ test.each([
     const { wrapper, queryClient } = createHookTestWrapper({ withRedux: true });
     queryClient.getMutationCache().config.onError = (error, _variables, _context, mutation) =>
       reportQueryFailure(error, mutation.meta);
-    const { result } = renderHook(() => useAddBeginnerArticles(), { wrapper });
+    const { result } = await renderHook(() => useAddBeginnerArticles(), { wrapper });
 
     await waitFor(() => expect(result.current.hasArticlesAvailable).toBe(true));
-    act(() => result.current.addArticles());
+    await act(() => result.current.addArticles());
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(mockShowToast).not.toHaveBeenCalled();
     expect(handleError).toHaveBeenCalledTimes(1);
@@ -62,13 +62,13 @@ test.each([
 
 test('an offline tap restores the same reader and articles after a restart', async () => {
   const { wrapper, queryClient } = createHookTestWrapper({ withRedux: true });
-  const { result, unmount } = renderHook(() => useAddBeginnerArticles(), { wrapper });
+  const { result, unmount } = await renderHook(() => useAddBeginnerArticles(), { wrapper });
   await waitFor(() => expect(result.current.hasArticlesAvailable).toBe(true));
   onlineManager.setOnline(false);
-  act(() => result.current.addArticles());
+  await act(() => result.current.addArticles());
   await waitFor(() => expect(result.current.isLoading).toBe(true));
   const persisted = JSON.parse(JSON.stringify(dehydrate(queryClient)));
-  unmount();
+  await unmount();
   queryClient.clear();
 
   const restored = new QueryClient();
@@ -97,9 +97,9 @@ test('a transfer interrupted after an online tap resumes with the original artic
       throw new Error('The network connection was lost.');
     })
     .mockResolvedValue(undefined);
-  const { result } = renderHook(() => useAddBeginnerArticles(), { wrapper });
+  const { result } = await renderHook(() => useAddBeginnerArticles(), { wrapper });
   await waitFor(() => expect(result.current.hasArticlesAvailable).toBe(true));
-  act(() => result.current.addArticles());
+  await act(() => result.current.addArticles());
   await waitFor(
     () => expect(queryClient.getMutationCache().getAll()[0]?.state.isPaused).toBe(true),
     { timeout: 2500 },

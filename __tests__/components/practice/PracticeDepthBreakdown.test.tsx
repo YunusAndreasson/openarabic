@@ -67,8 +67,8 @@ function renderedTextInOrder(view: RenderResult): string[] {
 }
 
 describe('PracticeDepthBreakdown', () => {
-  test('the headline is the exact total, and the per-word average is marked as one', () => {
-    const view = render(<PracticeDepthBreakdown studyWords={words} />);
+  test('the headline is the exact total, and the per-word average is marked as one', async () => {
+    const view = await render(<PracticeDepthBreakdown studyWords={words} />);
 
     // 15 + 6 + 2 + 1 = 24 grades given. Exact, so printed bare.
     expect(view.getByText('24')).toBeTruthy();
@@ -78,9 +78,9 @@ describe('PracticeDepthBreakdown', () => {
     expect(view.getByText(average(5))).toBeTruthy();
   });
 
-  test('there is no per-study-day average', () => {
+  test('there is no per-study-day average', async () => {
     // Its denominator undercounted by a multiple; `≈` could not make it true.
-    const view = render(<PracticeDepthBreakdown studyWords={words} />);
+    const view = await render(<PracticeDepthBreakdown studyWords={words} />);
 
     expect(view.queryByText(average(8))).toBeNull();
     // Two readouts: Total and Per word.
@@ -88,8 +88,8 @@ describe('PracticeDepthBreakdown', () => {
     expect(view.getByText(STRINGS.DEPTH_METRIC_PER_WORD)).toBeTruthy();
   });
 
-  test('a vocabulary with no reviews prints exact zeros, not approximations', () => {
-    const view = render(<PracticeDepthBreakdown studyWords={[withReps(1, 0)]} />);
+  test('a vocabulary with no reviews prints exact zeros, not approximations', async () => {
+    const view = await render(<PracticeDepthBreakdown studyWords={[withReps(1, 0)]} />);
 
     // Per word divides by a real word, so its answer is an exact zero — printed
     // bare, matching the Total tile beside it rather than claiming to
@@ -100,11 +100,11 @@ describe('PracticeDepthBreakdown', () => {
     expect(view.getByText(STRINGS.DEPTH_EMPTY)).toBeTruthy();
   });
 
-  test('a real average below a half says so, rather than rounding to zero', () => {
+  test('a real average below a half says so, rather than rounding to zero', async () => {
     // One review across three saved words. `≈0` beside a Total of `1` reads as
     // a contradiction, and this is the first-week account the sheet should be
     // least discouraging to.
-    const view = render(
+    const view = await render(
       <PracticeDepthBreakdown studyWords={[withReps(1, 1), withReps(2, 0), withReps(3, 0)]} />,
     );
 
@@ -113,11 +113,11 @@ describe('PracticeDepthBreakdown', () => {
     expect(view.queryByText(STRINGS.EMPTY_METRIC)).toBeNull();
   });
 
-  test('the copy reads a review count as grades given, never as mastery', () => {
+  test('the copy reads a review count as grades given, never as mastery', async () => {
     // `fsrs_reps` counts Again as well as Good, so a word forgotten again and
     // again sits in the deepest band. Nothing on this sheet may call that band
     // easy, reliable or "drilled".
-    const view = render(<PracticeDepthBreakdown studyWords={words} />);
+    const view = await render(<PracticeDepthBreakdown studyWords={words} />);
     const text = renderedTextInOrder(view).join(' ').toLowerCase();
 
     for (const claim of ['reliabl', 'drilled', 'ask least', 'bedding in', 'mastered', 'easy']) {
@@ -126,10 +126,10 @@ describe('PracticeDepthBreakdown', () => {
     expect(view.getByText(STRINGS.DEPTH_EXPLAINER)).toBeTruthy();
   });
 
-  test('"per word" counts every saved word, not only the practised ones', () => {
+  test('"per word" counts every saved word, not only the practised ones', async () => {
     // The bug: dividing by reviewed words alone printed "≈12 per word" directly
     // above a row saying 3 of the 4 words had never been reviewed.
-    const view = render(
+    const view = await render(
       <PracticeDepthBreakdown
         studyWords={[withReps(1, 12), withReps(2, 0), withReps(3, 0), withReps(4, 0)]}
       />,
@@ -139,8 +139,8 @@ describe('PracticeDepthBreakdown', () => {
     expect(view.queryByText(average(12))).toBeNull();
   });
 
-  test('every band is named, and each carries its own count', () => {
-    const view = render(<PracticeDepthBreakdown studyWords={words} />);
+  test('every band is named, and each carries its own count', async () => {
+    const view = await render(<PracticeDepthBreakdown studyWords={words} />);
 
     for (const label of [
       STRINGS.DEPTH_BAND_DEEP,
@@ -157,7 +157,7 @@ describe('PracticeDepthBreakdown', () => {
     expect(view.getByText(STRINGS.DEPTH_EXPLAINER)).toBeTruthy();
   });
 
-  test('bands ascend, and the row with no practice behind it comes last', () => {
+  test('bands ascend, and the row with no practice behind it comes last', async () => {
     // One rule for both breakdown sheets: ascending, residual last. The memory
     // sheet's order is fixed by the constellation it details — HORIZON_BAND_KEYS
     // is the left-to-right order of that chart's log-time axis — so this list is
@@ -168,7 +168,7 @@ describe('PracticeDepthBreakdown', () => {
     // Asserted against literal labels rather than DEPTH_BAND_KEYS: the hook
     // builds its bands BY mapping that constant, so an assertion that references
     // it passes whichever way the constant is pointing.
-    const view = render(<PracticeDepthBreakdown studyWords={words} />);
+    const view = await render(<PracticeDepthBreakdown studyWords={words} />);
 
     const order = renderedTextInOrder(view).filter(text =>
       (
@@ -191,19 +191,19 @@ describe('PracticeDepthBreakdown', () => {
     ]);
   });
 
-  test('the two headline tiles are readouts, so neither claims a disclosure', () => {
+  test('the two headline tiles are readouts, so neither claims a disclosure', async () => {
     // These are the same `MetricCard` at the same size as the pressable tiles on
     // the practice screen. Every band row below them that has words is a link and
     // carries a chevron; the tiles are not, so they must not.
-    const view = render(<PracticeDepthBreakdown studyWords={words} />);
+    const view = await render(<PracticeDepthBreakdown studyWords={words} />);
 
     // Five bands, one word in each, so five linked rows — and nothing else.
     expect(view.getAllByText(CHEVRON)).toHaveLength(5);
   });
 
-  test('a band with words leads somewhere; an empty band does not claim to', () => {
+  test('a band with words leads somewhere; an empty band does not claim to', async () => {
     // Nothing has been reviewed 10+ times here, so that row must not be a link.
-    const view = render(<PracticeDepthBreakdown studyWords={[withReps(1, 3)]} />);
+    const view = await render(<PracticeDepthBreakdown studyWords={[withReps(1, 3)]} />);
 
     const linked = view.getByLabelText(
       STRINGS.BREAKDOWN_ROW_A11Y.replace('{band}', STRINGS.DEPTH_BAND_FEW)

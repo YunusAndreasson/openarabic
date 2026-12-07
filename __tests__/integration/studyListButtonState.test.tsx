@@ -115,7 +115,7 @@ describe('Study List Button State - Bug Reproduction', () => {
       queryClient.setQueryData(fsrsQueries.all(mockUserId).queryKey, []);
       queryClient.setQueryData(fsrsQueries.allWithCooldown(mockUserId, 24).queryKey, []);
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () => useStudyWordMutations(jest.fn(async (..._args: unknown[]) => undefined)),
         { wrapper },
       );
@@ -193,7 +193,7 @@ describe('Study List Button State - Bug Reproduction', () => {
       queryClient.setQueryData(fsrsQueries.all(mockUserId).queryKey, []);
       queryClient.setQueryData(fsrsQueries.allWithCooldown(mockUserId, 24).queryKey, []);
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () => useStudyWordMutations(jest.fn(async (..._args: unknown[]) => undefined)),
         { wrapper },
       );
@@ -255,7 +255,7 @@ describe('Study List Button State - Bug Reproduction', () => {
       const existingWord = createStudyWord(mockRootId);
       queryClient.setQueryData(fsrsQueries.all(mockUserId).queryKey, [existingWord]);
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () => useStudyWordMutations(jest.fn(async (..._args: unknown[]) => undefined)),
         { wrapper },
       );
@@ -279,7 +279,7 @@ describe('Study List Button State - Bug Reproduction', () => {
     test('should handle rapid toggles without state desync', async () => {
       queryClient.setQueryData(fsrsQueries.all(mockUserId).queryKey, []);
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () => useStudyWordMutations(jest.fn(async (..._args: unknown[]) => undefined)),
         { wrapper },
       );
@@ -310,7 +310,7 @@ describe('Study List Button State - Bug Reproduction', () => {
 
       const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries');
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () => useStudyWordMutations(jest.fn(async (..._args: unknown[]) => undefined)),
         { wrapper },
       );
@@ -342,7 +342,7 @@ describe('Study List Button State - Bug Reproduction', () => {
       const existingWord = createStudyWord(mockRootId);
       queryClient.setQueryData(fsrsQueries.all(mockUserId).queryKey, [existingWord]);
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () => useStudyWordMutations(jest.fn(async (..._args: unknown[]) => undefined)),
         { wrapper },
       );

@@ -18,12 +18,12 @@ jest.mock('@/hooks/theme/useColors', () =>
 );
 
 describe('EmailLink', () => {
-  test('opens the mail composer even where canOpenURL says no', () => {
+  test('opens the mail composer even where canOpenURL says no', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(false);
 
-    render(<EmailLink email="hello@example.com" />);
-    fireEvent.press(screen.getByRole('link', { name: 'hello@example.com' }));
+    await render(<EmailLink email="hello@example.com" />);
+    await fireEvent.press(screen.getByRole('link', { name: 'hello@example.com' }));
 
     expect(openURL).toHaveBeenCalledWith('mailto:hello@example.com');
   });

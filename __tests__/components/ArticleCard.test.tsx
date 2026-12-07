@@ -118,40 +118,42 @@ describe('ArticleCard Component', () => {
   });
 
   describe('Basic Rendering', () => {
-    test('renders article title correctly', () => {
-      const { getByText } = renderCard(<ArticleCard {...defaultProps} />);
+    test('renders article title correctly', async () => {
+      const { getByText } = await renderCard(<ArticleCard {...defaultProps} />);
 
       expect(getByText('Introduction to Arabic Grammar')).toBeTruthy();
     });
 
-    test('renders author name correctly', () => {
-      const { getByText } = renderCard(<ArticleCard {...defaultProps} />);
+    test('renders author name correctly', async () => {
+      const { getByText } = await renderCard(<ArticleCard {...defaultProps} />);
 
       // Author is formatted with category
       expect(getByText(/Dr. Ahmad/)).toBeTruthy();
     });
 
-    test('renders metadata with author, category, and reading time', () => {
-      const { getByText } = renderCard(<ArticleCard {...defaultProps} />);
+    test('renders metadata with author, category, and reading time', async () => {
+      const { getByText } = await renderCard(<ArticleCard {...defaultProps} />);
 
       // Metadata string format: "Dr. Ahmad · Grammar · 1 min"
       expect(getByText(/Dr\. Ahmad · Grammar · \d+ min/)).toBeTruthy();
     });
 
-    test('renders summary text', () => {
-      const { getByText } = renderCard(<ArticleCard {...defaultProps} />);
+    test('renders summary text', async () => {
+      const { getByText } = await renderCard(<ArticleCard {...defaultProps} />);
 
       expect(getByText('Learn the basics of Arabic grammar and sentence structure.')).toBeTruthy();
     });
 
-    test('renders with testID for testing', () => {
-      const { getByTestId } = renderCard(<ArticleCard {...defaultProps} testID="article-card-1" />);
+    test('renders with testID for testing', async () => {
+      const { getByTestId } = await renderCard(
+        <ArticleCard {...defaultProps} testID="article-card-1" />,
+      );
 
       expect(getByTestId('article-card-1')).toBeTruthy();
     });
 
-    test('renders image with correct source', () => {
-      const { getByTestId } = renderCard(<ArticleCard {...defaultProps} />);
+    test('renders image with correct source', async () => {
+      const { getByTestId } = await renderCard(<ArticleCard {...defaultProps} />);
 
       // EnhancedImage is mocked but we can verify it renders
       expect(getByTestId('article-image')).toBeTruthy();
@@ -159,30 +161,32 @@ describe('ArticleCard Component', () => {
   });
 
   describe('Navigation', () => {
-    test('navigates to article on press', () => {
+    test('navigates to article on press', async () => {
       const mockPush = jest.fn();
       jest.mocked(useRouter).mockReturnValue({ push: mockPush });
 
-      const { getByTestId } = renderCard(<ArticleCard {...defaultProps} testID="article-card" />);
+      const { getByTestId } = await renderCard(
+        <ArticleCard {...defaultProps} testID="article-card" />,
+      );
 
       const card = getByTestId('article-card');
-      fireEvent.press(card);
+      await fireEvent.press(card);
 
       // Should navigate to article detail screen
       expect(mockPush).toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/article/[id]' }));
     });
 
-    test('includes article ID in navigation path', () => {
+    test('includes article ID in navigation path', async () => {
       const mockPush = jest.fn();
       jest.mocked(useRouter).mockReturnValue({ push: mockPush });
 
       const article = createMockArticle({ id: articleId(42) });
       const props = { ...defaultProps, article };
 
-      const { getByTestId } = renderCard(<ArticleCard {...props} testID="article-card" />);
+      const { getByTestId } = await renderCard(<ArticleCard {...props} testID="article-card" />);
 
-      fireEvent.press(getByTestId('article-card'));
+      await fireEvent.press(getByTestId('article-card'));
 
       expect(mockPush).toHaveBeenCalledWith(
         expect.objectContaining({ params: expect.objectContaining({ id: 42 }) }),
@@ -191,21 +195,21 @@ describe('ArticleCard Component', () => {
   });
 
   describe('Category in Metadata', () => {
-    test('displays category from article object in metadata', () => {
+    test('displays category from article object in metadata', async () => {
       const article = createMockArticle({
         category: { id: 2, name: 'Culture' },
       });
-      const { getByText } = renderCard(<ArticleCard {...defaultProps} article={article} />);
+      const { getByText } = await renderCard(<ArticleCard {...defaultProps} article={article} />);
 
       // Category is shown in metadata string
       expect(getByText(/Culture/)).toBeTruthy();
     });
 
-    test('capitalizes category in metadata', () => {
+    test('capitalizes category in metadata', async () => {
       const article = createMockArticle({
         category: { id: 3, name: 'advanced topics' },
       });
-      const { getByText } = renderCard(<ArticleCard {...defaultProps} article={article} />);
+      const { getByText } = await renderCard(<ArticleCard {...defaultProps} article={article} />);
 
       // Should capitalize first letter
       expect(getByText(/Advanced topics/)).toBeTruthy();
@@ -213,40 +217,40 @@ describe('ArticleCard Component', () => {
   });
 
   describe('Text Truncation', () => {
-    test('handles very long titles and still renders title', () => {
+    test('handles very long titles and still renders title', async () => {
       const longTitle = 'A'.repeat(200);
       const props = {
         ...defaultProps,
         title: longTitle,
       };
 
-      const { getByText } = renderCard(<ArticleCard {...props} />);
+      const { getByText } = await renderCard(<ArticleCard {...props} />);
 
       // Verify the long title is rendered in the component
       const titleElement = getByText(longTitle);
       expect(titleElement.props.children).toBe(longTitle);
     });
 
-    test('handles very long summaries and preserves content', () => {
+    test('handles very long summaries and preserves content', async () => {
       const longSummary = 'B'.repeat(500);
       const props = {
         ...defaultProps,
         summary: longSummary,
       };
 
-      const { getByText } = renderCard(<ArticleCard {...props} />);
+      const { getByText } = await renderCard(<ArticleCard {...props} />);
 
       const summaryElement = getByText(longSummary);
       expect(summaryElement.props.children).toBe(longSummary);
     });
 
-    test('handles empty summary by still rendering card with other content', () => {
+    test('handles empty summary by still rendering card with other content', async () => {
       const props = {
         ...defaultProps,
         summary: '',
       };
 
-      const { getByText, getByTestId } = renderCard(<ArticleCard {...props} testID="card" />);
+      const { getByText, getByTestId } = await renderCard(<ArticleCard {...props} testID="card" />);
 
       // Card should render with title still visible
       expect(getByTestId('card')).toBeDefined();
@@ -255,33 +259,33 @@ describe('ArticleCard Component', () => {
   });
 
   describe('Image Handling', () => {
-    test('renders with valid image URL', () => {
-      const { getByTestId } = renderCard(<ArticleCard {...defaultProps} />);
+    test('renders with valid image URL', async () => {
+      const { getByTestId } = await renderCard(<ArticleCard {...defaultProps} />);
 
       const imageElement = getByTestId('article-image');
       expect(imageElement).toBeDefined();
     });
 
-    test('handles missing image URL by still rendering card', () => {
+    test('handles missing image URL by still rendering card', async () => {
       const props = {
         ...defaultProps,
         imageUrl: '',
       };
 
-      const { getByText, getByTestId } = renderCard(<ArticleCard {...props} testID="card" />);
+      const { getByText, getByTestId } = await renderCard(<ArticleCard {...props} testID="card" />);
 
       // Card should still render with title visible
       expect(getByTestId('card')).toBeDefined();
       expect(getByText(defaultProps.title)).toBeDefined();
     });
 
-    test('handles invalid image URL by rendering card with title', () => {
+    test('handles invalid image URL by rendering card with title', async () => {
       const props = {
         ...defaultProps,
         imageUrl: 'not-a-valid-url',
       };
 
-      const { getByText, getByTestId } = renderCard(<ArticleCard {...props} testID="card" />);
+      const { getByText, getByTestId } = await renderCard(<ArticleCard {...props} testID="card" />);
 
       // Card should still render functional
       expect(getByTestId('card')).toBeDefined();
@@ -290,7 +294,7 @@ describe('ArticleCard Component', () => {
   });
 
   describe('Different Article Types', () => {
-    test('renders beginner article correctly', () => {
+    test('renders beginner article correctly', async () => {
       const article = createMockArticle({
         difficulty_level: 1,
         category: { id: 1, name: 'Basics' },
@@ -300,13 +304,13 @@ describe('ArticleCard Component', () => {
         article,
       };
 
-      const { getByText } = renderCard(<ArticleCard {...props} />);
+      const { getByText } = await renderCard(<ArticleCard {...props} />);
 
       // Category shown in metadata
       expect(getByText(/Basics/)).toBeTruthy();
     });
 
-    test('renders advanced article correctly', () => {
+    test('renders advanced article correctly', async () => {
       const article = createMockArticle({
         difficulty_level: 5,
         category: { id: 2, name: 'Advanced' },
@@ -316,13 +320,13 @@ describe('ArticleCard Component', () => {
         article,
       };
 
-      const { getByText } = renderCard(<ArticleCard {...props} />);
+      const { getByText } = await renderCard(<ArticleCard {...props} />);
 
       // Category shown in metadata
       expect(getByText(/Advanced/)).toBeTruthy();
     });
 
-    test('renders article with Arabic author name', () => {
+    test('renders article with Arabic author name', async () => {
       const arabicArticle = createMockArticle({
         author: { id: 2, name: 'أحمد محمود' },
       });
@@ -331,25 +335,27 @@ describe('ArticleCard Component', () => {
         article: arabicArticle,
       };
 
-      const { getByText } = renderCard(<ArticleCard {...props} />);
+      const { getByText } = await renderCard(<ArticleCard {...props} />);
 
       expect(getByText(/أحمد محمود/)).toBeTruthy();
     });
   });
 
   describe('Featured Articles', () => {
-    test('renders featured article variant', () => {
+    test('renders featured article variant', async () => {
       const props = {
         ...defaultProps,
         isFeaturedArticle: true,
       };
 
-      const { getByTestId } = renderCard(<ArticleCard {...props} testID="featured-article" />);
+      const { getByTestId } = await renderCard(
+        <ArticleCard {...props} testID="featured-article" />,
+      );
 
       expect(getByTestId('featured-article')).toBeTruthy();
     });
 
-    test('navigates correctly from featured article', () => {
+    test('navigates correctly from featured article', async () => {
       const mockPush = jest.fn();
       jest.mocked(useRouter).mockReturnValue({ push: mockPush });
 
@@ -358,16 +364,18 @@ describe('ArticleCard Component', () => {
         isFeaturedArticle: true,
       };
 
-      const { getByTestId } = renderCard(<ArticleCard {...props} testID="featured-article" />);
+      const { getByTestId } = await renderCard(
+        <ArticleCard {...props} testID="featured-article" />,
+      );
 
-      fireEvent.press(getByTestId('featured-article'));
+      await fireEvent.press(getByTestId('featured-article'));
 
       expect(mockPush).toHaveBeenCalled();
     });
   });
 
   describe('Edge Cases', () => {
-    test('handles article with no author by rendering card without author in metadata', () => {
+    test('handles article with no author by rendering card without author in metadata', async () => {
       const article = createMockArticle({
         author: { id: 1, name: '' },
       });
@@ -376,14 +384,14 @@ describe('ArticleCard Component', () => {
         article,
       };
 
-      const { getByTestId, getByText } = renderCard(<ArticleCard {...props} testID="card" />);
+      const { getByTestId, getByText } = await renderCard(<ArticleCard {...props} testID="card" />);
 
       // Card renders with title visible
       expect(getByTestId('card')).toBeDefined();
       expect(getByText(defaultProps.title)).toBeDefined();
     });
 
-    test('handles article with no category by rendering card with title', () => {
+    test('handles article with no category by rendering card with title', async () => {
       const article = createMockArticle({
         category: { id: 1, name: '' },
       });
@@ -392,46 +400,46 @@ describe('ArticleCard Component', () => {
         article,
       };
 
-      const { getByTestId, getByText } = renderCard(<ArticleCard {...props} testID="card" />);
+      const { getByTestId, getByText } = await renderCard(<ArticleCard {...props} testID="card" />);
 
       expect(getByTestId('card')).toBeDefined();
       expect(getByText(defaultProps.title)).toBeDefined();
     });
 
-    test('handles special characters in title', () => {
+    test('handles special characters in title', async () => {
       const specialTitle = 'Arabic & Grammar: A Comprehensive Guide (2024)';
       const props = {
         ...defaultProps,
         title: specialTitle,
       };
 
-      const { getByText } = renderCard(<ArticleCard {...props} />);
+      const { getByText } = await renderCard(<ArticleCard {...props} />);
 
       const titleElement = getByText(specialTitle);
       expect(titleElement.props.children).toBe(specialTitle);
     });
 
-    test('handles RTL text in title', () => {
+    test('handles RTL text in title', async () => {
       const arabicTitle = 'النحو العربي للمبتدئين';
       const props = {
         ...defaultProps,
         title: arabicTitle,
       };
 
-      const { getByText } = renderCard(<ArticleCard {...props} />);
+      const { getByText } = await renderCard(<ArticleCard {...props} />);
 
       const titleElement = getByText(arabicTitle);
       expect(titleElement.props.children).toBe(arabicTitle);
     });
 
-    test('handles mixed LTR and RTL text', () => {
+    test('handles mixed LTR and RTL text', async () => {
       const mixedTitle = 'Arabic Grammar - النحو العربي';
       const props = {
         ...defaultProps,
         title: mixedTitle,
       };
 
-      const { getByText } = renderCard(<ArticleCard {...props} />);
+      const { getByText } = await renderCard(<ArticleCard {...props} />);
 
       const titleElement = getByText(mixedTitle);
       expect(titleElement.props.children).toBe(mixedTitle);
@@ -439,7 +447,7 @@ describe('ArticleCard Component', () => {
   });
 
   describe('Performance', () => {
-    test('renders 10 cards within acceptable time', () => {
+    test('renders 10 cards within acceptable time', async () => {
       const articles = Array.from({ length: 10 }, (_, i) =>
         createMockArticle({
           id: articleId(i + 1),
@@ -448,9 +456,9 @@ describe('ArticleCard Component', () => {
       );
 
       const start = Date.now();
-      articles.forEach(article => {
-        renderCard(<ArticleCard {...defaultProps} title={article.title} article={article} />);
-      });
+      for (const article of articles) {
+        await renderCard(<ArticleCard {...defaultProps} title={article.title} article={article} />);
+      }
       const elapsed = Date.now() - start;
 
       // Tightened threshold: 10 simple cards should render in < 200ms in test env
@@ -459,15 +467,17 @@ describe('ArticleCard Component', () => {
   });
 
   describe('Accessibility', () => {
-    test('provides accessible card for screen readers', () => {
-      const { getByTestId } = renderCard(<ArticleCard {...defaultProps} testID="article-card" />);
+    test('provides accessible card for screen readers', async () => {
+      const { getByTestId } = await renderCard(
+        <ArticleCard {...defaultProps} testID="article-card" />,
+      );
 
       const card = getByTestId('article-card');
       expect(card).toBeTruthy();
     });
 
-    test('includes all important text content', () => {
-      const { getByText } = renderCard(<ArticleCard {...defaultProps} />);
+    test('includes all important text content', async () => {
+      const { getByText } = await renderCard(<ArticleCard {...defaultProps} />);
 
       // All key information should be accessible
       expect(getByText('Introduction to Arabic Grammar')).toBeTruthy();
@@ -478,16 +488,16 @@ describe('ArticleCard Component', () => {
   });
 
   describe('Regression Tests', () => {
-    test('should navigate to correct article detail route', () => {
+    test('should navigate to correct article detail route', async () => {
       const mockPush = jest.fn();
       jest.mocked(useRouter).mockReturnValue({ push: mockPush });
 
       const article = createMockArticle({ id: articleId(123) });
       const props = { ...defaultProps, article };
 
-      const { getByTestId } = renderCard(<ArticleCard {...props} testID="card" />);
+      const { getByTestId } = await renderCard(<ArticleCard {...props} testID="card" />);
 
-      fireEvent.press(getByTestId('card'));
+      await fireEvent.press(getByTestId('card'));
 
       // Regression: Ensure route follows /article/[id] pattern
       expect(mockPush).toHaveBeenCalledWith(
@@ -498,12 +508,14 @@ describe('ArticleCard Component', () => {
       );
     });
 
-    test('should format author and category correctly', () => {
+    test('should format author and category correctly', async () => {
       const customArticle = createMockArticle({
         author: { id: 2, name: 'Jane Smith' },
         category: { id: 2, name: 'Culture' },
       });
-      const { getByText } = renderCard(<ArticleCard {...defaultProps} article={customArticle} />);
+      const { getByText } = await renderCard(
+        <ArticleCard {...defaultProps} article={customArticle} />,
+      );
 
       // Should format as "Author · Category · X min"
       expect(getByText(/Jane Smith · Culture · \d+ min/)).toBeTruthy();

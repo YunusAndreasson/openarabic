@@ -16,21 +16,21 @@ jest.mock('@/hooks/theme/useColors', () =>
 );
 
 describe('GlyphButton', () => {
-  test('is a labelled button that runs its action', () => {
+  test('is a labelled button that runs its action', async () => {
     const onPress = jest.fn();
-    render(<GlyphButton accessibilityLabel="Dismiss" icon="close" onPress={onPress} />);
+    await render(<GlyphButton accessibilityLabel="Dismiss" icon="close" onPress={onPress} />);
 
     const button = screen.getByLabelText('Dismiss');
     expect(button).toHaveProp('accessibilityRole', 'button');
 
-    fireEvent.press(button);
+    await fireEvent.press(button);
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  test('retains selected state and suppresses repeat presses while a save is pending', () => {
+  test('retains selected state and suppresses repeat presses while a save is pending', async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <GlyphButton
         accessibilityLabel="Remove bookmark"
         accessibilityState={{ selected: true }}
@@ -42,22 +42,22 @@ describe('GlyphButton', () => {
 
     const button = screen.getByLabelText('Remove bookmark');
     expect(button).toHaveProp('accessibilityState', { selected: true, disabled: true });
-    fireEvent.press(button);
+    await fireEvent.press(button);
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  test('takes a target bigger than the glyph', () => {
-    render(<GlyphButton accessibilityLabel="Dismiss" icon="close" onPress={jest.fn()} />);
+  test('takes a target bigger than the glyph', async () => {
+    await render(<GlyphButton accessibilityLabel="Dismiss" icon="close" onPress={jest.fn()} />);
 
     expect(screen.getByLabelText('Dismiss').props.hitSlop).toBeTruthy();
   });
 
-  test('renders through the Pressable it is given (the reader passes gesture-handler’s)', () => {
+  test('renders through the Pressable it is given (the reader passes gesture-handler’s)', async () => {
     const Custom = jest.fn((props: React.ComponentProps<typeof Pressable>) => (
       <Pressable {...props} />
     ));
 
-    render(
+    await render(
       <GlyphButton
         accessibilityLabel="Dismiss"
         icon="close"

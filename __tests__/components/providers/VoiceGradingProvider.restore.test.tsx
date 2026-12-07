@@ -191,7 +191,7 @@ test('an interruption ending during an armed window settles the attempt before r
 });
 
 async function reviewAfterPrompt() {
-  const hook = renderHook(() => useVoiceGrading(), {
+  const hook = await renderHook(() => useVoiceGrading(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <VoiceGradingProvider>{children}</VoiceGradingProvider>
     ),
@@ -207,7 +207,7 @@ async function reviewAfterPrompt() {
 }
 
 test('watches interruptions only while a session holds the microphone', async () => {
-  const { result } = renderHook(() => useVoiceGrading(), {
+  const { result } = await renderHook(() => useVoiceGrading(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <VoiceGradingProvider>{children}</VoiceGradingProvider>
     ),
@@ -374,7 +374,7 @@ function renderProvider() {
 
 describe('holders', () => {
   test('a release that runs twice does not release another holder', async () => {
-    const { result } = renderProvider();
+    const { result } = await renderProvider();
     let first!: () => void;
     let second!: () => void;
     await act(async () => {
@@ -398,20 +398,20 @@ describe('holders', () => {
     expect(AudioManager.observeAudioInterruptions).toHaveBeenLastCalledWith(false);
   });
 
-  test('the recognizer outlives its last holder by the linger, and no longer', () => {
-    const { result } = renderProvider();
+  test('the recognizer outlives its last holder by the linger, and no longer', async () => {
+    const { result } = await renderProvider();
     const retainedNow = () => jest.mocked(useParakeetStt).mock.lastCall?.[0].retained;
     expect(retainedNow()).toBe(false);
 
     let practiceTab!: () => void;
     let review!: () => void;
-    act(() => {
+    await act(() => {
       practiceTab = result.current.acquireEngine();
       review = result.current.acquireEngine();
     });
     expect(retainedNow()).toBe(true);
 
-    act(() => {
+    await act(() => {
       review();
       review();
       jest.advanceTimersByTime(120_000);
@@ -419,10 +419,10 @@ describe('holders', () => {
     // The Practice tab still holds it.
     expect(retainedNow()).toBe(true);
 
-    act(() => practiceTab());
+    await act(() => practiceTab());
     // Practice → review → Practice must not rebuild it...
     expect(retainedNow()).toBe(true);
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(120_000);
     });
     // ...but someone who moved on to reading gets the memory back.

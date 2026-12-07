@@ -23,12 +23,13 @@ const DAYS = Array.from({ length: 40 }, (_, index) => ({
 }));
 
 describe('StreakChart', () => {
-  test('spans the width it is laid out at, and draws nothing before it knows it', () => {
-    const view = render(<StreakChart dailyActivity={DAYS} streakPeriods={[]} />);
+  test('spans the width it is laid out at, and draws nothing before it knows it', async () => {
+    const view = await render(<StreakChart dailyActivity={DAYS} streakPeriods={[]} />);
 
     expect(jest.mocked(Canvas)).not.toHaveBeenCalled();
 
-    fireEvent(view.root, 'layout', {
+    if (!view.root) throw new Error('StreakChart rendered nothing');
+    await fireEvent(view.root, 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 351, height: 60 } },
     });
 
@@ -36,11 +37,12 @@ describe('StreakChart', () => {
     expect(props?.style).toMatchObject({ width: 351 });
   });
 
-  test('mirrors the bars alongside the native RTL labels', () => {
+  test('mirrors the bars alongside the native RTL labels', async () => {
     const rtl = jest.replaceProperty(I18nManager, 'isRTL', true);
     try {
-      const view = render(<StreakChart dailyActivity={DAYS} streakPeriods={[]} />);
-      fireEvent(view.root, 'layout', {
+      const view = await render(<StreakChart dailyActivity={DAYS} streakPeriods={[]} />);
+      if (!view.root) throw new Error('StreakChart rendered nothing');
+      await fireEvent(view.root, 'layout', {
         nativeEvent: { layout: { x: 0, y: 0, width: 351, height: 60 } },
       });
 

@@ -14,11 +14,11 @@ import { AuthContext } from '@/components/providers/AuthProvider';
 import { useAuth } from '@/hooks/auth/useAuth';
 
 describe('useAuth', () => {
-  test('throws when used outside AuthProvider', () => {
-    expect(() => renderHook(() => useAuth())).toThrow(/AuthProvider/);
+  test('throws when used outside AuthProvider', async () => {
+    await expect(renderHook(() => useAuth())).rejects.toThrow(/AuthProvider/);
   });
 
-  test('returns context when inside AuthProvider', () => {
+  test('returns context when inside AuthProvider', async () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <AuthContext.Provider
         value={{
@@ -32,7 +32,7 @@ describe('useAuth', () => {
       </AuthContext.Provider>
     );
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     expect(result.current.isAuthenticated).toBeFalsy();
   });

@@ -79,13 +79,13 @@ describe('useFSRS Hook - Edge Cases', () => {
         });
       });
 
-      const { result, rerender } = renderHook(
+      const { result, rerender } = await renderHook(
         ({ userId }: { userId: string }) => useFSRS({ userId }),
         { wrapper, initialProps: { userId: 'user-1' } },
       );
 
       // Immediately change to user-2 before first request resolves
-      rerender({ userId: 'user-2' });
+      await rerender({ userId: 'user-2' });
 
       // Resolve requests in reverse order (user-2 first, then user-1)
       await act(async () => {
@@ -111,13 +111,15 @@ describe('useFSRS Hook - Edge Cases', () => {
         });
       });
 
-      const { result, rerender } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result, rerender } = await renderHook(() => useFSRS({ userId: 'test-user' }), {
+        wrapper,
+      });
 
       expect(result.current.isLoading).toBeTruthy();
 
       // Force re-render while still loading
-      rerender({});
-      rerender({});
+      await rerender({});
+      await rerender({});
 
       // Resolve the promise
       await act(async () => {
@@ -146,7 +148,7 @@ describe('useFSRS Hook - Edge Cases', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -181,7 +183,7 @@ describe('useFSRS Hook - Edge Cases', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -230,7 +232,7 @@ describe('useFSRS Hook - Edge Cases', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -263,7 +265,7 @@ describe('useFSRS Hook - Edge Cases', () => {
         return Promise.resolve(undefined);
       });
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -297,7 +299,7 @@ describe('useFSRS Hook - Edge Cases', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -325,7 +327,7 @@ describe('useFSRS Hook - Edge Cases', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -368,7 +370,7 @@ describe('useFSRS Hook - Edge Cases', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [reviewWord]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -411,7 +413,7 @@ describe('useFSRS Hook - Edge Cases', () => {
         highStabilityWord,
       ]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -439,7 +441,7 @@ describe('useFSRS Hook - Edge Cases', () => {
         zeroStabilityWord,
       ]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -467,7 +469,7 @@ describe('useFSRS Hook - Edge Cases', () => {
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
       const onComplete = jest.fn();
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
         wrapper,
       });
 
@@ -523,7 +525,7 @@ describe('useFSRS Hook - Edge Cases', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -555,7 +557,7 @@ describe('useFSRS Hook - Edge Cases', () => {
         throw new Error('Callback error');
       });
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
         wrapper,
       });
 
@@ -586,13 +588,15 @@ describe('useFSRS Hook - Edge Cases', () => {
         // Clear query cache before each mount to ensure fresh fetches
         queryClient.clear();
 
-        const { result, unmount } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+        const { result, unmount } = await renderHook(() => useFSRS({ userId: 'test-user' }), {
+          wrapper,
+        });
 
         await waitFor(() => {
           expect(result.current.currentWord).not.toBeNull();
         });
 
-        unmount();
+        await unmount();
       }
 
       // Should handle all cycles without memory issues

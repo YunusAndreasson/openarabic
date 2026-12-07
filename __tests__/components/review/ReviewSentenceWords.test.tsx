@@ -26,7 +26,7 @@ test.each([
   [ARABIC_FONT_SIZE.MAX, 3, 80],
 ])(
   'fits the complete ink of each word at reading size %i, font scale %i and card width %i',
-  (size, fontScale, width) => {
+  async (size, fontScale, width) => {
     jest
       .spyOn(RN, 'useWindowDimensions')
       .mockReturnValue({ width: 410, height: 850, scale: 2.625, fontScale });
@@ -61,9 +61,9 @@ test.each([
       </RN.View>
     ));
     jest.mocked(Group).mockImplementation(({ children }) => <>{children}</>);
-    const view = render(<ReviewSentenceWords sentence={sentence} />);
+    const view = await render(<ReviewSentenceWords sentence={sentence} />);
     const row = view.getByLabelText(sentence);
-    fireEvent(row, 'layout', { nativeEvent: { layout: { width } } });
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { width } } });
     expect(view.getAllByTestId('sentence-canvas', { includeHiddenElements: true })).toHaveLength(1);
     const scales = jest.mocked(Group).mock.calls.flatMap(([props]) => {
       const transform = props.transform;

@@ -146,14 +146,14 @@ describe('useAccountScreen', () => {
   });
 
   test('loads and exposes the audio cache size', async () => {
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
 
     await waitFor(() => expect(result.current.cacheSize).toBe(1024));
   });
 
   test('does not enable reminders when notification permission is denied', async () => {
     mockEnsurePermissions.mockResolvedValue(false);
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
 
     await act(async () => {
       await result.current.handleReminderToggle(true);
@@ -168,7 +168,7 @@ describe('useAccountScreen', () => {
   });
 
   test('enables reminders and records acceptance when permission is granted', async () => {
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
 
     await act(async () => {
       await result.current.handleReminderToggle(true);
@@ -182,7 +182,7 @@ describe('useAccountScreen', () => {
 
   test('turns reminders off without asking for permission', async () => {
     mockReminderTime = { enabled: true, hour: 19, minute: 0 };
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
 
     await act(async () => {
       await result.current.handleReminderToggle(false);
@@ -193,10 +193,10 @@ describe('useAccountScreen', () => {
     expect(mockDispatch).toHaveBeenCalledWith(remindersToggled(false));
   });
 
-  test('sets the reminder time as its own event', () => {
-    const { result } = renderHook(() => useAccountScreen());
+  test('sets the reminder time as its own event', async () => {
+    const { result } = await renderHook(() => useAccountScreen());
 
-    act(() => result.current.handleTimeSet(7, 45));
+    await act(() => result.current.handleTimeSet(7, 45));
 
     expect(mockDispatch).toHaveBeenCalledWith(reminderClockSet({ hour: 7, minute: 45 }));
     expect(result.current.formatReminderTime(7, 5)).toBe('07:05');
@@ -218,8 +218,8 @@ describe('useAccountScreen', () => {
     mockPublishPublic.mockImplementation(async (_name: string, word: string) => {
       host.displayed = word;
     });
-    const view = renderHook(() => useAccountScreen());
-    act(() => view.result.current.handleSignOut());
+    const view = await renderHook(() => useAccountScreen());
+    await act(() => view.result.current.handleSignOut());
     await act(async () => {
       await alertSpy.mock.calls[0]?.[2]?.find(b => b.style === 'destructive')?.onPress?.();
     });
@@ -241,9 +241,9 @@ describe('useAccountScreen', () => {
       throw new Error('host timeline unavailable');
     });
     jest.mocked(clearWordWidget).mockImplementation(publish.clearWordWidget);
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
 
-    act(() => result.current.handleSignOut());
+    await act(() => result.current.handleSignOut());
     expect(mockSignOut).not.toHaveBeenCalled();
 
     const confirmationButtons = alertSpy.mock.calls[0]?.[2];
@@ -270,9 +270,9 @@ describe('useAccountScreen', () => {
 
   test('a sign-out Supabase refuses is no Sign Out', async () => {
     mockSignOut.mockResolvedValue({ error: { message: 'Network down' } } as never);
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
 
-    act(() => result.current.handleSignOut());
+    await act(() => result.current.handleSignOut());
     const confirmationButtons = alertSpy.mock.calls[0]?.[2];
     const signOutButton = confirmationButtons?.find(button => button.style === 'destructive');
     await act(async () => {
@@ -286,9 +286,9 @@ describe('useAccountScreen', () => {
   test('resets reading progress and refreshes its query after confirmation', async () => {
     const resetQueries = jest.spyOn(mockQueryClient, 'resetQueries');
     const removeQueries = jest.spyOn(mockQueryClient, 'removeQueries');
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
 
-    act(() => result.current.handleResetReadingProgress());
+    await act(() => result.current.handleResetReadingProgress());
     const confirmationButtons = alertSpy.mock.calls[0]?.[2];
     const resetButton = confirmationButtons?.find(button => button.style === 'destructive');
     await act(async () => {
@@ -311,7 +311,7 @@ describe('useAccountScreen', () => {
   });
 
   test('clears audio, in-memory query, and persisted query caches after confirmation', async () => {
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
     await waitFor(() => expect(result.current.cacheSize).toBe(1024));
 
     await act(async () => {
@@ -346,7 +346,7 @@ describe('useAccountScreen', () => {
       expect(mockQueryClient.getMutationCache().getAll()[0]?.state.isPaused).toBe(true),
     );
 
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
     await waitFor(() => expect(result.current.cacheSize).toBe(1024));
     await act(async () => {
       await result.current.handleClearCache();
@@ -365,7 +365,7 @@ describe('useAccountScreen', () => {
 
   test('does nothing at all when there is no cache to clear', async () => {
     mockGetCacheSize.mockResolvedValue(0);
-    const { result } = renderHook(() => useAccountScreen());
+    const { result } = await renderHook(() => useAccountScreen());
     await waitFor(() => expect(mockGetCacheSize).toHaveBeenCalled());
 
     await act(async () => {

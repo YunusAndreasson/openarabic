@@ -45,29 +45,29 @@ describe('useScreenViewTracking', () => {
     });
   });
 
-  test('sends the route template, which carries no id', () => {
+  test('sends the route template, which carries no id', async () => {
     mockSegments = ['article', '[id]'];
 
-    renderHook(() => useScreenViewTracking(true));
+    await renderHook(() => useScreenViewTracking(true));
 
     expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.SCREEN_VIEWED, {
       screen: 'article/[id]',
     });
   });
 
-  test('once per change of screen, not per render', () => {
-    const { rerender } = renderHook(() => useScreenViewTracking(true));
-    rerender({});
+  test('once per change of screen, not per render', async () => {
+    const { rerender } = await renderHook(() => useScreenViewTracking(true));
+    await rerender({});
 
     mockSegments = ['(tabs)', 'practice'];
-    rerender({});
-    rerender({});
+    await rerender({});
+    await rerender({});
 
     expect(screensTracked()).toEqual(['(tabs)/explore', '(tabs)/practice']);
   });
 
-  test('waits for the app to be ready', () => {
-    const { rerender } = renderHook<void, { ready: boolean }>(
+  test('waits for the app to be ready', async () => {
+    const { rerender } = await renderHook<void, { ready: boolean }>(
       ({ ready }) => useScreenViewTracking(ready),
       {
         initialProps: { ready: false },
@@ -75,16 +75,16 @@ describe('useScreenViewTracking', () => {
     );
     expect(analytics.track).not.toHaveBeenCalled();
 
-    rerender({ ready: true });
+    await rerender({ ready: true });
     expect(screensTracked()).toEqual(['(tabs)/explore']);
   });
 
-  test('nothing in the background; the screen goes out when the app comes forward', () => {
+  test('nothing in the background; the screen goes out when the app comes forward', async () => {
     setAppState('background');
-    renderHook(() => useScreenViewTracking(true));
+    await renderHook(() => useScreenViewTracking(true));
     expect(analytics.track).not.toHaveBeenCalled();
 
-    act(() => {
+    await act(() => {
       setAppState('active');
       changeListeners.forEach(listener => listener('active'));
     });
@@ -92,10 +92,10 @@ describe('useScreenViewTracking', () => {
     expect(screensTracked()).toEqual(['(tabs)/explore']);
   });
 
-  test('a return to the same screen is not a new view', () => {
-    renderHook(() => useScreenViewTracking(true));
+  test('a return to the same screen is not a new view', async () => {
+    await renderHook(() => useScreenViewTracking(true));
 
-    act(() => {
+    await act(() => {
       changeListeners.forEach(listener => listener('background'));
       changeListeners.forEach(listener => listener('active'));
     });

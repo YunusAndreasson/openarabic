@@ -129,10 +129,13 @@ describe('useGlobalAudioState Hook', () => {
   });
 
   describe('Initialization & Basic State', () => {
-    test('initializes with idle state when not playing', () => {
-      const { result } = renderHook(() => ({ ...useGlobalAudioState(), ...useAudioProgress() }), {
-        wrapper: GlobalAudioStateProvider,
-      });
+    test('initializes with idle state when not playing', async () => {
+      const { result } = await renderHook(
+        () => ({ ...useGlobalAudioState(), ...useAudioProgress() }),
+        {
+          wrapper: GlobalAudioStateProvider,
+        },
+      );
 
       expect(result.current.playing).toBeFalsy();
       expect(result.current.audioState).toBe(AUDIO_STATES.IDLE);
@@ -142,12 +145,15 @@ describe('useGlobalAudioState Hook', () => {
       expect(result.current.duration).toBe(0);
     });
 
-    test('reflects playing state from audio player', () => {
+    test('reflects playing state from audio player', async () => {
       setStatus({ ...PLAYING_ARTICLE_STATUS, currentTime: 30.6, duration: 120.2 });
 
-      const { result } = renderHook(() => ({ ...useGlobalAudioState(), ...useAudioProgress() }), {
-        wrapper: GlobalAudioStateProvider,
-      });
+      const { result } = await renderHook(
+        () => ({ ...useGlobalAudioState(), ...useAudioProgress() }),
+        {
+          wrapper: GlobalAudioStateProvider,
+        },
+      );
 
       expect(result.current.playing).toBeTruthy();
       expect(result.current.audioState).toBe(AUDIO_STATES.PLAYING);
@@ -156,10 +162,10 @@ describe('useGlobalAudioState Hook', () => {
       expect(result.current.duration).toBe(120);
     });
 
-    test('reflects loading state from audio player', () => {
+    test('reflects loading state from audio player', async () => {
       setStatus({ currentTrack: ARTICLE_TRACK, isLoaded: false, isBuffering: true });
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -168,8 +174,8 @@ describe('useGlobalAudioState Hook', () => {
       expect(result.current.isLoading).toBeTruthy();
     });
 
-    test('initializes sleep timer as inactive', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('initializes sleep timer as inactive', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -177,40 +183,40 @@ describe('useGlobalAudioState Hook', () => {
       expect(result.current.sleepTimerEndTime).toBe(0);
     });
 
-    test('keeps the same context value when nothing it carries changes', () => {
+    test('keeps the same context value when nothing it carries changes', async () => {
       setStatus(PLAYING_ARTICLE_STATUS);
-      const { result, rerender } = renderHook(() => useGlobalAudioState(), {
+      const { result, rerender } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
       const first = result.current;
 
       // A play-head tick: the transport readings are unchanged.
       setStatus({ ...PLAYING_ARTICLE_STATUS, currentTime: 12 });
-      rerender(undefined);
+      await rerender(undefined);
 
       expect(result.current).toBe(first);
     });
   });
 
   describe('Play/Pause Actions', () => {
-    test('onTogglePause hands the toggle to the service', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('onTogglePause hands the toggle to the service', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
-      act(() => {
+      await act(() => {
         result.current.onTogglePause();
       });
 
       expect(simpleAudioService.togglePause).toHaveBeenCalledTimes(1);
     });
 
-    test('onStop stops audio playback', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('onStop stops audio playback', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
-      act(() => {
+      await act(() => {
         result.current.onStop();
       });
 
@@ -218,7 +224,7 @@ describe('useGlobalAudioState Hook', () => {
     });
 
     test('preconfigureAudioSession calls audio player method', async () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -231,15 +237,15 @@ describe('useGlobalAudioState Hook', () => {
   });
 
   describe('Sleep Timer route', () => {
-    test('onTimerPress navigates to /sleep-timer', () => {
+    test('onTimerPress navigates to /sleep-timer', async () => {
       const { router } = require('expo-router');
       const pushSpy = jest.spyOn(router, 'push');
       try {
-        const { result } = renderHook(() => useGlobalAudioState(), {
+        const { result } = await renderHook(() => useGlobalAudioState(), {
           wrapper: GlobalAudioStateProvider,
         });
 
-        act(() => {
+        await act(() => {
           result.current.onTimerPress();
         });
 
@@ -249,24 +255,24 @@ describe('useGlobalAudioState Hook', () => {
       }
     });
 
-    test('onSleepTimerSet starts timer', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('onSleepTimerSet starts timer', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
-      act(() => {
+      await act(() => {
         result.current.onSleepTimerSet(30);
       });
 
       expect(mockStartTimer).toHaveBeenCalledWith(30);
     });
 
-    test('onSleepTimerCancel cancels the timer', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('onSleepTimerCancel cancels the timer', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
-      act(() => {
+      await act(() => {
         result.current.onSleepTimerCancel();
       });
 
@@ -275,36 +281,36 @@ describe('useGlobalAudioState Hook', () => {
   });
 
   describe('Sleep Timer Completion', () => {
-    test('timer completion triggers haptic feedback', () => {
+    test('timer completion triggers haptic feedback', async () => {
       useActiveSleepTimer();
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
       // Simulate timer completion
-      act(() => {
+      await act(() => {
         timerCallback?.();
       });
 
       expect(successFeedback).toHaveBeenCalledTimes(1);
     });
 
-    test('timer completion marks sleep timer as expired', () => {
+    test('timer completion marks sleep timer as expired', async () => {
       useActiveSleepTimer();
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
-      act(() => {
+      await act(() => {
         timerCallback?.();
       });
 
       expect(simpleAudioService.markSleepTimerExpired).toHaveBeenCalledTimes(1);
     });
 
-    test('timer completion sets force-stop timeout for 30 seconds (playlist mode)', () => {
+    test('timer completion sets force-stop timeout for 30 seconds (playlist mode)', async () => {
       useActiveSleepTimer();
       setStatus({ ...PLAYING_ARTICLE_STATUS, queue: { index: 0, total: 5 } });
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
-      act(() => {
+      await act(() => {
         timerCallback?.();
       });
 
@@ -312,7 +318,7 @@ describe('useGlobalAudioState Hook', () => {
       expect(simpleAudioService.stop).not.toHaveBeenCalled();
 
       // Fast-forward 30 seconds
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(30000);
       });
 
@@ -324,13 +330,13 @@ describe('useGlobalAudioState Hook', () => {
     // a single (non-"Play All") track never got stopped by the sleep timer at
     // all — nothing else checks sleepTimerExpired for that lane. See
     // hooks/audio/useGlobalAudioState.tsx's forceStop comment.
-    test('force-stop timeout also fires for a single track (not playlist mode) if still playing', () => {
+    test('force-stop timeout also fires for a single track (not playlist mode) if still playing', async () => {
       useActiveSleepTimer();
       setStatus(PLAYING_ARTICLE_STATUS);
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
-      act(() => {
+      await act(() => {
         timerCallback?.();
         jest.advanceTimersByTime(30000);
       });
@@ -341,44 +347,44 @@ describe('useGlobalAudioState Hook', () => {
     // A paused track never reaches an end for the expired timer to act on, and
     // the 30-second check used to require `playing`, so a pause left the
     // session loaded past the timer for a later resume to carry on.
-    test('a timer that runs out while paused stops at once', () => {
+    test('a timer that runs out while paused stops at once', async () => {
       useActiveSleepTimer();
       setStatus({ ...PLAYING_ARTICLE_STATUS, playing: false });
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
-      act(() => {
+      await act(() => {
         timerCallback?.();
       });
 
       expect(simpleAudioService.stop).toHaveBeenCalledTimes(1);
     });
 
-    test('a pause inside the grace window still ends in a stop', () => {
+    test('a pause inside the grace window still ends in a stop', async () => {
       useActiveSleepTimer();
       setStatus(PLAYING_ARTICLE_STATUS);
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
-      act(() => {
+      await act(() => {
         timerCallback?.();
       });
       expect(simpleAudioService.stop).not.toHaveBeenCalled();
 
       setStatus({ ...PLAYING_ARTICLE_STATUS, playing: false });
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(30000);
       });
 
       expect(simpleAudioService.stop).toHaveBeenCalledTimes(1);
     });
 
-    test('force-stop timeout does not fire if playback already stopped naturally', () => {
+    test('force-stop timeout does not fire if playback already stopped naturally', async () => {
       useActiveSleepTimer();
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
-      act(() => {
+      await act(() => {
         timerCallback?.();
         jest.advanceTimersByTime(30000);
       });
@@ -387,28 +393,28 @@ describe('useGlobalAudioState Hook', () => {
       expect(simpleAudioService.stop).not.toHaveBeenCalled();
     });
 
-    test('clears previous force-stop timeout before setting new one', () => {
+    test('clears previous force-stop timeout before setting new one', async () => {
       useActiveSleepTimer();
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
       // First completion
-      act(() => {
+      await act(() => {
         timerCallback?.();
       });
 
       // Fast-forward partway
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(15000);
       });
 
       // Second completion (should clear first timeout)
-      act(() => {
+      await act(() => {
         timerCallback?.();
       });
 
       // Fast-forward to where first timeout would have fired
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(15000);
       });
 
@@ -422,46 +428,46 @@ describe('useGlobalAudioState Hook', () => {
       useActiveSleepTimer(Date.now() + 120000);
       setStatus({ ...PLAYING_ARTICLE_STATUS, currentTime: 30, duration: 120 });
 
-      const { rerender } = renderHook(() => useGlobalAudioState(), {
+      const { rerender } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
       // Audio stops
       setStatus();
-      rerender(undefined);
+      await rerender(undefined);
 
       await waitFor(() => {
         expect(mockCancelTimer).toHaveBeenCalled();
       });
     });
 
-    test('does not auto-cancel when audio is loading', () => {
+    test('does not auto-cancel when audio is loading', async () => {
       useActiveSleepTimer(Date.now() + 120000);
       // Still loading — only ever true with a track loading
       setStatus({ currentTrack: ARTICLE_TRACK, isLoaded: false, isBuffering: true });
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
       expect(mockCancelTimer).not.toHaveBeenCalled();
     });
 
-    test('does not auto-cancel when playback is merely paused', () => {
+    test('does not auto-cancel when playback is merely paused', async () => {
       // A lock-screen, headphone or phone-call pause: loaded, not playing.
       // Cancelling here lost the timer, and the playlist played on all night.
       useActiveSleepTimer(Date.now() + 120000);
       setStatus({ ...PLAYING_ARTICLE_STATUS, playing: false, playbackState: 'paused' });
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
       expect(mockCancelTimer).not.toHaveBeenCalled();
     });
 
-    test('does not auto-cancel while a queue heals or skips a failed track', () => {
+    test('does not auto-cancel while a queue heals or skips a failed track', async () => {
       // A failed track publishes "no current track" with the queue still on.
       useActiveSleepTimer(Date.now() + 120000);
       setStatus({ currentTrack: null, queue: { index: 1, total: 4 } });
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
       expect(mockCancelTimer).not.toHaveBeenCalled();
     });
@@ -476,23 +482,23 @@ describe('useGlobalAudioState Hook', () => {
         playbackState: 'ended',
       });
 
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
       await waitFor(() => {
         expect(mockCancelTimer).toHaveBeenCalled();
       });
     });
 
-    test('does not auto-cancel when timer is not active', () => {
-      renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
+    test('does not auto-cancel when timer is not active', async () => {
+      await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
       expect(mockCancelTimer).not.toHaveBeenCalled();
     });
   });
 
   describe('Queue Position Tracking', () => {
-    test('returns default position when no article is playing', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('returns default position when no article is playing', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -502,13 +508,13 @@ describe('useGlobalAudioState Hook', () => {
       });
     });
 
-    test('a single article played outside a queue is 1 of 1, even when it is on the reading list', () => {
+    test('a single article played outside a queue is 1 of 1, even when it is on the reading list', async () => {
       // The position used to be found by matching the track against the
       // reading list, which put an article started from the reader at its
       // list position.
       setStatus(PLAYING_ARTICLE_STATUS);
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -518,10 +524,10 @@ describe('useGlobalAudioState Hook', () => {
       });
     });
 
-    test('uses the queue position the service publishes', () => {
+    test('uses the queue position the service publishes', async () => {
       setStatus({ ...PLAYING_ARTICLE_STATUS, queue: { index: 2, total: 10 } });
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -531,9 +537,9 @@ describe('useGlobalAudioState Hook', () => {
       });
     });
 
-    test('follows the queue as it advances', () => {
+    test('follows the queue as it advances', async () => {
       setStatus({ ...PLAYING_ARTICLE_STATUS, queue: { index: 0, total: 3 } });
-      const { result, rerender } = renderHook(() => useGlobalAudioState(), {
+      const { result, rerender } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -542,22 +548,22 @@ describe('useGlobalAudioState Hook', () => {
         currentTrack: { ...ARTICLE_TRACK, id: 'article-2', articleId: articleId(2) },
         queue: { index: 1, total: 3 },
       });
-      rerender(undefined);
+      await rerender(undefined);
 
       expect(result.current.queuePosition).toEqual({ current: 2, total: 3 });
     });
   });
 
   describe('Current Article Resolution', () => {
-    test('returns null when no article is playing', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('returns null when no article is playing', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
       expect(result.current.currentArticle).toBeNull();
     });
 
-    test('resolves article from cache', () => {
+    test('resolves article from cache', async () => {
       setStatus(PLAYING_ARTICLE_STATUS);
 
       mockGetQueryData.mockImplementation((key: any) => {
@@ -573,7 +579,7 @@ describe('useGlobalAudioState Hook', () => {
         return null;
       });
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -586,7 +592,7 @@ describe('useGlobalAudioState Hook', () => {
       });
     });
 
-    test('falls back to reading list when cache is empty', () => {
+    test('falls back to reading list when cache is empty', async () => {
       setStatus(PLAYING_ARTICLE_STATUS);
 
       mockGetQueryData.mockImplementation((key: any) => {
@@ -607,7 +613,7 @@ describe('useGlobalAudioState Hook', () => {
         return null;
       });
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -620,7 +626,7 @@ describe('useGlobalAudioState Hook', () => {
       });
     });
 
-    test('falls back to track metadata when cache and reading list are empty', () => {
+    test('falls back to track metadata when cache and reading list are empty', async () => {
       setStatus({
         ...PLAYING_ARTICLE_STATUS,
         currentTrack: {
@@ -633,7 +639,7 @@ describe('useGlobalAudioState Hook', () => {
 
       mockGetQueryData.mockReturnValue(null);
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -647,9 +653,9 @@ describe('useGlobalAudioState Hook', () => {
       });
     });
 
-    test('picks up an article that reaches the cache after playback started', () => {
+    test('picks up an article that reaches the cache after playback started', async () => {
       setStatus({ ...PLAYING_ARTICLE_STATUS, isLoaded: false, isBuffering: true });
-      const { result, rerender } = renderHook(() => useGlobalAudioState(), {
+      const { result, rerender } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
       expect(result.current.currentArticle?.category).toBe('');
@@ -665,12 +671,12 @@ describe('useGlobalAudioState Hook', () => {
           : null,
       );
       setStatus(PLAYING_ARTICLE_STATUS);
-      rerender(undefined);
+      await rerender(undefined);
 
       expect(result.current.currentArticle?.category).toBe('Category');
     });
 
-    test('holds the article while a clip that is not an article plays over it (flicker prevention)', () => {
+    test('holds the article while a clip that is not an article plays over it (flicker prevention)', async () => {
       setStatus(PLAYING_ARTICLE_STATUS);
 
       mockGetQueryData.mockImplementation((key: any) => {
@@ -686,7 +692,7 @@ describe('useGlobalAudioState Hook', () => {
         return null;
       });
 
-      const { result, rerender } = renderHook(() => useGlobalAudioState(), {
+      const { result, rerender } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -699,13 +705,13 @@ describe('useGlobalAudioState Hook', () => {
         isLoaded: false,
         isBuffering: true,
       });
-      rerender(undefined);
+      await rerender(undefined);
 
       // Should preserve last valid article (no flicker)
       expect(result.current.currentArticle).toEqual(validArticle);
     });
 
-    test('clears last valid article when truly stopped', () => {
+    test('clears last valid article when truly stopped', async () => {
       setStatus(PLAYING_ARTICLE_STATUS);
 
       mockGetQueryData.mockImplementation((key: any) => {
@@ -721,7 +727,7 @@ describe('useGlobalAudioState Hook', () => {
         return null;
       });
 
-      const { result, rerender } = renderHook(() => useGlobalAudioState(), {
+      const { result, rerender } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -729,7 +735,7 @@ describe('useGlobalAudioState Hook', () => {
 
       // Fully stop (not playing, not loading, no track)
       setStatus();
-      rerender(undefined);
+      await rerender(undefined);
 
       // Should clear article
       expect(result.current.currentArticle).toBeNull();
@@ -737,24 +743,24 @@ describe('useGlobalAudioState Hook', () => {
   });
 
   describe('Memory Management', () => {
-    test('cleans up force-stop timeout on unmount', () => {
+    test('cleans up force-stop timeout on unmount', async () => {
       useActiveSleepTimer();
       setStatus(PLAYING_ARTICLE_STATUS);
 
-      const { unmount } = renderHook(() => useGlobalAudioState(), {
+      const { unmount } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
       // Trigger timer completion to set timeout
-      act(() => {
+      await act(() => {
         timerCallback?.();
       });
 
       // Unmount before timeout fires
-      unmount();
+      await unmount();
 
       // Fast-forward past timeout
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(30000);
       });
 
@@ -762,22 +768,22 @@ describe('useGlobalAudioState Hook', () => {
       expect(simpleAudioService.stop).not.toHaveBeenCalled();
     });
 
-    test('does not throw on unmount', () => {
-      const { unmount } = renderHook(() => useGlobalAudioState(), {
+    test('does not throw on unmount', async () => {
+      const { unmount } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
-      expect(() => unmount()).not.toThrow();
+      await expect(unmount()).resolves.not.toThrow();
     });
   });
 
   describe('Edge Cases', () => {
-    test('handles undefined user gracefully', () => {
+    test('handles undefined user gracefully', async () => {
       jest.mocked(useAuth).mockReturnValue({
         user: undefined,
       } as any);
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -785,24 +791,24 @@ describe('useGlobalAudioState Hook', () => {
       expect(result.current.currentArticle).toBeNull();
     });
 
-    test('a track that is not an article never becomes the current article', () => {
+    test('a track that is not an article never becomes the current article', async () => {
       setStatus({
         playing: true,
         isLoaded: true,
         currentTrack: { id: 'review-1', audioUrl: 'file:///review.mp3', title: 'Prompt' },
       });
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
       expect(result.current.currentArticle).toBeNull();
     });
 
-    test('throws a clear error outside the provider', () => {
+    test('throws a clear error outside the provider', async () => {
       jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
-      expect(() => renderHook(() => useGlobalAudioState())).toThrow(
+      await expect(renderHook(() => useGlobalAudioState())).rejects.toThrow(
         'useGlobalAudioState must be used within GlobalAudioStateProvider',
       );
     });

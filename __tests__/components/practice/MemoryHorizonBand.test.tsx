@@ -48,10 +48,10 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-test('anchors labels to the RTL start and mirrors the full Skia plot', () => {
+test('anchors labels to the RTL start and mirrors the full Skia plot', async () => {
   const direction = jest.replaceProperty(I18nManager, 'isRTL', true);
   try {
-    const view = render(<MemoryHorizonBand {...field(7)} />);
+    const view = await render(<MemoryHorizonBand {...field(7)} />);
 
     expect(StyleSheet.flatten(view.getByText('Days').props.style)).toMatchObject({
       start: expect.any(Number),
@@ -68,7 +68,7 @@ describe('the dot sprite', () => {
   // `useTexture` baked it into a GPU surface on the UI runtime, which threw
   // where Skia found no GPU adapter (OPENARABIC-T7).
   test('is a raster image baked on the JS thread', async () => {
-    render(<MemoryHorizonBand {...field(1)} />);
+    await render(<MemoryHorizonBand {...field(1)} />);
 
     await waitFor(() => {
       expect(jest.mocked(Atlas).mock.calls.at(-1)?.[0].image).toMatchObject({
@@ -79,16 +79,16 @@ describe('the dot sprite', () => {
 });
 
 describe('constellation stays silent', () => {
-  test('dots travelling to new horizons fire no haptics', () => {
-    const view = render(<MemoryHorizonBand {...field(1)} />);
-    view.rerender(<MemoryHorizonBand {...field(30)} />);
+  test('dots travelling to new horizons fire no haptics', async () => {
+    const view = await render(<MemoryHorizonBand {...field(1)} />);
+    await view.rerender(<MemoryHorizonBand {...field(30)} />);
 
     expectSilence();
   });
 
-  test('a field regrown out of an empty axis fires no haptics', () => {
-    const view = render(<MemoryHorizonBand {...field(null)} />);
-    view.rerender(<MemoryHorizonBand {...field(30)} />);
+  test('a field regrown out of an empty axis fires no haptics', async () => {
+    const view = await render(<MemoryHorizonBand {...field(null)} />);
+    await view.rerender(<MemoryHorizonBand {...field(30)} />);
 
     expectSilence();
   });

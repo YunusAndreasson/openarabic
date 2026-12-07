@@ -49,14 +49,14 @@ const reportError = async (message: string) => {
 
 describe('ToastProvider', () => {
   // The app's order: the root provider is up long before a reader opens.
-  const openReaderLater = () => {
-    const view = render(<App readerOpen={false} />);
-    view.rerender(<App readerOpen />);
+  const openReaderLater = async () => {
+    const view = await render(<App readerOpen={false} />);
+    await view.rerender(<App readerOpen />);
     return view;
   };
 
   test('a nested provider takes global toasts while it is mounted', async () => {
-    const { getByTestId } = openReaderLater();
+    const { getByTestId } = await openReaderLater();
 
     await reportError('Shown above the reader');
 
@@ -64,20 +64,22 @@ describe('ToastProvider', () => {
   });
 
   test('closing it hands global toasts back to the root provider', async () => {
-    const { rerender, getByText } = openReaderLater();
-    rerender(<App readerOpen={false} />);
+    const { rerender, getByText } = await openReaderLater();
+    await rerender(<App readerOpen={false} />);
 
     await reportError('Still reaches the learner');
 
     expect(getByText('Still reaches the learner')).toBeTruthy();
   });
 
-  test('useToast outside a provider names the missing provider', () => {
+  test('useToast outside a provider names the missing provider', async () => {
     const Orphan = () => {
       useToast();
       return null;
     };
 
-    expect(() => render(<Orphan />)).toThrow('useToast must be used within a ToastProvider');
+    await expect(render(<Orphan />)).rejects.toThrow(
+      'useToast must be used within a ToastProvider',
+    );
   });
 });

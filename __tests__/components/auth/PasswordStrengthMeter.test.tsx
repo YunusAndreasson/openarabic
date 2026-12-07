@@ -30,52 +30,52 @@ jest.mock('@/hooks/theme/useColors', () =>
 
 describe('PasswordStrengthMeter', () => {
   describe('Rendering', () => {
-    test('returns null when password is empty', () => {
-      const { toJSON } = render(<PasswordStrengthMeter password="" />);
+    test('returns null when password is empty', async () => {
+      const { toJSON } = await render(<PasswordStrengthMeter password="" />);
       expect(toJSON()).toBeNull();
     });
 
-    test('renders requirement checklist', () => {
-      const { getByText } = render(<PasswordStrengthMeter password="test" />);
+    test('renders requirement checklist', async () => {
+      const { getByText } = await render(<PasswordStrengthMeter password="test" />);
       // Should show the minimum length requirement
       expect(getByText(/8 characters/i)).toBeTruthy();
     });
   });
 
   describe('Strength Calculation', () => {
-    test('shows no label for passwords under 8 characters', () => {
-      const { queryByText } = render(<PasswordStrengthMeter password="short" />);
+    test('shows no label for passwords under 8 characters', async () => {
+      const { queryByText } = await render(<PasswordStrengthMeter password="short" />);
       // Strength label should not appear for weak passwords
       expect(queryByText('Fair')).toBeNull();
       expect(queryByText('Good')).toBeNull();
       expect(queryByText('Strong')).toBeNull();
     });
 
-    test('shows "Fair" label for passwords 8-11 characters', () => {
-      const { getByText } = render(<PasswordStrengthMeter password="password1" />);
+    test('shows "Fair" label for passwords 8-11 characters', async () => {
+      const { getByText } = await render(<PasswordStrengthMeter password="password1" />);
       expect(getByText('Fair')).toBeTruthy();
     });
 
-    test('shows "Good" label for passwords 12-15 characters', () => {
-      const { getByText } = render(<PasswordStrengthMeter password="password1234" />);
+    test('shows "Good" label for passwords 12-15 characters', async () => {
+      const { getByText } = await render(<PasswordStrengthMeter password="password1234" />);
       expect(getByText('Good')).toBeTruthy();
     });
 
-    test('shows "Strong" label for passwords 16+ characters', () => {
-      const { getByText } = render(<PasswordStrengthMeter password="verylongpassword1" />);
+    test('shows "Strong" label for passwords 16+ characters', async () => {
+      const { getByText } = await render(<PasswordStrengthMeter password="verylongpassword1" />);
       expect(getByText('Strong')).toBeTruthy();
     });
   });
 
   describe('Requirement Checklist', () => {
-    test('shows unmet requirement for short password', () => {
-      const { getByTestId } = render(<PasswordStrengthMeter password="short" />);
+    test('shows unmet requirement for short password', async () => {
+      const { getByTestId } = await render(<PasswordStrengthMeter password="short" />);
 
       expect(getByTestId('mock-icon-ellipse-outline')).toHaveProp('color', '#999999');
     });
 
-    test('shows met requirement for valid password', () => {
-      const { getByTestId } = render(<PasswordStrengthMeter password="validpassword" />);
+    test('shows met requirement for valid password', async () => {
+      const { getByTestId } = await render(<PasswordStrengthMeter password="validpassword" />);
 
       expect(getByTestId('mock-icon-checkmark-circle')).toHaveProp('color', '#4CAF50');
     });
@@ -118,8 +118,8 @@ describe('PasswordStrengthMeter', () => {
       ['at the minimum length (8-11)', 'password', `${(1 / 3) * 100}%`],
       ['a good length (12-15)', 'passwordpass', `${(2 / 3) * 100}%`],
       ['a strong length (16+)', 'verylongpassword1', '100%'],
-    ])('fills the bar to %s', (_label, password, expected) => {
-      const { toJSON } = render(<PasswordStrengthMeter password={password} />);
+    ])('fills the bar to %s', async (_label, password, expected) => {
+      const { toJSON } = await render(<PasswordStrengthMeter password={password} />);
 
       expect(fillWidth(toJSON())).toBe(expected);
     });

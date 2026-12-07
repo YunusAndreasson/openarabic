@@ -66,9 +66,9 @@ describe('DeleteAccountScreen', () => {
   });
 
   test('a failed deletion leaves the screen where it is', async () => {
-    const { getByTestId } = render(<DeleteAccountScreen />);
+    const { getByTestId } = await render(<DeleteAccountScreen />);
 
-    fireEvent.press(getByTestId('delete-button'));
+    await fireEvent.press(getByTestId('delete-button'));
     // Let anything chained after the deletion run before asserting it did not.
     await act(async () => {});
 
@@ -77,9 +77,9 @@ describe('DeleteAccountScreen', () => {
   });
 
   test('submitting from the keyboard runs the same flow', async () => {
-    const { getByTestId } = render(<DeleteAccountScreen />);
+    const { getByTestId } = await render(<DeleteAccountScreen />);
 
-    fireEvent(getByTestId('confirmation-input'), 'submitEditing');
+    await fireEvent(getByTestId('confirmation-input'), 'submitEditing');
     // Let anything chained after the deletion run before asserting it did not.
     await act(async () => {});
 

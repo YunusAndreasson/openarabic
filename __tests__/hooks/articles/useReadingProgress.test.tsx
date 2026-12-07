@@ -86,7 +86,7 @@ describe('useReadingProgress', () => {
     });
 
     test('the hook registers exactly one bulk-progress query', async () => {
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -114,7 +114,7 @@ describe('useReadingProgress', () => {
       // Spy on queryClient.invalidateQueries
       const invalidateQueriesSpy = jest.spyOn(queryClient, 'invalidateQueries');
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -157,7 +157,7 @@ describe('useReadingProgress', () => {
       // Spy on queryClient.invalidateQueries
       const invalidateQueriesSpy = jest.spyOn(queryClient, 'invalidateQueries');
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -189,7 +189,7 @@ describe('useReadingProgress', () => {
 
   describe('Mutation Flow', () => {
     test('closing the reader offline saves its final position through a restart', async () => {
-      const { result, unmount } = renderHook(
+      const { result, unmount } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -202,7 +202,7 @@ describe('useReadingProgress', () => {
       onlineManager.setOnline(false);
       try {
         act(() => result.current.scheduleProgressUpdate(9));
-        unmount();
+        await unmount();
         await Promise.resolve();
         expect(mockReadingProgressService.updateProgress).not.toHaveBeenCalled();
         const restored = new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } });
@@ -234,7 +234,7 @@ describe('useReadingProgress', () => {
     });
 
     test('coalesces visible sentences into one latest-position write', async () => {
-      const { result, unmount } = renderHook(
+      const { result, unmount } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -266,7 +266,7 @@ describe('useReadingProgress', () => {
           expect.objectContaining({ managed: true }),
         );
       } finally {
-        unmount();
+        await unmount();
         jest.useRealTimers();
       }
     });
@@ -275,7 +275,7 @@ describe('useReadingProgress', () => {
       // Mock successful update (updateProgress returns void)
       mockReadingProgressService.updateProgress.mockResolvedValue(undefined);
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -316,7 +316,7 @@ describe('useReadingProgress', () => {
           }),
       );
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -350,7 +350,7 @@ describe('useReadingProgress', () => {
         .mockRejectedValueOnce(new Error('temporary failure'))
         .mockResolvedValue(undefined);
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -374,7 +374,7 @@ describe('useReadingProgress', () => {
     });
 
     test('should NOT update progress when inactive via updateProgress callback', async () => {
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -407,7 +407,7 @@ describe('useReadingProgress', () => {
         isLoading: false,
       });
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -433,7 +433,7 @@ describe('useReadingProgress', () => {
 
   describe('Progress Data', () => {
     test('should return reading progress from bulk query', async () => {
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -470,7 +470,7 @@ describe('useReadingProgress', () => {
         new Map<ArticleId, ReadingProgress>(),
       );
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -487,7 +487,7 @@ describe('useReadingProgress', () => {
     });
 
     test('does not regress stored progress when unmounted before scrolling forward', async () => {
-      const { result, unmount } = renderHook(
+      const { result, unmount } = await renderHook(
         () =>
           useReadingProgress({
             articleId: testArticleId,
@@ -503,7 +503,7 @@ describe('useReadingProgress', () => {
       });
       mockReadingProgressService.updateProgress.mockClear();
 
-      unmount();
+      await unmount();
 
       expect(mockReadingProgressService.updateProgress).not.toHaveBeenCalled();
     });

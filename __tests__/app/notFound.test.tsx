@@ -27,15 +27,15 @@ function redirectTarget(): unknown {
 }
 
 describe('NotFoundScreen', () => {
-  test('sends a signed-in learner to Explore', () => {
+  test('sends a signed-in learner to Explore', async () => {
     jest.mocked(useAuth).mockReturnValue({ session: {} } as ReturnType<typeof useAuth>);
-    render(<NotFoundScreen />);
+    await render(<NotFoundScreen />);
     expect(redirectTarget()).toBe(ROUTE_PATHS.EXPLORE_TAB);
   });
 
-  test('sends a fresh signed-out visitor to Explore', () => {
+  test('sends a fresh signed-out visitor to Explore', async () => {
     jest.mocked(useAuth).mockReturnValue({ session: null } as ReturnType<typeof useAuth>);
-    render(<NotFoundScreen />);
+    await render(<NotFoundScreen />);
     expect(redirectTarget()).toBe(ROUTE_PATHS.EXPLORE_TAB);
   });
 });

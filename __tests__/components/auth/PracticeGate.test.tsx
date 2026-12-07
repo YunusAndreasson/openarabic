@@ -16,18 +16,18 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-test('guest Practice explains the feature and allows continuing to Explore', () => {
-  render(<PracticeGate />, renderOptions());
+test('guest Practice explains the feature and allows continuing to Explore', async () => {
+  await render(<PracticeGate />, renderOptions());
   expect(screen.getByText(STRINGS.PRACTICE_GATE_TITLE)).toBeTruthy();
   expect(screen.getByText(STRINGS.PRACTICE_GATE_REVIEW_DESC)).toBeTruthy();
-  fireEvent.press(screen.getByText(STRINGS.KEEP_READING));
+  await fireEvent.press(screen.getByText(STRINGS.KEEP_READING));
   expect(router.navigate).toHaveBeenCalledWith(ROUTE_PATHS.EXPLORE_TAB);
 });
 
-test('both authentication actions enter one choice route with the exact pending save', () => {
-  render(<AccountGateActions saveIntent="reader-intent" />, renderOptions());
-  fireEvent.press(screen.getByText(STRINGS.SIGN_IN));
-  fireEvent.press(screen.getByText(STRINGS.CREATE_ACCOUNT));
+test('both authentication actions enter one choice route with the exact pending save', async () => {
+  await render(<AccountGateActions saveIntent="reader-intent" />, renderOptions());
+  await fireEvent.press(screen.getByText(STRINGS.SIGN_IN));
+  await fireEvent.press(screen.getByText(STRINGS.CREATE_ACCOUNT));
   const accountChoice = { pathname: ROUTE_PATHS.AUTH, params: { saveIntent: 'reader-intent' } };
   expect(jest.mocked(router.navigate).mock.calls).toEqual([[accountChoice], [accountChoice]]);
 });

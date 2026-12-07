@@ -64,8 +64,8 @@ describe('FloatingActionButtons', () => {
   });
 
   describe('Rendering', () => {
-    test('renders close button', () => {
-      const { getByTestId } = render(
+    test('renders close button', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
@@ -79,8 +79,8 @@ describe('FloatingActionButtons', () => {
       expect(getByTestId('icon-close')).toBeTruthy();
     });
 
-    test('renders bookmark outline when not in reading list', () => {
-      const { getByTestId } = render(
+    test('renders bookmark outline when not in reading list', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
@@ -94,8 +94,8 @@ describe('FloatingActionButtons', () => {
       expect(getByTestId('icon-bookmark-outline')).toBeTruthy();
     });
 
-    test('renders filled bookmark when in reading list', () => {
-      const { getByTestId } = render(
+    test('renders filled bookmark when in reading list', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
           isInReadingList={true}
           onToggleReadingList={mockOnToggleReadingList}
@@ -110,7 +110,7 @@ describe('FloatingActionButtons', () => {
     });
   });
 
-  test('offers the labelled share action only when the reader supplies a public link', () => {
+  test('offers the labelled share action only when the reader supplies a public link', async () => {
     const props = {
       isInReadingList: false,
       onToggleReadingList: mockOnToggleReadingList,
@@ -120,19 +120,19 @@ describe('FloatingActionButtons', () => {
       onToggleListen: mockOnToggleListen,
     };
     const onShare = jest.fn();
-    const { queryByLabelText, getByLabelText, rerender } = render(
+    const { queryByLabelText, getByLabelText, rerender } = await render(
       <FloatingActionButtons {...props} />,
     );
     expect(queryByLabelText(STRINGS.SHARE_ARTICLE)).toBeNull();
 
-    rerender(<FloatingActionButtons {...props} onShare={onShare} />);
-    fireEvent.press(getByLabelText(STRINGS.SHARE_ARTICLE));
+    await rerender(<FloatingActionButtons {...props} onShare={onShare} />);
+    await fireEvent.press(getByLabelText(STRINGS.SHARE_ARTICLE));
     expect(onShare).toHaveBeenCalledTimes(1);
   });
 
   describe('Listen Button', () => {
-    test('starts playback from the play button while nothing is playing', () => {
-      const { getByTestId } = render(
+    test('starts playback from the play button while nothing is playing', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
@@ -143,7 +143,7 @@ describe('FloatingActionButtons', () => {
         />,
       );
 
-      fireEvent.press(getByTestId('icon-play').parent!.parent!);
+      await fireEvent.press(getByTestId('icon-play').parent!.parent!);
       expect(mockOnToggleListen).toHaveBeenCalledTimes(1);
     });
 
@@ -152,8 +152,8 @@ describe('FloatingActionButtons', () => {
     test.each([
       ['playing', { isListening: true, isListenLoading: false }],
       ['loading', { isListening: false, isListenLoading: true }],
-    ])('leaves no listen control in the header while this article is %s', (_state, flags) => {
-      const { queryByTestId, getByTestId } = render(
+    ])('leaves no listen control in the header while this article is %s', async (_state, flags) => {
+      const { queryByTestId, getByTestId } = await render(
         <FloatingActionButtons
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
@@ -172,8 +172,8 @@ describe('FloatingActionButtons', () => {
   });
 
   describe('Close Button', () => {
-    test('calls onClose when close button is pressed', () => {
-      const { getByTestId } = render(
+    test('calls onClose when close button is pressed', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
@@ -188,14 +188,14 @@ describe('FloatingActionButtons', () => {
       const pressable = closeIcon.parent?.parent;
 
       expect(pressable).not.toBeNull();
-      fireEvent.press(pressable!);
+      await fireEvent.press(pressable!);
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('Bookmark button', () => {
-    test('calls onToggleReadingList when bookmark button is pressed', () => {
-      const { getByTestId } = render(
+    test('calls onToggleReadingList when bookmark button is pressed', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
@@ -210,12 +210,12 @@ describe('FloatingActionButtons', () => {
       const pressable = bookmarkIcon.parent?.parent;
 
       expect(pressable).not.toBeNull();
-      fireEvent.press(pressable!);
+      await fireEvent.press(pressable!);
       expect(mockOnToggleReadingList).toHaveBeenCalledTimes(1);
     });
 
-    test('toggles bookmark icon optimistically on press', () => {
-      const { getByTestId, rerender, queryByTestId } = render(
+    test('toggles bookmark icon optimistically on press', async () => {
+      const { getByTestId, rerender, queryByTestId } = await render(
         <FloatingActionButtons
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
@@ -230,7 +230,7 @@ describe('FloatingActionButtons', () => {
       expect(getByTestId('icon-bookmark-outline')).toBeTruthy();
 
       // Rerender with updated prop
-      rerender(
+      await rerender(
         <FloatingActionButtons
           isInReadingList={true}
           onToggleReadingList={mockOnToggleReadingList}

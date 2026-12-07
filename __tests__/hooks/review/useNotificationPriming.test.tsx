@@ -86,8 +86,8 @@ describe('useFirstWordNotificationPriming', () => {
     jest
       .mocked(loadNotificationPromptState)
       .mockResolvedValue(promptState({ sessionsCompleted: 5 }));
-    const first = renderHook(() => useFirstWordNotificationPriming());
-    const completion = renderHook(() => useNotificationPriming());
+    const first = await renderHook(() => useFirstWordNotificationPriming());
+    const completion = await renderHook(() => useNotificationPriming());
     await act(async () => first.result.current.offer());
     await waitFor(() => expect(completion.result.current.resolved).toBe(true));
     expect(first.result.current.showPrimingCard).toBe(true);
@@ -95,8 +95,8 @@ describe('useFirstWordNotificationPriming', () => {
   });
 
   const offerOnce = async () => {
-    const hook = renderHook(() => useFirstWordNotificationPriming());
-    act(() => hook.result.current.offer());
+    const hook = await renderHook(() => useFirstWordNotificationPriming());
+    await act(() => hook.result.current.offer());
     await act(async () => {
       await Promise.resolve();
     });
@@ -174,7 +174,7 @@ describe('useFirstWordNotificationPriming', () => {
     const { result } = await offerOnce();
     await waitFor(() => expect(result.current.showPrimingCard).toBe(true));
 
-    act(() => result.current.decline());
+    await act(() => result.current.decline());
 
     expect(result.current.showPrimingCard).toBe(false);
     expect(ensurePermissions).not.toHaveBeenCalled();

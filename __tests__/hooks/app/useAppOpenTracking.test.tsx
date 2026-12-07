@@ -66,7 +66,7 @@ describe('useAppOpenTracking', () => {
   });
 
   test('a foreground launch is App Opened, after First Open and the install date', async () => {
-    renderHook(() => useAppOpenTracking(true, jest.fn()));
+    await renderHook(() => useAppOpenTracking(true, jest.fn()));
 
     await waitFor(() => expect(trackedEvents()).toContain(ANALYTICS_EVENTS.INSTALL_ATTRIBUTION));
     expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.APP_OPENED, {
@@ -85,7 +85,7 @@ describe('useAppOpenTracking', () => {
   });
 
   test('nothing is sent before the app is ready', async () => {
-    renderHook(() => useAppOpenTracking(false, jest.fn()));
+    await renderHook(() => useAppOpenTracking(false, jest.fn()));
 
     await act(async () => {
       await Promise.resolve();
@@ -96,10 +96,10 @@ describe('useAppOpenTracking', () => {
   test('unknown waits for active before counting a cold launch', async () => {
     setAppState('unknown');
 
-    renderHook(() => useAppOpenTracking(true, jest.fn()));
+    await renderHook(() => useAppOpenTracking(true, jest.fn()));
 
     expect(analytics.track).not.toHaveBeenCalled();
-    act(() => moveTo('active'));
+    await act(() => moveTo('active'));
     await waitFor(() =>
       expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.APP_OPENED, {
         launch: 'cold',
@@ -111,17 +111,17 @@ describe('useAppOpenTracking', () => {
     setAppState('background');
     const onOpen = jest.fn();
 
-    renderHook(() => useAppOpenTracking(true, onOpen));
+    await renderHook(() => useAppOpenTracking(true, onOpen));
     await act(async () => {
       await Promise.resolve();
     });
     expect(analytics.track).not.toHaveBeenCalled();
 
     // An interruption on the way up is not the open yet
-    act(() => moveTo('inactive'));
+    await act(() => moveTo('inactive'));
     expect(onOpen).not.toHaveBeenCalled();
 
-    act(() => moveTo('active'));
+    await act(() => moveTo('active'));
     await waitFor(() =>
       expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.APP_OPENED, {
         launch: 'after_background_launch',
@@ -139,7 +139,7 @@ describe('useAppOpenTracking', () => {
   });
 
   test('a background return counts once as a warm open', async () => {
-    const { rerender } = renderHook<void, { ready: boolean }>(
+    const { rerender } = await renderHook<void, { ready: boolean }>(
       ({ ready }) => useAppOpenTracking(ready, jest.fn()),
       {
         initialProps: { ready: true },
@@ -147,9 +147,9 @@ describe('useAppOpenTracking', () => {
     );
     await waitFor(() => expect(trackedEvents()).toContain(ANALYTICS_EVENTS.APP_OPENED));
 
-    rerender({ ready: true });
-    act(() => moveTo('background'));
-    act(() => moveTo('active'));
+    await rerender({ ready: true });
+    await act(() => moveTo('background'));
+    await act(() => moveTo('active'));
     await act(async () => {
       await Promise.resolve();
     });

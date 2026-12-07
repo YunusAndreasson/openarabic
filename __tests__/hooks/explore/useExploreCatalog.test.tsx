@@ -13,7 +13,7 @@ test('a cold offline Explore offers retry and finishes loading after reconnect',
   onlineManager.setOnline(false);
   jest.mocked(articlesService.getArticles).mockResolvedValue([]);
   try {
-    const { result } = renderHook(() => useExploreCatalog(false), { wrapper });
+    const { result } = await renderHook(() => useExploreCatalog(false), { wrapper });
     await waitFor(() => expect(result.current.hasCatalogFailed).toBe(true));
     expect(result.current.isCatalogLoading).toBe(false);
     expect(articlesService.getArticles).not.toHaveBeenCalled();

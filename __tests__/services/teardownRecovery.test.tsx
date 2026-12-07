@@ -53,7 +53,7 @@ test('cold sign-out cannot mount private providers during replay or a failed OS 
     mounted();
     return <Text>Reader</Text>;
   }
-  render(
+  await render(
     <AccountTeardownGate>
       <Reader />
     </AccountTeardownGate>,
@@ -63,7 +63,7 @@ test('cold sign-out cannot mount private providers during replay or a failed OS 
   const retry = await screen.findByLabelText('Retry');
   expect(disk.size).toBe(1);
   expect(mounted).not.toHaveBeenCalled();
-  fireEvent.press(retry);
+  await fireEvent.press(retry);
   await waitFor(() => expect(mounted).toHaveBeenCalled());
   expect(disk.size).toBe(0);
 });

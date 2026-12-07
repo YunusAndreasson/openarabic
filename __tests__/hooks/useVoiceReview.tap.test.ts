@@ -110,9 +110,9 @@ function renderReview(initialProps: Props = { key: 'first' }) {
   );
 }
 
-test('rapid taps before React commits accept one request and stop playback once', () => {
-  const { result } = renderReview();
-  act(() => {
+test('rapid taps before React commits accept one request and stop playback once', async () => {
+  const { result } = await renderReview();
+  await act(() => {
     result.current.speakNow();
     result.current.speakNow();
     result.current.speakNow();
@@ -123,22 +123,22 @@ test('rapid taps before React commits accept one request and stop playback once'
   expect(result.current.phase).toBe('arming');
 });
 
-test('taps during native opening leave the original request running', () => {
-  const { result } = renderReview();
-  act(() => result.current.speakNow());
+test('taps during native opening leave the original request running', async () => {
+  const { result } = await renderReview();
+  await act(() => result.current.speakNow());
   const cancellations = jest.mocked(voice.cancel).mock.calls.length;
-  act(() => result.current.speakNow());
+  await act(() => result.current.speakNow());
   expect(voice.arm).toHaveBeenCalledTimes(1);
   expect(voice.cancel).toHaveBeenCalledTimes(cancellations);
   expect(stopAudio).toHaveBeenCalledTimes(1);
 });
 
-test('advancing from a pending open allows an explicit tap on the next card', () => {
-  const { result, rerender } = renderReview();
-  act(() => result.current.speakNow());
-  rerender({ key: 'second' });
+test('advancing from a pending open allows an explicit tap on the next card', async () => {
+  const { result, rerender } = await renderReview();
+  await act(() => result.current.speakNow());
+  await rerender({ key: 'second' });
   expect(result.current.phase).toBe('idle');
-  act(() => result.current.speakNow());
+  await act(() => result.current.speakNow());
   expect(voice.arm).toHaveBeenCalledTimes(2);
 });
 
@@ -175,9 +175,9 @@ test('a hands-free retry survives prompt completion, transient failure, and cont
         return new Promise(() => undefined);
       });
 
-    const view = renderReview({ key: 'first', handsFree: true });
+    const view = await renderReview({ key: 'first', handsFree: true });
     await act(async () => view.result.current.speakNow());
-    view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
+    await view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
     expect(view.result.current.phase).toBe('result');
 
     await act(async () => view.result.current.retry());
@@ -188,10 +188,10 @@ test('a hands-free retry survives prompt completion, transient failure, and cont
 
     const cancellations = jest.mocked(voice.cancel).mock.calls.length;
     jest.mocked(useVoiceGrading).mockReturnValue({ ...voice, hotwordCount: 5 });
-    view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
+    await view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
     expect(view.result.current.phase).toBe('listening');
     expect(voice.cancel).toHaveBeenCalledTimes(cancellations);
-    view.unmount();
+    await view.unmount();
   } finally {
     jest.useRealTimers();
   }
@@ -203,21 +203,21 @@ test('leaving the review releases the microphone and discards a pending retry', 
     const release = jest.fn();
     jest.mocked(voice.acquireSession).mockReturnValue(release);
     jest.mocked(voice.arm).mockResolvedValueOnce({ ok: false, reason: 'error' });
-    const view = renderReview({ key: 'first', handsFree: true });
+    const view = await renderReview({ key: 'first', handsFree: true });
     await act(async () => view.result.current.speakNow());
 
-    view.rerender({ key: 'first', active: false, handsFree: true, promptDoneKey: 'first' });
+    await view.rerender({ key: 'first', active: false, handsFree: true, promptDoneKey: 'first' });
     await act(async () => jest.advanceTimersByTime(1000));
     expect(release).toHaveBeenCalledTimes(1);
     expect(voice.cancel).toHaveBeenCalled();
     expect(voice.arm).toHaveBeenCalledTimes(1);
     expect(view.result.current.phase).toBe('idle');
 
-    view.rerender({ key: 'first', active: true, handsFree: true, promptDoneKey: 'first' });
+    await view.rerender({ key: 'first', active: true, handsFree: true, promptDoneKey: 'first' });
     expect(view.result.current.handsFreeActive).toBe(false);
     await act(async () => view.result.current.speakNow());
     expect(voice.arm).toHaveBeenCalledTimes(2);
-    view.unmount();
+    await view.unmount();
   } finally {
     jest.useRealTimers();
   }
@@ -228,7 +228,7 @@ test('a tapped window going live gives the "go" tick', async () => {
     options?.onCapturing?.();
     return new Promise(() => undefined);
   });
-  const { result } = renderReview();
+  const { result } = await renderReview();
 
   await act(async () => result.current.speakNow());
 
@@ -250,7 +250,7 @@ describe('disclosure', () => {
       result: { ...captured.result, heardSpeech: false, speechMs: 0, stopReason: 'noSpeech' },
     });
     jest.mocked(voice.transcribe).mockResolvedValueOnce('table');
-    const { result } = renderReview();
+    const { result } = await renderReview();
 
     await act(async () => result.current.speakNow());
 
@@ -263,7 +263,7 @@ describe('disclosure', () => {
   test('a hearing failure keeps the answer hidden', async () => {
     jest.mocked(voice.transcribe).mockResolvedValueOnce('');
     jest.mocked(voice.arm).mockResolvedValueOnce(capturedSpeech());
-    const { result } = renderReview();
+    const { result } = await renderReview();
 
     await act(async () => result.current.speakNow());
 
@@ -279,7 +279,7 @@ describe('disclosure', () => {
       .mocked(voice.arm)
       .mockResolvedValueOnce(capturedSpeech())
       .mockResolvedValueOnce(capturedSpeech());
-    const { result } = renderReview();
+    const { result } = await renderReview();
 
     await act(async () => result.current.speakNow());
     await act(async () => result.current.retry());
@@ -291,7 +291,7 @@ describe('disclosure', () => {
   test('a heard wrong word discloses the answer', async () => {
     jest.mocked(voice.transcribe).mockResolvedValueOnce('table');
     jest.mocked(voice.arm).mockResolvedValueOnce(capturedSpeech());
-    const { result } = renderReview();
+    const { result } = await renderReview();
 
     await act(async () => result.current.speakNow());
 
@@ -306,7 +306,7 @@ describe('disclosure', () => {
       .mocked(voice.arm)
       .mockResolvedValueOnce(capturedSpeech())
       .mockResolvedValueOnce(capturedSpeech());
-    const { result } = renderReview();
+    const { result } = await renderReview();
 
     await act(async () => result.current.speakNow());
     await act(async () => result.current.retry());
@@ -318,10 +318,10 @@ describe('disclosure', () => {
   test('"Got it" after a disclosure keeps its meaning', async () => {
     jest.mocked(voice.transcribe).mockResolvedValueOnce('table');
     jest.mocked(voice.arm).mockResolvedValueOnce(capturedSpeech());
-    const { result } = renderReview();
+    const { result } = await renderReview();
 
     await act(async () => result.current.speakNow());
-    act(() => result.current.accept());
+    await act(() => result.current.accept());
 
     expect(callbacks.onKnownAuto).toHaveBeenCalledTimes(1);
   });
@@ -332,7 +332,7 @@ describe('disclosure', () => {
       .mocked(voice.arm)
       .mockResolvedValueOnce(capturedSpeech())
       .mockResolvedValueOnce(capturedSpeech());
-    const view = renderReview({ key: 'first' });
+    const view = await renderReview({ key: 'first' });
 
     await act(async () => view.result.current.speakNow());
     await act(async () => view.rerender({ key: 'second' }));
@@ -359,7 +359,7 @@ test('callbacks replaced while an attempt is in flight are the ones that fire', 
   jest.mocked(voice.transcribe).mockResolvedValueOnce('table').mockResolvedValueOnce('book');
   const stale = { onVagueAuto: jest.fn(), onRevealAnswer: jest.fn(), onMissHeard: jest.fn() };
   const latest = { onVagueAuto: jest.fn(), onRevealAnswer: jest.fn(), onMissHeard: jest.fn() };
-  const view = renderHook(
+  const view = await renderHook(
     ({ handlers }: { handlers: typeof stale }) =>
       useVoiceReview({
         expected: 'book',
@@ -375,8 +375,8 @@ test('callbacks replaced while an attempt is in flight are the ones that fire', 
     { initialProps: { handlers: stale } },
   );
 
-  act(() => view.result.current.speakNow());
-  view.rerender({ handlers: latest });
+  await act(() => view.result.current.speakNow());
+  await view.rerender({ handlers: latest });
   // A heard wrong word marks the card and discloses the answer...
   await act(async () => deliverFirstCapture(capturedSpeech()));
   // ...so the right word on the retry is credited as vague.
@@ -400,7 +400,7 @@ test('the debug HUD picks up the latest attempt when it is switched on mid-sessi
   );
   jest.mocked(voice.transcribe).mockResolvedValueOnce('table');
   jest.mocked(voice.arm).mockResolvedValueOnce(capturedSpeech());
-  const view = renderReview();
+  const view = await renderReview();
 
   await act(async () => view.result.current.speakNow());
   // Hidden instrumentation must not repaint the review screen...
@@ -418,7 +418,7 @@ test('the debug HUD picks up the latest attempt when it is switched on mid-sessi
 test('a tapped, correct answer writes its row as an auto-pass', async () => {
   jest.mocked(voice.transcribe).mockResolvedValueOnce('book');
   jest.mocked(voice.arm).mockResolvedValueOnce(capturedSpeech());
-  const { result } = renderReview();
+  const { result } = await renderReview();
 
   await act(async () => result.current.speakNow());
 
@@ -444,7 +444,7 @@ test('a card that never gets a microphone writes one row, after the whole ladder
   jest.useFakeTimers();
   jest.mocked(voice.arm).mockResolvedValue({ ok: false, reason: 'error', message: 'stream dead' });
   try {
-    const { result, unmount } = renderReview();
+    const { result, unmount } = await renderReview();
     await act(async () => result.current.speakNow());
     for (const backoff of [250, 500, 750]) {
       await act(async () => {
@@ -461,7 +461,7 @@ test('a card that never gets a microphone writes one row, after the whole ladder
         meta: expect.objectContaining({ phase: 'gave-up' }),
       }),
     );
-    unmount();
+    await unmount();
   } finally {
     jest.useRealTimers();
   }
@@ -476,13 +476,13 @@ test('a transient open failure still retries automatically', async () => {
   jest.useFakeTimers();
   jest.mocked(voice.arm).mockResolvedValueOnce({ ok: false, reason: 'error' });
   try {
-    const { result, unmount } = renderReview();
+    const { result, unmount } = await renderReview();
     await act(async () => result.current.speakNow());
     await act(async () => {
       jest.advanceTimersByTime(250);
     });
     expect(voice.arm).toHaveBeenCalledTimes(2);
-    unmount();
+    await unmount();
   } finally {
     jest.useRealTimers();
   }
@@ -502,12 +502,12 @@ test('a transient open failure still retries automatically', async () => {
 describe('hands-free arming', () => {
   /** Mounted, prompt still playing, then the prompt ends for this card. */
   const arriveAndFinishPrompt = async () => {
-    const view = renderReview({ key: 'first', handsFree: true, promptDoneKey: null });
+    const view = await renderReview({ key: 'first', handsFree: true, promptDoneKey: null });
     // The permission check is async and hands-free will not arm without it —
     // the OS dialog has no tap to attach itself to here.
     await act(async () => undefined);
     await act(async () => {
-      view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
+      await view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
     });
     return view;
   };
@@ -522,13 +522,13 @@ describe('hands-free arming', () => {
     // The input stream is dropped for the whole prompt so the word plays at
     // full volume; a window opened before it ends could only capture the app
     // talking to itself.
-    const view = renderReview({ key: 'first', handsFree: true, promptDoneKey: null });
+    const view = await renderReview({ key: 'first', handsFree: true, promptDoneKey: null });
     await act(async () => undefined);
     expect(voice.arm).not.toHaveBeenCalled();
 
     // A key from the PREVIOUS card is not this card's prompt finishing.
     await act(async () => {
-      view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'stale' });
+      await view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'stale' });
     });
     expect(voice.arm).not.toHaveBeenCalled();
   });
@@ -536,8 +536,8 @@ describe('hands-free arming', () => {
   test('opens once per card, however often the screen re-renders', async () => {
     const view = await arriveAndFinishPrompt();
     await act(async () => {
-      view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
-      view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
+      await view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
+      await view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
     });
     // Re-arming would throw away audio the learner has already spoken.
     expect(voice.arm).toHaveBeenCalledTimes(1);
@@ -566,7 +566,7 @@ describe('hands-free arming', () => {
 
   test('keeps microphone denial across card changes', async () => {
     jest.mocked(voice.arm).mockResolvedValueOnce({ ok: false, reason: 'permission' });
-    const view = renderReview({ key: 'first', handsFree: false, promptDoneKey: 'first' });
+    const view = await renderReview({ key: 'first', handsFree: false, promptDoneKey: 'first' });
     await act(async () => undefined);
     await act(async () => view.result.current.speakNow());
     expect(view.result.current.micDenied).toBe(true);
@@ -586,10 +586,10 @@ describe('hands-free arming', () => {
     __mocks.AudioManager.checkRecordingPermissions.mockResolvedValue('Undetermined');
     __resetMicPermissionForTests();
 
-    const view = renderReview({ key: 'first', handsFree: true, promptDoneKey: null });
+    const view = await renderReview({ key: 'first', handsFree: true, promptDoneKey: null });
     await act(async () => undefined);
     await act(async () => {
-      view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
+      await view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
     });
     expect(voice.arm).not.toHaveBeenCalled();
     // And it must SAY it is not driving, because the screen hides the button on
@@ -599,7 +599,7 @@ describe('hands-free arming', () => {
     expect(view.result.current.handsFreeActive).toBe(false);
 
     // The tap still works, and it is what asks.
-    act(() => view.result.current.speakNow());
+    await act(() => view.result.current.speakNow());
     expect(voice.prewarmPermission).toHaveBeenCalledTimes(1);
     expect(voice.arm).toHaveBeenCalledTimes(1);
   });
@@ -616,7 +616,7 @@ describe('hands-free arming', () => {
         voiceAliases: { byRoot: {} },
       } as unknown as RootState),
     );
-    const view = renderReview({ key: 'first', handsFree: true, promptDoneKey: 'first' });
+    const view = await renderReview({ key: 'first', handsFree: true, promptDoneKey: 'first' });
     await act(async () => undefined);
 
     expect(view.result.current.handsFreeActive).toBe(false);
@@ -624,13 +624,13 @@ describe('hands-free arming', () => {
   });
 
   test('changes nothing while it is switched off', async () => {
-    const view = renderReview({ key: 'first', handsFree: false, promptDoneKey: null });
+    const view = await renderReview({ key: 'first', handsFree: false, promptDoneKey: null });
     await act(async () => {
-      view.rerender({ key: 'first', handsFree: false, promptDoneKey: 'first' });
+      await view.rerender({ key: 'first', handsFree: false, promptDoneKey: 'first' });
     });
     expect(voice.arm).not.toHaveBeenCalled();
 
-    act(() => view.result.current.speakNow());
+    await act(() => view.result.current.speakNow());
     expect(voice.arm).toHaveBeenCalledWith(expect.objectContaining({ handsFree: false }));
   });
 
@@ -702,17 +702,17 @@ describe('hands-free arming', () => {
   });
 });
 
-test("offers the session's answers as hotwords once, however the list is ordered", () => {
-  const { rerender } = renderReview({ key: 'first', sessionGlosses: ['house', 'book'] });
+test("offers the session's answers as hotwords once, however the list is ordered", async () => {
+  const { rerender } = await renderReview({ key: 'first', sessionGlosses: ['house', 'book'] });
   expect(voice.offerHotwordGlosses).toHaveBeenCalledTimes(1);
   expect(voice.offerHotwordGlosses).toHaveBeenCalledWith(['book', 'house']);
 
   // A new card and a reordered, rebuilt array are the same vocabulary.
-  rerender({ key: 'second', sessionGlosses: ['book', 'house'] });
+  await rerender({ key: 'second', sessionGlosses: ['book', 'house'] });
   expect(voice.offerHotwordGlosses).toHaveBeenCalledTimes(1);
 });
 
-test('offers nothing before the session knows its words', () => {
-  renderReview({ key: 'first', sessionGlosses: [] });
+test('offers nothing before the session knows its words', async () => {
+  await renderReview({ key: 'first', sessionGlosses: [] });
   expect(voice.offerHotwordGlosses).not.toHaveBeenCalled();
 });

@@ -54,13 +54,13 @@ describe('useWordAudioPlayback', () => {
   });
 
   describe('Basic Functionality', () => {
-    test('returns a playback function', () => {
-      const { result } = renderHook(() => useWordAudioPlayback());
+    test('returns a playback function', async () => {
+      const { result } = await renderHook(() => useWordAudioPlayback());
       expect(typeof result.current).toBe('function');
     });
 
     test('generates audio track and plays it', async () => {
-      const { result } = renderHook(() => useWordAudioPlayback());
+      const { result } = await renderHook(() => useWordAudioPlayback());
 
       await act(async () => {
         await result.current(mockWord);
@@ -76,7 +76,7 @@ describe('useWordAudioPlayback', () => {
       const error = new Error('Playback failed');
       mockPlay.mockRejectedValueOnce(error);
 
-      const { result } = renderHook(() => useWordAudioPlayback());
+      const { result } = await renderHook(() => useWordAudioPlayback());
 
       await act(async () => {
         await result.current(mockWord);
@@ -94,7 +94,7 @@ describe('useWordAudioPlayback', () => {
       const error = new Error('Playback failed');
       mockPlay.mockRejectedValueOnce(error);
 
-      const { result } = renderHook(() => useWordAudioPlayback({ showErrorToast: true }));
+      const { result } = await renderHook(() => useWordAudioPlayback({ showErrorToast: true }));
 
       await act(async () => {
         await result.current(mockWord);
@@ -112,7 +112,7 @@ describe('useWordAudioPlayback', () => {
       const error = new Error('Playback failed');
       mockPlay.mockRejectedValueOnce(error);
 
-      const { result } = renderHook(() => useWordAudioPlayback());
+      const { result } = await renderHook(() => useWordAudioPlayback());
 
       await act(async () => {
         await result.current(mockWord);
@@ -129,9 +129,9 @@ describe('useWordAudioPlayback', () => {
 
   describe('Unmount', () => {
     test('does not play a word whose screen went away while its audio resolved', async () => {
-      const { result, unmount } = renderHook(() => useWordAudioPlayback());
+      const { result, unmount } = await renderHook(() => useWordAudioPlayback());
       const playWordAudio = result.current;
-      unmount();
+      await unmount();
 
       await act(async () => {
         await playWordAudio(mockWord);
@@ -145,7 +145,7 @@ describe('useWordAudioPlayback', () => {
     test('does not play when no track is generated', async () => {
       mockGenerateWordAudioTrack.mockResolvedValueOnce(null);
 
-      const { result } = renderHook(() => useWordAudioPlayback());
+      const { result } = await renderHook(() => useWordAudioPlayback());
 
       await act(async () => {
         await result.current(mockWord);
@@ -156,8 +156,8 @@ describe('useWordAudioPlayback', () => {
   });
 
   describe('Options', () => {
-    test('accepts showErrorToast option', () => {
-      const { result } = renderHook(() =>
+    test('accepts showErrorToast option', async () => {
+      const { result } = await renderHook(() =>
         useWordAudioPlayback({
           showErrorToast: true,
         }),
@@ -166,8 +166,8 @@ describe('useWordAudioPlayback', () => {
       expect(typeof result.current).toBe('function');
     });
 
-    test('uses default options when none provided', () => {
-      const { result } = renderHook(() => useWordAudioPlayback());
+    test('uses default options when none provided', async () => {
+      const { result } = await renderHook(() => useWordAudioPlayback());
 
       // Default behavior - function should work
       expect(typeof result.current).toBe('function');

@@ -72,9 +72,9 @@ afterEach(() => {
 });
 
 describe('search screen focus', () => {
-  test('iOS waits for the push to finish, then focuses the field', () => {
+  test('iOS waits for the push to finish, then focuses the field', async () => {
     Platform.OS = 'ios';
-    render(<SearchScreen />);
+    await render(<SearchScreen />);
 
     expect(mockAddListener).toHaveBeenCalledWith('transitionEnd', expect.any(Function));
     // Nothing focused yet — the screen is still arriving.
@@ -84,17 +84,17 @@ describe('search screen focus', () => {
     expect(mockFocus).toHaveBeenCalledTimes(1);
   });
 
-  test('a closing transition never focuses', () => {
+  test('a closing transition never focuses', async () => {
     Platform.OS = 'ios';
-    render(<SearchScreen />);
+    await render(<SearchScreen />);
 
     mockListeners.transitionEnd?.({ data: { closing: true } });
     expect(mockFocus).not.toHaveBeenCalled();
   });
 
-  test('only the first arrival focuses, so returning from a text stays quiet', () => {
+  test('only the first arrival focuses, so returning from a text stays quiet', async () => {
     Platform.OS = 'ios';
-    render(<SearchScreen />);
+    await render(<SearchScreen />);
 
     mockListeners.transitionEnd?.({ data: { closing: false } });
     mockListeners.transitionEnd?.({ data: { closing: false } });
@@ -102,9 +102,9 @@ describe('search screen focus', () => {
     expect(mockFocus).toHaveBeenCalledTimes(1);
   });
 
-  test('Android registers nothing — its own autoFocus already covers this', () => {
+  test('Android registers nothing — its own autoFocus already covers this', async () => {
     Platform.OS = 'android';
-    render(<SearchScreen />);
+    await render(<SearchScreen />);
 
     expect(mockAddListener).not.toHaveBeenCalled();
     expect(mockFocus).not.toHaveBeenCalled();

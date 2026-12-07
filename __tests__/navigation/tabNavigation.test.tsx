@@ -314,24 +314,24 @@ describe('Tab navigation', () => {
     mockUseDueWordsCount.mockReturnValue(0);
   });
 
-  test('renders default Explore tab and navigates between tabs', () => {
-    const { getByText, getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+  test('renders default Explore tab and navigates between tabs', async () => {
+    const { getByText, getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     expect(getByText('READ_MOCK')).toBeDefined();
 
-    fireEvent.press(getByTestId('tab-playlist'));
+    await fireEvent.press(getByTestId('tab-playlist'));
     expect(getByText('LISTEN_MOCK')).toBeDefined();
 
-    fireEvent.press(getByTestId('tab-practice'));
+    await fireEvent.press(getByTestId('tab-practice'));
     expect(getByText('PRACTICE_MOCK')).toBeDefined();
   });
 
-  test('gives every tab an icon expo-router will actually read', () => {
+  test('gives every tab an icon expo-router will actually read', async () => {
     // Regression: the icon was moved into a memoised <TabIcon /> wrapper. It
     // rendered correctly in isolation, but expo-router matches Trigger children
     // by element identity and never renders them, so all three icons were
     // dropped and iOS shipped a label-only tab bar.
-    const { getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     expect(getByTestId('tab-icon-explore')).toHaveTextContent(TAB_ICONS_BY_TAB.explore);
     expect(getByTestId('tab-icon-playlist')).toHaveTextContent(TAB_ICONS_BY_TAB.playlist);
@@ -339,12 +339,12 @@ describe('Tab navigation', () => {
     expect(getByTestId('tab-icon-account')).toHaveTextContent(TAB_ICONS_BY_TAB.account);
   });
 
-  test('parks Account in the rightmost slot', () => {
+  test('parks Account in the rightmost slot', async () => {
     // Order is the whole point of the tab: settings is the destination a
     // learner needs least, so it takes the corner and Explore keeps the
     // reachable end. Read off the rendered bar rather than off TAB_SCREENS,
     // which is the table the layout itself maps over.
-    const { getAllByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getAllByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     const renderedOrder = getAllByTestId(/^tab-(explore|playlist|practice|account)$/).map(
       tab => tab.props.testID,
@@ -356,7 +356,7 @@ describe('Tab navigation', () => {
   test('shows memory capacity badge on practice tab when due words exist', async () => {
     mockUseDueWordsCount.mockReturnValue(3);
 
-    const { getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(getByTestId('tab-badge')).toBeDefined();
@@ -365,26 +365,28 @@ describe('Tab navigation', () => {
     expect(getByTestId('tab-practice').props.accessibilityLabel).toBe('Practice');
   });
 
-  test('keeps the practice label stable while the native badge supplies its due-word meaning', () => {
+  test('keeps the practice label stable while the native badge supplies its due-word meaning', async () => {
     mockUseDueWordsCount.mockReturnValue(1);
 
-    const { getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     expect(getByTestId('tab-practice').props.accessibilityLabel).toBe('Practice');
   });
 
-  test('marks the badge as a floor once the due query clips', () => {
+  test('marks the badge as a floor once the due query clips', async () => {
     // The practice screen's lead card prints "100+" for this same count; a bare
     // "100" here would be the one place the two disagree.
     mockUseDueWordsCount.mockReturnValue(PRACTICE_DUE_WORDS_LIMIT);
 
-    const { getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     expect(getByTestId('tab-badge').props.children).toBe(`${PRACTICE_DUE_WORDS_LIMIT}+`);
   });
 
   test('does not show memory capacity badge when no words are due', async () => {
-    const { getByTestId, queryByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getByTestId, queryByTestId } = await render(<TabLayout />, {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => {
       expect(getByTestId('tab-practice')).toBeDefined();

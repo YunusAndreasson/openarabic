@@ -100,17 +100,17 @@ describe('RelatedArticlesSection', () => {
     // A cold deep link: nothing has loaded the catalogue yet.
     mockArticlesService.getArticles.mockResolvedValue(CATALOGUE);
 
-    renderSection();
+    await renderSection();
 
     expect(await screen.findByText('author: Same Author')).toBeOnTheScreen();
     expect(screen.getByText('category: Same Category')).toBeOnTheScreen();
     expect(mockArticlesService.getArticles).toHaveBeenCalledTimes(1);
   });
 
-  test('uses a catalogue that is already cached without fetching it again', () => {
+  test('uses a catalogue that is already cached without fetching it again', async () => {
     queryClient.setQueryData(articleQueries.all().queryKey, CATALOGUE);
 
-    renderSection();
+    await renderSection();
 
     expect(screen.getByText('author: Same Author')).toBeOnTheScreen();
     expect(mockArticlesService.getArticles).not.toHaveBeenCalled();

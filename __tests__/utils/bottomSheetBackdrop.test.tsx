@@ -42,8 +42,8 @@ describe('BottomSheetBackdrop', () => {
     jest.clearAllMocks();
   });
 
-  test('renders nothing while the sheet is closed', () => {
-    const { toJSON } = render(
+  test('renders nothing while the sheet is closed', async () => {
+    const { toJSON } = await render(
       <BottomSheetBackdrop
         animatedIndex={animatedIndexAt(-1)}
         animatedPosition={animatedIndexAt(0)}
@@ -54,8 +54,8 @@ describe('BottomSheetBackdrop', () => {
     expect(toJSON()).toBeNull();
   });
 
-  test('renders nothing while the sheet is closed past its resting index', () => {
-    const { toJSON } = render(
+  test('renders nothing while the sheet is closed past its resting index', async () => {
+    const { toJSON } = await render(
       <BottomSheetBackdrop
         animatedIndex={animatedIndexAt(-2)}
         animatedPosition={animatedIndexAt(0)}
@@ -67,8 +67,8 @@ describe('BottomSheetBackdrop', () => {
   });
 
   /** The open state travels through `scheduleOnRN` from inside the reaction. */
-  test('draws the dimming layer once the sheet is open', () => {
-    const { toJSON } = render(
+  test('draws the dimming layer once the sheet is open', async () => {
+    const { toJSON } = await render(
       <BottomSheetBackdrop
         animatedIndex={animatedIndexAt(0)}
         animatedPosition={animatedIndexAt(0)}
@@ -80,8 +80,8 @@ describe('BottomSheetBackdrop', () => {
     expect(toJSON()).not.toBeNull();
   });
 
-  test('never asks for it while the sheet is closed', () => {
-    render(
+  test('never asks for it while the sheet is closed', async () => {
+    await render(
       <BottomSheetBackdrop
         animatedIndex={animatedIndexAt(-1)}
         animatedPosition={animatedIndexAt(0)}

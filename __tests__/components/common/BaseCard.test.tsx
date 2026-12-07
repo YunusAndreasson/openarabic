@@ -40,8 +40,8 @@ describe('BaseCard', () => {
   });
 
   describe('Rendering', () => {
-    test('renders children correctly', () => {
-      const { getByText } = render(
+    test('renders children correctly', async () => {
+      const { getByText } = await render(
         <BaseCard>
           <Text>Card Content</Text>
         </BaseCard>,
@@ -49,8 +49,8 @@ describe('BaseCard', () => {
       expect(getByText('Card Content')).toBeTruthy();
     });
 
-    test('renders with testID', () => {
-      const { getByTestId } = render(
+    test('renders with testID', async () => {
+      const { getByTestId } = await render(
         <BaseCard testID="my-card">
           <Text>Content</Text>
         </BaseCard>,
@@ -66,8 +66,8 @@ describe('BaseCard', () => {
     // lookup.
     test.each(['none', 'hairline', 'card', 'floating', 'modal'] as const)(
       'renders with %s elevation',
-      elevation => {
-        const { getByTestId } = render(
+      async elevation => {
+        const { getByTestId } = await render(
           <BaseCard testID="card" elevation={elevation}>
             <Text>Content</Text>
           </BaseCard>,
@@ -76,17 +76,20 @@ describe('BaseCard', () => {
       },
     );
 
-    test.each(['card', 'elevation1', 'elevation2'] as const)('renders with %s surface', surface => {
-      const { getByTestId } = render(
-        <BaseCard testID="card" surface={surface}>
-          <Text>Content</Text>
-        </BaseCard>,
-      );
-      expect(getByTestId('card')).toBeTruthy();
-    });
+    test.each(['card', 'elevation1', 'elevation2'] as const)(
+      'renders with %s surface',
+      async surface => {
+        const { getByTestId } = await render(
+          <BaseCard testID="card" surface={surface}>
+            <Text>Content</Text>
+          </BaseCard>,
+        );
+        expect(getByTestId('card')).toBeTruthy();
+      },
+    );
 
-    test('renders bordered', () => {
-      const { getByTestId } = render(
+    test('renders bordered', async () => {
+      const { getByTestId } = await render(
         <BaseCard testID="card" bordered>
           <Text>Content</Text>
         </BaseCard>,
@@ -96,20 +99,20 @@ describe('BaseCard', () => {
   });
 
   describe('Interactions', () => {
-    test('calls onPress when pressed', () => {
-      const { getByTestId } = render(
+    test('calls onPress when pressed', async () => {
+      const { getByTestId } = await render(
         <BaseCard testID="pressable-card" onPress={mockOnPress}>
           <Text>Press Me</Text>
         </BaseCard>,
       );
 
-      fireEvent.press(getByTestId('pressable-card'));
+      await fireEvent.press(getByTestId('pressable-card'));
       expect(mockOnPress).toHaveBeenCalledTimes(1);
     });
 
-    test('the trailing control is a separate button from the main card', () => {
+    test('the trailing control is a separate button from the main card', async () => {
       const onBookmark = jest.fn();
-      const { getByLabelText } = render(
+      const { getByLabelText } = await render(
         <BaseCard
           accessibilityLabel="Open article"
           onPress={mockOnPress}
@@ -125,29 +128,29 @@ describe('BaseCard', () => {
         </BaseCard>,
       );
 
-      fireEvent.press(getByLabelText('Save article'));
+      await fireEvent.press(getByLabelText('Save article'));
       expect(onBookmark).toHaveBeenCalledTimes(1);
       expect(mockOnPress).not.toHaveBeenCalled();
-      fireEvent.press(getByLabelText('Open article'));
+      await fireEvent.press(getByLabelText('Open article'));
       expect(mockOnPress).toHaveBeenCalledTimes(1);
     });
 
-    test('a repeat press inside the lock window fires once', () => {
-      const { getByTestId } = render(
+    test('a repeat press inside the lock window fires once', async () => {
+      const { getByTestId } = await render(
         <BaseCard testID="pressable-card" onPress={mockOnPress}>
           <Text>Press Me</Text>
         </BaseCard>,
       );
 
       const card = getByTestId('pressable-card');
-      fireEvent.press(card);
-      fireEvent.press(card);
+      await fireEvent.press(card);
+      await fireEvent.press(card);
 
       expect(mockOnPress).toHaveBeenCalledTimes(1);
     });
 
-    test('a static card renders no pressable', () => {
-      const { getByTestId } = render(
+    test('a static card renders no pressable', async () => {
+      const { getByTestId } = await render(
         <BaseCard testID="static-card">
           <Text>Static Content</Text>
         </BaseCard>,
@@ -159,7 +162,7 @@ describe('BaseCard', () => {
       expect(getByTestId('static-card').props.onStartShouldSetResponder).toBeUndefined();
     });
 
-    test('renders the PressableComponent it was handed', () => {
+    test('renders the PressableComponent it was handed', async () => {
       // The escape hatch for screens whose gesture arena is owned by
       // react-native-gesture-handler — the article reader wraps its content in
       // an RNGH Pressable, and an RNGH ancestor beats any descendant still on
@@ -169,7 +172,7 @@ describe('BaseCard', () => {
         <>{children}</>
       ));
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <BaseCard onPress={mockOnPress} PressableComponent={CustomPressable}>
           <Text>Press Me</Text>
         </BaseCard>,
@@ -179,21 +182,21 @@ describe('BaseCard', () => {
       expect(getByText('Press Me')).toBeTruthy();
     });
 
-    test('does not fire onPress when disabled', () => {
-      const { getByTestId } = render(
+    test('does not fire onPress when disabled', async () => {
+      const { getByTestId } = await render(
         <BaseCard testID="disabled-card" disabled onPress={mockOnPress}>
           <Text>Disabled</Text>
         </BaseCard>,
       );
 
-      fireEvent.press(getByTestId('disabled-card'));
+      await fireEvent.press(getByTestId('disabled-card'));
       expect(mockOnPress).not.toHaveBeenCalled();
     });
   });
 
   describe('Accessibility', () => {
-    test('a pressable card defaults to the button role', () => {
-      const { getByTestId } = render(
+    test('a pressable card defaults to the button role', async () => {
+      const { getByTestId } = await render(
         <BaseCard testID="pressable-card" onPress={mockOnPress}>
           <Text>Press Me</Text>
         </BaseCard>,
@@ -202,8 +205,8 @@ describe('BaseCard', () => {
       expect(getByTestId('pressable-card').props.accessibilityRole).toBe('button');
     });
 
-    test('an explicit role wins over the button default', () => {
-      const { getByTestId } = render(
+    test('an explicit role wins over the button default', async () => {
+      const { getByTestId } = await render(
         <BaseCard
           testID="option-card"
           accessibilityRole="radio"
@@ -219,10 +222,10 @@ describe('BaseCard', () => {
       expect(card.props.accessibilityState).toMatchObject({ selected: true });
     });
 
-    test('a static card keeps its accessibility props', () => {
+    test('a static card keeps its accessibility props', async () => {
       // These used to be dropped: they were only ever spread onto the
       // `Pressable`, so a labelled card with no `onPress` announced nothing.
-      const { getByTestId } = render(
+      const { getByTestId } = await render(
         <BaseCard
           testID="static-card"
           accessibilityLabel="Reading progress"
@@ -237,8 +240,8 @@ describe('BaseCard', () => {
       expect(card.props.accessibilityRole).toBe('summary');
     });
 
-    test('a static card has no implicit button role', () => {
-      const { getByTestId } = render(
+    test('a static card has no implicit button role', async () => {
+      const { getByTestId } = await render(
         <BaseCard testID="static-card">
           <Text>Content</Text>
         </BaseCard>,
@@ -249,8 +252,8 @@ describe('BaseCard', () => {
   });
 
   describe('Custom Styling', () => {
-    test('accepts custom style prop', () => {
-      const { getByTestId } = render(
+    test('accepts custom style prop', async () => {
+      const { getByTestId } = await render(
         <BaseCard testID="card" style={{ marginTop: 20 }}>
           <Text>Styled Card</Text>
         </BaseCard>,
@@ -258,8 +261,8 @@ describe('BaseCard', () => {
       expect(getByTestId('card')).toBeTruthy();
     });
 
-    test('accepts custom contentStyle prop', () => {
-      const { getByText } = render(
+    test('accepts custom contentStyle prop', async () => {
+      const { getByText } = await render(
         <BaseCard contentStyle={{ paddingHorizontal: 24 }}>
           <Text>Custom Content Style</Text>
         </BaseCard>,

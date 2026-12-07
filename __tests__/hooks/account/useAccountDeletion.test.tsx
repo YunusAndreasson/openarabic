@@ -41,10 +41,10 @@ describe('useAccountDeletion identity', () => {
     jest.clearAllMocks();
   });
 
-  it('shows the authenticated user email immediately without a second network lookup', () => {
+  it('shows the authenticated user email immediately without a second network lookup', async () => {
     mockUseAuth.mockReturnValue({ user: { id: 'learner', email: 'learner@example.com' } });
 
-    const { result } = renderHook(() => useAccountDeletion());
+    const { result } = await renderHook(() => useAccountDeletion());
 
     expect(result.current.userEmail).toBe('learner@example.com');
     expect(getCurrentUserEmail).not.toHaveBeenCalled();
@@ -54,7 +54,7 @@ describe('useAccountDeletion identity', () => {
     mockUseAuth.mockReturnValue({ user: { email: null } });
     getCurrentUserEmail.mockResolvedValue('fallback@example.com');
 
-    const { result } = renderHook(() => useAccountDeletion());
+    const { result } = await renderHook(() => useAccountDeletion());
 
     await waitFor(() => expect(result.current.userEmail).toBe('fallback@example.com'));
     expect(getCurrentUserEmail).toHaveBeenCalledTimes(1);
@@ -67,16 +67,16 @@ describe('useAccountDeletion deleteAccount', () => {
     mockUseAuth.mockReturnValue({ user: { id: 'learner', email: 'learner@example.com' } });
   });
 
-  const renderWithConfirmation = (text: string) => {
-    const hook = renderHook(() => useAccountDeletion());
-    act(() => {
+  const renderWithConfirmation = async (text: string) => {
+    const hook = await renderHook(() => useAccountDeletion());
+    await act(() => {
       hook.result.current.setConfirmationText(text);
     });
     return hook;
   };
 
   it('deletes nothing until the confirmation word is typed', async () => {
-    const { result } = renderWithConfirmation('delete');
+    const { result } = await renderWithConfirmation('delete');
 
     await act(async () => {
       await result.current.deleteAccount();
@@ -88,7 +88,7 @@ describe('useAccountDeletion deleteAccount', () => {
 
   it('on success confirms and returns to Explore', async () => {
     deleteAccountService.mockResolvedValue(undefined);
-    const { result } = renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
+    const { result } = await renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
 
     await act(async () => {
       await result.current.deleteAccount();
@@ -111,14 +111,16 @@ describe('useAccountDeletion deleteAccount', () => {
           finishDeletion = resolve;
         }),
     );
-    const { result, unmount } = renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
+    const { result, unmount } = await renderWithConfirmation(
+      STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD,
+    );
 
     let pending: Promise<void> | undefined;
-    act(() => {
+    await act(() => {
       pending = result.current.deleteAccount();
     });
     await waitFor(() => expect(finishDeletion).toBeDefined());
-    unmount();
+    await unmount();
 
     await act(async () => {
       finishDeletion?.();
@@ -131,7 +133,7 @@ describe('useAccountDeletion deleteAccount', () => {
 
   it('on failure reports, keeps the typed confirmation, and stays on the screen', async () => {
     deleteAccountService.mockRejectedValue(new Error('server said no'));
-    const { result } = renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
+    const { result } = await renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
 
     await act(async () => {
       await result.current.deleteAccount();

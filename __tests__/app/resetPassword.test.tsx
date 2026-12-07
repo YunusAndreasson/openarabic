@@ -99,7 +99,7 @@ describe('ResetPasswordScreen', () => {
       error: null,
     });
 
-    const { findByTestId } = render(<ResetPasswordScreen />);
+    const { findByTestId } = await render(<ResetPasswordScreen />);
 
     expect(await findByTestId('new-password-input')).toBeTruthy();
     expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
@@ -112,7 +112,7 @@ describe('ResetPasswordScreen', () => {
   test('without a link or a session, sends the user back to sign in', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({});
 
-    render(<ResetPasswordScreen />);
+    await render(<ResetPasswordScreen />);
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.AUTH);
@@ -131,11 +131,11 @@ describe('ResetPasswordScreen', () => {
       error: null,
     } as unknown as Awaited<ReturnType<typeof supabase.auth.updateUser>>);
 
-    const { findByTestId, getByTestId } = render(<ResetPasswordScreen />);
+    const { findByTestId, getByTestId } = await render(<ResetPasswordScreen />);
 
-    fireEvent.changeText(await findByTestId('new-password-input'), 'correct-horse-9');
-    fireEvent.changeText(getByTestId('confirm-password-input'), 'correct-horse-9');
-    fireEvent(getByTestId('confirm-password-input'), 'submitEditing');
+    await fireEvent.changeText(await findByTestId('new-password-input'), 'correct-horse-9');
+    await fireEvent.changeText(getByTestId('confirm-password-input'), 'correct-horse-9');
+    await fireEvent(getByTestId('confirm-password-input'), 'submitEditing');
 
     await waitFor(() => {
       expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'correct-horse-9' });

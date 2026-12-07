@@ -10,25 +10,25 @@ jest.mock('expo-router', () => ({
   Redirect: jest.fn(() => null),
 }));
 
-test('legacy passage links open the ordinary article reader', () => {
+test('legacy passage links open the ordinary article reader', async () => {
   jest.mocked(useLocalSearchParams).mockReturnValue({});
-  render(<LegacyFirstPage />);
+  await render(<LegacyFirstPage />);
   expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0].href).toMatchObject({
     pathname: ROUTE_PATHS.ARTICLE,
     params: { id: 559 },
   });
 });
 
-test('a warm legacy widget link carries the new sentence and precise word to the reader', () => {
+test('a warm legacy widget link carries the new sentence and precise word to the reader', async () => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ widgetPosition: '0.8', widgetWord: 'true' });
-  const { rerender } = render(<LegacyFirstPage />);
+  const { rerender } = await render(<LegacyFirstPage />);
   expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0].href).toMatchObject({
     pathname: ROUTE_PATHS.ARTICLE,
     params: { id: 559, sentenceId: 7106, wordId: 59291 },
   });
 
   jest.mocked(useLocalSearchParams).mockReturnValue({ widgetPosition: '1.0', widgetWord: 'true' });
-  rerender(<LegacyFirstPage />);
+  await rerender(<LegacyFirstPage />);
   expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0].href).toMatchObject({
     pathname: ROUTE_PATHS.ARTICLE,
     params: { id: 559, sentenceId: 7107, wordId: 59292 },

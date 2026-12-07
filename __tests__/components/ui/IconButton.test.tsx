@@ -50,14 +50,14 @@ describe('IconButton', () => {
   });
 
   describe('Rendering', () => {
-    test('renders the requested icon at the token size', () => {
-      const { getByTestId } = render(<IconButton icon="play" onPress={mockOnPress} />);
+    test('renders the requested icon at the token size', async () => {
+      const { getByTestId } = await render(<IconButton icon="play" onPress={mockOnPress} />);
 
       expect(getByTestId('mock-icon-play')).toHaveProp('size', 20);
     });
 
-    test('honors an explicit icon-size override', () => {
-      const { getByTestId } = render(
+    test('honors an explicit icon-size override', async () => {
+      const { getByTestId } = await render(
         <IconButton icon="play" iconSize={32} onPress={mockOnPress} />,
       );
 
@@ -69,55 +69,53 @@ describe('IconButton', () => {
     test.each([
       ['default', '#ffffff'],
       ['destructive', '#ffffff'],
-    ] as const)('uses the theme contrast color for the %s tone', (tone, expectedColor) => {
-      const { getByTestId } = render(<IconButton icon="trash" tone={tone} onPress={mockOnPress} />);
+    ] as const)('uses the theme contrast color for the %s tone', async (tone, expectedColor) => {
+      const { getByTestId } = await render(
+        <IconButton icon="trash" tone={tone} onPress={mockOnPress} />,
+      );
 
       expect(getByTestId('mock-icon-trash')).toHaveProp('color', expectedColor);
     });
   });
 
   describe('Accessibility', () => {
-    test('exposes the label an icon-only control has no text for', () => {
-      const { UNSAFE_getByProps } = render(
+    test('exposes the label an icon-only control has no text for', async () => {
+      const { getByLabelText } = await render(
         <IconButton accessibilityLabel="Delete word" icon="trash" onPress={mockOnPress} />,
       );
 
-      expect(UNSAFE_getByProps({ accessibilityRole: 'button' }).props.accessibilityLabel).toBe(
-        'Delete word',
-      );
+      expect(getByLabelText('Delete word')).toHaveProp('accessibilityRole', 'button');
     });
 
-    test('reports the disabled state', () => {
-      const { UNSAFE_getByProps } = render(
+    test('reports the disabled state', async () => {
+      const { getByLabelText } = await render(
         <IconButton disabled accessibilityLabel="Play" icon="play" onPress={mockOnPress} />,
       );
 
-      expect(
-        UNSAFE_getByProps({ accessibilityRole: 'button' }).props.accessibilityState,
-      ).toMatchObject({ disabled: true });
+      expect(getByLabelText('Play').props.accessibilityState).toMatchObject({ disabled: true });
     });
   });
 
   describe('Interactions', () => {
-    test('fires the action and its default selection haptic once', () => {
+    test('fires the action and its default selection haptic once', async () => {
       const { selectionFeedback } = require('@/utils/haptics');
-      const { getByLabelText } = render(
+      const { getByLabelText } = await render(
         <IconButton accessibilityLabel="Play" icon="play" onPress={mockOnPress} />,
       );
 
-      fireEvent.press(getByLabelText('Play'));
+      await fireEvent.press(getByLabelText('Play'));
 
       expect(mockOnPress).toHaveBeenCalledTimes(1);
       expect(selectionFeedback).toHaveBeenCalledTimes(1);
     });
 
-    test('a disabled button fires neither the action nor haptics', () => {
+    test('a disabled button fires neither the action nor haptics', async () => {
       const { selectionFeedback } = require('@/utils/haptics');
-      const { getByLabelText } = render(
+      const { getByLabelText } = await render(
         <IconButton accessibilityLabel="Play" icon="play" disabled onPress={mockOnPress} />,
       );
 
-      fireEvent.press(getByLabelText('Play'));
+      await fireEvent.press(getByLabelText('Play'));
 
       expect(mockOnPress).not.toHaveBeenCalled();
       expect(selectionFeedback).not.toHaveBeenCalled();
@@ -125,9 +123,9 @@ describe('IconButton', () => {
   });
 
   describe('Haptic Feedback', () => {
-    test('uses the requested haptic pattern', () => {
+    test('uses the requested haptic pattern', async () => {
       const { lightFeedback, selectionFeedback } = require('@/utils/haptics');
-      const { getByLabelText } = render(
+      const { getByLabelText } = await render(
         <IconButton
           accessibilityLabel="Play"
           icon="play"
@@ -136,15 +134,15 @@ describe('IconButton', () => {
         />,
       );
 
-      fireEvent.press(getByLabelText('Play'));
+      await fireEvent.press(getByLabelText('Play'));
 
       expect(lightFeedback).toHaveBeenCalledTimes(1);
       expect(selectionFeedback).not.toHaveBeenCalled();
     });
 
-    test('hapticType none remains silent while still invoking the action', () => {
+    test('hapticType none remains silent while still invoking the action', async () => {
       const haptics = require('@/utils/haptics');
-      const { getByLabelText } = render(
+      const { getByLabelText } = await render(
         <IconButton
           accessibilityLabel="Play"
           icon="play"
@@ -153,7 +151,7 @@ describe('IconButton', () => {
         />,
       );
 
-      fireEvent.press(getByLabelText('Play'));
+      await fireEvent.press(getByLabelText('Play'));
 
       expect(mockOnPress).toHaveBeenCalledTimes(1);
       expect(haptics.lightFeedback).not.toHaveBeenCalled();
@@ -162,8 +160,8 @@ describe('IconButton', () => {
   });
 
   describe('Custom Colors', () => {
-    test('an explicit icon color overrides the tone contrast color', () => {
-      const { getByTestId } = render(
+    test('an explicit icon color overrides the tone contrast color', async () => {
+      const { getByTestId } = await render(
         <IconButton icon="play" iconColor="#FFFFFF" onPress={mockOnPress} />,
       );
 

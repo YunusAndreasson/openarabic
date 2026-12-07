@@ -40,7 +40,7 @@ describe('createTabHeaderOptions', () => {
     expect(options.headerRight).toBe(Primary);
   });
 
-  test('Android leaves the leading slot to navigation and moves the tools trailing', () => {
+  test('Android leaves the leading slot to navigation and moves the tools trailing', async () => {
     Platform.OS = 'android';
 
     const options = createTabHeaderOptions({
@@ -54,7 +54,7 @@ describe('createTabHeaderOptions', () => {
 
     // Both actions render, tools first so the primary action stays outermost.
     const HeaderRight = options.headerRight as () => React.ReactElement;
-    const { getByText } = render(<HeaderRight />);
+    const { getByText } = await render(<HeaderRight />);
     expect(getByText('tools')).toBeTruthy();
     expect(getByText('primary')).toBeTruthy();
   });

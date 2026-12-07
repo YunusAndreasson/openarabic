@@ -172,8 +172,8 @@ describe('useArticleScreen Hook', () => {
   });
 
   describe('Initialization & Setup', () => {
-    test('parses valid article ID correctly', () => {
-      const { result } = renderHook(() =>
+    test('parses valid article ID correctly', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '42',
           showToast: mockShowToast,
@@ -185,8 +185,8 @@ describe('useArticleScreen Hook', () => {
       expect(result.current.article?.id).toBe(1);
     });
 
-    test('handles invalid article ID', () => {
-      const { result } = renderHook(() =>
+    test('handles invalid article ID', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: 'invalid',
           showToast: mockShowToast,
@@ -197,8 +197,8 @@ describe('useArticleScreen Hook', () => {
       expect(useArticleData).toHaveBeenCalledWith(undefined, 'test-user');
     });
 
-    test('handles empty article ID', () => {
-      const { result } = renderHook(() =>
+    test('handles empty article ID', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '',
           showToast: mockShowToast,
@@ -208,7 +208,7 @@ describe('useArticleScreen Hook', () => {
       expect(useArticleData).toHaveBeenCalledWith(undefined, 'test-user');
     });
 
-    test('initializes with loading state', () => {
+    test('initializes with loading state', async () => {
       jest.mocked(useArticleData).mockReturnValue({
         article: null,
         isLoadingArticle: true,
@@ -218,7 +218,7 @@ describe('useArticleScreen Hook', () => {
         isInReadingList: false,
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -229,7 +229,7 @@ describe('useArticleScreen Hook', () => {
       expect(result.current.article).toBeNull();
     });
 
-    test('initializes with article data', () => {
+    test('initializes with article data', async () => {
       const mockArticle = createMockArticle({ id: 123 as ArticleId, title: 'My Article' });
 
       jest.mocked(useArticleData).mockReturnValue({
@@ -241,7 +241,7 @@ describe('useArticleScreen Hook', () => {
         isInReadingList: true,
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '123',
           showToast: mockShowToast,
@@ -253,7 +253,7 @@ describe('useArticleScreen Hook', () => {
       expect(result.current.sortedSentences).toHaveLength(5);
     });
 
-    test('Article Viewed says what opened the reader; saves are counted as from the article', () => {
+    test('Article Viewed says what opened the reader; saves are counted as from the article', async () => {
       const mockArticle = createMockArticle({ id: 123 as ArticleId, title: 'My Article' });
       jest.mocked(useArticleData).mockReturnValue({
         article: mockArticle,
@@ -265,7 +265,7 @@ describe('useArticleScreen Hook', () => {
       } as any);
       const onFirstWordSaved = jest.fn();
 
-      renderHook(() =>
+      await renderHook(() =>
         useArticleScreen({
           id: '123',
           showToast: mockShowToast,
@@ -284,12 +284,12 @@ describe('useArticleScreen Hook', () => {
       });
     });
 
-    test('handles undefined user', () => {
+    test('handles undefined user', async () => {
       jest.mocked(useAuth).mockReturnValue({
         user: undefined,
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -303,7 +303,7 @@ describe('useArticleScreen Hook', () => {
 
   describe('Reading List Toggle', () => {
     test('toggles reading list and shows toast', async () => {
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -335,7 +335,7 @@ describe('useArticleScreen Hook', () => {
         isInReadingList: false,
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: 'invalid',
           showToast: mockShowToast,
@@ -360,7 +360,7 @@ describe('useArticleScreen Hook', () => {
         isInReadingList: false, // Not in list
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -388,7 +388,7 @@ describe('useArticleScreen Hook', () => {
         isInReadingList: true, // In list
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -409,7 +409,7 @@ describe('useArticleScreen Hook', () => {
     test('does not show a success toast when the mutation fails', async () => {
       mockHandleToggleReadingList.mockResolvedValue(false);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -428,7 +428,7 @@ describe('useArticleScreen Hook', () => {
     test('closes article and dismisses modal when router can dismiss', async () => {
       jest.mocked(router.canDismiss).mockReturnValue(true);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -449,7 +449,7 @@ describe('useArticleScreen Hook', () => {
       // left the reader in history underneath it.
       jest.mocked(router.canDismiss).mockReturnValue(false);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -470,7 +470,7 @@ describe('useArticleScreen Hook', () => {
       const error = new Error('Audio stop failed');
       jest.mocked(stopNonPlaylistAudioSafely).mockRejectedValueOnce(error);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -490,23 +490,23 @@ describe('useArticleScreen Hook', () => {
   });
 
   describe('Scroll Handling', () => {
-    test('closes tooltip on scroll', () => {
-      const { result } = renderHook(() =>
+    test('closes tooltip on scroll', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
         }),
       );
 
-      act(() => {
+      await act(() => {
         result.current.handleScroll({} as any);
       });
 
       expect(mockCloseTooltipOnScroll).toHaveBeenCalled();
     });
 
-    test('handleScrollEnd is a no-op', () => {
-      const { result } = renderHook(() =>
+    test('handleScrollEnd is a no-op', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -517,15 +517,15 @@ describe('useArticleScreen Hook', () => {
       expect(() => result.current.handleScrollEnd()).not.toThrow();
     });
 
-    test('handleFlashListLoad sets ready state', () => {
-      const { result } = renderHook(() =>
+    test('handleFlashListLoad sets ready state', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
         }),
       );
 
-      act(() => {
+      await act(() => {
         result.current.handleFlashListLoad();
       });
 
@@ -535,9 +535,9 @@ describe('useArticleScreen Hook', () => {
   });
 
   describe('Viewable Items & Reading Progress', () => {
-    test('schedules progress from viewable items without screen state', () => {
+    test('schedules progress from viewable items without screen state', async () => {
       let renderCount = 0;
-      const { result } = renderHook(() => {
+      const { result } = await renderHook(() => {
         renderCount += 1;
         return useArticleScreen({
           id: '1',
@@ -546,7 +546,7 @@ describe('useArticleScreen Hook', () => {
       });
 
       // Mark FlashList as ready and enable progress updates
-      act(() => {
+      await act(() => {
         result.current.handleFlashListLoad();
       });
 
@@ -558,7 +558,7 @@ describe('useArticleScreen Hook', () => {
         },
       ];
 
-      act(() => {
+      await act(() => {
         result.current.handleViewableItemsChanged({ viewableItems } as any);
       });
 
@@ -566,30 +566,30 @@ describe('useArticleScreen Hook', () => {
       expect(renderCount).toBe(2); // initial render + mounted effects only
     });
 
-    test('ignores viewable items with no items', () => {
-      const { result } = renderHook(() =>
+    test('ignores viewable items with no items', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
         }),
       );
 
-      act(() => {
+      await act(() => {
         result.current.handleViewableItemsChanged({ viewableItems: [] } as any);
       });
 
       expect(mockUpdateProgress).not.toHaveBeenCalled();
     });
 
-    test('accepts index 0 as the first sentence and tracks the highest visible', () => {
-      const { result } = renderHook(() =>
+    test('accepts index 0 as the first sentence and tracks the highest visible', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
         }),
       );
 
-      act(() => {
+      await act(() => {
         result.current.handleFlashListLoad();
       });
 
@@ -606,7 +606,7 @@ describe('useArticleScreen Hook', () => {
         },
       ];
 
-      act(() => {
+      await act(() => {
         result.current.handleViewableItemsChanged({ viewableItems } as any);
       });
 
@@ -615,8 +615,8 @@ describe('useArticleScreen Hook', () => {
   });
 
   describe('Word Interactions', () => {
-    test('exposes word interaction handlers', () => {
-      const { result } = renderHook(() =>
+    test('exposes word interaction handlers', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -630,7 +630,7 @@ describe('useArticleScreen Hook', () => {
       expect(result.current.handleAddWordToStudy).toBe(mockHandleAddWordToStudy);
     });
 
-    test('exposes word interaction state', () => {
+    test('exposes word interaction state', async () => {
       jest.mocked(useArticleWordInteractions).mockReturnValue({
         activeTooltip: { rootId: 123, position: { x: 0, y: 0 } },
         wordDetailsModal: { isOpen: true, rootId: 456 },
@@ -643,7 +643,7 @@ describe('useArticleScreen Hook', () => {
         closeTooltipOnScroll: mockCloseTooltipOnScroll,
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -656,22 +656,22 @@ describe('useArticleScreen Hook', () => {
   });
 
   describe('Cleanup & Effects', () => {
-    test('stops audio on unmount', () => {
-      const { unmount } = renderHook(() =>
+    test('stops audio on unmount', async () => {
+      const { unmount } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
         }),
       );
 
-      unmount();
+      await unmount();
 
       // Playlist-mode audio persists (MiniPlayer owns it) — only word-preview audio stops
       expect(stopNonPlaylistAudioSafely).toHaveBeenCalled();
     });
 
     test('refetches study words on app state change to active', async () => {
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -693,7 +693,7 @@ describe('useArticleScreen Hook', () => {
     });
 
     test('does not refetch when app state is not active', async () => {
-      renderHook(() =>
+      await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -713,33 +713,33 @@ describe('useArticleScreen Hook', () => {
       expect(mockRefetchStudyWords).not.toHaveBeenCalled();
     });
 
-    test('cleans up app state subscription on unmount', () => {
+    test('cleans up app state subscription on unmount', async () => {
       const mockRemove = jest.fn();
 
       jest.mocked(AppState.addEventListener as jest.Mock).mockReturnValue({
         remove: mockRemove,
       });
 
-      const { unmount } = renderHook(() =>
+      const { unmount } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
         }),
       );
 
-      unmount();
+      await unmount();
 
       expect(mockRemove).toHaveBeenCalled();
     });
 
-    test('does not set up app state listener without user', () => {
+    test('does not set up app state listener without user', async () => {
       jest.mocked(useAuth).mockReturnValue({
         user: undefined,
       } as any);
 
       jest.mocked(AppState.addEventListener as jest.Mock).mockClear();
 
-      renderHook(() =>
+      await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -752,7 +752,7 @@ describe('useArticleScreen Hook', () => {
   });
 
   describe('Edge Cases', () => {
-    test('handles null article gracefully', () => {
+    test('handles null article gracefully', async () => {
       jest.mocked(useArticleData).mockReturnValue({
         article: null,
         isLoadingArticle: false,
@@ -762,7 +762,7 @@ describe('useArticleScreen Hook', () => {
         isInReadingList: false,
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -773,7 +773,7 @@ describe('useArticleScreen Hook', () => {
       expect(result.current.sortedSentences).toEqual([]);
     });
 
-    test('handles empty sentences array', () => {
+    test('handles empty sentences array', async () => {
       jest.mocked(useArticleData).mockReturnValue({
         article: createMockArticle(),
         isLoadingArticle: false,
@@ -783,7 +783,7 @@ describe('useArticleScreen Hook', () => {
         isInReadingList: false,
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -797,7 +797,7 @@ describe('useArticleScreen Hook', () => {
       ).not.toThrow();
     });
 
-    test('waits two frames and restores the saved sentence below the floating toolbar', () => {
+    test('waits two frames and restores the saved sentence below the floating toolbar', async () => {
       jest.mocked(useReadingProgress).mockReturnValue({
         updateProgress: mockUpdateProgress,
         scheduleProgressUpdate: mockUpdateProgress,
@@ -807,26 +807,26 @@ describe('useArticleScreen Hook', () => {
       } as any);
 
       const scrollToIndex = jest.fn();
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
         }),
       );
 
-      act(() => {
+      await act(() => {
         result.current.scrollViewRef.current = { scrollToIndex } as any;
         result.current.handleFlashListLoad();
       });
 
       expect(scrollToIndex).not.toHaveBeenCalled();
 
-      act(() => {
+      await act(() => {
         jest.advanceTimersToNextFrame();
       });
       expect(scrollToIndex).not.toHaveBeenCalled();
 
-      act(() => {
+      await act(() => {
         jest.advanceTimersToNextFrame();
       });
       expect(scrollToIndex).toHaveBeenCalledWith({
@@ -843,7 +843,7 @@ describe('useArticleScreen Hook', () => {
       );
     });
 
-    test('handles disableAutoScroll option', () => {
+    test('handles disableAutoScroll option', async () => {
       jest.mocked(useReadingProgress).mockReturnValue({
         updateProgress: mockUpdateProgress,
         scheduleProgressUpdate: mockUpdateProgress,
@@ -851,7 +851,7 @@ describe('useArticleScreen Hook', () => {
         hadExistingProgressOnMount: true,
       } as any);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
@@ -860,7 +860,7 @@ describe('useArticleScreen Hook', () => {
       );
 
       // With disableAutoScroll=true, should not trigger auto-scroll
-      act(() => {
+      await act(() => {
         result.current.handleFlashListLoad();
       });
 
@@ -868,8 +868,8 @@ describe('useArticleScreen Hook', () => {
       expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    test('handles article change and resets state', () => {
-      const { result, rerender } = renderHook(
+    test('handles article change and resets state', async () => {
+      const { result, rerender } = await renderHook(
         ({ id }: { id: string }) =>
           useArticleScreen({
             id,
@@ -879,12 +879,12 @@ describe('useArticleScreen Hook', () => {
       );
 
       // Mark FlashList as ready
-      act(() => {
+      await act(() => {
         result.current.handleFlashListLoad();
       });
 
       // Change article ID
-      rerender({ id: '2' });
+      await rerender({ id: '2' });
 
       // State should be reset for new article
       // (This tests the useEffect with articleId dependency)
@@ -894,20 +894,20 @@ describe('useArticleScreen Hook', () => {
   });
 
   describe('Progress Updates', () => {
-    test('forwards the latest visible sentence to the persistence hook', () => {
-      const { result } = renderHook(() =>
+    test('forwards the latest visible sentence to the persistence hook', async () => {
+      const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
           showToast: mockShowToast,
         }),
       );
 
-      act(() => {
+      await act(() => {
         result.current.handleFlashListLoad();
       });
 
       // Simulate viewable items change
-      act(() => {
+      await act(() => {
         result.current.handleViewableItemsChanged({
           viewableItems: [{ index: 3, isViewable: true, item: {} as any }],
         } as any);

@@ -110,7 +110,7 @@ describe('useOAuthProvider', () => {
     test('saves the name once Supabase has created the session', async () => {
       // Apple sends the name only on the first authorization, outside the
       // token — saving it before the session existed silently failed.
-      const { result } = renderHook(() => useOAuthProvider(appleConfig('Amina Yusuf')));
+      const { result } = await renderHook(() => useOAuthProvider(appleConfig('Amina Yusuf')));
       await result.current.signIn();
 
       expect(mockSupabase.auth.updateUser).toHaveBeenCalledWith({
@@ -132,7 +132,7 @@ describe('useOAuthProvider', () => {
         error: null,
       })) as unknown as typeof mockSupabase.auth.signInWithIdToken;
 
-      const { result } = renderHook(() => useOAuthProvider(appleConfig('Amina Yusuf')));
+      const { result } = await renderHook(() => useOAuthProvider(appleConfig('Amina Yusuf')));
       await result.current.signIn();
 
       expect(mockSupabase.auth.updateUser).not.toHaveBeenCalled();
@@ -153,7 +153,7 @@ describe('useOAuthProvider', () => {
         executeSignIn: jest.fn(async (..._args: unknown[]) => signInResult),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
 
       // Should not be loading initially
       expect(result.current.loading).toBeFalsy();
@@ -183,7 +183,7 @@ describe('useOAuthProvider', () => {
         executeSignIn: jest.fn(async (..._args: unknown[]) => ({ idToken: 'token' })),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       // Verify breadcrumbs
@@ -211,7 +211,7 @@ describe('useOAuthProvider', () => {
         executeSignIn: jest.fn<OAuthProviderConfig['executeSignIn']>(),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockHandleError).toHaveBeenCalledWith(
@@ -234,7 +234,7 @@ describe('useOAuthProvider', () => {
         moduleNotAvailableMessage: 'Custom error message',
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockHandleError).toHaveBeenCalledWith(
@@ -258,7 +258,7 @@ describe('useOAuthProvider', () => {
         }),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockHandleError).toHaveBeenCalledWith(
@@ -281,7 +281,7 @@ describe('useOAuthProvider', () => {
         handleProviderError: jest.fn((..._args: unknown[]) => 'Custom error message'),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(config.handleProviderError).toHaveBeenCalledWith(customError);
@@ -303,7 +303,7 @@ describe('useOAuthProvider', () => {
         handleProviderError: jest.fn((..._args: unknown[]) => undefined),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(config.handleProviderError).toHaveBeenCalled();
@@ -324,7 +324,7 @@ describe('useOAuthProvider', () => {
         executeSignIn: jest.fn(async (..._args: unknown[]) => ({ idToken: '' })),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockHandleError).toHaveBeenCalledWith(
@@ -351,7 +351,7 @@ describe('useOAuthProvider', () => {
         executeSignIn: jest.fn(async (..._args: unknown[]) => ({ idToken: 'token' })),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockHandleError).toHaveBeenCalledWith(
@@ -379,7 +379,7 @@ describe('useOAuthProvider', () => {
         executeSignIn: jest.fn(async (..._args: unknown[]) => ({ idToken: 'token' })),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockHandleError).toHaveBeenCalledWith(
@@ -417,7 +417,7 @@ describe('useOAuthProvider', () => {
         }),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       const options = mockHandleError.mock.calls[0]?.[1];
@@ -441,7 +441,7 @@ describe('useOAuthProvider', () => {
         executeSignIn: jest.fn(async (..._args: unknown[]) => ({ idToken: 'token' })),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockHandleError).toHaveBeenCalledTimes(1);
@@ -471,7 +471,7 @@ describe('useOAuthProvider', () => {
         error: unanswered,
       })) as unknown as typeof mockSupabase.auth.signInWithIdToken;
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useOAuthProvider(providerConfig(jest.fn(async () => ({ idToken: 'token' })))),
       );
       await result.current.signIn();
@@ -490,7 +490,7 @@ describe('useOAuthProvider', () => {
 
     test("a failure the provider names is told in the provider's words, outside Sentry", async () => {
       const appleUnknown = Object.assign(new Error('error 1000'), { code: '1000' });
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useOAuthProvider(
           providerConfig(
             jest.fn(async () => {
@@ -517,7 +517,7 @@ describe('useOAuthProvider', () => {
 
     test('anything the provider does not name is reported as before', async () => {
       const failed = Object.assign(new Error('failed'), { code: '1004' });
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useOAuthProvider(
           providerConfig(
             jest.fn(async () => {
@@ -545,7 +545,7 @@ describe('useOAuthProvider', () => {
         executeSignIn: jest.fn(async (..._args: unknown[]) => null),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockAuthBreadcrumb).toHaveBeenCalledWith('Google sign-in cancelled by the user');
@@ -567,7 +567,7 @@ describe('useOAuthProvider', () => {
         }),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockAuthBreadcrumb).toHaveBeenCalledWith(
@@ -593,7 +593,7 @@ describe('useOAuthProvider', () => {
         ),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
 
       const signInPromise = result.current.signIn();
       await waitFor(() => {
@@ -617,7 +617,7 @@ describe('useOAuthProvider', () => {
         executeSignIn: jest.fn(async (..._args: unknown[]) => ({ idToken: 'token' })),
       };
 
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
       await result.current.signIn();
 
       expect(mockAnalytics.trackSignIn).toHaveBeenCalledWith('apple');
@@ -639,7 +639,7 @@ describe('useOAuthProvider', () => {
 
     test('two immediate taps present the provider once and a later tap can retry', async () => {
       const config = googleConfig(jest.fn(async () => null));
-      const { result } = renderHook(() => useOAuthProvider(config));
+      const { result } = await renderHook(() => useOAuthProvider(config));
 
       await Promise.all([result.current.signIn(), result.current.signIn()]);
       expect(config.executeSignIn).toHaveBeenCalledTimes(1);
@@ -663,7 +663,7 @@ describe('useOAuthProvider', () => {
         }),
       );
 
-      const { result } = renderHook(() => useOAuthProvider(googleConfig()));
+      const { result } = await renderHook(() => useOAuthProvider(googleConfig()));
       await result.current.signIn();
 
       expect(mockAnalytics.trackSignUp).toHaveBeenCalledWith('google');
@@ -679,7 +679,7 @@ describe('useOAuthProvider', () => {
         }),
       );
 
-      const { result } = renderHook(() => useOAuthProvider(googleConfig()));
+      const { result } = await renderHook(() => useOAuthProvider(googleConfig()));
       await result.current.signIn();
 
       expect(mockAnalytics.trackSignIn).toHaveBeenCalledWith('google');
@@ -688,7 +688,7 @@ describe('useOAuthProvider', () => {
     });
 
     test('backing out of the provider sheet is an Auth Failed, code cancelled', async () => {
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useOAuthProvider(googleConfig(jest.fn(async () => null))),
       );
       const onCancel = jest.fn();
@@ -700,7 +700,7 @@ describe('useOAuthProvider', () => {
 
     test("Apple's cancel error is code cancelled too", async () => {
       const appleCancel = Object.assign(new Error('The user canceled'), { code: '1001' });
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useOAuthProvider({
           ...googleConfig(
             jest.fn(async () => {
@@ -725,14 +725,14 @@ describe('useOAuthProvider', () => {
         }),
       })) as unknown as typeof mockSupabase.auth.signInWithIdToken;
 
-      const { result } = renderHook(() => useOAuthProvider(googleConfig()));
+      const { result } = await renderHook(() => useOAuthProvider(googleConfig()));
       await result.current.signIn();
 
       expect(mockAnalytics.trackAuthFailed).toHaveBeenCalledWith('google', 'provider_disabled');
     });
 
     test('a failure with no code at all is coded by the step it failed at', async () => {
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useOAuthProvider(googleConfig(jest.fn(async () => ({ idToken: '' })))),
       );
       await result.current.signIn();

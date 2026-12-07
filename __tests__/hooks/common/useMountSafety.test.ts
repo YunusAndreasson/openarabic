@@ -13,42 +13,42 @@ import { describe, expect, it } from '@jest/globals';
 import { useMountSafety } from '@/hooks/common/useMountSafety';
 
 describe('useMountSafety', () => {
-  test('should return a ref that is true when mounted', () => {
-    const { result } = renderHook(() => useMountSafety());
+  test('should return a ref that is true when mounted', async () => {
+    const { result } = await renderHook(() => useMountSafety());
 
     expect(result.current.current).toBeTruthy();
   });
 
-  test('should set ref to false when component unmounts', () => {
-    const { result, unmount } = renderHook(() => useMountSafety());
+  test('should set ref to false when component unmounts', async () => {
+    const { result, unmount } = await renderHook(() => useMountSafety());
 
     expect(result.current.current).toBeTruthy();
 
-    unmount();
+    await unmount();
 
     expect(result.current.current).toBeFalsy();
   });
 
-  test('should maintain same ref instance across re-renders', () => {
-    const { result, rerender } = renderHook(() => useMountSafety());
+  test('should maintain same ref instance across re-renders', async () => {
+    const { result, rerender } = await renderHook(() => useMountSafety());
 
     const firstRef = result.current;
 
-    rerender(undefined);
+    await rerender(undefined);
 
     expect(result.current).toBe(firstRef);
     expect(result.current.current).toBeTruthy();
   });
 
-  test('should be true immediately after mount', () => {
-    const { result } = renderHook(() => useMountSafety());
+  test('should be true immediately after mount', async () => {
+    const { result } = await renderHook(() => useMountSafety());
 
     // Should be true right away, not waiting for effect
     expect(result.current.current).toBeTruthy();
   });
 
-  test('should prevent state updates after unmount (practical example)', () => {
-    const { result, unmount } = renderHook(() => useMountSafety());
+  test('should prevent state updates after unmount (practical example)', async () => {
+    const { result, unmount } = await renderHook(() => useMountSafety());
 
     const isMountedRef = result.current;
     let updateResult = '';
@@ -64,15 +64,15 @@ describe('useMountSafety', () => {
     }, 100);
 
     // Unmount immediately (before timeout completes)
-    unmount();
+    await unmount();
 
     // Verify ref is now false
     expect(isMountedRef.current).toBeFalsy();
     expect(updateResult).toBe(''); // Not set yet because timeout hasn't run
   });
 
-  test('should allow state updates when still mounted (practical example)', () => {
-    const { result } = renderHook(() => useMountSafety());
+  test('should allow state updates when still mounted (practical example)', async () => {
+    const { result } = await renderHook(() => useMountSafety());
 
     const isMountedRef = result.current;
 
@@ -86,17 +86,19 @@ describe('useMountSafety', () => {
     expect(shouldUpdate).toBeTruthy();
   });
 
-  test('should handle multiple mount/unmount cycles', () => {
-    const { result, unmount, rerender } = renderHook(() => useMountSafety());
+  test('should handle multiple mount/unmount cycles', async () => {
+    const { result, unmount } = await renderHook(() => useMountSafety());
 
     expect(result.current.current).toBeTruthy();
 
-    unmount();
+    await unmount();
     expect(result.current.current).toBeFalsy();
 
-    // Re-render after unmount doesn't remount in this test setup
-    // This just verifies ref state is stable after unmount
-    rerender(undefined);
+    // A rendered tree cannot come back after unmount; a second cycle is a new mount.
+    const second = await renderHook(() => useMountSafety());
+    expect(second.result.current.current).toBeTruthy();
+    await second.unmount();
+    expect(second.result.current.current).toBeFalsy();
     expect(result.current.current).toBeFalsy();
   });
 });

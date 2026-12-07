@@ -16,28 +16,28 @@ jest.mock('expo-router', () => ({
 import { useNotificationResponseRouting } from '@/hooks/notifications/useNotificationResponseRouting';
 
 describe('useNotificationResponseRouting', () => {
-  test('holds routing back until the navigator is ready', () => {
+  test('holds routing back until the navigator is ready', async () => {
     mockObserve.mockReturnValue(mockUnsubscribe);
-    const { rerender } = renderHook(
+    const { rerender } = await renderHook(
       ({ ready }: { ready: boolean }) => useNotificationResponseRouting(ready),
       { initialProps: { ready: false } },
     );
 
     expect(mockObserve).not.toHaveBeenCalled();
 
-    rerender({ ready: true });
+    await rerender({ ready: true });
     expect(mockObserve).toHaveBeenCalledTimes(1);
   });
 
-  test('navigates to the route a tap names, and unsubscribes on unmount', () => {
+  test('navigates to the route a tap names, and unsubscribes on unmount', async () => {
     mockObserve.mockReturnValue(mockUnsubscribe);
-    const { unmount } = renderHook(() => useNotificationResponseRouting(true));
+    const { unmount } = await renderHook(() => useNotificationResponseRouting(true));
 
     const navigate = mockObserve.mock.calls[0]?.[0];
     navigate?.('/practice');
     expect(router.navigate).toHaveBeenCalledWith('/practice');
 
-    unmount();
+    await unmount();
     expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
   });
 });

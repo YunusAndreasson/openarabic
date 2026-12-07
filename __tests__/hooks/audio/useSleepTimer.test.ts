@@ -36,11 +36,11 @@ afterEach(() => {
 });
 
 describe('useSleepTimer', () => {
-  test('starts timer and triggers completion after duration', () => {
+  test('starts timer and triggers completion after duration', async () => {
     const onComplete = jest.fn();
-    const { result } = renderHook(() => useSleepTimer(onComplete));
+    const { result } = await renderHook(() => useSleepTimer(onComplete));
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(1);
     });
 
@@ -48,14 +48,14 @@ describe('useSleepTimer', () => {
     expect(result.current.state.endTime).toBeGreaterThan(0);
 
     // Should not fire before duration
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(59 * 1000);
     });
 
     expect(onComplete).not.toHaveBeenCalled();
 
     // Should fire at duration
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(1000);
     });
 
@@ -64,34 +64,34 @@ describe('useSleepTimer', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  test('cancels an active timer', () => {
+  test('cancels an active timer', async () => {
     const onComplete = jest.fn();
-    const { result } = renderHook(() => useSleepTimer(onComplete));
+    const { result } = await renderHook(() => useSleepTimer(onComplete));
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(1);
     });
 
-    act(() => {
+    await act(() => {
       result.current.actions.cancelTimer();
     });
 
     expect(result.current.state.isActive).toBeFalsy();
     expect(result.current.state.endTime).toBe(0);
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(60 * 1000);
     });
 
     expect(onComplete).not.toHaveBeenCalled();
   });
 
-  test('cancel is safe to call when timer is not active', () => {
-    const { result } = renderHook(() => useSleepTimer());
+  test('cancel is safe to call when timer is not active', async () => {
+    const { result } = await renderHook(() => useSleepTimer());
 
     expect(result.current.state.isActive).toBeFalsy();
 
-    act(() => {
+    await act(() => {
       result.current.actions.cancelTimer();
     });
 
@@ -99,10 +99,10 @@ describe('useSleepTimer', () => {
     expect(result.current.state.endTime).toBe(0);
   });
 
-  test('handles invalid duration', () => {
-    const { result } = renderHook(() => useSleepTimer());
+  test('handles invalid duration', async () => {
+    const { result } = await renderHook(() => useSleepTimer());
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(0);
     });
 
@@ -115,46 +115,46 @@ describe('useSleepTimer', () => {
     );
   });
 
-  test('clears timer on unmount', () => {
+  test('clears timer on unmount', async () => {
     const onComplete = jest.fn();
-    const { result, unmount } = renderHook(() => useSleepTimer(onComplete));
+    const { result, unmount } = await renderHook(() => useSleepTimer(onComplete));
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(1);
     });
 
-    unmount();
+    await unmount();
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(60 * 1000);
     });
 
     expect(onComplete).not.toHaveBeenCalled();
   });
 
-  test('allows starting a new timer after completion', () => {
+  test('allows starting a new timer after completion', async () => {
     const onComplete = jest.fn();
-    const { result } = renderHook(() => useSleepTimer(onComplete));
+    const { result } = await renderHook(() => useSleepTimer(onComplete));
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(1);
     });
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(60 * 1000);
     });
 
     expect(result.current.state.isActive).toBeFalsy();
     expect(onComplete).toHaveBeenCalledTimes(1);
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(1);
     });
 
     expect(result.current.state.isActive).toBeTruthy();
     expect(result.current.state.endTime).toBeGreaterThan(0);
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(60 * 1000);
     });
 
@@ -167,23 +167,23 @@ describe('useSleepTimer', () => {
   // was foregrounded again several minutes late, during which a playing
   // queue kept auto-advancing uninterrupted. The wall-clock endTime must be
   // honored on foreground resume even when the underlying timer is late.
-  test('fires completion on foreground resume if the deadline already passed', () => {
+  test('fires completion on foreground resume if the deadline already passed', async () => {
     const onComplete = jest.fn();
-    const { result } = renderHook(() => useSleepTimer(onComplete));
+    const { result } = await renderHook(() => useSleepTimer(onComplete));
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(5);
     });
 
     // Simulate the setTimeout being throttled while backgrounded: move the
     // wall clock past the deadline WITHOUT letting the pending timer fire.
-    act(() => {
+    await act(() => {
       jest.setSystemTime(Date.now() + 6 * 60 * 1000);
     });
 
     expect(onComplete).not.toHaveBeenCalled();
 
-    act(() => {
+    await act(() => {
       getAppStateListener()('active');
     });
 
@@ -192,21 +192,21 @@ describe('useSleepTimer', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
 
     // The now-stale setTimeout must not fire a second, duplicate completion.
-    act(() => {
+    await act(() => {
       jest.runOnlyPendingTimers();
     });
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  test('does not fire early on foreground resume before the deadline', () => {
+  test('does not fire early on foreground resume before the deadline', async () => {
     const onComplete = jest.fn();
-    const { result } = renderHook(() => useSleepTimer(onComplete));
+    const { result } = await renderHook(() => useSleepTimer(onComplete));
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(5);
     });
 
-    act(() => {
+    await act(() => {
       getAppStateListener()('active');
     });
 
@@ -214,19 +214,19 @@ describe('useSleepTimer', () => {
     expect(onComplete).not.toHaveBeenCalled();
   });
 
-  test('ignores non-active AppState transitions', () => {
+  test('ignores non-active AppState transitions', async () => {
     const onComplete = jest.fn();
-    const { result } = renderHook(() => useSleepTimer(onComplete));
+    const { result } = await renderHook(() => useSleepTimer(onComplete));
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(5);
     });
 
-    act(() => {
+    await act(() => {
       jest.setSystemTime(Date.now() + 6 * 60 * 1000);
     });
 
-    act(() => {
+    await act(() => {
       getAppStateListener()('background');
     });
 
@@ -238,26 +238,26 @@ describe('useSleepTimer', () => {
   // The app-root provider re-renders on every transport change, and the
   // listener used to depend on the timer state and the completion callback —
   // so it was torn down and re-added on each of those renders.
-  test('registers its AppState listener once, whatever re-renders it', () => {
-    const { result, rerender } = renderHook(
+  test('registers its AppState listener once, whatever re-renders it', async () => {
+    const { result, rerender } = await renderHook(
       ({ onComplete }: { onComplete: () => void }) => useSleepTimer(onComplete),
       { initialProps: { onComplete: jest.fn() } },
     );
     const latestOnComplete = jest.fn();
 
-    act(() => {
+    await act(() => {
       result.current.actions.startTimer(5);
     });
-    rerender({ onComplete: jest.fn() });
-    rerender({ onComplete: latestOnComplete });
+    await rerender({ onComplete: jest.fn() });
+    await rerender({ onComplete: latestOnComplete });
 
     expect(AppState.addEventListener).toHaveBeenCalledTimes(1);
 
     // It still acts on the latest state through that one listener.
-    act(() => {
+    await act(() => {
       jest.setSystemTime(Date.now() + 6 * 60 * 1000);
     });
-    act(() => {
+    await act(() => {
       getAppStateListener()('active');
     });
     expect(result.current.state.isActive).toBeFalsy();

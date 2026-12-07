@@ -88,65 +88,65 @@ describe('MiniPlayer', () => {
   });
 
   describe('Rendering', () => {
-    test('uses a solid elevated surface at the app root', () => {
-      const { getByTestId } = render(<MiniPlayer {...defaultProps} />);
+    test('uses a solid elevated surface at the app root', async () => {
+      const { getByTestId } = await render(<MiniPlayer {...defaultProps} />);
       const surface = getByTestId('mini-player-surface');
 
       expect(surface).toHaveStyle({ backgroundColor: '#EEEEEE' });
       expect(surface.props.glassEffectStyle).toBeUndefined();
     });
 
-    test('uses the same solid elevated surface inside a screen modal', () => {
-      const { getByTestId } = render(<MiniPlayer {...defaultProps} placement="screen" />);
+    test('uses the same solid elevated surface inside a screen modal', async () => {
+      const { getByTestId } = await render(<MiniPlayer {...defaultProps} placement="screen" />);
       const surface = getByTestId('mini-player-surface');
 
       expect(surface.props.glassEffectStyle).toBeUndefined();
       expect(surface).toHaveStyle({ backgroundColor: '#EEEEEE' });
     });
 
-    test('renders article title', () => {
-      const { getByText } = render(<MiniPlayer {...defaultProps} />);
+    test('renders article title', async () => {
+      const { getByText } = await render(<MiniPlayer {...defaultProps} />);
       expect(getByText('Test Article Title')).toBeTruthy();
     });
 
-    test('renders formatted author and category', () => {
-      const { getByText } = render(<MiniPlayer {...defaultProps} />);
+    test('renders formatted author and category', async () => {
+      const { getByText } = await render(<MiniPlayer {...defaultProps} />);
       // formatArticleMetadata combines author and category
       expect(getByText(/Test Author/)).toBeTruthy();
     });
 
-    test('renders time display', () => {
-      const { getByText } = render(<MiniPlayer {...defaultProps} />);
+    test('renders time display', async () => {
+      const { getByText } = await render(<MiniPlayer {...defaultProps} />);
       // Position 30s, Duration 180s = "0:30 / 3:00"
       expect(getByText('0:30 / 3:00')).toBeTruthy();
     });
 
-    test('renders artwork image', () => {
-      const { getByTestId } = render(<MiniPlayer {...defaultProps} />);
+    test('renders artwork image', async () => {
+      const { getByTestId } = await render(<MiniPlayer {...defaultProps} />);
       expect(getByTestId('enhanced-image')).toBeTruthy();
     });
 
-    test('renders progress bar', () => {
-      const { getByTestId } = render(<MiniPlayer {...defaultProps} />);
+    test('renders progress bar', async () => {
+      const { getByTestId } = await render(<MiniPlayer {...defaultProps} />);
       expect(getByTestId('progress-bar')).toBeTruthy();
     });
   });
 
   describe('Queue Position', () => {
-    test('does not render queue position when not provided', () => {
-      const { queryByText } = render(<MiniPlayer {...defaultProps} />);
+    test('does not render queue position when not provided', async () => {
+      const { queryByText } = await render(<MiniPlayer {...defaultProps} />);
       expect(queryByText(/of/)).toBeNull();
     });
 
-    test('renders queue position when total > 1', () => {
-      const { getByText } = render(
+    test('renders queue position when total > 1', async () => {
+      const { getByText } = await render(
         <MiniPlayer {...defaultProps} queuePosition={{ current: 2, total: 5 }} />,
       );
       expect(getByText('2/5')).toBeTruthy();
     });
 
-    test('does not render queue position when total is 1', () => {
-      const { queryByText } = render(
+    test('does not render queue position when total is 1', async () => {
+      const { queryByText } = await render(
         <MiniPlayer {...defaultProps} queuePosition={{ current: 1, total: 1 }} />,
       );
       expect(queryByText('1/1')).toBeNull();
@@ -154,28 +154,30 @@ describe('MiniPlayer', () => {
   });
 
   describe('Timer State', () => {
-    test('timer button invokes the timer action', () => {
-      const { getByTestId } = render(<MiniPlayer {...defaultProps} />);
+    test('timer button invokes the timer action', async () => {
+      const { getByTestId } = await render(<MiniPlayer {...defaultProps} />);
       const timerIcon = getByTestId('mock-icon-timer');
       expect(timerIcon.parent).not.toBeNull();
 
-      fireEvent.press(timerIcon.parent!);
+      await fireEvent.press(timerIcon.parent!);
       expect(mockOnTimerPress).toHaveBeenCalledTimes(1);
     });
 
-    test('timer button reflects active state visually', () => {
-      const { rerender, toJSON } = render(<MiniPlayer {...defaultProps} isTimerActive={false} />);
+    test('timer button reflects active state visually', async () => {
+      const { rerender, toJSON } = await render(
+        <MiniPlayer {...defaultProps} isTimerActive={false} />,
+      );
       const inactiveSnapshot = JSON.stringify(toJSON());
 
-      rerender(<MiniPlayer {...defaultProps} isTimerActive={true} />);
+      await rerender(<MiniPlayer {...defaultProps} isTimerActive={true} />);
       const activeSnapshot = JSON.stringify(toJSON());
 
       // Visual representation should differ based on timer state
       expect(inactiveSnapshot).not.toBe(activeSnapshot);
     });
 
-    test('a running timer is painted in the tint, never the warning colour', () => {
-      const { toJSON } = render(<MiniPlayer {...defaultProps} isTimerActive={true} />);
+    test('a running timer is painted in the tint, never the warning colour', async () => {
+      const { toJSON } = await render(<MiniPlayer {...defaultProps} isTimerActive={true} />);
       const snapshot = JSON.stringify(toJSON());
 
       expect(snapshot).toContain('#4a7c59'); // mock tint
@@ -184,39 +186,39 @@ describe('MiniPlayer', () => {
   });
 
   describe('Playback controls', () => {
-    test('while playing, the primary control pauses and the timer sits beside it', () => {
-      const { getByLabelText, queryByLabelText } = render(<MiniPlayer {...defaultProps} />);
+    test('while playing, the primary control pauses and the timer sits beside it', async () => {
+      const { getByLabelText, queryByLabelText } = await render(<MiniPlayer {...defaultProps} />);
 
-      fireEvent.press(getByLabelText('Pause'));
+      await fireEvent.press(getByLabelText('Pause'));
       expect(mockOnTogglePause).toHaveBeenCalledTimes(1);
       expect(getByLabelText('Sleep timer')).toBeTruthy();
       expect(queryByLabelText('Stop listening')).toBeNull();
     });
 
-    test('while paused, the primary control resumes and Stop replaces the timer', () => {
-      const { getByLabelText, queryByLabelText } = render(
+    test('while paused, the primary control resumes and Stop replaces the timer', async () => {
+      const { getByLabelText, queryByLabelText } = await render(
         <MiniPlayer {...defaultProps} isPlaying={false} />,
       );
 
-      fireEvent.press(getByLabelText('Resume'));
+      await fireEvent.press(getByLabelText('Resume'));
       expect(mockOnTogglePause).toHaveBeenCalledTimes(1);
 
-      fireEvent.press(getByLabelText('Stop listening'));
+      await fireEvent.press(getByLabelText('Stop listening'));
       expect(mockOnStop).toHaveBeenCalledTimes(1);
       expect(queryByLabelText('Sleep timer')).toBeNull();
     });
   });
 
   describe('Opening the article', () => {
-    test('the artwork and title open the playing article', () => {
-      const { getByTestId } = render(<MiniPlayer {...defaultProps} />);
+    test('the artwork and title open the playing article', async () => {
+      const { getByTestId } = await render(<MiniPlayer {...defaultProps} />);
 
-      fireEvent.press(getByTestId('mini-player-open-article'));
+      await fireEvent.press(getByTestId('mini-player-open-article'));
       expect(mockOnOpenArticle).toHaveBeenCalledTimes(1);
     });
 
-    test('on its own reader the body is not a button', () => {
-      const { queryByTestId, getByText } = render(
+    test('on its own reader the body is not a button', async () => {
+      const { queryByTestId, getByText } = await render(
         <MiniPlayer {...defaultProps} onOpenArticle={undefined} />,
       );
 
@@ -226,41 +228,45 @@ describe('MiniPlayer', () => {
   });
 
   describe('Time Formatting', () => {
-    test('formats time correctly for short durations', () => {
-      const { getByText } = render(<MiniPlayer {...defaultProps} position={5} duration={60} />);
+    test('formats time correctly for short durations', async () => {
+      const { getByText } = await render(
+        <MiniPlayer {...defaultProps} position={5} duration={60} />,
+      );
       expect(getByText('0:05 / 1:00')).toBeTruthy();
     });
 
-    test('formats time correctly for long durations', () => {
-      const { getByText } = render(
+    test('formats time correctly for long durations', async () => {
+      const { getByText } = await render(
         <MiniPlayer {...defaultProps} position={3661} duration={7200} />,
       );
       // 3661s = 61:01, 7200s = 120:00 (M:SS format, not H:MM:SS)
       expect(getByText('61:01 / 120:00')).toBeTruthy();
     });
 
-    test('handles zero position', () => {
-      const { getByText } = render(<MiniPlayer {...defaultProps} position={0} duration={180} />);
+    test('handles zero position', async () => {
+      const { getByText } = await render(
+        <MiniPlayer {...defaultProps} position={0} duration={180} />,
+      );
       expect(getByText('0:00 / 3:00')).toBeTruthy();
     });
   });
 
   describe('Memoization', () => {
-    test('renders consistently with same props', () => {
-      const { toJSON, rerender } = render(<MiniPlayer {...defaultProps} />);
+    test('renders consistently with same props', async () => {
+      const { toJSON, rerender } = await render(<MiniPlayer {...defaultProps} />);
       const firstRender = JSON.stringify(toJSON());
 
-      rerender(<MiniPlayer {...defaultProps} />);
+      await rerender(<MiniPlayer {...defaultProps} />);
       const secondRender = JSON.stringify(toJSON());
 
       expect(firstRender).toBe(secondRender);
     });
 
-    test('updates when article changes', () => {
-      const { rerender, getByText } = render(<MiniPlayer {...defaultProps} />);
+    test('updates when article changes', async () => {
+      const { rerender, getByText } = await render(<MiniPlayer {...defaultProps} />);
       expect(getByText('Test Article Title')).toBeTruthy();
 
-      rerender(
+      await rerender(
         <MiniPlayer {...defaultProps} article={{ ...mockArticle, id: 2, title: 'New Article' }} />,
       );
       expect(getByText('New Article')).toBeTruthy();

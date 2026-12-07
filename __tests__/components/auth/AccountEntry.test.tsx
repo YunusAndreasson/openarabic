@@ -107,26 +107,26 @@ beforeEach(() => {
   mockCanGoBack.mockReturnValue(true);
 });
 
-test.each(['Practice', 'Save word'] as const)('%s opens the full account choice', origin => {
+test.each(['Practice', 'Save word'] as const)('%s opens the full account choice', async origin => {
   const fromWord = origin === 'Save word';
-  const gate = render(fromWord ? <SaveWordGate save={save} /> : <PracticeGate />);
+  const gate = await render(fromWord ? <SaveWordGate save={save} /> : <PracticeGate />);
   const target = fromWord
     ? { pathname: ROUTE_PATHS.AUTH, params: { saveIntent: save.id } }
     : ROUTE_PATHS.AUTH;
-  fireEvent.press(gate.getByText(STRINGS.SIGN_IN));
-  fireEvent.press(gate.getByText(STRINGS.CREATE_ACCOUNT));
+  await fireEvent.press(gate.getByText(STRINGS.SIGN_IN));
+  await fireEvent.press(gate.getByText(STRINGS.CREATE_ACCOUNT));
   expect(mockNavigate.mock.calls).toEqual([[target], [target]]);
-  gate.unmount();
+  await gate.unmount();
 
   if (fromWord) {
     mockParams = { saveIntent: save.id };
     mockPending = save;
   }
-  const choice = render(<AuthScreen />);
+  const choice = await render(<AuthScreen />);
   expect(choice.getByTestId('apple-sign-in-button')).toBeTruthy();
   expect(choice.getByText(STRINGS.SIGN_IN_WITH_EMAIL)).toBeTruthy();
   expect(choice.getByText(STRINGS.CREATE_ACCOUNT_WITH_EMAIL)).toBeTruthy();
-  fireEvent.press(choice.getByLabelText(STRINGS.SIGN_IN_WITH_GOOGLE));
+  await fireEvent.press(choice.getByLabelText(STRINGS.SIGN_IN_WITH_GOOGLE));
   const [start] = mockNativeGoogle.mock.calls[0] ?? [];
   if (fromWord) {
     expect(start).toEqual(expect.any(Function));
@@ -139,9 +139,9 @@ test.each(['Practice', 'Save word'] as const)('%s opens the full account choice'
 
 test.each([SignInLink, SignUpLink])(
   'legacy email links redirect to choice with their intent',
-  Link => {
+  async Link => {
     mockParams = { saveIntent: save.id };
-    render(<Link />);
+    await render(<Link />);
     expect(mockRedirect).toHaveBeenCalledWith({
       pathname: ROUTE_PATHS.AUTH,
       params: { saveIntent: save.id },
@@ -151,11 +151,12 @@ test.each([SignInLink, SignUpLink])(
 
 test.each(['choice', 'sign-in', 'sign-up'] as const)(
   'Close from %s dismisses the root modal without popping the nested stack',
-  stage => {
-    const screen = render(<AuthScreen />);
-    if (stage === 'sign-in') fireEvent.press(screen.getByText(STRINGS.SIGN_IN_WITH_EMAIL));
-    if (stage === 'sign-up') fireEvent.press(screen.getByText(STRINGS.CREATE_ACCOUNT_WITH_EMAIL));
-    fireEvent.press(screen.getByLabelText(STRINGS.CLOSE_A11Y));
+  async stage => {
+    const screen = await render(<AuthScreen />);
+    if (stage === 'sign-in') await fireEvent.press(screen.getByText(STRINGS.SIGN_IN_WITH_EMAIL));
+    if (stage === 'sign-up')
+      await fireEvent.press(screen.getByText(STRINGS.CREATE_ACCOUNT_WITH_EMAIL));
+    await fireEvent.press(screen.getByLabelText(STRINGS.CLOSE_A11Y));
     expect(mockRootGoBack).toHaveBeenCalledTimes(1);
     expect(mockNestedGoBack).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
@@ -163,20 +164,20 @@ test.each(['choice', 'sign-in', 'sign-up'] as const)(
   },
 );
 
-test('email and its Back button change the local step without opening another auth route', () => {
-  const screen = render(<AuthScreen />);
-  fireEvent.press(screen.getByText(STRINGS.SIGN_IN_WITH_EMAIL));
+test('email and its Back button change the local step without opening another auth route', async () => {
+  const screen = await render(<AuthScreen />);
+  await fireEvent.press(screen.getByText(STRINGS.SIGN_IN_WITH_EMAIL));
   expect(screen.queryByText(STRINGS.SIGN_IN_WITH_GOOGLE)).toBeNull();
-  fireEvent.press(screen.getByLabelText(STRINGS.AUTH_BACK_TO_OPTIONS));
+  await fireEvent.press(screen.getByLabelText(STRINGS.AUTH_BACK_TO_OPTIONS));
   expect(screen.getByText(STRINGS.SIGN_IN_WITH_GOOGLE)).toBeTruthy();
   expect(mockNavigate).not.toHaveBeenCalled();
   expect(mockRootGoBack).not.toHaveBeenCalled();
   expect(mockNestedGoBack).not.toHaveBeenCalled();
 });
 
-test('a provider cancellation after dismissal leaves the original screen in place', () => {
-  const screen = render(<AuthScreen />);
-  fireEvent.press(screen.getByLabelText(STRINGS.SIGN_IN_WITH_GOOGLE));
+test('a provider cancellation after dismissal leaves the original screen in place', async () => {
+  const screen = await render(<AuthScreen />);
+  await fireEvent.press(screen.getByLabelText(STRINGS.SIGN_IN_WITH_GOOGLE));
   const [, cancel] = mockNativeGoogle.mock.calls[0] ?? [];
   expect(cancel).toEqual(expect.any(Function));
   mockIsFocused.mockReturnValue(false);

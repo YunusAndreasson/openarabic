@@ -129,8 +129,8 @@ describe('useFSRSQueries', () => {
   });
 
   describe('Query configuration', () => {
-    test('should disable queries with skipToken when userId is undefined', () => {
-      renderHook(() => useFSRSQueries({ userId: undefined }));
+    test('should disable queries with skipToken when userId is undefined', async () => {
+      await renderHook(() => useFSRSQueries({ userId: undefined }));
 
       // Both queries should use skipToken (Symbol) as queryFn when userId is undefined
       const calls = mockUseQuery.mock.calls;
@@ -141,8 +141,8 @@ describe('useFSRSQueries', () => {
       );
     });
 
-    test('should enable queries when userId is provided', () => {
-      renderHook(() => useFSRSQueries({ userId: 'user-123' }));
+    test('should enable queries when userId is provided', async () => {
+      await renderHook(() => useFSRSQueries({ userId: 'user-123' }));
 
       // Both queries should have a function as queryFn when userId is provided
       const calls = mockUseQuery.mock.calls;
@@ -152,7 +152,7 @@ describe('useFSRSQueries', () => {
   });
 
   describe('Return value', () => {
-    test('should return allWords, dueWords, isLoading, isFetching, and error', () => {
+    test('should return allWords, dueWords, isLoading, isFetching, and error', async () => {
       mockUseQuery
         .mockReturnValueOnce({
           data: [mockStudyWord],
@@ -173,7 +173,7 @@ describe('useFSRSQueries', () => {
           error: null,
         } as never);
 
-      const { result } = renderHook(() => useFSRSQueries({ userId: 'user-123' }));
+      const { result } = await renderHook(() => useFSRSQueries({ userId: 'user-123' }));
 
       expect(result.current).toHaveProperty('allWords');
       expect(result.current).toHaveProperty('dueWords');
@@ -182,7 +182,7 @@ describe('useFSRSQueries', () => {
       expect(result.current).toHaveProperty('error');
     });
 
-    test('should return loading true when either query is loading', () => {
+    test('should return loading true when either query is loading', async () => {
       mockUseQuery
         .mockReturnValueOnce({
           data: undefined,
@@ -203,12 +203,12 @@ describe('useFSRSQueries', () => {
           error: null,
         } as never);
 
-      const { result } = renderHook(() => useFSRSQueries({ userId: 'user-123' }));
+      const { result } = await renderHook(() => useFSRSQueries({ userId: 'user-123' }));
 
       expect(result.current.isLoading).toBeTruthy();
     });
 
-    test('should return fetching true when either query is fetching', () => {
+    test('should return fetching true when either query is fetching', async () => {
       mockUseQuery
         .mockReturnValueOnce({
           data: [mockStudyWord],
@@ -229,32 +229,35 @@ describe('useFSRSQueries', () => {
           error: null,
         } as never);
 
-      const { result } = renderHook(() => useFSRSQueries({ userId: 'user-123' }));
+      const { result } = await renderHook(() => useFSRSQueries({ userId: 'user-123' }));
 
       expect(result.current.isFetching).toBeTruthy();
     });
 
-    test.each(['all', 'due'])('returns the original error when the %s query fails', failedQuery => {
-      const testError = new Error('Test error');
-      mockUseQuery.mockImplementation(
-        ({ queryKey }) =>
-          ({
-            data: undefined,
-            isLoading: false,
-            isFetching: false,
-            isError: queryKey[1] === failedQuery,
-            error: queryKey[1] === failedQuery ? testError : null,
-          }) as never,
-      );
+    test.each(['all', 'due'])(
+      'returns the original error when the %s query fails',
+      async failedQuery => {
+        const testError = new Error('Test error');
+        mockUseQuery.mockImplementation(
+          ({ queryKey }) =>
+            ({
+              data: undefined,
+              isLoading: false,
+              isFetching: false,
+              isError: queryKey[1] === failedQuery,
+              error: queryKey[1] === failedQuery ? testError : null,
+            }) as never,
+        );
 
-      const { result } = renderHook(() => useFSRSQueries({ userId: 'user-123' }));
+        const { result } = await renderHook(() => useFSRSQueries({ userId: 'user-123' }));
 
-      expect(result.current.error).toBe(testError);
-    });
+        expect(result.current.error).toBe(testError);
+      },
+    );
   });
 
   describe('Data handling', () => {
-    test('should return undefined for allWords and dueWords when no data', () => {
+    test('should return undefined for allWords and dueWords when no data', async () => {
       mockUseQuery
         .mockReturnValueOnce({
           data: undefined,
@@ -275,13 +278,13 @@ describe('useFSRSQueries', () => {
           error: null,
         } as never);
 
-      const { result } = renderHook(() => useFSRSQueries({ userId: 'user-123' }));
+      const { result } = await renderHook(() => useFSRSQueries({ userId: 'user-123' }));
 
       expect(result.current.allWords).toBeUndefined();
       expect(result.current.dueWords).toBeUndefined();
     });
 
-    test('should return word data when available', () => {
+    test('should return word data when available', async () => {
       const mockWords = [mockStudyWord];
       mockUseQuery
         .mockReturnValueOnce({
@@ -303,7 +306,7 @@ describe('useFSRSQueries', () => {
           error: null,
         } as never);
 
-      const { result } = renderHook(() => useFSRSQueries({ userId: 'user-123' }));
+      const { result } = await renderHook(() => useFSRSQueries({ userId: 'user-123' }));
 
       expect(result.current.allWords).toEqual(mockWords);
       expect(result.current.dueWords).toEqual(mockWords);
@@ -311,8 +314,8 @@ describe('useFSRSQueries', () => {
   });
 
   describe('Limit option', () => {
-    test('should pass limit to queries when provided', () => {
-      renderHook(() => useFSRSQueries({ userId: 'user-123', limit: 10 }));
+    test('should pass limit to queries when provided', async () => {
+      await renderHook(() => useFSRSQueries({ userId: 'user-123', limit: 10 }));
 
       // The limit is passed to the query function, verify useQuery was called 2 times (all, due)
       expect(mockUseQuery).toHaveBeenCalledTimes(2);
@@ -320,16 +323,16 @@ describe('useFSRSQueries', () => {
   });
 
   describe('navigation-shell selectors', () => {
-    test('due badge subscribes to a primitive count through the capped due query', () => {
-      renderHook(() => useDueWordsCount({ userId: 'user-123', limit: 10 }));
+    test('due badge subscribes to a primitive count through the capped due query', async () => {
+      await renderHook(() => useDueWordsCount({ userId: 'user-123', limit: 10 }));
 
       expect(mockFsrsQueries.due).toHaveBeenCalledWith('user-123', expect.any(Number), 10);
       const options = mockUseQuery.mock.calls[0][0] as { select: (words: StudyWord[]) => number };
       expect(options.select([mockStudyWord, mockStudyWord])).toBe(2);
     });
 
-    test('dictionary visibility subscribes only to the all-words query', () => {
-      renderHook(() => useHasStudyWords('user-123'));
+    test('dictionary visibility subscribes only to the all-words query', async () => {
+      await renderHook(() => useHasStudyWords('user-123'));
 
       expect(mockFsrsQueries.all).toHaveBeenCalledWith('user-123');
       expect(mockFsrsQueries.due).not.toHaveBeenCalled();

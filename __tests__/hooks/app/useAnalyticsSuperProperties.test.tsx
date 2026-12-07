@@ -38,15 +38,15 @@ describe('useAnalyticsSuperProperties', () => {
     });
   });
 
-  test('registers nothing until the app is ready', () => {
-    renderHook(() => useAnalyticsSuperProperties({ appReady: false, signedIn: true }));
+  test('registers nothing until the app is ready', async () => {
+    await renderHook(() => useAnalyticsSuperProperties({ appReady: false, signedIn: true }));
 
     expect(analytics.registerSuperProperties).not.toHaveBeenCalled();
     expect(refreshNotificationsEnabled).not.toHaveBeenCalled();
   });
 
-  test('signed_in and reminders_enabled follow the session and the setting', () => {
-    const { rerender } = renderHook<void, { signedIn: boolean }>(
+  test('signed_in and reminders_enabled follow the session and the setting', async () => {
+    const { rerender } = await renderHook<void, { signedIn: boolean }>(
       ({ signedIn }) => useAnalyticsSuperProperties({ appReady: true, signedIn }),
       { initialProps: { signedIn: true } },
     );
@@ -56,7 +56,7 @@ describe('useAnalyticsSuperProperties', () => {
     });
 
     mockRemindersEnabled = true;
-    rerender({ signedIn: false });
+    await rerender({ signedIn: false });
 
     expect(analytics.registerSuperProperties).toHaveBeenLastCalledWith({
       signed_in: false,
@@ -66,10 +66,10 @@ describe('useAnalyticsSuperProperties', () => {
 
   // The grant can change in system settings while the app is away.
   test('notifications_enabled is read at launch and again on every return', async () => {
-    renderHook(() => useAnalyticsSuperProperties({ appReady: true, signedIn: true }));
+    await renderHook(() => useAnalyticsSuperProperties({ appReady: true, signedIn: true }));
     await waitFor(() => expect(refreshNotificationsEnabled).toHaveBeenCalledTimes(1));
 
-    act(() => {
+    await act(() => {
       changeListeners.forEach(listener => listener('background'));
       changeListeners.forEach(listener => listener('active'));
     });

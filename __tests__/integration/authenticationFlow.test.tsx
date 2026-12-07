@@ -151,10 +151,17 @@ describe('Authentication Flow', () => {
   };
 
   describe('Initial Auth Initialization', () => {
-    test('starts in loading state', () => {
-      const { result } = renderHook(() => useProvideAuth());
+    test('starts in loading state', async () => {
+      // The first render, not the settled one: an awaited render has already
+      // run the session lookup by the time it returns.
+      const loading: boolean[] = [];
+      await renderHook(() => {
+        const auth = useProvideAuth();
+        loading.push(auth.isLoading);
+        return auth;
+      });
 
-      expect(result.current.isLoading).toBeTruthy();
+      expect(loading[0]).toBe(true);
     });
 
     test('retrieves existing session on mount', async () => {
@@ -163,7 +170,7 @@ describe('Authentication Flow', () => {
         error: null,
       });
 
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -180,7 +187,7 @@ describe('Authentication Flow', () => {
         error: null,
       });
 
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -198,7 +205,7 @@ describe('Authentication Flow', () => {
         error,
       });
 
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -218,7 +225,7 @@ describe('Authentication Flow', () => {
             finishRead = () => resolve({ data: { session: mockSession }, error: null });
           }),
       );
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
       await act(async () => {
         mockAuthStateCallback?.('SIGNED_OUT', null);
         jest.runAllTimers();
@@ -237,7 +244,7 @@ describe('Authentication Flow', () => {
           JSON.stringify({ owner: mockSession.user.id, mode: 'delete', phase }),
         );
         mockGetSession.mockResolvedValue({ data: { session: mockSession }, error: null });
-        const { result } = renderHook(() => useProvideAuth());
+        const { result } = await renderHook(() => useProvideAuth());
         await waitFor(() => expect(result.current.isLoading).toBe(false));
         expect(result.current.session).toBeNull();
         const replacement = createSessionMock({ user: createUserMock({ id: 'replacement' }) });
@@ -332,7 +339,7 @@ describe('Authentication Flow', () => {
           error: null,
         });
         if (outcome === 'killed') await accountTeardown.resume().catch(() => undefined);
-        const { result } = renderHook(() => useProvideAuth());
+        const { result } = await renderHook(() => useProvideAuth());
         await waitFor(() => expect(result.current.isLoading).toBe(false));
         const retry =
           outcome === 'killed' ? undefined : accountTeardown.retry().catch(() => undefined);
@@ -383,7 +390,7 @@ describe('Authentication Flow', () => {
     test('updates session on SIGNED_IN event', async () => {
       mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
 
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -413,7 +420,7 @@ describe('Authentication Flow', () => {
         error: null,
       });
 
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.session).toEqual(mockSession);
@@ -440,7 +447,7 @@ describe('Authentication Flow', () => {
         error: null,
       });
 
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.session).toEqual(mockSession);
@@ -471,7 +478,7 @@ describe('Authentication Flow', () => {
       // A cold-started reset link: nobody is signed in until verifyOtp runs.
       mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
 
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -496,7 +503,7 @@ describe('Authentication Flow', () => {
         error: null,
       });
 
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.session).toEqual(mockSession);
@@ -521,8 +528,8 @@ describe('Authentication Flow', () => {
     // Foreground token refresh is owned by the supabase service's AppState
     // listener (startAutoRefresh/stopAutoRefresh); the hook itself must not
     // register its own AppState listener or poll getSession() on foreground.
-    test('does not register its own AppState listener', () => {
-      renderHook(() => useProvideAuth());
+    test('does not register its own AppState listener', async () => {
+      await renderHook(() => useProvideAuth());
 
       expect(AppState.addEventListener).not.toHaveBeenCalled();
     });
@@ -530,7 +537,7 @@ describe('Authentication Flow', () => {
     test('does not re-fetch the session on app state transitions', async () => {
       mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
 
-      const { result } = renderHook(() => useProvideAuth());
+      const { result } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -561,12 +568,12 @@ describe('Authentication Flow', () => {
     test('subscribes to auth changes once, however often it re-renders', async () => {
       mockGetSession.mockResolvedValue({ data: { session: mockSession }, error: null });
 
-      const { result, rerender } = renderHook(() => useProvideAuth());
+      const { result, rerender } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
       });
-      rerender({});
+      await rerender({});
 
       expect(mockOnAuthStateChange).toHaveBeenCalledTimes(1);
       expect(mockGetSession).toHaveBeenCalledTimes(1);
@@ -576,14 +583,14 @@ describe('Authentication Flow', () => {
     test('memoizes auth result for reference stability', async () => {
       mockGetSession.mockResolvedValue({ data: { session: mockSession }, error: null });
 
-      const { result, rerender } = renderHook(() => useProvideAuth());
+      const { result, rerender } = await renderHook(() => useProvideAuth());
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
       });
 
       const firstResult = result.current;
-      rerender({});
+      await rerender({});
       const secondResult = result.current;
 
       // Same reference if no state changed
@@ -592,18 +599,18 @@ describe('Authentication Flow', () => {
   });
 
   describe('Cleanup', () => {
-    test('removes the supabase AppState listener on unmount', () => {
-      const { unmount } = renderHook(() => useProvideAuth());
+    test('removes the supabase AppState listener on unmount', async () => {
+      const { unmount } = await renderHook(() => useProvideAuth());
 
-      unmount();
+      await unmount();
 
       expect(mockRemoveSupabaseListener).toHaveBeenCalled();
     });
 
-    test('unsubscribes from auth state changes on unmount', () => {
-      const { unmount } = renderHook(() => useProvideAuth());
+    test('unsubscribes from auth state changes on unmount', async () => {
+      const { unmount } = await renderHook(() => useProvideAuth());
 
-      unmount();
+      await unmount();
       expect(mockAuthUnsubscribe).toHaveBeenCalledTimes(1);
     });
   });

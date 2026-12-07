@@ -95,7 +95,7 @@ describe('bookmarks flow', () => {
     jest.clearAllMocks();
   });
 
-  test('adds article to list and plays all', () => {
+  test('adds article to list and plays all', async () => {
     const TestApp = () => {
       const [screen, setScreen] = React.useState<'home' | 'article' | 'bookmarks'>('home');
       return (
@@ -115,48 +115,48 @@ describe('bookmarks flow', () => {
       );
     };
 
-    const { getByTestId, queryByTestId } = render(<TestApp />);
+    const { getByTestId, queryByTestId } = await render(<TestApp />);
 
-    fireEvent.press(getByTestId('article-1'));
-    fireEvent.press(getByTestId('add-to-bookmarks-button'));
+    await fireEvent.press(getByTestId('article-1'));
+    await fireEvent.press(getByTestId('add-to-bookmarks-button'));
     expect((global as any).handleToggleBookmark).toHaveBeenCalledWith(1, false);
 
-    fireEvent.press(getByTestId('go-bookmarks'));
+    await fireEvent.press(getByTestId('go-bookmarks'));
 
-    fireEvent.press(getByTestId('primary-action-button'));
+    await fireEvent.press(getByTestId('primary-action-button'));
     expect((global as any).handlePlayAllMock).toHaveBeenCalled();
 
-    fireEvent.press(getByTestId('stop-playback-button'));
+    await fireEvent.press(getByTestId('stop-playback-button'));
     expect((global as any).stopPlaybackMock).toHaveBeenCalled();
 
     expect(queryByTestId('stop-playback-button')).toBeTruthy();
   });
 
-  test('disables play all when list is empty', () => {
+  test('disables play all when list is empty', async () => {
     (global as any).bookmarkItems = [];
 
-    const { getByTestId } = render(<ListenScreen />);
+    const { getByTestId } = await render(<ListenScreen />);
 
     const primaryButton = getByTestId('primary-action-button');
     expect(primaryButton.props.disabled).toBe(true);
-    fireEvent.press(primaryButton);
+    await fireEvent.press(primaryButton);
 
     expect((global as any).handlePlayAllMock).not.toHaveBeenCalled();
   });
 
-  test('disables play all after removing last item', () => {
+  test('disables play all after removing last item', async () => {
     (global as any).bookmarkItems = [1];
 
-    const { getByTestId, rerender } = render(<ListenScreen />);
+    const { getByTestId, rerender } = await render(<ListenScreen />);
 
     // Remove the item using the toggle handler
     (global as any).handleToggleBookmark(1, true);
     (global as any).bookmarkItems = [];
-    rerender(<ListenScreen />);
+    await rerender(<ListenScreen />);
 
     const primaryButton = getByTestId('primary-action-button');
     expect(primaryButton.props.disabled).toBe(true);
-    fireEvent.press(primaryButton);
+    await fireEvent.press(primaryButton);
 
     expect((global as any).handlePlayAllMock).not.toHaveBeenCalled();
     expect((global as any).handleToggleBookmark).toHaveBeenCalledWith(1, true);

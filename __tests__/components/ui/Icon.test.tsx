@@ -26,8 +26,8 @@ const { Icon: AndroidIcon } = jest.requireActual<typeof import('@/components/ui/
 const HIDDEN = { includeHiddenElements: true };
 
 describe('Icon on iOS', () => {
-  test('asks expo-symbols for the SF Symbol, at the size and colour given', () => {
-    const { getByTestId } = render(<Icon name="trash" size={20} color="#123456" />);
+  test('asks expo-symbols for the SF Symbol, at the size and colour given', async () => {
+    const { getByTestId } = await render(<Icon name="trash" size={20} color="#123456" />);
     const symbol = getByTestId('symbol-view');
 
     expect(symbol.props.symbolName).toBe('trash.fill');
@@ -35,8 +35,8 @@ describe('Icon on iOS', () => {
     expect(symbol.props.tintColor).toBe('#123456');
   });
 
-  test('keeps the Ionicons glyph for a brand logo, which has no SF Symbol', () => {
-    const { getByTestId, queryByTestId } = render(<Icon name="logo-google" size={20} />);
+  test('keeps the Ionicons glyph for a brand logo, which has no SF Symbol', async () => {
+    const { getByTestId, queryByTestId } = await render(<Icon name="logo-google" size={20} />);
 
     expect(getByTestId('mock-icon-logo-google')).toBeTruthy();
     expect(queryByTestId('symbol-view')).toBeNull();
@@ -44,8 +44,10 @@ describe('Icon on iOS', () => {
 });
 
 describe('Icon on Android', () => {
-  test('draws the Material Symbols glyph in the embedded font, in one pass', () => {
-    const { getByText } = render(<AndroidIcon name="trash-outline" size={20} color="#123456" />);
+  test('draws the Material Symbols glyph in the embedded font, in one pass', async () => {
+    const { getByText } = await render(
+      <AndroidIcon name="trash-outline" size={20} color="#123456" />,
+    );
     const glyph = getByText(
       String.fromCharCode(ICON_SYMBOLS['trash-outline'].android.codepoint),
       HIDDEN,
@@ -60,24 +62,24 @@ describe('Icon on Android', () => {
     expect(glyph.props.allowFontScaling).toBe(false);
   });
 
-  test('uses the filled font where iOS uses the .fill symbol', () => {
-    const { getByText } = render(<AndroidIcon name="trash" size={20} />);
+  test('uses the filled font where iOS uses the .fill symbol', async () => {
+    const { getByText } = await render(<AndroidIcon name="trash" size={20} />);
     const glyph = getByText(String.fromCharCode(ICON_SYMBOLS.trash.android.codepoint), HIDDEN);
 
     expect(StyleSheet.flatten(glyph.props.style)?.fontFamily).toBe(MATERIAL_SYMBOL_FONTS.FILLED);
   });
 
-  test('keeps a bare glyph away from TalkBack, but not a labelled one', () => {
+  test('keeps a bare glyph away from TalkBack, but not a labelled one', async () => {
     const glyphText = String.fromCharCode(ICON_SYMBOLS.search.android.codepoint);
-    const { getByText, rerender } = render(<AndroidIcon name="search" size={20} />);
+    const { getByText, rerender } = await render(<AndroidIcon name="search" size={20} />);
     expect(getByText(glyphText, HIDDEN).props.importantForAccessibility).toBe('no');
 
-    rerender(<AndroidIcon name="search" size={20} accessibilityLabel="Search" />);
+    await rerender(<AndroidIcon name="search" size={20} accessibilityLabel="Search" />);
     expect(getByText(glyphText, HIDDEN).props.importantForAccessibility).toBeUndefined();
   });
 
-  test('keeps the Ionicons glyph for a brand logo, which has no Material Symbol', () => {
-    const { getByTestId } = render(<AndroidIcon name="logo-apple" size={20} />);
+  test('keeps the Ionicons glyph for a brand logo, which has no Material Symbol', async () => {
+    const { getByTestId } = await render(<AndroidIcon name="logo-apple" size={20} />);
 
     expect(getByTestId('mock-icon-logo-apple')).toBeTruthy();
   });

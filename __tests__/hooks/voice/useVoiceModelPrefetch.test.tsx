@@ -24,43 +24,43 @@ describe('useVoiceModelPrefetch', () => {
     probeVoiceModel.mockResolvedValue({ state: 'ready' });
   });
 
-  it('does not fetch while inactive', () => {
-    renderHook(() => useVoiceModelPrefetch({ active: false }));
+  it('does not fetch while inactive', async () => {
+    await renderHook(() => useVoiceModelPrefetch({ active: false }));
     expect(requestVoiceModel).not.toHaveBeenCalled();
   });
 
-  it('fetches once when it becomes active', () => {
-    const { rerender } = renderHook(
+  it('fetches once when it becomes active', async () => {
+    const { rerender } = await renderHook(
       ({ active }: { active: boolean }) => useVoiceModelPrefetch({ active }),
       { initialProps: { active: false } },
     );
 
-    rerender({ active: true });
+    await rerender({ active: true });
     expect(requestVoiceModel).toHaveBeenCalledTimes(1);
     expect(requestVoiceModel).toHaveBeenCalledWith({ reason: 'prefetch' });
 
     // A re-render with the same value must not re-kick it. The service dedupes
     // anyway, but a hook that fires on every render would hide real bugs.
-    rerender({ active: true });
+    await rerender({ active: true });
     expect(requestVoiceModel).toHaveBeenCalledTimes(1);
   });
 
-  it('never cancels anything on unmount', () => {
+  it('never cancels anything on unmount', async () => {
     // THE POINT OF THE WHOLE SPLIT. The previous implementation aborted the
     // download from an effect cleanup, and a sherpa abort both stops the native
     // transfer and deletes its resume record — so an unmount threw away up to
     // 103 MB. There is deliberately no cancel export to call; this asserts the
     // hook has not grown one.
-    const { unmount } = renderHook(() => useVoiceModelPrefetch({ active: true }));
+    const { unmount } = await renderHook(() => useVoiceModelPrefetch({ active: true }));
     requestVoiceModel.mockClear();
 
-    unmount();
+    await unmount();
 
     expect(voiceModelStore).not.toHaveProperty('cancelVoiceModelDownload');
     expect(requestVoiceModel).not.toHaveBeenCalled();
   });
 
-  it('re-probes the disk when the app comes back to the foreground', () => {
+  it('re-probes the disk when the app comes back to the foreground', async () => {
     // The transfer is an OS background task and can finish — or, on iOS, finish
     // after the process was killed — while we were away, in which case our
     // in-memory state still says "downloading". A probe is one exists() call.
@@ -73,7 +73,7 @@ describe('useVoiceModelPrefetch', () => {
         typeof AppState.addEventListener
       >);
 
-    renderHook(() => useVoiceModelPrefetch({ active: true }));
+    await renderHook(() => useVoiceModelPrefetch({ active: true }));
 
     const handler = addEventListener.mock.calls.find(([event]) => event === 'change')?.[1];
     expect(handler).toBeDefined();

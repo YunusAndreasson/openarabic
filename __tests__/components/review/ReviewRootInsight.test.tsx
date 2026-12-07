@@ -19,10 +19,10 @@ jest.mock('@/components/ui', () => {
 });
 
 describe('ReviewRootInsight', () => {
-  test('presents the complete English root story as the recovery lesson', () => {
+  test('presents the complete English root story as the recovery lesson', async () => {
     const explanation =
       'Qalb is the ordinary word for the heart, and the same root carries the idea of turning or changing.';
-    const { getByText, getByLabelText, getByTestId } = render(
+    const { getByText, getByLabelText, getByTestId } = await render(
       <ReviewRootInsight explanation={explanation} />,
     );
 
@@ -34,8 +34,8 @@ describe('ReviewRootInsight', () => {
 
   // A plain caption and the paragraph: no sparkles eyebrow, and no tinted
   // alpha box (which collapses to grey on the dark card).
-  test('carries no glyph and paints no surface of its own', () => {
-    const { getByTestId, queryByTestId } = render(<ReviewRootInsight explanation="Qalb." />);
+  test('carries no glyph and paints no surface of its own', async () => {
+    const { getByTestId, queryByTestId } = await render(<ReviewRootInsight explanation="Qalb." />);
 
     expect(queryByTestId('icon')).toBeNull();
     expect(JSON.stringify(getByTestId('review-root-insight').props.style)).not.toContain(

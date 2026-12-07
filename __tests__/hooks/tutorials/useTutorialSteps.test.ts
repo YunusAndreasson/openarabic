@@ -22,22 +22,22 @@ const renderSteps = (stepCount = 3, visible = true) =>
   });
 
 describe('useTutorialSteps', () => {
-  test('walks forward and knows the last step', () => {
-    const { result } = renderSteps(3);
+  test('walks forward and knows the last step', async () => {
+    const { result } = await renderSteps(3);
     expect(result.current.step).toBe(0);
     expect(result.current.isLast).toBe(false);
 
-    act(() => result.current.next());
-    act(() => result.current.next());
+    await act(() => result.current.next());
+    await act(() => result.current.next());
 
     expect(result.current.step).toBe(2);
     expect(result.current.isLast).toBe(true);
   });
 
-  test('never walks past the last step, even when taps batch into one render', () => {
-    const { result } = renderSteps(3);
+  test('never walks past the last step, even when taps batch into one render', async () => {
+    const { result } = await renderSteps(3);
 
-    act(() => {
+    await act(() => {
       // Four taps against one stale render.
       result.current.next();
       result.current.next();
@@ -48,39 +48,39 @@ describe('useTutorialSteps', () => {
     expect(result.current.step).toBe(2);
   });
 
-  test('starts over each time it is shown again', () => {
-    const { result, rerender } = renderSteps(3);
-    act(() => result.current.next());
+  test('starts over each time it is shown again', async () => {
+    const { result, rerender } = await renderSteps(3);
+    await act(() => result.current.next());
     expect(result.current.step).toBe(1);
 
-    rerender({ count: 3, isVisible: false });
+    await rerender({ count: 3, isVisible: false });
     expect(result.current.step).toBe(1);
 
-    rerender({ count: 3, isVisible: true });
+    await rerender({ count: 3, isVisible: true });
     expect(result.current.step).toBe(0);
   });
 
-  test('reset goes back to the first step', () => {
-    const { result } = renderSteps(3);
-    act(() => result.current.next());
+  test('reset goes back to the first step', async () => {
+    const { result } = await renderSteps(3);
+    await act(() => result.current.next());
 
-    act(() => result.current.reset());
+    await act(() => result.current.reset());
 
     expect(result.current.step).toBe(0);
   });
 
-  test('finish runs its action once per showing', () => {
+  test('finish runs its action once per showing', async () => {
     const action = jest.fn();
-    const { result, rerender } = renderSteps(1);
+    const { result, rerender } = await renderSteps(1);
 
-    act(() => result.current.finish(action));
-    act(() => result.current.finish(action));
+    await act(() => result.current.finish(action));
+    await act(() => result.current.finish(action));
     expect(action).toHaveBeenCalledTimes(1);
 
     // Shown again: a new showing may finish again.
-    rerender({ count: 1, isVisible: false });
-    rerender({ count: 1, isVisible: true });
-    act(() => result.current.finish(action));
+    await rerender({ count: 1, isVisible: false });
+    await rerender({ count: 1, isVisible: true });
+    await act(() => result.current.finish(action));
     expect(action).toHaveBeenCalledTimes(2);
   });
 });

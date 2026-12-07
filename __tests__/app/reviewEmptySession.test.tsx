@@ -156,7 +156,7 @@ const mockReplace = jest.mocked(router.replace);
 
 describe('empty review route', () => {
   test('returns to Practice without rendering completion UI', async () => {
-    const { queryByTestId, getByTestId, getByText, queryByText } = render(<ReviewScreen />);
+    const { queryByTestId, getByTestId, getByText, queryByText } = await render(<ReviewScreen />);
 
     expect(getByTestId('review-loader')).toBeTruthy();
     // One loading line for every pre-session wait: no percentage, no second

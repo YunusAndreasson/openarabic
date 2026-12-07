@@ -38,15 +38,15 @@ jest.mock('@/components/ui/PulsatingLoader', () => {
 });
 
 describe('LoadingState', () => {
-  test('silences the loader when a message already describes the wait', () => {
-    const { getByTestId, getByText } = render(<LoadingState message="Loading articles…" />);
+  test('silences the loader when a message already describes the wait', async () => {
+    const { getByTestId, getByText } = await render(<LoadingState message="Loading articles…" />);
 
     expect(getByTestId('loader-a11y')).toHaveTextContent('silent');
     expect(getByText('Loading articles…')).toBeTruthy();
   });
 
-  test('lets the loader announce itself when nothing else does', () => {
-    const { getByTestId } = render(<LoadingState />);
+  test('lets the loader announce itself when nothing else does', async () => {
+    const { getByTestId } = await render(<LoadingState />);
 
     expect(getByTestId('loader-a11y')).toHaveTextContent('announces');
   });

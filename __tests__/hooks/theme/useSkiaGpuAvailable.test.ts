@@ -19,10 +19,10 @@ const load = (isAvailable: boolean) => {
   let skia!: typeof import('react-native-skia');
   let sentry!: typeof import('@sentry/react-native');
   let React!: typeof import('react');
-  let renderer!: typeof import('react-test-renderer');
+  let renderer!: typeof import('test-renderer');
   jest.isolateModules(() => {
     React = require('react');
-    renderer = require('react-test-renderer');
+    renderer = require('test-renderer');
     skia = require('react-native-skia');
     sentry = require('@sentry/react-native');
     hook = require('@/hooks/theme/useSkiaGpuAvailable');
@@ -37,13 +37,13 @@ const load = (isAvailable: boolean) => {
       value = hook.useSkiaGpuAvailable();
       return null;
     };
-    let root!: ReturnType<typeof renderer.create>;
-    renderer.act(() => {
-      root = renderer.create(React.createElement(Reader));
+    const root = renderer.createRoot();
+    void React.act(() => {
+      root.render(React.createElement(Reader));
     });
     return {
       current: () => value,
-      unmount: () => renderer.act(() => root.unmount()),
+      unmount: () => void React.act(() => root.unmount()),
     };
   };
 
@@ -55,7 +55,7 @@ const load = (isAvailable: boolean) => {
     setAvailable: (next: boolean) => {
       gpu.isAvailable = next;
     },
-    foreground: () => renderer.act(() => changeListener?.('active')),
+    foreground: () => void React.act(() => changeListener?.('active')),
     remove,
   };
 };

@@ -155,43 +155,43 @@ describe('useAuthForm', () => {
     jest.useRealTimers();
   });
 
-  test('validates email correctly', () => {
-    const { result } = renderHook(() => useAuthForm());
+  test('validates email correctly', async () => {
+    const { result } = await renderHook(() => useAuthForm());
 
-    act(() => {
+    await act(() => {
       result.current.validateEmail('');
     });
     expect(result.current.emailError).toBe('Enter your email address');
 
-    act(() => {
+    await act(() => {
       result.current.validateEmail('bad');
     });
     expect(result.current.emailError).toBe('Enter a valid email');
 
-    act(() => {
+    await act(() => {
       result.current.validateEmail('good@example.com');
     });
     expect(result.current.emailError).toBe('');
   });
 
-  test('validates password correctly', () => {
-    const { result } = renderHook(() => useAuthForm());
+  test('validates password correctly', async () => {
+    const { result } = await renderHook(() => useAuthForm());
 
-    act(() => {
+    await act(() => {
       result.current.validatePassword('short');
     });
     expect(result.current.passwordError).toContain(`${PASSWORD_REQUIREMENTS.minLength}`);
 
-    act(() => {
+    await act(() => {
       result.current.validatePassword('Password1');
     });
     expect(result.current.passwordError).toBe('');
   });
 
   test('calls supabase on sign in', async () => {
-    const { result } = renderHook(() => useAuthForm());
+    const { result } = await renderHook(() => useAuthForm());
 
-    act(() => {
+    await act(() => {
       result.current.setEmail('user@example.com');
       result.current.setPassword('Password1');
     });
@@ -227,9 +227,9 @@ describe('useAuthForm', () => {
       });
 
       test('shows success toast with welcome message', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -242,9 +242,9 @@ describe('useAuthForm', () => {
       });
 
       test('triggers haptic feedback', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -257,9 +257,9 @@ describe('useAuthForm', () => {
       });
 
       test('navigates to library after 1 second delay', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -272,7 +272,7 @@ describe('useAuthForm', () => {
         expect(mockRouterReplace).not.toHaveBeenCalled();
 
         // Fast-forward time by 1000ms
-        act(() => {
+        await act(() => {
           jest.advanceTimersByTime(1000);
         });
 
@@ -281,9 +281,9 @@ describe('useAuthForm', () => {
       });
 
       test('tracks sign-up with the method only', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -296,9 +296,9 @@ describe('useAuthForm', () => {
       });
 
       test('calls supabase signUp with correct credentials', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -331,9 +331,9 @@ describe('useAuthForm', () => {
       });
 
       test('shows email confirmation toast', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('confirmemail@example.com');
           result.current.setPassword('Password123');
         });
@@ -346,9 +346,9 @@ describe('useAuthForm', () => {
       });
 
       test('does NOT navigate to library', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('confirmemail@example.com');
           result.current.setPassword('Password123');
         });
@@ -358,7 +358,7 @@ describe('useAuthForm', () => {
         });
 
         // Fast-forward time to ensure navigation doesn't happen
-        act(() => {
+        await act(() => {
           jest.advanceTimersByTime(2000);
         });
 
@@ -366,9 +366,9 @@ describe('useAuthForm', () => {
       });
 
       test('still triggers haptic feedback', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('confirmemail@example.com');
           result.current.setPassword('Password123');
         });
@@ -381,9 +381,9 @@ describe('useAuthForm', () => {
       });
 
       test('still tracks sign-up', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('confirmemail@example.com');
           result.current.setPassword('Password123');
         });
@@ -411,9 +411,9 @@ describe('useAuthForm', () => {
       });
 
       test('is not a Sign Up, for Mixpanel or for Meta, but an Auth Failed', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('existing@example.com');
           result.current.setPassword('Password123');
         });
@@ -430,9 +430,9 @@ describe('useAuthForm', () => {
 
     describe('error handling', () => {
       test('returns early if email is invalid', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('invalid-email');
           result.current.setPassword('Password123');
         });
@@ -447,9 +447,9 @@ describe('useAuthForm', () => {
       });
 
       test('returns early if password is too short', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('valid@example.com');
           result.current.setPassword('short');
         });
@@ -470,9 +470,9 @@ describe('useAuthForm', () => {
           error: createAuthErrorMock(errorMessage, 400),
         });
 
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('existing@example.com');
           result.current.setPassword('Password123');
         });
@@ -498,8 +498,8 @@ describe('useAuthForm', () => {
 
   describe('network pre-flight', () => {
     const submitSignIn = async () => {
-      const { result } = renderHook(() => useAuthForm());
-      act(() => {
+      const { result } = await renderHook(() => useAuthForm());
+      await act(() => {
         result.current.setEmail('user@example.com');
         result.current.setPassword('Password1');
       });
@@ -555,8 +555,8 @@ describe('useAuthForm', () => {
           }),
       );
 
-      const { result, unmount } = renderHook(() => useAuthForm());
-      act(() => {
+      const { result, unmount } = await renderHook(() => useAuthForm());
+      await act(() => {
         result.current.setEmail('user@example.com');
       });
 
@@ -569,7 +569,7 @@ describe('useAuthForm', () => {
         expect(resolveReset).toBeDefined();
       });
 
-      unmount();
+      await unmount();
       await act(async () => {
         resolveReset?.({ data: {}, error: null });
         await pending;
@@ -589,14 +589,14 @@ describe('useAuthForm', () => {
           }),
       );
 
-      const { result, unmount } = renderHook(() => useAuthForm());
-      act(() => {
+      const { result, unmount } = await renderHook(() => useAuthForm());
+      await act(() => {
         result.current.setEmail('new@example.com');
         result.current.setPassword('Password123');
       });
 
       let pending: Promise<void> | undefined;
-      act(() => {
+      await act(() => {
         pending = result.current.signUpWithEmail();
       });
       await waitFor(() => {
@@ -605,7 +605,7 @@ describe('useAuthForm', () => {
 
       // Creating an account, signing in and sending an email are not state
       // updates: none may go out once the learner has left the form.
-      unmount();
+      await unmount();
       await act(async () => {
         resolveProbe?.({ isConnected: true });
         await pending;
@@ -617,9 +617,9 @@ describe('useAuthForm', () => {
 
   describe('signInWithEmail', () => {
     test('navigates to library on successful sign in', async () => {
-      const { result } = renderHook(() => useAuthForm());
+      const { result } = await renderHook(() => useAuthForm());
 
-      act(() => {
+      await act(() => {
         result.current.setEmail('user@example.com');
         result.current.setPassword('Password1');
       });
@@ -632,9 +632,9 @@ describe('useAuthForm', () => {
     });
 
     test('tracks analytics on successful sign in', async () => {
-      const { result } = renderHook(() => useAuthForm());
+      const { result } = await renderHook(() => useAuthForm());
 
-      act(() => {
+      await act(() => {
         result.current.setEmail('user@example.com');
         result.current.setPassword('Password1');
       });
@@ -649,9 +649,9 @@ describe('useAuthForm', () => {
     });
 
     test('triggers haptic feedback on successful sign in', async () => {
-      const { result } = renderHook(() => useAuthForm());
+      const { result } = await renderHook(() => useAuthForm());
 
-      act(() => {
+      await act(() => {
         result.current.setEmail('user@example.com');
         result.current.setPassword('Password1');
       });
@@ -670,9 +670,9 @@ describe('useAuthForm', () => {
           code: 'invalid_credentials',
         }),
       });
-      const { result } = renderHook(() => useAuthForm());
+      const { result } = await renderHook(() => useAuthForm());
 
-      act(() => {
+      await act(() => {
         result.current.setEmail('user@example.com');
         result.current.setPassword('Password1');
       });

@@ -15,10 +15,10 @@ import { rootId } from '@/__tests__/helpers/ids';
 
 describe('useSessionMetrics', () => {
   describe('Unique word counting (CRITICAL)', () => {
-    test('should count 2 unique words when reviewing 2 different words', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should count 2 unique words when reviewing 2 different words', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Review word 1 (rootId: 100)
         result.current.updateMetrics('known', {
           rootId: rootId(100),
@@ -39,10 +39,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.wordsKnown).toBe(2);
     });
 
-    test('should count 2 unique words when reviewing same word twice', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should count 2 unique words when reviewing same word twice', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Review word 1 first time
         result.current.updateMetrics('unknown', {
           rootId: rootId(100),
@@ -71,10 +71,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.wordsUnknown).toBe(1); // 1 unknown response
     });
 
-    test('should count 3 unique words when reviewing 3 different words', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should count 3 unique words when reviewing 3 different words', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('known', {
           rootId: rootId(100),
           oldStability: 2.0,
@@ -95,10 +95,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.wordsReviewed).toBe(3);
     });
 
-    test('should handle missing rootId with backwards compatibility', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should handle missing rootId with backwards compatibility', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Call without wordData (backwards compatibility)
         result.current.updateMetrics('known');
         result.current.updateMetrics('known');
@@ -111,10 +111,10 @@ describe('useSessionMetrics', () => {
   });
 
   describe('NEW mastered words (not total) - CRITICAL', () => {
-    test('should count word that crosses 5.0 threshold during session', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should count word that crosses 5.0 threshold during session', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Word goes from 4.5 -> 5.5 (crosses threshold)
         result.current.updateMetrics('known', {
           rootId: rootId(100),
@@ -126,10 +126,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.masteredWords).toBe(1);
     });
 
-    test('should NOT count word that was already mastered', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should NOT count word that was already mastered', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Word goes from 6.0 -> 7.0 (already above threshold)
         result.current.updateMetrics('known', {
           rootId: rootId(100),
@@ -141,10 +141,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.masteredWords).toBe(0);
     });
 
-    test('should NOT count word that stays below threshold', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should NOT count word that stays below threshold', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Word goes from 2.0 -> 4.8 (still below 5.0)
         result.current.updateMetrics('known', {
           rootId: rootId(100),
@@ -156,10 +156,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.masteredWords).toBe(0);
     });
 
-    test('should count exactly at 5.0 threshold', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should count exactly at 5.0 threshold', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Word goes from 4.8 -> 5.0 (exactly at threshold)
         result.current.updateMetrics('known', {
           rootId: rootId(100),
@@ -171,10 +171,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.masteredWords).toBe(1);
     });
 
-    test('should count multiple words crossing threshold', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should count multiple words crossing threshold', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Word 1: crosses threshold
         result.current.updateMetrics('known', {
           rootId: rootId(100),
@@ -207,10 +207,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.masteredWords).toBe(2); // Only words 100 and 300
     });
 
-    test('should not count mastered on unknown responses', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should not count mastered on unknown responses', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Unknown - crosses threshold but not "known"
         result.current.updateMetrics('unknown', {
           rootId: rootId(100),
@@ -231,10 +231,10 @@ describe('useSessionMetrics', () => {
   });
 
   describe('Actual stability increase calculation', () => {
-    test('should calculate actual stability increase (not estimated)', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should calculate actual stability increase (not estimated)', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Word 1: +1.5 increase
         result.current.updateMetrics('known', {
           rootId: rootId(100),
@@ -246,10 +246,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.averageStabilityIncrease).toBeCloseTo(1.5, 2);
     });
 
-    test('should calculate average of multiple increases', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should calculate average of multiple increases', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Word 1: +1.5 increase
         result.current.updateMetrics('known', {
           rootId: rootId(100),
@@ -270,10 +270,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.averageStabilityIncrease).toBeCloseTo(1.0, 2);
     });
 
-    test('should handle negative stability changes', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should handle negative stability changes', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Word goes down in stability (unknown response)
         result.current.updateMetrics('unknown', {
           rootId: rootId(100),
@@ -285,10 +285,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.averageStabilityIncrease).toBeCloseTo(-0.5, 2);
     });
 
-    test('should not change average when stability data missing', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should not change average when stability data missing', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // First word with stability data
         result.current.updateMetrics('known', {
           rootId: rootId(100),
@@ -304,10 +304,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.averageStabilityIncrease).toBeCloseTo(1.5, 2);
     });
 
-    test('uses stability samples rather than unique words for repeated grades', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('uses stability samples rather than unique words for repeated grades', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('unknown', {
           rootId: rootId(100),
           oldStability: 3,
@@ -331,10 +331,10 @@ describe('useSessionMetrics', () => {
   });
 
   describe('Streak logic', () => {
-    test('should track current streak correctly', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should track current streak correctly', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('known', { rootId: rootId(100) });
         result.current.updateMetrics('known', { rootId: rootId(200) });
         result.current.updateMetrics('known', { rootId: rootId(300) });
@@ -344,10 +344,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.longestStreak).toBe(3);
     });
 
-    test('should reset streak on unknown', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should reset streak on unknown', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('known', { rootId: rootId(100) });
         result.current.updateMetrics('unknown', { rootId: rootId(200) });
       });
@@ -358,10 +358,10 @@ describe('useSessionMetrics', () => {
   });
 
   describe('Response type tracking', () => {
-    test('should track all response types correctly', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should track all response types correctly', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('known', { rootId: rootId(100) });
         result.current.updateMetrics('known', { rootId: rootId(200) });
         result.current.updateMetrics('unknown', { rootId: rootId(300) });
@@ -381,10 +381,10 @@ describe('useSessionMetrics', () => {
   });
 
   describe('First-attempt recall signal', () => {
-    test('records only the first attempt per word (re-asks excluded)', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('records only the first attempt per word (re-asks excluded)', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('unknown', { rootId: rootId(100) }); // first attempt: missed
         result.current.updateMetrics('known', { rootId: rootId(200) }); // first attempt: recalled
         result.current.updateMetrics('known', { rootId: rootId(100) }); // re-ask of 100 → not a first attempt
@@ -396,10 +396,10 @@ describe('useSessionMetrics', () => {
   });
 
   describe('Real session simulation', () => {
-    test('should handle realistic practice session correctly', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('should handle realistic practice session correctly', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         // Word 1: Unknown -> reviewed again later
         result.current.updateMetrics('unknown', {
           rootId: rootId(100),
@@ -441,10 +441,10 @@ describe('useSessionMetrics', () => {
   });
 
   describe('Guessed (vague) grade', () => {
-    test('counts as a recall for wordsKnown and the streak', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('counts as a recall for wordsKnown and the streak', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('vague', { rootId: rootId(100) });
         result.current.updateMetrics('vague', { rootId: rootId(200) });
       });
@@ -455,10 +455,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.longestStreak).toBe(2);
     });
 
-    test('counts toward first-attempt recall (Hard is a pass)', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('counts toward first-attempt recall (Hard is a pass)', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('vague', { rootId: rootId(100) });
       });
 
@@ -466,10 +466,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.firstAttemptUnknown).toBe(0);
     });
 
-    test('does not reset the streak', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('does not reset the streak', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('known', { rootId: rootId(100) });
         result.current.updateMetrics('vague', { rootId: rootId(200) });
         result.current.updateMetrics('known', { rootId: rootId(300) });
@@ -478,10 +478,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.currentStreak).toBe(3);
     });
 
-    test('can register a mastery crossing (a Hard pass over 5.0 counts)', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('can register a mastery crossing (a Hard pass over 5.0 counts)', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('vague', {
           rootId: rootId(100),
           oldStability: 4.5,
@@ -492,10 +492,10 @@ describe('useSessionMetrics', () => {
       expect(result.current.metrics.masteredWords).toBe(1);
     });
 
-    test('Forgot does not register a mastery crossing', () => {
-      const { result } = renderHook(() => useSessionMetrics());
+    test('Forgot does not register a mastery crossing', async () => {
+      const { result } = await renderHook(() => useSessionMetrics());
 
-      act(() => {
+      await act(() => {
         result.current.updateMetrics('unknown', {
           rootId: rootId(100),
           oldStability: 4.5,

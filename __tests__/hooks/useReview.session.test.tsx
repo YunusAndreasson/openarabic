@@ -107,13 +107,13 @@ describe('useReview Hook - Session Management', () => {
   });
 
   describe('Session Completion', () => {
-    test('should trigger completion callback when session complete', () => {
+    test('should trigger completion callback when session complete', async () => {
       const onComplete = jest.fn();
 
       useFSRS.mockReturnValue(fsrsState(mocks, null, { isComplete: true, progress: 100 }));
 
       const wrapper = createWrapper();
-      renderHook(() => useReview({ onClose: onComplete }), { wrapper });
+      await renderHook(() => useReview({ onClose: onComplete }), { wrapper });
 
       // onComplete should not be called automatically by useReview
       // It's called by useFSRS when the session completes
@@ -122,39 +122,41 @@ describe('useReview Hook - Session Management', () => {
   });
 
   describe('Translation Display', () => {
-    test('should hide translation when advancing to new word', () => {
+    test('should hide translation when advancing to new word', async () => {
       const word1 = createMockWord({ root_id: rootId(101) });
       const word2 = createMockWord({ root_id: rootId(102) });
 
       useFSRS.mockReturnValue(fsrsState(mocks, word1, { wordQueue: [word1, word2] }));
 
       const wrapper = createWrapper();
-      const { result, rerender } = renderHook(() => useReview(), { wrapper });
+      const { result, rerender } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => result.current.revealAnswer());
+      await act(() => result.current.revealAnswer());
       expect(result.current.revealed).toBe(true);
       expect(result.current.currentMeaning).not.toBe('');
 
       useFSRS.mockReturnValue(fsrsState(mocks, word2, { progress: 50 }));
 
-      rerender(undefined);
+      await rerender(undefined);
 
       expect(result.current.revealed).toBe(false);
       expect(result.current.showTranslation).toBeFalsy();
       expect(result.current.currentMeaning).toBe('');
     });
 
-    test('disclosure without flipping belongs to the current repetition only', () => {
+    test('disclosure without flipping belongs to the current repetition only', async () => {
       const word = createMockWord({ root_id: rootId(101), fsrs_reps: 1 });
       useFSRS.mockReturnValue(fsrsState(mocks, word));
-      const { result, rerender } = renderHook(() => useReview(), { wrapper: createWrapper() });
+      const { result, rerender } = await renderHook(() => useReview(), {
+        wrapper: createWrapper(),
+      });
 
-      act(() => result.current.revealMeaningPassive());
+      await act(() => result.current.revealMeaningPassive());
       expect(result.current.revealed).toBe(false);
       expect(result.current.currentMeaning).not.toBe('');
 
       useFSRS.mockReturnValue(fsrsState(mocks, { ...word, fsrs_reps: 2 }));
-      rerender(undefined);
+      await rerender(undefined);
 
       expect(result.current.revealed).toBe(false);
       expect(result.current.currentMeaning).toBe('');
@@ -162,11 +164,11 @@ describe('useReview Hook - Session Management', () => {
   });
 
   describe('Edge Cases', () => {
-    test('should handle empty word queue', () => {
+    test('should handle empty word queue', async () => {
       useFSRS.mockReturnValue(fsrsState(mocks, null, { isComplete: true }));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       expect(result.current.currentWord).toBeNull();
       expect(result.current.wordQueue).toEqual([]);
@@ -177,11 +179,11 @@ describe('useReview Hook - Session Management', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, null, { isComplete: true, progress: 100 }));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       // Grading is a no-op once the session is complete (no reveal needed —
       // the completion guard short-circuits first).
-      act(() => {
+      await act(() => {
         result.current.grade('known');
       });
 
@@ -193,15 +195,15 @@ describe('useReview Hook - Session Management', () => {
     // which is a full tap, and it landed HARDER than the "Guessed" grade that
     // could follow it seconds later. If this ever climbs back up, every press in
     // the session feels consequential and no outcome feels like an outcome.
-    test('revealing the answer fires only the faintest haptic', () => {
+    test('revealing the answer fires only the faintest haptic', async () => {
       const haptics = jest.requireMock('@/utils/haptics') as Record<string, jest.Mock>;
       const word = createMockWord();
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => {
+      await act(() => {
         result.current.revealAnswer();
       });
 
@@ -215,18 +217,17 @@ describe('useReview Hook - Session Management', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => {
+      await act(() => {
         result.current.revealAnswer();
       });
 
       // Two grades in a row — the second is ignored while the first is in flight.
-      act(() => {
+      // One act: an awaited act settles the first grade before it returns, and
+      // the second would then grade the next card.
+      await act(() => {
         result.current.grade('known');
-      });
-
-      act(() => {
         result.current.grade('known');
       });
 
@@ -242,7 +243,7 @@ describe('useReview Hook - Session Management', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       await act(async () => {
         await expect(
@@ -261,13 +262,13 @@ describe('useReview Hook - Session Management', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => {
+      await act(() => {
         result.current.revealAnswer();
       });
 
-      act(() => {
+      await act(() => {
         result.current.grade('known');
       });
 
@@ -278,53 +279,53 @@ describe('useReview Hook - Session Management', () => {
   });
 
   describe('Cleanup', () => {
-    test('should cleanup audio on unmount', () => {
+    test('should cleanup audio on unmount', async () => {
       const word = createMockWord();
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { unmount } = renderHook(() => useReview(), { wrapper });
+      const { unmount } = await renderHook(() => useReview(), { wrapper });
 
-      unmount();
+      await unmount();
 
       expect(mocks.mockAudioPlayer.stop).toHaveBeenCalled();
     });
 
-    test('should cleanup all timers on unmount', () => {
+    test('should cleanup all timers on unmount', async () => {
       const word = createMockWord();
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { unmount } = renderHook(() => useReview(), { wrapper });
+      const { unmount } = await renderHook(() => useReview(), { wrapper });
 
-      unmount();
+      await unmount();
 
       expect(mocks.mockClearAllTimers).toHaveBeenCalled();
     });
 
-    test('should reset state on unmount', () => {
+    test('should reset state on unmount', async () => {
       const word = createMockWord();
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result, unmount } = renderHook(() => useReview(), { wrapper });
+      const { result, unmount } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => {
+      await act(() => {
         result.current.revealAnswer();
       });
 
-      act(() => {
+      await act(() => {
         result.current.grade('unknown');
       });
 
-      unmount();
+      await unmount();
 
       expect(mocks.mockClearAllTimers).toHaveBeenCalled();
     });
   });
 
   describe('Session Metrics', () => {
-    test('should track session metrics', () => {
+    test('should track session metrics', async () => {
       const word = createMockWord();
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
@@ -341,7 +342,7 @@ describe('useReview Hook - Session Management', () => {
       });
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       expect(result.current.sessionMetrics.wordsReviewed).toBe(10);
       expect(result.current.sessionMetrics.wordsKnown).toBe(8);
@@ -353,13 +354,13 @@ describe('useReview Hook - Session Management', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => {
+      await act(() => {
         result.current.revealAnswer();
       });
 
-      act(() => {
+      await act(() => {
         result.current.grade('known');
       });
 
@@ -374,7 +375,7 @@ describe('useReview Hook - Session Management', () => {
   });
 
   describe('Audio Preloader Integration', () => {
-    test('should wait for audio preloading before playing audio', () => {
+    test('should wait for audio preloading before playing audio', async () => {
       useAudioPreloader.mockReturnValue({
         isPreloading: true,
         isReady: false,
@@ -384,7 +385,7 @@ describe('useReview Hook - Session Management', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      renderHook(() => useReview(), { wrapper });
+      await renderHook(() => useReview(), { wrapper });
 
       expect(mocks.mockAudioPlayer.play).not.toHaveBeenCalled();
     });
@@ -401,7 +402,7 @@ describe('useReview Hook - Session Management', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result, rerender } = renderHook(() => useReview(), { wrapper });
+      const { result, rerender } = await renderHook(() => useReview(), { wrapper });
 
       expect(mocks.mockAudioPlayer.play).not.toHaveBeenCalled();
 
@@ -411,8 +412,8 @@ describe('useReview Hook - Session Management', () => {
         resolveCached: jest.fn(() => undefined),
         forgetCached: jest.fn(),
       });
-      act(() => {
-        rerender(undefined);
+      await act(async () => {
+        await rerender(undefined);
       });
 
       expect(result.current.isAudioReady).toBe(true);
@@ -422,7 +423,7 @@ describe('useReview Hook - Session Management', () => {
       });
     });
 
-    test('should expose audio preloader state', () => {
+    test('should expose audio preloader state', async () => {
       useAudioPreloader.mockReturnValue({
         isPreloading: true,
         isReady: false,
@@ -432,7 +433,7 @@ describe('useReview Hook - Session Management', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       expect(result.current.isAudioPreloading).toBeTruthy();
       expect(result.current.isAudioReady).toBeFalsy();

@@ -64,7 +64,7 @@ test('a restored Add binds the published owner before mutation and emits one ver
     return true;
   });
   const { wrapper } = createHookTestWrapper({ withRedux: true });
-  renderHook(
+  await renderHook(
     () => {
       const pending = usePendingReaderSave() as ReaderSave;
       useReaderSaveCompletion(pending);
@@ -98,7 +98,7 @@ test('a session-read outage keeps the owner-bound ready save on disk', async () 
     'verified-owner',
   ))!;
   const { wrapper } = createHookTestWrapper({ withRedux: true });
-  renderHook(() => useReaderSaveCompletion(save), { wrapper });
+  await renderHook(() => useReaderSaveCompletion(save), { wrapper });
   await readerSave.load();
   expect(readerSave.snapshot()?.id).toBe(save.id);
 });
@@ -119,7 +119,9 @@ test('a review backlog preserves its reason on the pending reader save', async (
     (options as { onRefused: (failure: AddRefusal) => void }).onRefused(refusal);
   });
   const { wrapper } = createHookTestWrapper({ withRedux: true });
-  renderHook(() => useReaderSaveCompletion(usePendingReaderSave() as ReaderSave), { wrapper });
+  await renderHook(() => useReaderSaveCompletion(usePendingReaderSave() as ReaderSave), {
+    wrapper,
+  });
   await waitFor(() => expect(readerSave.snapshot()).toMatchObject({ phase: 'failed', refusal }));
   expect(mockAdd).toHaveBeenCalledTimes(1);
 });
