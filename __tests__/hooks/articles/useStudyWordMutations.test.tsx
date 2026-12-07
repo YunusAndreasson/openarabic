@@ -128,8 +128,8 @@ describe('useStudyWordMutations', () => {
   );
 
   describe('Initialization', () => {
-    test('returns expected interface', () => {
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+    test('returns expected interface', async () => {
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       expect(typeof result.current.handleRootPress).toBe('function');
       expect(result.current.toggleRootMutation).toBeDefined();
@@ -138,7 +138,7 @@ describe('useStudyWordMutations', () => {
 
   describe('handleRootPress', () => {
     test('checks authentication first', async () => {
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId);
@@ -150,7 +150,7 @@ describe('useStudyWordMutations', () => {
     test('returns undefined and shows toast when not authenticated', async () => {
       mockCheckAuthentication.mockRejectedValue(new Error('Not authenticated'));
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       let returned: boolean | undefined;
       await act(async () => {
@@ -169,7 +169,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], [{ root_id: 1 }]);
       mockCanAddWord.mockResolvedValue(false);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId);
@@ -183,7 +183,7 @@ describe('useStudyWordMutations', () => {
     test('returns result from mutation on success', async () => {
       mockToggleFSRSStudyRoot.mockResolvedValue(true);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       let returned: boolean | undefined;
       await act(async () => {
@@ -197,7 +197,7 @@ describe('useStudyWordMutations', () => {
       // Word doesn't exist - this is an add
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId);
@@ -210,7 +210,7 @@ describe('useStudyWordMutations', () => {
       // Word exists - this is a remove
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], [{ root_id: 1 }]);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId);
@@ -222,9 +222,12 @@ describe('useStudyWordMutations', () => {
 
     test('the missing RPC fallback refunds an ambiguous journalled add', async () => {
       mockToggleFSRSStudyRoot.mockRejectedValue(new Error('committed but lost acknowledgement'));
-      const { result } = renderHook(() => useStudyWordMutations(undefined, { journaled: true }), {
-        wrapper,
-      });
+      const { result } = await renderHook(
+        () => useStudyWordMutations(undefined, { journaled: true }),
+        {
+          wrapper,
+        },
+      );
       await act(async () => {
         await result.current.handleRootPress(rootId(7), 'add', {
           expectedOwner: 'test-user-id',
@@ -238,7 +241,7 @@ describe('useStudyWordMutations', () => {
     test('keeps the guided reservation when an already committed write loses its acknowledgement', async () => {
       // Both transports see a lost response if the client uses the legacy write.
       mockToggleFSRSStudyRoot.mockRejectedValue(new Error('acknowledgement lost'));
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
       await act(async () => {
         await result.current.handleRootPress(rootId(7), 'add', {
           readerIntent: 'intent',
@@ -252,7 +255,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
       mockToggleFSRSStudyRoot.mockRejectedValue(new Error('network failure'));
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId, 'add');
@@ -266,7 +269,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], [{ root_id: 1 }]);
       mockToggleFSRSStudyRoot.mockRejectedValue(new Error('network failure'));
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId, 'remove');
@@ -285,7 +288,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
       mockToggleFSRSStudyRoot.mockRejectedValue(new Error('network failure'));
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId, 'add');
@@ -307,7 +310,7 @@ describe('useStudyWordMutations', () => {
       // The server confirms the word is no longer in the study list.
       mockToggleFSRSStudyRoot.mockResolvedValue(false);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId, 'remove');
@@ -320,7 +323,7 @@ describe('useStudyWordMutations', () => {
 
     test('refunds a word removed before its add was refetched', async () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       // Save, then remove at once — the optimistic entry is still in the cache.
       mockToggleFSRSStudyRoot.mockResolvedValueOnce(true);
@@ -343,7 +346,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
       mockToggleFSRSStudyRoot.mockResolvedValue(true);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(2 as RootId, 'add');
@@ -361,7 +364,7 @@ describe('useStudyWordMutations', () => {
         .spyOn(require('@/services/studyWordsFSRS').studyWordsFSRSService, 'setFSRSStudyRoot')
         .mockResolvedValueOnce({ inStudyList: true, changed: false });
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId, 'add');
@@ -380,7 +383,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
       queryClient.setQueryData(dueKey, twentyDue);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       let returned: boolean | undefined;
       await act(async () => {
@@ -402,7 +405,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
       queryClient.setQueryData(dueKey, twentyDue);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(999 as RootId, 'add');
@@ -417,7 +420,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(dueKey, twentyDue);
 
       const onAllowed = jest.fn();
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(999 as RootId, 'add', { onAllowed });
@@ -438,7 +441,7 @@ describe('useStudyWordMutations', () => {
         return true;
       });
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(999 as RootId, 'add', {
@@ -455,7 +458,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], [{ root_id: 1 }]);
       queryClient.setQueryData(dueKey, twentyDue);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(1 as RootId, 'remove');
@@ -467,7 +470,7 @@ describe('useStudyWordMutations', () => {
     test('fails open when the due cache is missing', async () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(2 as RootId, 'add');
@@ -488,7 +491,7 @@ describe('useStudyWordMutations', () => {
       );
       // No dueKey entry set — the due-specific query has not resolved yet.
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       let returned: boolean | undefined;
       await act(async () => {
@@ -514,7 +517,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(dueKey, twentyDue);
       queryClient.invalidateQueries({ queryKey: dueKey });
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(999 as RootId, 'add');
@@ -528,7 +531,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(dueKey, twentyDue);
       // No invalidation this time — the entry stays fresh.
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       let returned: boolean | undefined;
       await act(async () => {
@@ -543,7 +546,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
       queryClient.setQueryData(dueKey, twentyDue.slice(0, 19));
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(2 as RootId, 'add');
@@ -555,7 +558,7 @@ describe('useStudyWordMutations', () => {
 
   describe('Mutation behavior', () => {
     test('toggleRootMutation calls service with correct params', async () => {
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         result.current.toggleRootMutation.mutate({
@@ -579,7 +582,7 @@ describe('useStudyWordMutations', () => {
     test('optimistically updates query data on mutate', async () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         result.current.toggleRootMutation.mutate({
@@ -598,7 +601,7 @@ describe('useStudyWordMutations', () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], originalData);
       mockToggleFSRSStudyRoot.mockRejectedValue(new Error('Server error'));
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         try {
@@ -620,7 +623,7 @@ describe('useStudyWordMutations', () => {
   describe('refetchStudyWords callback', () => {
     test('calls refetchStudyWords on mutation success', async () => {
       const mockRefetch = jest.fn(async (..._args: unknown[]) => undefined);
-      const { result } = renderHook(() => useStudyWordMutations(mockRefetch), {
+      const { result } = await renderHook(() => useStudyWordMutations(mockRefetch), {
         wrapper,
       });
 
@@ -641,7 +644,7 @@ describe('useStudyWordMutations', () => {
       // does not touch; invalidating them re-fetched the reading list and
       // re-checked every article's audio cache on each save.
       const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.toggleRootMutation.mutateAsync({
@@ -666,9 +669,12 @@ describe('useStudyWordMutations', () => {
 
     test('an add is one Word Added to Study, with how and where it was made', async () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], [{ root_id: 5 }]);
-      const { result } = renderHook(() => useStudyWordMutations(undefined, { source: 'article' }), {
-        wrapper,
-      });
+      const { result } = await renderHook(
+        () => useStudyWordMutations(undefined, { source: 'article' }),
+        {
+          wrapper,
+        },
+      );
 
       await act(async () => {
         await result.current.handleRootPress(rootId(1), 'add', { method: 'long_press' });
@@ -683,9 +689,12 @@ describe('useStudyWordMutations', () => {
     });
 
     test("the word card's Save is the method when none is given", async () => {
-      const { result } = renderHook(() => useStudyWordMutations(undefined, { source: 'article' }), {
-        wrapper,
-      });
+      const { result } = await renderHook(
+        () => useStudyWordMutations(undefined, { source: 'article' }),
+        {
+          wrapper,
+        },
+      );
 
       await act(async () => {
         await result.current.handleRootPress(rootId(1), 'add');
@@ -699,7 +708,7 @@ describe('useStudyWordMutations', () => {
     test('a removal is not a Word Added', async () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], [{ root_id: 1 }]);
       mockToggleFSRSStudyRoot.mockResolvedValue(false);
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(rootId(1), 'remove');
@@ -710,7 +719,7 @@ describe('useStudyWordMutations', () => {
 
     test('the daily limit refusing a save is a Word Add Refused', async () => {
       mockCanAddWord.mockResolvedValue(false);
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(rootId(1), 'add');
@@ -728,7 +737,7 @@ describe('useStudyWordMutations', () => {
         ['fsrs-words', 'test-user-id', 'due'],
         Array.from({ length: 20 }, (_, i) => ({ root_id: i + 1 })),
       );
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(rootId(999), 'add');
@@ -742,9 +751,12 @@ describe('useStudyWordMutations', () => {
     test('a save into an empty study list is the first saved word', async () => {
       queryClient.setQueryData(['fsrs-words', 'test-user-id'], []);
       const onFirstWordSaved = jest.fn();
-      const { result } = renderHook(() => useStudyWordMutations(undefined, { onFirstWordSaved }), {
-        wrapper,
-      });
+      const { result } = await renderHook(
+        () => useStudyWordMutations(undefined, { onFirstWordSaved }),
+        {
+          wrapper,
+        },
+      );
 
       await act(async () => {
         await result.current.handleRootPress(rootId(1), 'add');
@@ -755,9 +767,12 @@ describe('useStudyWordMutations', () => {
 
     test('a save next to other words, or with the list not loaded, is not', async () => {
       const onFirstWordSaved = jest.fn();
-      const { result } = renderHook(() => useStudyWordMutations(undefined, { onFirstWordSaved }), {
-        wrapper,
-      });
+      const { result } = await renderHook(
+        () => useStudyWordMutations(undefined, { onFirstWordSaved }),
+        {
+          wrapper,
+        },
+      );
 
       // Not loaded: unknown, so not claimed as the first
       await act(async () => {

@@ -7,9 +7,13 @@ import { STRINGS } from '@/constants/strings';
 
 const ERROR = 'Could not load';
 
-const renderHandler = (state: { isLoading?: boolean; isError?: boolean; isEmpty?: boolean }) => {
+const renderHandler = async (state: {
+  isLoading?: boolean;
+  isError?: boolean;
+  isEmpty?: boolean;
+}) => {
   const onRetry = jest.fn();
-  render(
+  await render(
     <ScreenStateHandler
       isLoading={state.isLoading ?? false}
       isError={state.isError ?? false}
@@ -25,31 +29,31 @@ const renderHandler = (state: { isLoading?: boolean; isError?: boolean; isEmpty?
 };
 
 describe('ScreenStateHandler', () => {
-  test('renders the content when there is nothing to stand in for', () => {
-    renderHandler({});
+  test('renders the content when there is nothing to stand in for', async () => {
+    await renderHandler({});
 
     expect(screen.getByText('Content')).toBeTruthy();
   });
 
-  test('reports a failure ahead of a source that is still loading', () => {
-    const { onRetry } = renderHandler({ isError: true, isLoading: true });
+  test('reports a failure ahead of a source that is still loading', async () => {
+    const { onRetry } = await renderHandler({ isError: true, isLoading: true });
 
     expect(screen.getByText(ERROR)).toBeTruthy();
     expect(screen.queryByText('Content')).toBeNull();
 
-    fireEvent.press(screen.getByText(STRINGS.RETRY));
+    await fireEvent.press(screen.getByText(STRINGS.RETRY));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  test('shows the empty state instead of the content', () => {
-    renderHandler({ isEmpty: true });
+  test('shows the empty state instead of the content', async () => {
+    await renderHandler({ isEmpty: true });
 
     expect(screen.getByText('Nothing yet')).toBeTruthy();
     expect(screen.queryByText('Content')).toBeNull();
   });
 
-  test('holds the empty state back while loading', () => {
-    renderHandler({ isLoading: true, isEmpty: true });
+  test('holds the empty state back while loading', async () => {
+    await renderHandler({ isLoading: true, isEmpty: true });
 
     expect(screen.queryByText('Nothing yet')).toBeNull();
     expect(screen.queryByText('Content')).toBeNull();

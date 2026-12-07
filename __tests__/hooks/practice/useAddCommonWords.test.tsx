@@ -84,11 +84,11 @@ describe('useAddCommonWords', () => {
   test('reserves the daily quota once per word actually added', async () => {
     mockAddMultipleRoots.mockResolvedValue(4);
 
-    const { result } = renderHook(() => useAddCommonWords(), { wrapper });
+    const { result } = await renderHook(() => useAddCommonWords(), { wrapper });
 
     await waitFor(() => expect(result.current.hasWordsAvailable).toBe(true));
 
-    act(() => {
+    await act(() => {
       result.current.addWords();
     });
 
@@ -102,9 +102,9 @@ describe('useAddCommonWords', () => {
   test('counts in the save funnel as Word Added to Study by common_words', async () => {
     mockAddMultipleRoots.mockResolvedValue(4);
 
-    const { result } = renderHook(() => useAddCommonWords(), { wrapper });
+    const { result } = await renderHook(() => useAddCommonWords(), { wrapper });
     await waitFor(() => expect(result.current.hasWordsAvailable).toBe(true));
-    act(() => {
+    await act(() => {
       result.current.addWords();
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -120,11 +120,11 @@ describe('useAddCommonWords', () => {
   test('reserves nothing when every common word is already in study (addedCount 0)', async () => {
     mockAddMultipleRoots.mockResolvedValue(0);
 
-    const { result } = renderHook(() => useAddCommonWords(), { wrapper });
+    const { result } = await renderHook(() => useAddCommonWords(), { wrapper });
 
     await waitFor(() => expect(result.current.hasWordsAvailable).toBe(true));
 
-    act(() => {
+    await act(() => {
       result.current.addWords();
     });
 
@@ -141,11 +141,11 @@ describe('useAddCommonWords', () => {
   test('reserves a full 10 slots when the whole starter set is new', async () => {
     mockAddMultipleRoots.mockResolvedValue(10);
 
-    const { result } = renderHook(() => useAddCommonWords(), { wrapper });
+    const { result } = await renderHook(() => useAddCommonWords(), { wrapper });
 
     await waitFor(() => expect(result.current.hasWordsAvailable).toBe(true));
 
-    act(() => {
+    await act(() => {
       result.current.addWords();
     });
 
@@ -157,11 +157,11 @@ describe('useAddCommonWords', () => {
   test('does not reserve quota when the mutation fails', async () => {
     mockAddMultipleRoots.mockRejectedValue(new Error('network failure'));
 
-    const { result } = renderHook(() => useAddCommonWords(), { wrapper });
+    const { result } = await renderHook(() => useAddCommonWords(), { wrapper });
 
     await waitFor(() => expect(result.current.hasWordsAvailable).toBe(true));
 
-    act(() => {
+    await act(() => {
       result.current.addWords();
     });
 

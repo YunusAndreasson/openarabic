@@ -77,15 +77,17 @@ const pinned = {
   jest: '~30.5.2',
   '@jest/globals': '30.5.2',
   '@types/jest': '30.0.0',
-  eslint: '10.15.0',
+  eslint: '10.16.0',
 };
 
 // Ranges another package dictates, derived rather than typed in so they cannot
 // go stale (each was once restored by hand after this script). Expo pins react
-// but neither of its companions, which step 4 re-aligns; sherpa still needs the downloader's 4.x API.
+// but neither of its companions, which step 4 re-aligns (test-renderer's 1.x
+// minor tracks React 19's: 1.3 for 19.3); sherpa still needs the downloader's 4.x API.
 const react = pkg.dependencies.react;
-pinned['react-test-renderer'] = react;
-pinned['@types/react'] = `~${react.split('.').slice(0, 2).join('.')}.0`;
+const reactMinor = react.split('.')[1];
+pinned['test-renderer'] = `~1.${reactMinor}.0`;
+pinned['@types/react'] = `~19.${reactMinor}.0`;
 const sherpa = 'node_modules/react-native-sherpa-onnx/package.json';
 const downloader = '@kesha-antonov/react-native-background-downloader';
 const downloaderPeer = fs.existsSync(sherpa)
@@ -96,11 +98,6 @@ if (downloaderPeer) pinned[downloader] = downloaderPeer;
 // Versions this repo holds deliberately. Each one has broken the build or the
 // test suite before; `yarn up --latest` walks straight back into them.
 const held = {
-  '@babel/runtime':
-    'babel-preset-expo peers on ^7.20.0. On 8.x Yarn cannot hoist babel-preset-expo ' +
-    'to the root, babel.config.js stops resolving it, and every jest suite fails.',
-  '@testing-library/react-native':
-    'RNTL 14 makes render, renderHook, and fireEvent async; test helpers and callers must migrate together.',
   '@react-native/jest-preset':
     'Must satisfy jest-expo and track the React Native version; letting it ' +
     'drift ahead of RN breaks the preset.',
@@ -175,8 +172,8 @@ if (restored.length) {
 NODE
 
 # Keep React's companions aligned with it; Expo intentionally ignores both.
-REACT_VERSION="$(node -p "require('./package.json').dependencies.react")"
-yarn add --dev "react-test-renderer@$REACT_VERSION" "@types/react@~${REACT_VERSION%.*}.0"
+REACT_MINOR="$(node -p "require('./package.json').dependencies.react.split('.')[1]")"
+yarn add --dev "test-renderer@~1.$REACT_MINOR.0" "@types/react@~19.$REACT_MINOR.0"
 
 echo
 echo "▸ [5/6] Normalising Expo-managed ranges and deduplicating…"

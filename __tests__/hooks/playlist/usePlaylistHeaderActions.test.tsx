@@ -167,7 +167,7 @@ describe('usePlaylistHeaderActions', () => {
   test('plays the order the screen shows, not the order the articles were saved', async () => {
     // Saved newest first: 3, 2, 1. Dragged into 2, 3, 1.
     seed([3, 2, 1], [2, 3, 1]);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -178,7 +178,7 @@ describe('usePlaylistHeaderActions', () => {
 
   test('plays an article saved twice once, as the list shows it', async () => {
     seed([2, 1, 2]);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -189,7 +189,7 @@ describe('usePlaylistHeaderActions', () => {
 
   test('starts through the shared path: advance warming, then the first track, onboarding and analytics', async () => {
     seed([1, 2]);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -220,7 +220,7 @@ describe('usePlaylistHeaderActions', () => {
 
   test('says there is nothing to play when the list is empty', async () => {
     seed([]);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -237,7 +237,7 @@ describe('usePlaylistHeaderActions', () => {
   test('does nothing while audio is still loading', async () => {
     seed([1, 2]);
     jest.mocked(mockIsAudioBusy).mockReturnValue(true);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -249,7 +249,7 @@ describe('usePlaylistHeaderActions', () => {
   test('a start that fails comes back down without marking anything', async () => {
     seed([1, 2]);
     jest.mocked(mockSimpleAudioService.playPlaylist).mockResolvedValueOnce(false);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();

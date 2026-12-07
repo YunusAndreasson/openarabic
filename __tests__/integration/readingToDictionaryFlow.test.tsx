@@ -212,7 +212,9 @@ describe('Reading to Dictionary Flow', () => {
 
   describe('Article Data Loading', () => {
     test('loads article with sentences and words', async () => {
-      const { result } = renderHook(() => useArticleData(articleId(1), mockUserId), { wrapper });
+      const { result } = await renderHook(() => useArticleData(articleId(1), mockUserId), {
+        wrapper,
+      });
 
       await waitFor(() => {
         expect(result.current.isLoadingArticle).toBeFalsy();
@@ -223,7 +225,9 @@ describe('Reading to Dictionary Flow', () => {
     });
 
     test('creates sentence words map with color analysis', async () => {
-      const { result } = renderHook(() => useArticleData(articleId(1), mockUserId), { wrapper });
+      const { result } = await renderHook(() => useArticleData(articleId(1), mockUserId), {
+        wrapper,
+      });
 
       await waitFor(() => {
         expect(result.current.sentenceWordsMap.size).toBeGreaterThan(0);
@@ -240,7 +244,9 @@ describe('Reading to Dictionary Flow', () => {
       const studyWords: StudyWord[] = [{ root_id: 501 } as StudyWord];
       queryClient.setQueryData(['fsrs-words', mockUserId], studyWords);
 
-      const { result } = renderHook(() => useArticleData(articleId(1), mockUserId), { wrapper });
+      const { result } = await renderHook(() => useArticleData(articleId(1), mockUserId), {
+        wrapper,
+      });
 
       await waitFor(() => {
         expect(result.current.isLoadingArticle).toBeFalsy();
@@ -255,7 +261,7 @@ describe('Reading to Dictionary Flow', () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -276,7 +282,7 @@ describe('Reading to Dictionary Flow', () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -304,7 +310,7 @@ describe('Reading to Dictionary Flow', () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -333,7 +339,7 @@ describe('Reading to Dictionary Flow', () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -363,7 +369,7 @@ describe('Reading to Dictionary Flow', () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -399,7 +405,7 @@ describe('Reading to Dictionary Flow', () => {
           return true;
         },
       );
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -428,7 +434,7 @@ describe('Reading to Dictionary Flow', () => {
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -447,7 +453,7 @@ describe('Reading to Dictionary Flow', () => {
 
   describe('Study Word Mutations Integration', () => {
     test('handleRootPress toggles word study status', async () => {
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       let toggleResult: boolean | undefined;
       await act(async () => {
@@ -466,7 +472,7 @@ describe('Reading to Dictionary Flow', () => {
     test('respects daily word limit when adding new words', async () => {
       mockCanAddWord.mockResolvedValue(false);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(501 as RootId, 'add');
@@ -481,7 +487,7 @@ describe('Reading to Dictionary Flow', () => {
       queryClient.setQueryData(['fsrs-words', mockUserId], [{ root_id: 501 }]);
       mockCanAddWord.mockResolvedValue(false);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(501 as RootId);
@@ -504,7 +510,7 @@ describe('Reading to Dictionary Flow', () => {
         },
       );
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -551,7 +557,7 @@ describe('Reading to Dictionary Flow', () => {
         },
       );
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,

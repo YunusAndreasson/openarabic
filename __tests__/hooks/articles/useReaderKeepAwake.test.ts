@@ -39,69 +39,69 @@ describe('useReaderKeepAwake', () => {
     jest.useRealTimers();
   });
 
-  test('holds the display from mount, and lets it go once the window passes untouched', () => {
-    renderHook(() => useReaderKeepAwake(false));
+  test('holds the display from mount, and lets it go once the window passes untouched', async () => {
+    await renderHook(() => useReaderKeepAwake(false));
 
     expect(lastActive()).toBe(true);
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(WINDOW - 1);
     });
     expect(lastActive()).toBe(true);
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(1);
     });
     expect(lastActive()).toBe(false);
   });
 
-  test('a touch reopens the window', () => {
-    const { result } = renderHook(() => useReaderKeepAwake(false));
+  test('a touch reopens the window', async () => {
+    const { result } = await renderHook(() => useReaderKeepAwake(false));
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(WINDOW - 1);
     });
-    act(() => {
+    await act(() => {
       result.current();
     });
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(WINDOW - 1);
     });
     expect(lastActive()).toBe(true);
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(1);
     });
     expect(lastActive()).toBe(false);
   });
 
-  test('a touch after the window closed takes the display back', () => {
-    const { result } = renderHook(() => useReaderKeepAwake(false));
+  test('a touch after the window closed takes the display back', async () => {
+    const { result } = await renderHook(() => useReaderKeepAwake(false));
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(WINDOW);
     });
     expect(lastActive()).toBe(false);
 
-    act(() => {
+    await act(() => {
       result.current();
     });
     expect(lastActive()).toBe(true);
   });
 
   // Reading along with the audio may not touch the screen for the whole clip
-  test('holds the display while this article plays, whatever the window says', () => {
-    const { rerender } = renderHook(
+  test('holds the display while this article plays, whatever the window says', async () => {
+    const { rerender } = await renderHook(
       ({ isPlaying }: { isPlaying: boolean }) => useReaderKeepAwake(isPlaying),
       { initialProps: { isPlaying: true } },
     );
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(WINDOW * 2);
     });
     expect(lastActive()).toBe(true);
 
-    rerender({ isPlaying: false });
+    await rerender({ isPlaying: false });
     expect(lastActive()).toBe(false);
   });
 });

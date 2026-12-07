@@ -134,53 +134,53 @@ describe('DictionaryWordRow', () => {
   });
 
   describe('Rendering', () => {
-    test('renders Arabic text from root', () => {
-      const { getByText } = renderRow(createMockWord());
+    test('renders Arabic text from root', async () => {
+      const { getByText } = await renderRow(createMockWord());
       expect(getByText('كتب')).toBeTruthy();
     });
 
-    test('renders English meaning from root with capitalized first letter', () => {
-      const { getByText } = renderRow(createMockWord());
+    test('renders English meaning from root with capitalized first letter', async () => {
+      const { getByText } = await renderRow(createMockWord());
       expect(getByText('To write')).toBeTruthy();
     });
 
-    test('renders without crashing when root is missing', () => {
-      const { queryByText } = renderRow(createMockWord({ root: undefined }));
+    test('renders without crashing when root is missing', async () => {
+      const { queryByText } = await renderRow(createMockWord({ root: undefined }));
       expect(queryByText('كتب')).toBeNull();
       expect(queryByText('To write')).toBeNull();
     });
   });
 
   describe('Row Press', () => {
-    test('calls onPress with word when the row is pressed', () => {
+    test('calls onPress with word when the row is pressed', async () => {
       const word = createMockWord();
-      const { getByText } = renderRow(word);
+      const { getByText } = await renderRow(word);
 
-      fireEvent.press(getByText('كتب'));
+      await fireEvent.press(getByText('كتب'));
 
       expect(mockOnPress).toHaveBeenCalledWith(word);
     });
   });
 
   describe('Swipe Actions', () => {
-    test('calls onResetProgress with word when reset action is pressed', () => {
+    test('calls onResetProgress with word when reset action is pressed', async () => {
       const word = createMockWord();
-      const { getByLabelText } = renderRow(word);
+      const { getByLabelText } = await renderRow(word);
 
       // Targeted by accessibility label, not the icon glyph: the actions are
       // plain icons in flush panels now, and the label is what a learner using
       // a screen reader actually gets.
-      fireEvent.press(getByLabelText('Reset progress'));
+      await fireEvent.press(getByLabelText('Reset progress'));
 
       expect(mockOnResetProgress).toHaveBeenCalledWith(word);
       expect(mockOnRemove).not.toHaveBeenCalled();
     });
 
-    test('calls onRemove with word when remove action is pressed', () => {
+    test('calls onRemove with word when remove action is pressed', async () => {
       const word = createMockWord();
-      const { getByLabelText } = renderRow(word);
+      const { getByLabelText } = await renderRow(word);
 
-      fireEvent.press(getByLabelText('Remove from practice'));
+      await fireEvent.press(getByLabelText('Remove from practice'));
 
       expect(mockOnRemove).toHaveBeenCalledWith(word);
       expect(mockOnResetProgress).not.toHaveBeenCalled();
@@ -188,12 +188,12 @@ describe('DictionaryWordRow', () => {
   });
 
   describe('Memoization', () => {
-    test('renders consistently with same props', () => {
+    test('renders consistently with same props', async () => {
       const word = createMockWord();
-      const { toJSON, rerender } = renderRow(word);
+      const { toJSON, rerender } = await renderRow(word);
       const firstRender = JSON.stringify(toJSON());
 
-      rerender(
+      await rerender(
         <DictionaryWordRow
           word={word}
           sortField="difficulty"
@@ -208,14 +208,14 @@ describe('DictionaryWordRow', () => {
       expect(firstRender).toBe(secondRender);
     });
 
-    test('updates when word changes', () => {
+    test('updates when word changes', async () => {
       const word1 = createMockWord({ root: { ...createMockWord().root!, letters: 'كتب' } });
       const word2 = createMockWord({ root: { ...createMockWord().root!, letters: 'قرأ' } });
 
-      const { rerender, getByText, queryByText } = renderRow(word1);
+      const { rerender, getByText, queryByText } = await renderRow(word1);
       expect(getByText('كتب')).toBeTruthy();
 
-      rerender(
+      await rerender(
         <DictionaryWordRow
           word={word2}
           sortField="difficulty"
@@ -239,32 +239,32 @@ describe('DictionaryWordRow', () => {
    * ORDER, so it is announced exactly while the meter is drawing it — otherwise
    * a screen reader hears a number that nothing on screen corresponds to.
    */
-  test('offers both swipe actions on the focused word, without opening its detail screen', () => {
+  test('offers both swipe actions on the focused word, without opening its detail screen', async () => {
     const word = createMockWord();
-    const { getByLabelText } = renderRow(word);
+    const { getByLabelText } = await renderRow(word);
     const row = getByLabelText(/كتب/);
     expect(row).toHaveProp('accessibilityActions', [
       { name: 'reset', label: STRINGS.RESET_PROGRESS_ACTION },
       { name: 'remove', label: STRINGS.REMOVE_FROM_PRACTICE_ACTION },
     ]);
-    fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'reset' } });
+    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'reset' } });
     expect(mockOnResetProgress).toHaveBeenCalledWith(word);
-    fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'remove' } });
+    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'remove' } });
     expect(mockOnRemove).toHaveBeenCalledWith(word);
     expect(mockOnPress).not.toHaveBeenCalled();
   });
 
   describe('Accessibility label', () => {
     // The action panels carry labels too; only the row's mentions the word.
-    const labelFor = (sortField: 'difficulty' | 'strength' | 'recent') => {
-      const { getByLabelText } = renderRow(createMockWord(), sortField);
+    const labelFor = async (sortField: 'difficulty' | 'strength' | 'recent') => {
+      const { getByLabelText } = await renderRow(createMockWord(), sortField);
       return String(getByLabelText(/كتب/).props.accessibilityLabel);
     };
 
     test.each(['difficulty', 'strength', 'recent'] as const)(
       'always speaks the word, its meaning, difficulty and horizon under %s',
-      sortField => {
-        const label = labelFor(sortField);
+      async sortField => {
+        const label = await labelFor(sortField);
         expect(label).toContain('كتب');
         expect(label).toContain('To write');
         expect(label).toContain('Easy');
@@ -272,14 +272,17 @@ describe('DictionaryWordRow', () => {
       },
     );
 
-    test('adds how long ago it was saved only under the Recent sort', () => {
-      expect(labelFor('recent')).toContain('added');
-      expect(labelFor('difficulty')).not.toContain('added');
-      expect(labelFor('strength')).not.toContain('added');
+    test('adds how long ago it was saved only under the Recent sort', async () => {
+      expect(await labelFor('recent')).toContain('added');
+      expect(await labelFor('difficulty')).not.toContain('added');
+      expect(await labelFor('strength')).not.toContain('added');
     });
 
-    test('says nothing about age when created_at cannot be read', () => {
-      const { getByLabelText } = renderRow(createMockWord({ created_at: 'not-a-date' }), 'recent');
+    test('says nothing about age when created_at cannot be read', async () => {
+      const { getByLabelText } = await renderRow(
+        createMockWord({ created_at: 'not-a-date' }),
+        'recent',
+      );
       const label = String(getByLabelText(/كتب/).props.accessibilityLabel);
 
       // Not "added  ago" — the clause is dropped whole.

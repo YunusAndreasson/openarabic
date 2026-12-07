@@ -69,79 +69,79 @@ describe('SignInForm', () => {
   });
 
   describe('Rendering', () => {
-    test('renders email input', () => {
-      const { getByTestId } = render(<SignInForm />);
+    test('renders email input', async () => {
+      const { getByTestId } = await render(<SignInForm />);
       expect(getByTestId('email-input')).toBeTruthy();
     });
 
-    test('renders password input', () => {
-      const { getByTestId } = render(<SignInForm />);
+    test('renders password input', async () => {
+      const { getByTestId } = await render(<SignInForm />);
       expect(getByTestId('password-input')).toBeTruthy();
     });
 
-    test('renders sign in button', () => {
-      const { getByTestId } = render(<SignInForm />);
+    test('renders sign in button', async () => {
+      const { getByTestId } = await render(<SignInForm />);
       expect(getByTestId('sign-in-button')).toBeTruthy();
     });
 
-    test('renders forgot password link', () => {
-      const { getByTestId } = render(<SignInForm />);
+    test('renders forgot password link', async () => {
+      const { getByTestId } = await render(<SignInForm />);
       expect(getByTestId('forgot-password-button')).toBeTruthy();
     });
 
-    test('renders create account link', () => {
-      const { getByTestId } = render(<SignInForm onCreateAccount={jest.fn()} />);
+    test('renders create account link', async () => {
+      const { getByTestId } = await render(<SignInForm onCreateAccount={jest.fn()} />);
       expect(getByTestId('navigate-to-sign-up-link')).toBeTruthy();
     });
   });
 
   describe('Interactions', () => {
-    test('calls signInWithEmail when sign in button pressed', () => {
-      const { getByTestId } = render(<SignInForm />);
+    test('calls signInWithEmail when sign in button pressed', async () => {
+      const { getByTestId } = await render(<SignInForm />);
 
-      fireEvent.press(getByTestId('sign-in-button'));
+      await fireEvent.press(getByTestId('sign-in-button'));
 
       expect(mockSignInWithEmail).toHaveBeenCalledTimes(1);
     });
 
     test('calls resetPassword when forgot password pressed', async () => {
-      const { getByTestId } = render(<SignInForm />);
+      const { getByTestId } = await render(<SignInForm />);
 
-      fireEvent.press(getByTestId('forgot-password-button'));
+      await fireEvent.press(getByTestId('forgot-password-button'));
 
       await waitFor(() => {
         expect(mockResetPassword).toHaveBeenCalledTimes(1);
       });
     });
 
-    test('switches the email step through its parent', () => {
+    test('switches the email step through its parent', async () => {
       const onSwitch = jest.fn();
-      const { getByTestId } = render(<SignInForm onCreateAccount={onSwitch} />);
+      const { getByTestId } = await render(<SignInForm onCreateAccount={onSwitch} />);
 
-      fireEvent.press(getByTestId('navigate-to-sign-up-link'));
+      await fireEvent.press(getByTestId('navigate-to-sign-up-link'));
 
       expect(onSwitch).toHaveBeenCalledTimes(1);
     });
 
-    test('calls setEmail when email input changes', () => {
-      const { getByTestId } = render(<SignInForm />);
+    test('calls setEmail when email input changes', async () => {
+      const { getByTestId } = await render(<SignInForm />);
 
-      fireEvent.changeText(getByTestId('email-input'), 'test@example.com');
+      await fireEvent.changeText(getByTestId('email-input'), 'test@example.com');
 
       expect(mockSetEmail).toHaveBeenCalledWith('test@example.com');
     });
 
-    test('calls setPassword when password input changes', () => {
-      const { getByTestId } = render(<SignInForm />);
+    test('calls setPassword when password input changes', async () => {
+      const { getByTestId } = await render(<SignInForm />);
 
-      fireEvent.changeText(getByTestId('password-input'), 'password123');
+      await fireEvent.changeText(getByTestId('password-input'), 'password123');
 
       expect(mockSetPassword).toHaveBeenCalledWith('password123');
     });
   });
 
   describe('Validation', () => {
-    test('validates email on blur when email has value', () => {
+    test('validates email on blur when email has value', async () => {
       // Need to provide email value for blur validation
       jest.doMock('@/hooks/auth/useAuthForm', () => ({
         useAuthForm: () => ({
@@ -160,10 +160,10 @@ describe('SignInForm', () => {
         PASSWORD_REQUIREMENTS: { minLength: 8 },
       }));
 
-      const { getByTestId } = render(<SignInForm />);
+      const { getByTestId } = await render(<SignInForm />);
       const emailInput = getByTestId('email-input');
 
-      fireEvent(emailInput, 'blur');
+      await fireEvent(emailInput, 'blur');
 
       // Validation may be called based on internal state
       expect(mockValidateEmail).toBeDefined();
@@ -171,24 +171,24 @@ describe('SignInForm', () => {
   });
 
   describe('Accessibility', () => {
-    test('email input has accessibility label', () => {
-      const { getByLabelText } = render(<SignInForm />);
+    test('email input has accessibility label', async () => {
+      const { getByLabelText } = await render(<SignInForm />);
       expect(getByLabelText('Email address')).toBeTruthy();
     });
 
-    test('password input has accessibility label', () => {
-      const { getByLabelText } = render(<SignInForm />);
+    test('password input has accessibility label', async () => {
+      const { getByLabelText } = await render(<SignInForm />);
       expect(getByLabelText('Password')).toBeTruthy();
     });
 
-    test('sign in button has accessibility label', () => {
-      const { getByLabelText } = render(<SignInForm />);
+    test('sign in button has accessibility label', async () => {
+      const { getByLabelText } = await render(<SignInForm />);
       expect(getByLabelText('Sign in')).toBeTruthy();
     });
   });
 
   describe('Validation Failure Scenarios', () => {
-    test('displays email error when emailError is present', () => {
+    test('displays email error when emailError is present', async () => {
       jest.doMock('@/hooks/auth/useAuthForm', () => ({
         useAuthForm: () => ({
           email: 'invalid',
@@ -207,11 +207,11 @@ describe('SignInForm', () => {
       }));
 
       // The form should still render with error state
-      const { getByTestId } = render(<SignInForm />);
+      const { getByTestId } = await render(<SignInForm />);
       expect(getByTestId('email-input')).toBeTruthy();
     });
 
-    test('displays password error when passwordError is present', () => {
+    test('displays password error when passwordError is present', async () => {
       jest.doMock('@/hooks/auth/useAuthForm', () => ({
         useAuthForm: () => ({
           email: 'test@example.com',
@@ -229,11 +229,11 @@ describe('SignInForm', () => {
         PASSWORD_REQUIREMENTS: { minLength: 8 },
       }));
 
-      const { getByTestId } = render(<SignInForm />);
+      const { getByTestId } = await render(<SignInForm />);
       expect(getByTestId('password-input')).toBeTruthy();
     });
 
-    test('validates email returns false for invalid email', () => {
+    test('validates email returns false for invalid email', async () => {
       const invalidEmailValidator = jest.fn((..._args: unknown[]) => false);
       jest.doMock('@/hooks/auth/useAuthForm', () => ({
         useAuthForm: () => ({
@@ -252,10 +252,10 @@ describe('SignInForm', () => {
         PASSWORD_REQUIREMENTS: { minLength: 8 },
       }));
 
-      const { getByTestId } = render(<SignInForm />);
+      const { getByTestId } = await render(<SignInForm />);
       const emailInput = getByTestId('email-input');
 
-      fireEvent(emailInput, 'blur');
+      await fireEvent(emailInput, 'blur');
 
       // Validation function should be defined and callable
       expect(invalidEmailValidator).toBeDefined();
@@ -263,7 +263,7 @@ describe('SignInForm', () => {
   });
 
   describe('Loading State', () => {
-    test('renders correctly during loading state', () => {
+    test('renders correctly during loading state', async () => {
       jest.doMock('@/hooks/auth/useAuthForm', () => ({
         useAuthForm: () => ({
           email: 'test@example.com',
@@ -281,7 +281,7 @@ describe('SignInForm', () => {
         PASSWORD_REQUIREMENTS: { minLength: 8 },
       }));
 
-      const { getByTestId } = render(<SignInForm />);
+      const { getByTestId } = await render(<SignInForm />);
       expect(getByTestId('sign-in-button')).toBeTruthy();
     });
   });

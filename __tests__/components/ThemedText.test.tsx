@@ -51,16 +51,16 @@ describe('ThemedText', () => {
   });
 
   describe('Basic Rendering', () => {
-    test('renders text content', () => {
-      const { getByText } = render(<ThemedText>Hello World</ThemedText>);
+    test('renders text content', async () => {
+      const { getByText } = await render(<ThemedText>Hello World</ThemedText>);
 
       const textElement = getByText('Hello World');
       expect(textElement).toBeDefined();
       expect(textElement.props.children).toBe('Hello World');
     });
 
-    test('renders with default body type and applies body styles', () => {
-      const { getByText } = render(<ThemedText>Default text</ThemedText>);
+    test('renders with default body type and applies body styles', async () => {
+      const { getByText } = await render(<ThemedText>Default text</ThemedText>);
 
       const textElement = getByText('Default text');
       // Verify body type applies correct font size (16px = MEDIUM scale)
@@ -68,8 +68,8 @@ describe('ThemedText', () => {
     });
   });
 
-  test('marks section and sheet titles as headings while keeping their descriptions separate', () => {
-    const { getByText } = render(
+  test('marks section and sheet titles as headings while keeping their descriptions separate', async () => {
+    const { getByText } = await render(
       <>
         <SectionLabel title="Listening" subtitle="Article audio" />
         <BottomSheetHeader title="Sleep timer" subtitle="Duration" />
@@ -83,10 +83,10 @@ describe('ThemedText', () => {
 
   test.each(['arabic', 'arabicCompact'] as const)(
     'announces %s in Arabic and preserves language overrides',
-    type => {
-      const { getByText, rerender } = render(<ThemedText type={type}>قَلَم</ThemedText>);
+    async type => {
+      const { getByText, rerender } = await render(<ThemedText type={type}>قَلَم</ThemedText>);
       expect(getByText('قَلَم')).toHaveProp('accessibilityLanguage', 'ar');
-      rerender(
+      await rerender(
         <ThemedText type={type} accessibilityLanguage="ar-EG">
           قَلَم
         </ThemedText>,
@@ -96,50 +96,50 @@ describe('ThemedText', () => {
   );
 
   describe('Text Types', () => {
-    test('renders heading1 type with large font and bold family', () => {
-      const { getByText } = render(<ThemedText type="heading1">Heading 1</ThemedText>);
+    test('renders heading1 type with large font and bold family', async () => {
+      const { getByText } = await render(<ThemedText type="heading1">Heading 1</ThemedText>);
 
       const element = getByText('Heading 1');
       expect(element).toHaveStyle({ fontSize: 32, fontFamily: 'Inter-Bold' });
     });
 
-    test('renders heading2 type with appropriate font size', () => {
-      const { getByText } = render(<ThemedText type="heading2">Heading 2</ThemedText>);
+    test('renders heading2 type with appropriate font size', async () => {
+      const { getByText } = await render(<ThemedText type="heading2">Heading 2</ThemedText>);
 
       const element = getByText('Heading 2');
       expect(element).toHaveStyle({ fontSize: 24, fontFamily: 'Inter-Bold' });
     });
 
-    test('renders heading3 type with semibold family', () => {
-      const { getByText } = render(<ThemedText type="heading3">Heading 3</ThemedText>);
+    test('renders heading3 type with semibold family', async () => {
+      const { getByText } = await render(<ThemedText type="heading3">Heading 3</ThemedText>);
 
       const element = getByText('Heading 3');
       expect(element).toHaveStyle({ fontSize: 18, fontFamily: 'Inter-SemiBold' });
     });
 
-    test('renders bodyBold type with semibold family', () => {
-      const { getByText } = render(<ThemedText type="bodyBold">Bold text</ThemedText>);
+    test('renders bodyBold type with semibold family', async () => {
+      const { getByText } = await render(<ThemedText type="bodyBold">Bold text</ThemedText>);
 
       const element = getByText('Bold text');
       expect(element).toHaveStyle({ fontSize: 16, fontFamily: 'Inter-SemiBold' });
     });
 
-    test('renders caption type with smaller font', () => {
-      const { getByText } = render(<ThemedText type="caption">Caption text</ThemedText>);
+    test('renders caption type with smaller font', async () => {
+      const { getByText } = await render(<ThemedText type="caption">Caption text</ThemedText>);
 
       const element = getByText('Caption text');
       expect(element).toHaveStyle({ fontSize: 13 });
     });
 
-    test('renders label type with semibold family', () => {
-      const { getByText } = render(<ThemedText type="label">Label text</ThemedText>);
+    test('renders label type with semibold family', async () => {
+      const { getByText } = await render(<ThemedText type="label">Label text</ThemedText>);
 
       const element = getByText('Label text');
       expect(element).toHaveStyle({ fontSize: 13, fontFamily: 'Inter-SemiBold' });
     });
 
-    test('renders overline type in sentence case', () => {
-      const { getByText } = render(<ThemedText type="overline">Continue reading</ThemedText>);
+    test('renders overline type in sentence case', async () => {
+      const { getByText } = await render(<ThemedText type="overline">Continue reading</ThemedText>);
 
       const element = getByText('Continue reading');
       expect(element).toHaveStyle({ fontSize: 13, fontFamily: 'Inter-SemiBold' });
@@ -149,24 +149,24 @@ describe('ThemedText', () => {
   });
 
   describe('Semantic Colours', () => {
-    test('renders error colour with error color', () => {
-      const { getByText } = render(<ThemedText colorName="error">Error message</ThemedText>);
+    test('renders error colour with error color', async () => {
+      const { getByText } = await render(<ThemedText colorName="error">Error message</ThemedText>);
 
       const element = getByText('Error message');
       // Error variant should apply error color from mockColors (#F44336)
       expect(element).toHaveStyle({ color: '#F44336' });
     });
 
-    test('renders primary colour with text color', () => {
-      const { getByText } = render(<ThemedText colorName="text">Primary text</ThemedText>);
+    test('renders primary colour with text color', async () => {
+      const { getByText } = await render(<ThemedText colorName="text">Primary text</ThemedText>);
 
       const element = getByText('Primary text');
       // Primary variant uses default text color (#000000)
       expect(element).toHaveStyle({ color: '#000000' });
     });
 
-    test('renders secondary colour with secondary text color', () => {
-      const { getByText } = render(
+    test('renders secondary colour with secondary text color', async () => {
+      const { getByText } = await render(
         <ThemedText colorName="secondaryText">Secondary text</ThemedText>,
       );
 
@@ -186,16 +186,16 @@ describe('ThemedText', () => {
       ['label', '#4a4a4a'],
       ['overline', '#4a4a4a'],
       ['heading1', '#000000'],
-    ] as const)('a %s with no colorName takes its own ink at full opacity', (type, ink) => {
-      const { getByText } = render(<ThemedText type={type}>Ink</ThemedText>);
+    ] as const)('a %s with no colorName takes its own ink at full opacity', async (type, ink) => {
+      const { getByText } = await render(<ThemedText type={type}>Ink</ThemedText>);
 
       const style = StyleSheet.flatten(getByText('Ink').props.style);
       expect(style?.color).toBe(ink);
       expect(style).not.toHaveProperty('opacity');
     });
 
-    test('a named colour is never dimmed by the type it is set in', () => {
-      const { getByText } = render(
+    test('a named colour is never dimmed by the type it is set in', async () => {
+      const { getByText } = await render(
         <ThemedText colorName="secondaryText" type="caption">
           Quiet
         </ThemedText>,
@@ -206,8 +206,8 @@ describe('ThemedText', () => {
       expect(style).not.toHaveProperty('opacity');
     });
 
-    test('a colour supplied through style is not dimmed either', () => {
-      const { getByText } = render(
+    test('a colour supplied through style is not dimmed either', async () => {
+      const { getByText } = await render(
         <ThemedText skipDefaultColor style={{ color: '#123456' }} type="caption">
           Styled
         </ThemedText>,
@@ -220,16 +220,16 @@ describe('ThemedText', () => {
   });
 
   describe('Custom Colors', () => {
-    test('applies custom colorName from theme', () => {
-      const { getByText } = render(<ThemedText colorName="tint">Tinted text</ThemedText>);
+    test('applies custom colorName from theme', async () => {
+      const { getByText } = await render(<ThemedText colorName="tint">Tinted text</ThemedText>);
 
       const element = getByText('Tinted text');
       // tint color from mockColors is #4a7c59
       expect(element).toHaveStyle({ color: '#4a7c59' });
     });
 
-    test('skips default color when skipDefaultColor is true', () => {
-      const { getByText } = render(<ThemedText skipDefaultColor>No color</ThemedText>);
+    test('skips default color when skipDefaultColor is true', async () => {
+      const { getByText } = await render(<ThemedText skipDefaultColor>No color</ThemedText>);
 
       const element = getByText('No color');
       // When skipDefaultColor is true, color should not be applied
@@ -239,22 +239,22 @@ describe('ThemedText', () => {
   });
 
   describe('Text Properties', () => {
-    test('applies custom weight override', () => {
-      const { getByText } = render(<ThemedText weight="bold">Bold weight</ThemedText>);
+    test('applies custom weight override', async () => {
+      const { getByText } = await render(<ThemedText weight="bold">Bold weight</ThemedText>);
 
       const element = getByText('Bold weight');
       expect(element).toHaveStyle({ fontFamily: 'Inter-Bold' });
     });
 
-    test('applies text alignment center', () => {
-      const { getByText } = render(<ThemedText align="center">Centered</ThemedText>);
+    test('applies text alignment center', async () => {
+      const { getByText } = await render(<ThemedText align="center">Centered</ThemedText>);
 
       const element = getByText('Centered');
       expect(element).toHaveStyle({ textAlign: 'center' });
     });
 
-    test('passes numberOfLines prop to underlying Text', () => {
-      const { getByText } = render(
+    test('passes numberOfLines prop to underlying Text', async () => {
+      const { getByText } = await render(
         <ThemedText numberOfLines={2}>Long text that might wrap</ThemedText>,
       );
 
@@ -262,8 +262,10 @@ describe('ThemedText', () => {
       expect(element.props.numberOfLines).toBe(2);
     });
 
-    test('passes ellipsizeMode prop to underlying Text', () => {
-      const { getByText } = render(<ThemedText ellipsizeMode="tail">Truncated text</ThemedText>);
+    test('passes ellipsizeMode prop to underlying Text', async () => {
+      const { getByText } = await render(
+        <ThemedText ellipsizeMode="tail">Truncated text</ThemedText>,
+      );
 
       const element = getByText('Truncated text');
       expect(element.props.ellipsizeMode).toBe('tail');
@@ -271,16 +273,16 @@ describe('ThemedText', () => {
   });
 
   describe('Arabic Text', () => {
-    test('renders Arabic type text with debounced font size', () => {
-      const { getByText } = render(<ThemedText type="arabic">مرحبا</ThemedText>);
+    test('renders Arabic type text with debounced font size', async () => {
+      const { getByText } = await render(<ThemedText type="arabic">مرحبا</ThemedText>);
 
       const element = getByText('مرحبا');
       // Arabic text should use the debounced font size from the hook (mocked to 20)
       expect(element).toHaveStyle({ fontSize: 20 });
     });
 
-    test('renders Arabic type text with RTL text alignment', () => {
-      const { getByText } = render(<ThemedText type="arabic">العربية</ThemedText>);
+    test('renders Arabic type text with RTL text alignment', async () => {
+      const { getByText } = await render(<ThemedText type="arabic">العربية</ThemedText>);
 
       const element = getByText('العربية');
       expect(element).toHaveStyle({ textAlign: 'right' });
@@ -302,8 +304,8 @@ describe('ThemedText', () => {
       'overline',
     ] as const;
 
-    const styleOf = (type: (typeof ROLES)[number]) => {
-      const { getByText } = render(<ThemedText type={type}>{type}</ThemedText>);
+    const styleOf = async (type: (typeof ROLES)[number]) => {
+      const { getByText } = await render(<ThemedText type={type}>{type}</ThemedText>);
       const style = StyleSheet.flatten(getByText(type).props.style);
       return {
         fontSize: Number(style?.fontSize),
@@ -312,10 +314,10 @@ describe('ThemedText', () => {
       };
     };
 
-    test('tracking belongs to the size: two roles at one size share it', () => {
+    test('tracking belongs to the size: two roles at one size share it', async () => {
       const bySize = new Map<number, number>();
       for (const role of ROLES) {
-        const { fontSize, letterSpacing } = styleOf(role);
+        const { fontSize, letterSpacing } = await styleOf(role);
         const seen = bySize.get(fontSize);
         if (seen !== undefined)
           expect({ role, letterSpacing }).toEqual({ role, letterSpacing: seen });
@@ -323,10 +325,12 @@ describe('ThemedText', () => {
       }
     });
 
-    test('a larger size is never tracked looser, in em, than a smaller one', () => {
-      const sizes = [
-        ...new Map(ROLES.map(role => [styleOf(role).fontSize, styleOf(role)])).values(),
-      ].sort((a, b) => a.fontSize - b.fontSize);
+    test('a larger size is never tracked looser, in em, than a smaller one', async () => {
+      const styles = [];
+      for (const role of ROLES) styles.push(await styleOf(role));
+      const sizes = [...new Map(styles.map(style => [style.fontSize, style])).values()].sort(
+        (a, b) => a.fontSize - b.fontSize,
+      );
       for (let step = 1; step < sizes.length; step += 1) {
         const smaller = sizes[step - 1];
         const larger = sizes[step];
@@ -339,9 +343,9 @@ describe('ThemedText', () => {
       }
     });
 
-    test('every heading leads at 1.2, so a wrapped line clears the one above', () => {
+    test('every heading leads at 1.2, so a wrapped line clears the one above', async () => {
       for (const role of ['heading1', 'heading2', 'heading3'] as const) {
-        const { fontSize, lineHeight } = styleOf(role);
+        const { fontSize, lineHeight } = await styleOf(role);
         expect(lineHeight / fontSize).toBeCloseTo(1.2, 5);
       }
     });
@@ -351,15 +355,15 @@ describe('ThemedText', () => {
   // debounce (a store subscription, a state and a timer), Arabic or not —
   // 212 call sites, 12 of them Arabic.
   describe('Hook cost', () => {
-    test('Latin text reads neither the Arabic font nor its size', () => {
-      render(<ThemedText type="caption">Plain caption</ThemedText>);
+    test('Latin text reads neither the Arabic font nor its size', async () => {
+      await render(<ThemedText type="caption">Plain caption</ThemedText>);
 
       expect(mockHookCalls.store).toBe(0);
       expect(mockHookCalls.arabicFontSize).toBe(0);
     });
 
-    test('Arabic text reads both', () => {
-      render(<ThemedText type="arabicCompact">كتاب</ThemedText>);
+    test('Arabic text reads both', async () => {
+      await render(<ThemedText type="arabicCompact">كتاب</ThemedText>);
 
       expect(mockHookCalls.store).toBeGreaterThan(0);
       expect(mockHookCalls.arabicFontSize).toBeGreaterThan(0);

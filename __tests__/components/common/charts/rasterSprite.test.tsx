@@ -54,11 +54,16 @@ describe('bakeRasterSprite', () => {
   });
 
   test('is a missing sprite, not a throw, when no surface can be made', async () => {
-    surfaces.MakeRaster = () => null;
+    skia.drawAsPicture = async () => ({ dispose: () => calls.push('dispose picture') }) as never;
+    // Skia throws for a size below 1x1 or when there is no memory for the pixels.
+    surfaces.MakeRaster = () => {
+      throw new Error('SkiaOutOfMemoryError');
+    };
 
     await expect(
       bakeRasterSprite(<Circle cx={3} cy={3} r={3} />, { width: 6, height: 6 }),
     ).resolves.toBeNull();
+    expect(calls).toEqual(['dispose picture']);
   });
 
   test('is a missing sprite, not a rejection, when the element cannot be recorded', async () => {

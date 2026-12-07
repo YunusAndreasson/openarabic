@@ -118,10 +118,13 @@ describe('useGlobalAudioState', () => {
   });
 
   describe('Initial state', () => {
-    test('should return initial audio state', () => {
-      const { result } = renderHook(() => ({ ...useGlobalAudioState(), ...useAudioProgress() }), {
-        wrapper: GlobalAudioStateProvider,
-      });
+    test('should return initial audio state', async () => {
+      const { result } = await renderHook(
+        () => ({ ...useGlobalAudioState(), ...useAudioProgress() }),
+        {
+          wrapper: GlobalAudioStateProvider,
+        },
+      );
 
       expect(result.current.playing).toBeFalsy();
       expect(result.current.audioState).toBe('idle');
@@ -130,16 +133,16 @@ describe('useGlobalAudioState', () => {
       expect(result.current.duration).toBe(0);
     });
 
-    test('should return null currentArticle when no track is playing', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('should return null currentArticle when no track is playing', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
       expect(result.current.currentArticle).toBeNull();
     });
 
-    test('should return initial sleep timer state', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('should return initial sleep timer state', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -149,12 +152,12 @@ describe('useGlobalAudioState', () => {
   });
 
   describe('Queue position', () => {
-    test('is the position the service publishes for its queue', () => {
+    test('is the position the service publishes for its queue', async () => {
       mockSimpleAudioService.getStatus.mockReturnValue(
         createAudioStatusMock({ queue: { index: 2, total: 5 } }),
       );
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -162,8 +165,8 @@ describe('useGlobalAudioState', () => {
       expect(result.current.queuePosition.total).toBe(5);
     });
 
-    test('is 1 of 1 outside a queue', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('is 1 of 1 outside a queue', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -172,12 +175,12 @@ describe('useGlobalAudioState', () => {
   });
 
   describe('Actions', () => {
-    test('onTogglePause hands the toggle to the service', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('onTogglePause hands the toggle to the service', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
-      act(() => {
+      await act(() => {
         result.current.onTogglePause();
       });
 
@@ -187,27 +190,27 @@ describe('useGlobalAudioState', () => {
       expect(mockSimpleAudioService.stop).not.toHaveBeenCalled();
     });
 
-    test('onStop stops playback and clears the queue', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('onStop stops playback and clears the queue', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
-      act(() => {
+      await act(() => {
         result.current.onStop();
       });
 
       expect(mockSimpleAudioService.stop).toHaveBeenCalledTimes(1);
     });
 
-    test('should provide onTimerPress that navigates to the sleep-timer route', () => {
+    test('should provide onTimerPress that navigates to the sleep-timer route', async () => {
       const { router } = require('expo-router');
       const pushSpy = jest.spyOn(router, 'push');
       try {
-        const { result } = renderHook(() => useGlobalAudioState(), {
+        const { result } = await renderHook(() => useGlobalAudioState(), {
           wrapper: GlobalAudioStateProvider,
         });
 
-        act(() => {
+        await act(() => {
           result.current.onTimerPress();
         });
 
@@ -217,24 +220,24 @@ describe('useGlobalAudioState', () => {
       }
     });
 
-    test('should provide onSleepTimerSet action', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('should provide onSleepTimerSet action', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
-      act(() => {
+      await act(() => {
         result.current.onSleepTimerSet(30);
       });
 
       expect(mockSleepTimer.actions.startTimer).toHaveBeenCalledWith(30);
     });
 
-    test('should provide onSleepTimerCancel action', () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+    test('should provide onSleepTimerCancel action', async () => {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
-      act(() => {
+      await act(() => {
         result.current.onSleepTimerCancel();
       });
 
@@ -242,7 +245,7 @@ describe('useGlobalAudioState', () => {
     });
 
     test('should provide preconfigureAudioSession action', async () => {
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -255,7 +258,7 @@ describe('useGlobalAudioState', () => {
   });
 
   describe('Current article mapping', () => {
-    test('should map currentTrack to MiniPlayer format', () => {
+    test('should map currentTrack to MiniPlayer format', async () => {
       mockSimpleAudioService.getStatus.mockReturnValue(
         createAudioStatusMock({
           currentTrack: {
@@ -270,7 +273,7 @@ describe('useGlobalAudioState', () => {
         }),
       );
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 
@@ -286,7 +289,7 @@ describe('useGlobalAudioState', () => {
   });
 
   describe('Sleep timer integration', () => {
-    test('should reflect sleep timer active state', () => {
+    test('should reflect sleep timer active state', async () => {
       mockUseSleepTimer.mockReturnValue({
         state: {
           isActive: true,
@@ -295,7 +298,7 @@ describe('useGlobalAudioState', () => {
         actions: mockSleepTimer.actions,
       });
 
-      const { result } = renderHook(() => useGlobalAudioState(), {
+      const { result } = await renderHook(() => useGlobalAudioState(), {
         wrapper: GlobalAudioStateProvider,
       });
 

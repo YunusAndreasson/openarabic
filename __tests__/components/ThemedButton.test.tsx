@@ -47,14 +47,16 @@ describe('ThemedButton', () => {
   });
 
   describe('Rendering', () => {
-    test('renders with title text', () => {
-      const { getByText } = render(<ThemedButton title="Submit" onPress={mockOnPress} />);
+    test('renders with title text', async () => {
+      const { getByText } = await render(<ThemedButton title="Submit" onPress={mockOnPress} />);
 
       expect(getByText('Submit')).toBeTruthy();
     });
 
-    test('renders with icon', () => {
-      const { getByTestId } = render(<ThemedButton title="Add" icon="add" onPress={mockOnPress} />);
+    test('renders with icon', async () => {
+      const { getByTestId } = await render(
+        <ThemedButton title="Add" icon="add" onPress={mockOnPress} />,
+      );
 
       expect(getByTestId('mock-icon-add')).toHaveProp('name', 'add');
       expect(getByTestId('mock-icon-add')).toHaveProp('size', 20);
@@ -67,73 +69,87 @@ describe('ThemedButton', () => {
       ['tonal', tonalSurface('#EEEEEE', '#4a7c59')],
       ['outlined', { backgroundColor: 'transparent', borderColor: '#4a7c59' }],
       ['ghost', { backgroundColor: 'transparent' }],
-    ] as const)('paints the %s variant surface', (variant, expectedStyle) => {
-      const { UNSAFE_getByProps } = render(
-        <ThemedButton title={variant} variant={variant} onPress={mockOnPress} />,
+    ] as const)('paints the %s variant surface', async (variant, expectedStyle) => {
+      const { getByTestId } = await render(
+        <ThemedButton
+          testID="themed-button"
+          title={variant}
+          variant={variant}
+          onPress={mockOnPress}
+        />,
       );
 
-      expect(
-        StyleSheet.flatten(UNSAFE_getByProps({ accessibilityRole: 'button' }).props.style),
-      ).toMatchObject(expectedStyle);
+      expect(StyleSheet.flatten(getByTestId('themed-button').props.style)).toMatchObject(
+        expectedStyle,
+      );
     });
 
     test.each([
       ['default', '#4a7c59'],
       ['destructive', '#F44336'],
-    ] as const)('uses the %s tone hue', (tone, expectedHue) => {
-      const { UNSAFE_getByProps } = render(
-        <ThemedButton title="Delete" tone={tone} onPress={mockOnPress} />,
+    ] as const)('uses the %s tone hue', async (tone, expectedHue) => {
+      const { getByTestId } = await render(
+        <ThemedButton testID="themed-button" title="Delete" tone={tone} onPress={mockOnPress} />,
       );
 
-      expect(
-        StyleSheet.flatten(UNSAFE_getByProps({ accessibilityRole: 'button' }).props.style),
-      ).toMatchObject({
+      expect(StyleSheet.flatten(getByTestId('themed-button').props.style)).toMatchObject({
         backgroundColor: expectedHue,
         borderColor: expectedHue,
       });
     });
 
-    test('a destructive ghost is still announced as a button', () => {
-      const { UNSAFE_getByProps } = render(
-        <ThemedButton title="Ghost" tone="destructive" variant="ghost" onPress={mockOnPress} />,
+    test('a destructive ghost is still announced as a button', async () => {
+      const { getByTestId } = await render(
+        <ThemedButton
+          testID="themed-button"
+          title="Ghost"
+          tone="destructive"
+          variant="ghost"
+          onPress={mockOnPress}
+        />,
       );
 
-      expect(UNSAFE_getByProps({ accessibilityRole: 'button' })).toBeTruthy();
+      expect(getByTestId('themed-button')).toHaveProp('accessibilityRole', 'button');
     });
   });
 
   describe('Accessibility', () => {
-    // `getByRole` can't be used here: the Pressable comes from the reanimated
-    // mock, so it is not a host element and RNTL's role query never matches it.
-    // The props themselves are what ship, so assert on those.
-    test('defaults to the button role without the caller passing one', () => {
-      const { UNSAFE_getByProps } = render(<ThemedButton title="Save" onPress={mockOnPress} />);
-
-      expect(UNSAFE_getByProps({ accessibilityRole: 'button' })).toBeTruthy();
-    });
-
-    test('reports the disabled state', () => {
-      const { UNSAFE_getByProps } = render(
-        <ThemedButton disabled title="Save" onPress={mockOnPress} />,
+    // `getByRole` can't be used here: the Pressable is the react-native mock's
+    // bare host element, not an accessibility element, so RNTL's role query
+    // never matches it. The props themselves are what ship, so assert on those.
+    test('defaults to the button role without the caller passing one', async () => {
+      const { getByTestId } = await render(
+        <ThemedButton testID="themed-button" title="Save" onPress={mockOnPress} />,
       );
 
-      expect(
-        UNSAFE_getByProps({ accessibilityRole: 'button' }).props.accessibilityState,
-      ).toMatchObject({ disabled: true });
+      expect(getByTestId('themed-button')).toHaveProp('accessibilityRole', 'button');
     });
 
-    test('reports busy while loading, and stays disabled', () => {
-      const { UNSAFE_getByProps } = render(
-        <ThemedButton loading title="Save" onPress={mockOnPress} />,
+    test('reports the disabled state', async () => {
+      const { getByTestId } = await render(
+        <ThemedButton testID="themed-button" disabled title="Save" onPress={mockOnPress} />,
       );
 
-      expect(
-        UNSAFE_getByProps({ accessibilityRole: 'button' }).props.accessibilityState,
-      ).toMatchObject({ busy: true, disabled: true });
+      expect(getByTestId('themed-button').props.accessibilityState).toMatchObject({
+        disabled: true,
+      });
     });
 
-    test('keeps the label visible while loading', () => {
-      const { getByText } = render(<ThemedButton loading title="Saving" onPress={mockOnPress} />);
+    test('reports busy while loading, and stays disabled', async () => {
+      const { getByTestId } = await render(
+        <ThemedButton testID="themed-button" loading title="Save" onPress={mockOnPress} />,
+      );
+
+      expect(getByTestId('themed-button').props.accessibilityState).toMatchObject({
+        busy: true,
+        disabled: true,
+      });
+    });
+
+    test('keeps the label visible while loading', async () => {
+      const { getByText } = await render(
+        <ThemedButton loading title="Saving" onPress={mockOnPress} />,
+      );
 
       // The spinner takes the icon slot; replacing the label instead made the
       // button resize on every press.
@@ -142,22 +158,22 @@ describe('ThemedButton', () => {
   });
 
   describe('Sizes', () => {
-    test('renders small size with 13pt text', () => {
-      const { getByText } = render(
+    test('renders small size with 13pt text', async () => {
+      const { getByText } = await render(
         <ThemedButton title="Small" size="small" onPress={mockOnPress} />,
       );
 
       expect(StyleSheet.flatten(getByText('Small').props.style)).toMatchObject({ fontSize: 13 });
     });
 
-    test('renders medium size with 16pt text by default', () => {
-      const { getByText } = render(<ThemedButton title="Medium" onPress={mockOnPress} />);
+    test('renders medium size with 16pt text by default', async () => {
+      const { getByText } = await render(<ThemedButton title="Medium" onPress={mockOnPress} />);
 
       expect(StyleSheet.flatten(getByText('Medium').props.style)).toMatchObject({ fontSize: 16 });
     });
 
-    test('renders large size with 18pt text', () => {
-      const { getByText } = render(
+    test('renders large size with 18pt text', async () => {
+      const { getByText } = await render(
         <ThemedButton title="Large" size="large" onPress={mockOnPress} />,
       );
 
@@ -166,20 +182,20 @@ describe('ThemedButton', () => {
   });
 
   describe('Interactions', () => {
-    test('calls onPress when pressed', () => {
-      const { getByText } = render(<ThemedButton title="Click Me" onPress={mockOnPress} />);
+    test('calls onPress when pressed', async () => {
+      const { getByText } = await render(<ThemedButton title="Click Me" onPress={mockOnPress} />);
 
-      fireEvent.press(getByText('Click Me'));
+      await fireEvent.press(getByText('Click Me'));
 
       expect(mockOnPress).toHaveBeenCalledTimes(1);
     });
 
-    test('does not call onPress when disabled', () => {
-      const { getByText } = render(
+    test('does not call onPress when disabled', async () => {
+      const { getByText } = await render(
         <ThemedButton title="Disabled" disabled onPress={mockOnPress} />,
       );
 
-      fireEvent.press(getByText('Disabled'));
+      await fireEvent.press(getByText('Disabled'));
 
       expect(mockOnPress).not.toHaveBeenCalled();
     });
@@ -189,22 +205,22 @@ describe('ThemedButton', () => {
     // A plain press is tier 0 of the ladder in utils/haptics. The default used
     // to be `light` — tier 1, an outcome — so every button outweighed the result
     // it led to.
-    test('a plain press fires the selection tick, not an outcome', () => {
-      const { getByText } = render(<ThemedButton title="Continue" onPress={mockOnPress} />);
+    test('a plain press fires the selection tick, not an outcome', async () => {
+      const { getByText } = await render(<ThemedButton title="Continue" onPress={mockOnPress} />);
 
-      fireEvent.press(getByText('Continue'));
+      await fireEvent.press(getByText('Continue'));
 
       expect(selectionFeedback).toHaveBeenCalledTimes(1);
       expect(lightFeedback).not.toHaveBeenCalled();
       expect(mockOnPress).toHaveBeenCalledTimes(1);
     });
 
-    test('a caller can still ask for the outcome tier', () => {
-      const { getByText } = render(
+    test('a caller can still ask for the outcome tier', async () => {
+      const { getByText } = await render(
         <ThemedButton hapticType="light" title="Save" onPress={mockOnPress} />,
       );
 
-      fireEvent.press(getByText('Save'));
+      await fireEvent.press(getByText('Save'));
 
       expect(lightFeedback).toHaveBeenCalledTimes(1);
       expect(selectionFeedback).not.toHaveBeenCalled();
@@ -215,24 +231,24 @@ describe('ThemedButton', () => {
     // The regression test for the bug that motivated usePressLock: the previous
     // guard lived in state, so both halves of a double-tap read the pre-commit
     // value and both fired.
-    test('ignores a second press inside the lock window', () => {
-      const { getByText } = render(<ThemedButton title="Start" onPress={mockOnPress} />);
+    test('ignores a second press inside the lock window', async () => {
+      const { getByText } = await render(<ThemedButton title="Start" onPress={mockOnPress} />);
 
-      fireEvent.press(getByText('Start'));
-      fireEvent.press(getByText('Start'));
+      await fireEvent.press(getByText('Start'));
+      await fireEvent.press(getByText('Start'));
 
       expect(mockOnPress).toHaveBeenCalledTimes(1);
     });
 
-    test('accepts a press again once the window has passed', () => {
+    test('accepts a press again once the window has passed', async () => {
       jest.useFakeTimers();
       jest.setSystemTime(new Date('2026-01-01T00:00:00Z'));
 
-      const { getByText } = render(<ThemedButton title="Start" onPress={mockOnPress} />);
+      const { getByText } = await render(<ThemedButton title="Start" onPress={mockOnPress} />);
 
-      fireEvent.press(getByText('Start'));
+      await fireEvent.press(getByText('Start'));
       jest.advanceTimersByTime(PRESS_LOCK_WINDOW_MS + 1);
-      fireEvent.press(getByText('Start'));
+      await fireEvent.press(getByText('Start'));
 
       expect(mockOnPress).toHaveBeenCalledTimes(2);
 
@@ -241,8 +257,8 @@ describe('ThemedButton', () => {
   });
 
   describe('Layout', () => {
-    test('fullWidth stretches the button', () => {
-      const { getByTestId } = render(
+    test('fullWidth stretches the button', async () => {
+      const { getByTestId } = await render(
         <ThemedButton fullWidth testID="cta" title="Continue" onPress={mockOnPress} />,
       );
 
@@ -253,9 +269,9 @@ describe('ThemedButton', () => {
   });
 
   describe('Edge Cases', () => {
-    test('keeps long titles to one line', () => {
+    test('keeps long titles to one line', async () => {
       const longTitle = 'This is a very long button title that might wrap';
-      const { getByText } = render(<ThemedButton title={longTitle} onPress={mockOnPress} />);
+      const { getByText } = await render(<ThemedButton title={longTitle} onPress={mockOnPress} />);
 
       expect(getByText(longTitle)).toHaveProp('numberOfLines', 1);
     });

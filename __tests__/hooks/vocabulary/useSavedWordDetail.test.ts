@@ -46,11 +46,11 @@ const saved = (id: number) =>
   });
 
 describe('useSavedWordDetail', () => {
-  test('reads the saved-word list and nothing else', () => {
+  test('reads the saved-word list and nothing else', async () => {
     queryKeys.length = 0;
     mockAllWords = [saved(42)];
 
-    renderHook(() => useSavedWordDetail(rootId(42)));
+    await renderHook(() => useSavedWordDetail(rootId(42)));
 
     expect(queryKeys.length).toBeGreaterThan(0);
     for (const key of queryKeys) {
@@ -58,10 +58,10 @@ describe('useSavedWordDetail', () => {
     }
   });
 
-  test('resolves the word and its lemma', () => {
+  test('resolves the word and its lemma', async () => {
     mockAllWords = [saved(42)];
 
-    const { result } = renderHook(() => useSavedWordDetail(rootId(42)));
+    const { result } = await renderHook(() => useSavedWordDetail(rootId(42)));
 
     expect(result.current.word?.root_id).toBe(rootId(42));
     expect(result.current.arabicText).toBe('فَسَاد');
@@ -70,31 +70,31 @@ describe('useSavedWordDetail', () => {
 
   // A remove deletes the word from the cache before the surface has closed;
   // the surface has to keep showing it while it goes.
-  test('holds the word once the cache loses it', () => {
+  test('holds the word once the cache loses it', async () => {
     mockAllWords = [saved(42)];
-    const { result, rerender } = renderHook(() => useSavedWordDetail(rootId(42)));
+    const { result, rerender } = await renderHook(() => useSavedWordDetail(rootId(42)));
 
     mockAllWords = [];
-    rerender({});
+    await rerender({});
 
     expect(result.current.word?.root_id).toBe(rootId(42));
   });
 
-  test('a warm link to an unsaved root does not reuse the previous word', () => {
+  test('a warm link to an unsaved root does not reuse the previous word', async () => {
     mockAllWords = [saved(42)];
-    const { result, rerender } = renderHook(
+    const { result, rerender } = await renderHook(
       ({ id }: { id: number }) => useSavedWordDetail(rootId(id)),
       { initialProps: { id: 42 } },
     );
     expect(result.current.word?.root_id).toBe(rootId(42));
-    rerender({ id: 2147483647 });
+    await rerender({ id: 2147483647 });
     expect(result.current.word).toBeUndefined();
   });
 
-  test('a family member opens only when it is saved too', () => {
+  test('a family member opens only when it is saved too', async () => {
     mockAllWords = [saved(42), saved(7)];
 
-    const { result } = renderHook(() => useSavedWordDetail(rootId(42)));
+    const { result } = await renderHook(() => useSavedWordDetail(rootId(42)));
 
     expect(result.current.canOpenFamilyMember(rootId(7))).toBe(true);
     expect(result.current.canOpenFamilyMember(rootId(8))).toBe(false);

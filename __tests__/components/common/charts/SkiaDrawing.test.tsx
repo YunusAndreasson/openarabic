@@ -27,25 +27,25 @@ const renderDrawing = () =>
   );
 
 describe('SkiaDrawing', () => {
-  test('draws where Skia has a GPU', () => {
-    renderDrawing();
+  test('draws where Skia has a GPU', async () => {
+    await renderDrawing();
 
     expect(screen.getByText('chart')).toBeOnTheScreen();
   });
 
-  test('mounts nothing where Dawn found no GPU adapter', () => {
+  test('mounts nothing where Dawn found no GPU adapter', async () => {
     // As OPENARABIC-T7's device read: unavailable, and no backend at all.
     Object.assign(gpu, { isAvailable: false, backend: '' });
 
-    renderDrawing();
+    await renderDrawing();
 
     expect(screen.queryByText('chart')).toBeNull();
   });
 
-  test('keeps the drawing through a lost device, which Skia replaces', () => {
+  test('keeps the drawing through a lost device, which Skia replaces', async () => {
     Object.assign(gpu, { isAvailable: false, backend: 'Metal' });
 
-    renderDrawing();
+    await renderDrawing();
 
     expect(screen.getByText('chart')).toBeOnTheScreen();
   });

@@ -47,23 +47,23 @@ describe('ScreenErrorFallback', () => {
     jest.clearAllMocks();
   });
 
-  test('tells the user something went wrong', () => {
-    const { getByText } = render(<ScreenErrorFallback error={error} retry={retry} />);
+  test('tells the user something went wrong', async () => {
+    const { getByText } = await render(<ScreenErrorFallback error={error} retry={retry} />);
 
     expect(getByText(STRINGS.SOMETHING_WENT_WRONG)).toBeTruthy();
   });
 
-  test('Retry asks the router to render the screen again', () => {
-    const { getByText } = render(<ScreenErrorFallback error={error} retry={retry} />);
+  test('Retry asks the router to render the screen again', async () => {
+    const { getByText } = await render(<ScreenErrorFallback error={error} retry={retry} />);
 
-    fireEvent.press(getByText(STRINGS.RETRY));
+    await fireEvent.press(getByText(STRINGS.RETRY));
 
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  test('reports the caught error once, without a toast', () => {
-    const { rerender } = render(<ScreenErrorFallback error={error} retry={retry} />);
-    rerender(<ScreenErrorFallback error={error} retry={retry} />);
+  test('reports the caught error once, without a toast', async () => {
+    const { rerender } = await render(<ScreenErrorFallback error={error} retry={retry} />);
+    await rerender(<ScreenErrorFallback error={error} retry={retry} />);
 
     expect(mockHandleError).toHaveBeenCalledTimes(1);
     expect(mockHandleError).toHaveBeenCalledWith(

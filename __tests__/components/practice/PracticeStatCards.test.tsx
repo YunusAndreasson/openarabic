@@ -49,8 +49,8 @@ const handlers = () => ({
 });
 
 describe('PracticeStatCards order', () => {
-  test('the due count comes first — it is the number the tab badge points at', () => {
-    const view = render(
+  test('the due count comes first — it is the number the tab badge points at', async () => {
+    const view = await render(
       <PracticeStatCards distribution={distribution} dueWords={23} {...handlers()} />,
     );
 
@@ -67,10 +67,10 @@ describe('PracticeStatCards order', () => {
 });
 
 describe('PracticeStatCards memory constellation', () => {
-  test('a rescaled dot says so on screen, not only to a screen reader', () => {
+  test('a rescaled dot says so on screen, not only to a screen reader', async () => {
     // Past ~20 words in one column each dot stands for several. A unit chart
     // that changes its unit silently overstates every sparse column.
-    const view = render(
+    const view = await render(
       <PracticeStatCards
         distribution={{
           ...distribution,
@@ -89,8 +89,8 @@ describe('PracticeStatCards memory constellation', () => {
     expect(view.getByText(`${typical} · ${scale}`)).toBeTruthy();
   });
 
-  test('one word per dot needs no note', () => {
-    const view = render(
+  test('one word per dot needs no note', async () => {
+    const view = await render(
       <PracticeStatCards
         distribution={{ ...distribution, medianLabel: '3 weeks', hasDistribution: true }}
         recallableWords={10}
@@ -105,9 +105,9 @@ describe('PracticeStatCards memory constellation', () => {
 });
 
 describe('PracticeStatCards habit row', () => {
-  test('every tile in the row opens something — none of them swallows a press', () => {
+  test('every tile in the row opens something — none of them swallows a press', async () => {
     const press = handlers();
-    const view = render(
+    const view = await render(
       <PracticeStatCards
         distribution={distribution}
         currentStreak={9}
@@ -116,15 +116,15 @@ describe('PracticeStatCards habit row', () => {
       />,
     );
 
-    fireEvent.press(view.getByText(STRINGS.STREAK_LABEL));
+    await fireEvent.press(view.getByText(STRINGS.STREAK_LABEL));
     expect(press.onStreakPress).toHaveBeenCalled();
 
-    fireEvent.press(view.getByText(STRINGS.REVIEWS_LABEL));
+    await fireEvent.press(view.getByText(STRINGS.REVIEWS_LABEL));
     expect(press.onReviewsPress).toHaveBeenCalled();
   });
 
-  test('every panel that opens something shows the chevron — and only those', () => {
-    const view = render(
+  test('every panel that opens something shows the chevron — and only those', async () => {
+    const view = await render(
       <PracticeStatCards
         distribution={distribution}
         currentStreak={9}
@@ -138,14 +138,14 @@ describe('PracticeStatCards habit row', () => {
     expect(view.getAllByText(CHEVRON)).toHaveLength(4);
   });
 
-  test('the reviews tile shows a measured zero rather than the empty metric', () => {
+  test('the reviews tile shows a measured zero rather than the empty metric', async () => {
     // Unlike the streak beside it, zero reviews is a fact and not a pending
     // read — it sits directly above a "Review N words" button and reads as an
     // invitation.
     // The numeral counts to its value, so it is hidden from a screen reader
     // and read through the tile's own label instead — which also scopes the
     // query: the due and recall cards above render a hidden `0` of their own.
-    const view = render(
+    const view = await render(
       <PracticeStatCards
         distribution={distribution}
         currentStreak={7}

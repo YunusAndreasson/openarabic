@@ -83,7 +83,7 @@ test.each(rows)(
     mockLifecycle = controller;
     const read = jest.fn();
     const signIn = jest.fn();
-    const ui = render(
+    const ui = await render(
       <AccountTeardownGate>
         <Text onPress={read}>Public reader</Text>
         <Text onPress={signIn}>Sign in</Text>
@@ -99,7 +99,7 @@ test.each(rows)(
         await controller.retry();
       });
     } else if (phase !== 'idle' && retryRequest) {
-      fireEvent.press(ui.getByLabelText(STRINGS.RETRY));
+      await fireEvent.press(ui.getByLabelText(STRINGS.RETRY));
     }
 
     const status =
@@ -111,7 +111,7 @@ test.each(rows)(
     if (outcome === 'retry') {
       // Even a second identical network failure leaves both entry points usable.
       if (event === 'transient' || event === 'rpcLost') {
-        fireEvent.press(ui.getByLabelText(STRINGS.RETRY));
+        await fireEvent.press(ui.getByLabelText(STRINGS.RETRY));
         await waitFor(() => expect(controller.snapshot()).toBe('deletionRetry'));
       }
       const record = await disk.getItem();
@@ -127,8 +127,8 @@ test.each(rows)(
     if (phase !== 'idle' || send.mock.calls.length) expect(clean).toHaveBeenCalledWith('learner');
     else expect(clean).not.toHaveBeenCalled();
     if (phase === 'requested' && event === 'retry') expect(send).toHaveBeenCalledTimes(1);
-    fireEvent.press(ui.getByText('Public reader'));
-    fireEvent.press(ui.getByText('Sign in'));
+    await fireEvent.press(ui.getByText('Public reader'));
+    await fireEvent.press(ui.getByText('Sign in'));
     expect(read).toHaveBeenCalled();
     expect(signIn).toHaveBeenCalled();
     await act(async () => {
@@ -144,19 +144,19 @@ test('public controls stay mounted and repeated taps share an in-flight resend',
   const response = Promise.withResolvers<{ event: 'rpcLost'; error: Error }>();
   send.mockImplementationOnce(() => response.promise);
   const read = jest.fn();
-  const ui = render(
+  const ui = await render(
     <AccountTeardownGate>
       <Text onPress={read}>Public reader</Text>
       <Text>Sign in</Text>
     </AccountTeardownGate>,
   );
   const retry = await ui.findByLabelText(STRINGS.RETRY);
-  fireEvent.press(retry);
+  await fireEvent.press(retry);
   await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-  fireEvent.press(ui.getByText('Public reader'));
+  await fireEvent.press(ui.getByText('Public reader'));
   expect(read).toHaveBeenCalled();
   expect(ui.getByText('Sign in')).toBeTruthy();
-  fireEvent.press(ui.getByLabelText(STRINGS.RETRY));
+  await fireEvent.press(ui.getByLabelText(STRINGS.RETRY));
   const joined = controller.retry();
   await act(async () => {
     response.resolve({ event: 'rpcLost', error: new Error('lost response') });

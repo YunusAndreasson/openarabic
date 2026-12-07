@@ -65,7 +65,7 @@ describe('useScreenshotAttachment', () => {
       .mocked(ImagePicker.requestMediaLibraryPermissionsAsync)
       .mockResolvedValue(osPermission(PermissionStatus.GRANTED));
 
-    const { result } = renderHook(() => useScreenshotAttachment({ userId: 'user-1' }));
+    const { result } = await renderHook(() => useScreenshotAttachment({ userId: 'user-1' }));
     await act(async () => {
       await result.current.handleAddScreenshot();
     });
@@ -84,7 +84,7 @@ describe('useScreenshotAttachment', () => {
       .mocked(ImagePicker.getMediaLibraryPermissionsAsync)
       .mockResolvedValue(osPermission(PermissionStatus.DENIED));
 
-    const { result } = renderHook(() => useScreenshotAttachment({ userId: 'user-1' }));
+    const { result } = await renderHook(() => useScreenshotAttachment({ userId: 'user-1' }));
     await act(async () => {
       await result.current.handleAddScreenshot();
     });

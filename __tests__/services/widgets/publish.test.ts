@@ -109,14 +109,14 @@ test('foreground sync during pending sign-out cannot reacquire the private gener
   const sub = jest.spyOn(AppState, 'addEventListener');
   const { wrapper } = createHookTestWrapper();
   const navigation = navigationAt('practice');
-  const view = renderHook(() => useWordWidgetSync(navigation), { wrapper });
+  const view = await renderHook(() => useWordWidgetSync(navigation), { wrapper });
   await waitFor(() => expect(widgetPreview()?.generation).toBe('leaving-generation'));
   clearWordWidget();
   const listener = sub.mock.calls.filter(([event]) => event === 'change').at(-1)![1];
   await act(async () => listener('active'));
   expect(widgetPreview()?.generation).toBe('');
   expect(widgetBridge!.setOwner).toHaveBeenLastCalledWith('');
-  view.unmount();
+  await view.unmount();
 });
 
 test.each(['navigation', 'background'] as const)(
@@ -125,7 +125,7 @@ test.each(['navigation', 'background'] as const)(
     const navigation = navigationAt('review');
     const sub = jest.spyOn(AppState, 'addEventListener');
     const { wrapper, queryClient } = createHookTestWrapper();
-    const view = renderHook(() => useWordWidgetSync(navigation), { wrapper });
+    const view = await renderHook(() => useWordWidgetSync(navigation), { wrapper });
     await waitFor(() => expect(widgetPreview()?.generation).toBe('leaving-generation'));
     const fetchDeck = jest.mocked(studyWordsFSRSService.getFSRSWords);
     expect(fetchDeck).toHaveBeenCalledTimes(1);
@@ -157,7 +157,7 @@ test.each(['navigation', 'background'] as const)(
     });
     await waitFor(() => expect(widgetPreview()?.kind).not.toBe('Checking'));
     expect(fetchDeck).toHaveBeenCalledTimes(2);
-    view.unmount();
+    await view.unmount();
     expect(navigation.removeListener).toHaveBeenCalledTimes(1);
   },
 );

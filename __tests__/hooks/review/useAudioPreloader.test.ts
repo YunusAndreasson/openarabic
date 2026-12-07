@@ -83,22 +83,22 @@ describe('useAudioPreloader', () => {
     });
 
   describe('Initial state', () => {
-    test('should return initial state with empty word queue', () => {
-      const { result } = renderHook(() => useAudioPreloader([], false));
+    test('should return initial state with empty word queue', async () => {
+      const { result } = await renderHook(() => useAudioPreloader([], false));
 
       expect(result.current.isPreloading).toBeFalsy();
       expect(result.current.isReady).toBeFalsy();
     });
 
-    test('should not crash with empty array', () => {
-      const { result } = renderHook(() => useAudioPreloader([], false));
+    test('should not crash with empty array', async () => {
+      const { result } = await renderHook(() => useAudioPreloader([], false));
       expect(result.current).toBeDefined();
     });
   });
 
   describe('Return value structure', () => {
-    test('should return all expected properties', () => {
-      const { result } = renderHook(() => useAudioPreloader([], false));
+    test('should return all expected properties', async () => {
+      const { result } = await renderHook(() => useAudioPreloader([], false));
 
       expect(result.current).toHaveProperty('isPreloading');
       expect(result.current).toHaveProperty('isReady');
@@ -107,17 +107,17 @@ describe('useAudioPreloader', () => {
       expect(result.current).not.toHaveProperty('progress');
     });
 
-    test('should return boolean for isPreloading', () => {
-      const { result } = renderHook(() => useAudioPreloader([], false));
+    test('should return boolean for isPreloading', async () => {
+      const { result } = await renderHook(() => useAudioPreloader([], false));
       expect(typeof result.current.isPreloading).toBe('boolean');
     });
   });
 
   describe('Session complete behavior', () => {
-    test('should not attempt preload when session is already complete', () => {
+    test('should not attempt preload when session is already complete', async () => {
       const words = [createMockWord(1, 'audio1.mp3')];
 
-      renderHook(() => useAudioPreloader(words, true));
+      await renderHook(() => useAudioPreloader(words, true));
 
       // Should not call getAudio when session is complete
       expect(mockAudioCache.getAudio).not.toHaveBeenCalled();
@@ -130,7 +130,7 @@ describe('useAudioPreloader', () => {
       const remoteUrl = 'https://storage.example.com/audio/audio1.mp3';
       mockAudioCache.getAudio.mockResolvedValue(remoteUrl);
 
-      const { result } = renderHook(() => useAudioPreloader([word], false));
+      const { result } = await renderHook(() => useAudioPreloader([word], false));
 
       await waitFor(() => expect(result.current.isReady).toBe(true));
 
@@ -145,7 +145,7 @@ describe('useAudioPreloader', () => {
         undefined as unknown as Awaited<ReturnType<typeof audioCache.getAudio>>,
       );
 
-      const { result } = renderHook(() => useAudioPreloader([word], false));
+      const { result } = await renderHook(() => useAudioPreloader([word], false));
 
       await waitFor(() => expect(result.current.isReady).toBe(true));
 
@@ -158,14 +158,14 @@ describe('useAudioPreloader', () => {
       const remoteUrl = 'https://storage.example.com/audio/audio1.mp3';
       mockAudioCache.getAudio.mockResolvedValue('/cache/audio1.mp3');
 
-      const { result } = renderHook(() => useAudioPreloader([word], false));
+      const { result } = await renderHook(() => useAudioPreloader([word], false));
 
       await waitFor(() => expect(result.current.isReady).toBe(true));
 
       expect(mockPreload).toHaveBeenCalledWith('/cache/audio1.mp3');
       expect(result.current.resolveCached(remoteUrl)).toBe('/cache/audio1.mp3');
 
-      act(() => result.current.forgetCached(remoteUrl));
+      await act(() => result.current.forgetCached(remoteUrl));
       expect(result.current.resolveCached(remoteUrl)).toBeUndefined();
     });
   });
@@ -179,7 +179,7 @@ describe('useAudioPreloader', () => {
         return english.promise;
       });
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useAudioPreloader([createMockWord(1, 'audio1.mp3', 'audio1-en.mp3')], false),
       );
 
@@ -203,7 +203,7 @@ describe('useAudioPreloader', () => {
       });
 
       let renderCount = 0;
-      const { result } = renderHook(() => {
+      const { result } = await renderHook(() => {
         renderCount++;
         return useAudioPreloader(
           [createMockWord(1, 'audio1.mp3'), createMockWord(2, 'audio2.mp3')],
@@ -227,7 +227,7 @@ describe('useAudioPreloader', () => {
       mockAudioCache.getAudio.mockReturnValue(audio.promise);
 
       let renderCount = 0;
-      const { result } = renderHook(() => {
+      const { result } = await renderHook(() => {
         renderCount++;
         return useAudioPreloader([createMockWord(1, 'audio1.mp3')], false);
       });
@@ -252,24 +252,24 @@ describe('useAudioPreloader', () => {
       const audio = deferred<string>();
       mockAudioCache.getAudio.mockReturnValue(audio.promise);
 
-      const { unmount } = renderHook(() =>
+      const { unmount } = await renderHook(() =>
         useAudioPreloader([createMockWord(1, 'audio1.mp3')], false),
       );
       await waitFor(() => expect(mockAudioCache.getAudio).toHaveBeenCalledTimes(1));
 
-      unmount();
+      await unmount();
       await act(async () => audio.resolve('/cache/audio1.mp3'));
 
       expect(mockPreload).not.toHaveBeenCalled();
     });
 
     test('releases only review-owned native buffers when unmounted', async () => {
-      const { result, unmount } = renderHook(() =>
+      const { result, unmount } = await renderHook(() =>
         useAudioPreloader([createMockWord(1, 'audio1.mp3')], false),
       );
       await waitFor(() => expect(result.current.isReady).toBe(true));
 
-      unmount();
+      await unmount();
 
       expect(mockClearPreloadedSource).toHaveBeenCalledWith('cached-path');
       expect(mockClearAllPreloadedSources).not.toHaveBeenCalled();
@@ -287,7 +287,7 @@ describe('useAudioPreloader', () => {
       const words = Array.from({ length: 7 }, (_, index) =>
         createMockWord(index + 1, `audio${index + 1}.mp3`),
       );
-      const { result, unmount } = renderHook(() => useAudioPreloader(words, false));
+      const { result, unmount } = await renderHook(() => useAudioPreloader(words, false));
 
       try {
         await act(async () => Promise.resolve());
@@ -295,7 +295,7 @@ describe('useAudioPreloader', () => {
         // First-card audio plus the first five-file background batch.
         expect(mockAudioCache.getAudio).toHaveBeenCalledTimes(6);
 
-        unmount();
+        await unmount();
         await act(async () => {
           background
             .slice(0, 5)

@@ -35,8 +35,8 @@ jest.mock('@/hooks/auth/useProvideAuth', () => ({
 
 describe('AuthProvider', () => {
   describe('Basic Rendering', () => {
-    test('should render children without crashing', () => {
-      const { getByText } = render(
+    test('should render children without crashing', async () => {
+      const { getByText } = await render(
         <AuthProvider>
           <Text>Test Child</Text>
         </AuthProvider>,
@@ -45,8 +45,8 @@ describe('AuthProvider', () => {
       expect(getByText('Test Child')).toBeDefined();
     });
 
-    test('should render multiple children', () => {
-      const { getByText } = render(
+    test('should render multiple children', async () => {
+      const { getByText } = await render(
         <AuthProvider>
           <Text>Child 1</Text>
           <Text>Child 2</Text>
@@ -63,11 +63,11 @@ describe('AuthProvider', () => {
       expect(AuthContext).toBeDefined();
     });
 
-    test('should have null as default context value', () => {
+    test('should have null as default context value', async () => {
       // Read the default the way a consumer does; `_currentValue` is a React
       // internal that is not part of the Context type.
       const Probe = () => <Text testID="ctx">{String(React.useContext(AuthContext))}</Text>;
-      const { getByTestId } = render(<Probe />);
+      const { getByTestId } = await render(<Probe />);
 
       expect(getByTestId('ctx').props.children).toBe('null');
     });

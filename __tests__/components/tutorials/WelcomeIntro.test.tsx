@@ -53,17 +53,19 @@ import { WelcomeIntro } from '@/components/tutorials/WelcomeIntro';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { analytics } from '@/services/analytics';
 
-const renderIntro = () => {
+const renderIntro = async () => {
   const onDismiss = jest.fn();
-  const view = render(<WelcomeIntro visible onDismiss={onDismiss} onOpenFirstText={jest.fn()} />);
+  const view = await render(
+    <WelcomeIntro visible onDismiss={onDismiss} onOpenFirstText={jest.fn()} />,
+  );
   return { ...view, onDismiss };
 };
 
 describe('WelcomeIntro', () => {
-  test('the Skip button is a skip by button', () => {
-    const { getByTestId, onDismiss } = renderIntro();
+  test('the Skip button is a skip by button', async () => {
+    const { getByTestId, onDismiss } = await renderIntro();
 
-    fireEvent.press(getByTestId('skip'));
+    await fireEvent.press(getByTestId('skip'));
 
     expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.ONBOARDING_INTRO_SKIPPED, {
       step_index: 0,
@@ -72,10 +74,10 @@ describe('WelcomeIntro', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  test('a tap outside the card is a skip by backdrop', () => {
-    const { getByTestId, onDismiss } = renderIntro();
+  test('a tap outside the card is a skip by backdrop', async () => {
+    const { getByTestId, onDismiss } = await renderIntro();
 
-    fireEvent.press(getByTestId('backdrop'));
+    await fireEvent.press(getByTestId('backdrop'));
 
     expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.ONBOARDING_INTRO_SKIPPED, {
       step_index: 0,

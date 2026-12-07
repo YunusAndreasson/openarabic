@@ -48,12 +48,12 @@ describe('createExternalStore', () => {
     expect(sibling).toHaveBeenCalledTimes(1);
   });
 
-  test('useValue re-renders with the new value', () => {
+  test('useValue re-renders with the new value', async () => {
     const store = createExternalStore('first');
-    const { result } = renderHook(() => store.useValue());
+    const { result } = await renderHook(() => store.useValue());
     expect(result.current).toBe('first');
 
-    act(() => {
+    await act(() => {
       store.set('second');
     });
     expect(result.current).toBe('second');

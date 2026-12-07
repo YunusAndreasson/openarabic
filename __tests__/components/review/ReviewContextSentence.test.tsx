@@ -92,9 +92,9 @@ function someNodeIsColored(nodes: { props: { style?: unknown } }[], color: strin
   );
 }
 
-function renderExample(example = makeExample()) {
-  const view = render(<ReviewContextSentence example={example} />);
-  fireEvent(view.getByLabelText(example.arabic), 'layout', {
+async function renderExample(example = makeExample()) {
+  const view = await render(<ReviewContextSentence example={example} />);
+  await fireEvent(view.getByLabelText(example.arabic), 'layout', {
     nativeEvent: { layout: { width: 320 } },
   });
   return view;
@@ -134,8 +134,8 @@ describe('ReviewContextSentence', () => {
     });
   });
   describe('The sentence', () => {
-    test('renders every word of the sentence', () => {
-      const { getAllByText } = renderExample();
+    test('renders every word of the sentence', async () => {
+      const { getAllByText } = await renderExample();
 
       expect(getAllByText('قرأت').length).toBeGreaterThan(0);
       expect(getAllByText('كتاب').length).toBeGreaterThan(0);
@@ -145,8 +145,8 @@ describe('ReviewContextSentence', () => {
     // Android shapes as a separate run per span — `أَزَالَتْ` painted with its
     // `تْ` floating free of the `ل`. Each word must reach the painter whole,
     // with its colours as data alongside it rather than as sibling text nodes.
-    test('hands each word to the painter whole, not split per colour', () => {
-      const { queryByTestId } = renderExample();
+    test('hands each word to the painter whole, not split per colour', async () => {
+      const { queryByTestId } = await renderExample();
 
       expect(queryByTestId('painted-word-الكتاب')).toBeTruthy();
       expect(queryByTestId('painted-word-قرأت')).toBeTruthy();
@@ -154,38 +154,38 @@ describe('ReviewContextSentence', () => {
       expect(queryByTestId('painted-word-ال')).toBeNull();
     });
 
-    test('paints a grammar segment in its role colour', () => {
-      const { getAllByText } = renderExample();
+    test('paints a grammar segment in its role colour', async () => {
+      const { getAllByText } = await renderExample();
 
       expect(someNodeIsColored(getAllByText('ال'), DEFINITE_ARTICLE)).toBe(true);
     });
 
-    test('renders a word the analyzer found nothing in as plain text', () => {
-      const { getAllByText } = renderExample();
+    test('renders a word the analyzer found nothing in as plain text', async () => {
+      const { getAllByText } = await renderExample();
 
       // "قرأت" has no coloredSegments in this fixture — it must still appear,
       // in the neutral Arabic colour rather than disappearing or throwing.
       expect(someNodeIsColored(getAllByText('قرأت'), DEFINITE_ARTICLE)).toBe(false);
     });
 
-    test('falls back to the raw sentence when the word breakdown is missing', () => {
-      const { getByTestId } = renderExample(makeExample({ words: [] }));
+    test('falls back to the raw sentence when the word breakdown is missing', async () => {
+      const { getByTestId } = await renderExample(makeExample({ words: [] }));
 
       expect(getByTestId('painted-word-قرأت')).toBeTruthy();
       expect(getByTestId('painted-word-الكتاب')).toBeTruthy();
     });
 
-    test('reads as one sentence to a screen reader', () => {
+    test('reads as one sentence to a screen reader', async () => {
       const example = makeExample();
-      const { getByLabelText } = renderExample(example);
+      const { getByLabelText } = await renderExample(example);
 
       expect(getByLabelText(example.arabic)).toBeTruthy();
     });
   });
 
   describe('Marking the practised word', () => {
-    test('underlines the target word and only the target word', () => {
-      renderExample();
+    test('underlines the target word and only the target word', async () => {
+      await renderExample();
 
       expect(jest.mocked(Rect)).toHaveBeenCalledTimes(1);
       const marker = jest.mocked(Rect).mock.calls[0]?.[0];
@@ -195,7 +195,7 @@ describe('ReviewContextSentence', () => {
     // Regression: the old implementation split the sentence string on the
     // inflected form, so both occurrences were marked even though only one is
     // the practised root's.
-    test('marks only the occurrence the corpus points at when a form repeats', () => {
+    test('marks only the occurrence the corpus points at when a form repeats', async () => {
       const example = makeExample({
         arabic: 'الكتاب الكتاب',
         words: [
@@ -203,15 +203,15 @@ describe('ReviewContextSentence', () => {
           word({ position: 2, wordForm: 'الكتاب', rootId: 77, isTarget: false }),
         ],
       });
-      renderExample(example);
+      await renderExample(example);
 
       expect(jest.mocked(Rect)).toHaveBeenCalledTimes(1);
       const marker = jest.mocked(Rect).mock.calls[0]?.[0];
       expect(marker && 'x' in marker && marker.x).toBeGreaterThan(160);
     });
 
-    test('marks the word with an underline, never with a text colour', () => {
-      const { getAllByText } = renderExample();
+    test('marks the word with an underline, never with a text colour', async () => {
+      const { getAllByText } = await renderExample();
 
       // The underline is a sibling of the word's text…
       expect(jest.mocked(Rect).mock.calls[0]?.[0].color).toBeDefined();
@@ -222,25 +222,25 @@ describe('ReviewContextSentence', () => {
   });
 
   describe('The audio control', () => {
-    test('offers playback when there is a handler and a file', () => {
+    test('offers playback when there is a handler and a file', async () => {
       const onPlay = jest.fn();
-      const { getByLabelText } = render(
+      const { getByLabelText } = await render(
         <ReviewContextSentence example={makeExample()} onPlay={onPlay} />,
       );
 
       expect(getByLabelText(STRINGS.PLAY_SENTENCE_AUDIO)).toBeTruthy();
     });
 
-    test('offers nothing when the sentence has no audio', () => {
-      const { queryByLabelText } = render(
+    test('offers nothing when the sentence has no audio', async () => {
+      const { queryByLabelText } = await render(
         <ReviewContextSentence example={makeExample({ audioUrl: null })} onPlay={jest.fn()} />,
       );
 
       expect(queryByLabelText(STRINGS.PLAY_SENTENCE_AUDIO)).toBeNull();
     });
 
-    test('offers nothing when the card passed no handler', () => {
-      const { queryByLabelText } = renderExample();
+    test('offers nothing when the card passed no handler', async () => {
+      const { queryByLabelText } = await renderExample();
 
       expect(queryByLabelText(STRINGS.PLAY_SENTENCE_AUDIO)).toBeNull();
     });

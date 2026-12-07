@@ -52,11 +52,12 @@ const loadSharedFontManager = (): Promise<void> => {
           throw new Error(`Couldn't resolve the font asset for ${familyName}`);
         }
         const data = await Skia.Data.fromURI(asset.uri);
-        const typeface = Skia.Typeface.MakeFromData(data);
-        if (!typeface) {
-          throw new Error(`Couldn't create typeface for ${familyName}`);
+        try {
+          // Throws a SkiaDecodeError on bytes that are not a font Skia can read.
+          return [familyName, Skia.Typeface.MakeFromData(data)] as const;
+        } catch (error) {
+          throw new Error(`Couldn't create typeface for ${familyName}`, { cause: error });
         }
-        return [familyName, typeface] as const;
       }),
     )
       .then(entries => {

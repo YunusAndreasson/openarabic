@@ -53,12 +53,12 @@ const neverPractised = (id: number): StudyWord =>
     fsrs_last_review: new Date().toISOString(),
   });
 
-const render = (words: StudyWord[]) =>
-  renderHook(() => useMemoryHorizonDistribution(words)).result.current;
+const render = async (words: StudyWord[]) =>
+  (await renderHook(() => useMemoryHorizonDistribution(words))).result.current;
 
 describe('useMemoryHorizonDistribution', () => {
-  test('an all-new vocabulary has no distribution, and reports zero — not a band', () => {
-    const result = render([neverPractised(1), neverPractised(2), neverPractised(3)]);
+  test('an all-new vocabulary has no distribution, and reports zero — not a band', async () => {
+    const result = await render([neverPractised(1), neverPractised(2), neverPractised(3)]);
 
     expect(result.hasDistribution).toBe(false);
     expect(result.practisedCount).toBe(0);
@@ -72,8 +72,8 @@ describe('useMemoryHorizonDistribution', () => {
     expect(result.medianLabel).toBe('');
   });
 
-  test('placeholder values never leak into the distribution', () => {
-    const result = render([practised(1, 20), neverPractised(2), neverPractised(3)]);
+  test('placeholder values never leak into the distribution', async () => {
+    const result = await render([practised(1, 20), neverPractised(2), neverPractised(3)]);
 
     expect(result.practisedCount).toBe(1);
     expect(result.notStartedCount).toBe(2);
@@ -81,9 +81,9 @@ describe('useMemoryHorizonDistribution', () => {
     expect(result.medianDays).toBe(20);
   });
 
-  test('bins partition the practised words exactly', () => {
+  test('bins partition the practised words exactly', async () => {
     const words = [1, 3, 8, 20, 45, 200, 400].map((days, index) => practised(index + 1, days));
-    const result = render(words);
+    const result = await render(words);
 
     expect(result.bins).toHaveLength(BIN_COUNT);
     expect(result.bins.reduce((sum, count) => sum + count, 0)).toBe(words.length);
@@ -91,8 +91,8 @@ describe('useMemoryHorizonDistribution', () => {
     expect(result.maxBinCount).toBe(Math.max(...result.bins));
   });
 
-  test('bands sort words the way the labels claim', () => {
-    const result = render([
+  test('bands sort words the way the labels claim', async () => {
+    const result = await render([
       practised(1, 2), // days
       practised(2, 5), // days
       practised(3, 10), // weeks
@@ -104,23 +104,28 @@ describe('useMemoryHorizonDistribution', () => {
     expect(counts).toEqual({ days: 2, weeks: 1, months: 1, year: 1 });
   });
 
-  test('the median is a median, not a mean', () => {
+  test('the median is a median, not a mean', async () => {
     // A mean would be dragged past 100 by the one long word; the median stays
     // where the learner's words actually are.
-    const result = render([practised(1, 2), practised(2, 4), practised(3, 300)]);
+    const result = await render([practised(1, 2), practised(2, 4), practised(3, 300)]);
 
     expect(result.medianDays).toBe(4);
     expect(result.medianFraction).toBeGreaterThan(0);
     expect(result.medianFraction).toBeLessThan(1);
   });
 
-  test('an even-sized collection averages the two middle words', () => {
-    const result = render([practised(1, 2), practised(2, 4), practised(3, 6), practised(4, 100)]);
+  test('an even-sized collection averages the two middle words', async () => {
+    const result = await render([
+      practised(1, 2),
+      practised(2, 4),
+      practised(3, 6),
+      practised(4, 100),
+    ]);
     expect(result.medianDays).toBe(5);
   });
 
-  test('a single practised word still produces a median and one mark', () => {
-    const result = render([practised(1, 12)]);
+  test('a single practised word still produces a median and one mark', async () => {
+    const result = await render([practised(1, 12)]);
 
     expect(result.hasDistribution).toBe(true);
     expect(result.medianDays).toBe(12);
@@ -128,15 +133,15 @@ describe('useMemoryHorizonDistribution', () => {
     expect(result.wordsPerDot).toBe(1);
   });
 
-  test('a word at the top of the range lands in the last bin, not past it', () => {
-    const result = render([practised(1, 365), practised(2, 100000)]);
+  test('a word at the top of the range lands in the last bin, not past it', async () => {
+    const result = await render([practised(1, 365), practised(2, 100000)]);
     expect(result.bins[BIN_COUNT - 1]).toBe(2);
   });
 
-  test('a big collection scales dots instead of overflowing, and says so', () => {
+  test('a big collection scales dots instead of overflowing, and says so', async () => {
     // 400 words all at the same horizon: one column, far taller than fits.
     const words = Array.from({ length: 400 }, (_, index) => practised(index + 1, 30));
-    const result = render(words);
+    const result = await render(words);
 
     expect(result.wordsPerDot).toBeGreaterThan(1);
     expect(Math.ceil(result.maxBinCount / result.wordsPerDot)).toBeLessThanOrEqual(
@@ -144,8 +149,8 @@ describe('useMemoryHorizonDistribution', () => {
     );
   });
 
-  test('an empty vocabulary is empty, not NaN', () => {
-    const result = render([]);
+  test('an empty vocabulary is empty, not NaN', async () => {
+    const result = await render([]);
 
     expect(result.totalWords).toBe(0);
     expect(result.notStartedCount).toBe(0);

@@ -101,7 +101,7 @@ describe('useArticleSearch', () => {
   });
 
   const search = async (query: string) => {
-    const view = renderHook(() => useArticleSearch(query), { wrapper });
+    const view = await renderHook(() => useArticleSearch(query), { wrapper });
     await waitFor(() => expect(view.result.current.isBodyLoading).toBe(false));
     return view;
   };
@@ -114,11 +114,11 @@ describe('useArticleSearch', () => {
   });
 
   test('opening search warms the corpus for later offline body searches in the same session', async () => {
-    const warm = renderHook(() => useArticleSearch(''), { wrapper });
+    const warm = await renderHook(() => useArticleSearch(''), { wrapper });
     await waitFor(() =>
       expect(queryClient.getQueryData(articleQueries.searchCorpus().queryKey)).toEqual(CORPUS),
     );
-    warm.unmount();
+    await warm.unmount();
     onlineManager.setOnline(false);
     const { result } = await search('estrangement');
     expect(result.current.results[0]?.bodySnippet).toContain('estrangement');
@@ -128,7 +128,7 @@ describe('useArticleSearch', () => {
 
   test('an uncached offline search offers recovery and does not report no matches', async () => {
     onlineManager.setOnline(false);
-    const { result } = renderHook(() => useArticleSearch('worship'), { wrapper });
+    const { result } = await renderHook(() => useArticleSearch('worship'), { wrapper });
     expect(result.current.loadError).toBe(STRINGS.NO_INTERNET_CONNECTION);
     await waitFor(() => expect(result.current.isBodyLoading).toBe(false));
     await act(async () => {
@@ -228,7 +228,7 @@ describe('useArticleSearch', () => {
       }),
     );
 
-    const { result } = renderHook(() => useArticleSearch('foresight'), { wrapper });
+    const { result } = await renderHook(() => useArticleSearch('foresight'), { wrapper });
 
     await waitFor(() => expect(result.current.results).toHaveLength(1));
     expect(result.current.isBodyLoading).toBe(true);

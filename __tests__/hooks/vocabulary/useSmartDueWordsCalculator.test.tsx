@@ -104,14 +104,14 @@ describe('useSmartDueWordsCalculator', () => {
   };
 
   describe('Initialization', () => {
-    test('returns forceRefresh function', () => {
-      const { result } = renderHook(() => useSmartDueWordsCalculator(), { wrapper });
+    test('returns forceRefresh function', async () => {
+      const { result } = await renderHook(() => useSmartDueWordsCalculator(), { wrapper });
 
       expect(typeof result.current.forceRefresh).toBe('function');
     });
 
-    test('sets up AppState listener on mount', () => {
-      renderHook(() => useSmartDueWordsCalculator(), { wrapper });
+    test('sets up AppState listener on mount', async () => {
+      await renderHook(() => useSmartDueWordsCalculator(), { wrapper });
 
       expect(AppState.addEventListener).toHaveBeenCalledWith('change', expect.any(Function));
     });
@@ -121,7 +121,7 @@ describe('useSmartDueWordsCalculator', () => {
     test('triggers refresh when app becomes active', async () => {
       const { studyWordsFSRSService } = require('@/services/studyWordsFSRS');
 
-      renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 0 }), { wrapper });
+      await renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 0 }), { wrapper });
 
       // Simulate going to background then becoming active
       simulateAppStateChange('background');
@@ -135,7 +135,7 @@ describe('useSmartDueWordsCalculator', () => {
     test('respects refresh delay option', async () => {
       const { studyWordsFSRSService } = require('@/services/studyWordsFSRS');
 
-      renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 1000 }), { wrapper });
+      await renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 1000 }), { wrapper });
 
       simulateAppStateChange('background');
       simulateAppStateChange('active');
@@ -160,7 +160,7 @@ describe('useSmartDueWordsCalculator', () => {
       // every resume — the number on screen only moved on a full app restart.
       const practiceQueryFn = jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]);
 
-      renderHook(
+      await renderHook(
         () => {
           useQuery({
             queryKey: ['fsrs-words', 'test-user-id', 'due', 2, 100],
@@ -188,7 +188,7 @@ describe('useSmartDueWordsCalculator', () => {
       const pending = Promise.withResolvers<number[]>();
       const fetchDue = jest.fn(() => pending.promise);
       queryClient.setQueryData(key, [1]);
-      renderHook(
+      await renderHook(
         () => {
           useQuery({ queryKey: key, queryFn: fetchDue, refetchOnMount: 'always' });
           useSmartDueWordsCalculator({ refreshDelay: 0 });
@@ -205,8 +205,8 @@ describe('useSmartDueWordsCalculator', () => {
       expect(queryClient.getQueryData(key)).toEqual([2]);
     });
 
-    test('clears pending refresh when app becomes inactive', () => {
-      renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 1000 }), { wrapper });
+    test('clears pending refresh when app becomes inactive', async () => {
+      await renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 1000 }), { wrapper });
 
       simulateAppStateChange('background');
       simulateAppStateChange('active');
@@ -223,7 +223,7 @@ describe('useSmartDueWordsCalculator', () => {
     test('allows manual refresh trigger', async () => {
       const { studyWordsFSRSService } = require('@/services/studyWordsFSRS');
 
-      const { result } = renderHook(() => useSmartDueWordsCalculator(), { wrapper });
+      const { result } = await renderHook(() => useSmartDueWordsCalculator(), { wrapper });
 
       await act(async () => {
         result.current.forceRefresh();
@@ -239,7 +239,7 @@ describe('useSmartDueWordsCalculator', () => {
     test('respects minimum refresh interval', async () => {
       const { studyWordsFSRSService } = require('@/services/studyWordsFSRS');
 
-      const { result } = renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 0 }), {
+      const { result } = await renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 0 }), {
         wrapper,
       });
 
@@ -261,13 +261,13 @@ describe('useSmartDueWordsCalculator', () => {
   });
 
   describe('Cleanup', () => {
-    test('cleans up AppState listener on unmount', () => {
+    test('cleans up AppState listener on unmount', async () => {
       const mockRemove = jest.fn();
       jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: mockRemove });
 
-      const { unmount } = renderHook(() => useSmartDueWordsCalculator(), { wrapper });
+      const { unmount } = await renderHook(() => useSmartDueWordsCalculator(), { wrapper });
 
-      unmount();
+      await unmount();
 
       expect(mockRemove).toHaveBeenCalled();
     });

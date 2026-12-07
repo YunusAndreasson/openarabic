@@ -8,38 +8,37 @@
  */
 
 import { render } from '@testing-library/react-native';
-import type { ReactTestRendererJSON } from 'react-test-renderer';
+import type { JsonElement } from 'test-renderer';
 import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 
 import { ListSeparator } from '@/components/common/ListSeparator';
 
-/** `toJSON()` is typed as node | node[] | null; ListSeparator always renders one node. */
-const rootNode = (tree: ReactTestRendererJSON | ReactTestRendererJSON[] | null) => {
+/** `toJSON()` is typed as element | null; ListSeparator always renders one node. */
+const rootNode = (tree: JsonElement | null) => {
   expect(tree).toBeTruthy();
-  expect(Array.isArray(tree)).toBe(false);
-  return tree as ReactTestRendererJSON;
+  return tree as JsonElement;
 };
 
 describe('ListSeparator', () => {
-  test('renders with default height', () => {
-    const { toJSON } = render(<ListSeparator />);
+  test('renders with default height', async () => {
+    const { toJSON } = await render(<ListSeparator />);
     const tree = toJSON();
 
     expect(tree).toBeTruthy();
     expect(tree).toHaveProperty('type', 'View');
   });
 
-  test('renders with custom height', () => {
-    const { toJSON } = render(<ListSeparator height={24} />);
+  test('renders with custom height', async () => {
+    const { toJSON } = await render(<ListSeparator height={24} />);
     const tree = toJSON();
 
     expect(tree).toBeTruthy();
     expect(rootNode(tree).props.style.height).toBe(24);
   });
 
-  test('renders with zero height', () => {
-    const { toJSON } = render(<ListSeparator height={0} />);
+  test('renders with zero height', async () => {
+    const { toJSON } = await render(<ListSeparator height={0} />);
     const tree = toJSON();
 
     expect(rootNode(tree).props.style.height).toBe(0);

@@ -32,16 +32,16 @@ describe('Toggle', () => {
     mockNativeColorScheme.mockReturnValue('dark');
   });
 
-  test('draws the native switch in the state it is given', () => {
-    const { getByTestId, rerender } = render(<Toggle value={false} />);
+  test('draws the native switch in the state it is given', async () => {
+    const { getByTestId, rerender } = await render(<Toggle value={false} />);
     expect(getByTestId('native-switch', HIDDEN).props.nativeSwitchValue).toBe(false);
 
-    rerender(<Toggle value={true} />);
+    await rerender(<Toggle value={true} />);
     expect(getByTestId('native-switch', HIDDEN).props.nativeSwitchValue).toBe(true);
   });
 
-  test('takes no touches and stays out of the accessibility tree, leaving both to its row', () => {
-    const { getByTestId } = render(<Toggle value={false} testID="toggle" />);
+  test('takes no touches and stays out of the accessibility tree, leaving both to its row', async () => {
+    const { getByTestId } = await render(<Toggle value={false} testID="toggle" />);
     const wrapper = getByTestId('toggle', HIDDEN);
 
     expect(StyleSheet.flatten(wrapper.props.style)?.pointerEvents).toBe('none');
@@ -52,12 +52,12 @@ describe('Toggle', () => {
   // SwiftUI follows the OS appearance unless the host is told otherwise, and
   // the app's theme is its own setting: on a phone set to Light, the dark
   // theme's switches drew in light-appearance chrome.
-  test("draws in the app theme's appearance, not the OS one", () => {
-    const { getByTestId, rerender } = render(<Toggle value />);
+  test("draws in the app theme's appearance, not the OS one", async () => {
+    const { getByTestId, rerender } = await render(<Toggle value />);
     expect(getByTestId('native-host', HIDDEN).props.nativeColorScheme).toBe('dark');
 
     mockNativeColorScheme.mockReturnValue('light');
-    rerender(<Toggle value />);
+    await rerender(<Toggle value />);
     expect(getByTestId('native-host', HIDDEN).props.nativeColorScheme).toBe('light');
   });
 });

@@ -28,7 +28,7 @@ describe('useAudioCache', () => {
 
   test('calls clearCache on the service', async () => {
     (audioCache.clearCache as jest.Mock).mockResolvedValueOnce(undefined);
-    const { result } = renderHook(() => useAudioCache());
+    const { result } = await renderHook(() => useAudioCache());
 
     await expect(result.current.clearCache()).resolves.toBeUndefined();
     expect(audioCache.clearCache).toHaveBeenCalledTimes(1);
@@ -37,7 +37,7 @@ describe('useAudioCache', () => {
   test('rethrows errors from clearCache', async () => {
     const err = new Error('fail');
     (audioCache.clearCache as jest.Mock).mockRejectedValueOnce(err);
-    const { result } = renderHook(() => useAudioCache());
+    const { result } = await renderHook(() => useAudioCache());
 
     await expect(result.current.clearCache()).rejects.toThrow(err);
     expect(audioCache.clearCache).toHaveBeenCalledTimes(1);
@@ -45,7 +45,7 @@ describe('useAudioCache', () => {
 
   test('returns cache size from the service', async () => {
     (audioCache.getCacheSize as jest.Mock).mockReturnValueOnce(123);
-    const { result } = renderHook(() => useAudioCache());
+    const { result } = await renderHook(() => useAudioCache());
 
     await expect(result.current.getCacheSize()).resolves.toBe(123);
     expect(audioCache.getCacheSize).toHaveBeenCalledTimes(1);
@@ -55,7 +55,7 @@ describe('useAudioCache', () => {
     (audioCache.getCacheSize as jest.Mock).mockImplementationOnce(() => {
       throw new Error('oops');
     });
-    const { result } = renderHook(() => useAudioCache());
+    const { result } = await renderHook(() => useAudioCache());
 
     const size = await result.current.getCacheSize();
     expect(size).toBe(0);
@@ -66,7 +66,7 @@ describe('useAudioCache', () => {
     (audioCache.clearCache as jest.Mock).mockResolvedValueOnce(undefined);
     (audioCache.getCacheSize as jest.Mock).mockReturnValueOnce(42);
 
-    const { result } = renderHook(() => useAudioCache());
+    const { result } = await renderHook(() => useAudioCache());
 
     // Fire both at once
     const clearPromise = result.current.clearCache();
@@ -81,7 +81,7 @@ describe('useAudioCache', () => {
 
   test('returns 0 if getCacheSize returns a non-number', async () => {
     (audioCache.getCacheSize as jest.Mock).mockReturnValueOnce('not-a-number');
-    const { result } = renderHook(() => useAudioCache());
+    const { result } = await renderHook(() => useAudioCache());
 
     const size = await result.current.getCacheSize();
     expect(size).toBe(0);
@@ -89,7 +89,7 @@ describe('useAudioCache', () => {
 
   test('returns 0 if getCacheSize returns null or undefined', async () => {
     (audioCache.getCacheSize as jest.Mock).mockReturnValueOnce(null);
-    const { result } = renderHook(() => useAudioCache());
+    const { result } = await renderHook(() => useAudioCache());
     expect(await result.current.getCacheSize()).toBe(0);
 
     (audioCache.getCacheSize as jest.Mock).mockReturnValueOnce(undefined);
@@ -98,10 +98,10 @@ describe('useAudioCache', () => {
 
   test('still resolves when the screen unmounts before reading it', async () => {
     (audioCache.getCacheSize as jest.Mock).mockReturnValueOnce(99);
-    const { result, unmount } = renderHook(() => useAudioCache());
+    const { result, unmount } = await renderHook(() => useAudioCache());
 
     const sizePromise = result.current.getCacheSize();
-    unmount();
+    await unmount();
 
     await expect(sizePromise).resolves.toBe(99);
   });
@@ -113,7 +113,7 @@ describe('useAudioCache', () => {
       })
       .mockReturnValueOnce(77);
 
-    const { result } = renderHook(() => useAudioCache());
+    const { result } = await renderHook(() => useAudioCache());
 
     expect(await result.current.getCacheSize()).toBe(0); // first call fails
     expect(await result.current.getCacheSize()).toBe(77); // second call succeeds

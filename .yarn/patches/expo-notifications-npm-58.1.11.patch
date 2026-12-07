@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/notifications/notifications/presentation/ExpoNotificationPresentationModule.kt b/android/src/main/java/expo/modules/notifications/notifications/presentation/ExpoNotificationPresentationModule.kt
-index c7b932b368f4b8e77f54186eca3774354c5aa3d5..fc3ae9bce76490e7c15466e68645bcc3dd709f55 100644
+index c7b932b..fc3ae9b 100644
 --- a/android/src/main/java/expo/modules/notifications/notifications/presentation/ExpoNotificationPresentationModule.kt
 +++ b/android/src/main/java/expo/modules/notifications/notifications/presentation/ExpoNotificationPresentationModule.kt
 @@ -2,6 +2,8 @@ package expo.modules.notifications.notifications.presentation
@@ -34,7 +34,7 @@ index c7b932b368f4b8e77f54186eca3774354c5aa3d5..fc3ae9bce76490e7c15466e68645bcc3
        getAllPresented(
          context,
 diff --git a/android/src/main/java/expo/modules/notifications/notifications/scheduling/NotificationScheduler.kt b/android/src/main/java/expo/modules/notifications/notifications/scheduling/NotificationScheduler.kt
-index 933c65904f91176db0b4f978d092654eee59cdfb..918d3feb0003dbc7ee6aa8389c1e7d920aed538f 100644
+index 933c659..918d3fe 100644
 --- a/android/src/main/java/expo/modules/notifications/notifications/scheduling/NotificationScheduler.kt
 +++ b/android/src/main/java/expo/modules/notifications/notifications/scheduling/NotificationScheduler.kt
 @@ -36,14 +36,20 @@ open class NotificationScheduler : Module() {

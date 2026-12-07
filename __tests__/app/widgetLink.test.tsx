@@ -36,32 +36,32 @@ beforeEach(() => {
 });
 test('a verified private ingress recomputes eligibility and attributes the resulting review', async () => {
   mockQuery.mockResolvedValue([createTestWord({ fsrs_state: 0 })]);
-  render(<WordWidgetLink />);
+  await render(<WordWidgetLink />);
   await waitFor(() =>
     expect(destination()).toEqual({ pathname: ROUTE_PATHS.REVIEW, params: { source: 'widget' } }),
   );
 });
 test('a previous owner token opens the Practice tab without fetching private words', async () => {
   jest.mocked(widgetBridge!.matchesOwner).mockReturnValue(false);
-  render(<WordWidgetLink />);
+  await render(<WordWidgetLink />);
   await waitFor(() => expect(destination()).toBe(ROUTE_PATHS.PRACTICE_TAB));
   expect(mockQuery).not.toHaveBeenCalled();
 });
 test('an offline private tap keeps Practice reachable', async () => {
   mockQuery.mockRejectedValue(new Error('offline'));
-  render(<WordWidgetLink />);
+  await render(<WordWidgetLink />);
   await waitFor(() => expect(destination()).toBe(ROUTE_PATHS.PRACTICE_TAB));
 });
-test('unrecognized intents recover to Explore without counting a widget open', () => {
+test('unrecognized intents recover to Explore without counting a widget open', async () => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'unknown' });
-  render(<WordWidgetLink />);
+  await render(<WordWidgetLink />);
   expect(destination()).toBe(ROUTE_PATHS.EXPLORE_TAB);
   expect(analytics.track).not.toHaveBeenCalled();
 });
 
-test('a public widget word opens the exact occurrence in the full reader', () => {
+test('a public widget word opens the exact occurrence in the full reader', async () => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'word', p: '1.0' });
-  render(<WordWidgetLink />);
+  await render(<WordWidgetLink />);
   expect(destination()).toEqual({
     pathname: ROUTE_PATHS.ARTICLE,
     params: { id: 559, sentenceId: 7107, wordId: 59292, disableAutoScroll: 'true', source: 'word' },
@@ -69,23 +69,23 @@ test('a public widget word opens the exact occurrence in the full reader', () =>
   expect(mockQuery).not.toHaveBeenCalled();
 });
 
-test('a personal word link resolves only for the current generation', () => {
+test('a personal word link resolves only for the current generation', async () => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'word', v: 'token', r: '18276' });
-  const { rerender } = render(<WordWidgetLink />);
+  const { rerender } = await render(<WordWidgetLink />);
   expect(destination()).toEqual({
     pathname: ROUTE_PATHS.WORD_DETAIL,
     params: { rootId: 18276 },
   });
   jest.mocked(widgetBridge!.matchesOwner).mockReturnValue(false);
-  rerender(<WordWidgetLink />);
+  await rerender(<WordWidgetLink />);
   expect(destination()).toBe(ROUTE_PATHS.EXPLORE_TAB);
 });
 
-test('a verified article passage link opens the source sentence', () => {
+test('a verified article passage link opens the source sentence', async () => {
   jest
     .mocked(useLocalSearchParams)
     .mockReturnValue({ action: 'passage', v: 'token', a: '559', s: '7106' });
-  render(<WordWidgetLink />);
+  await render(<WordWidgetLink />);
   expect(destination()).toEqual({
     pathname: ROUTE_PATHS.ARTICLE,
     params: { id: 559, sentenceId: 7106, disableAutoScroll: 'true', source: 'word' },

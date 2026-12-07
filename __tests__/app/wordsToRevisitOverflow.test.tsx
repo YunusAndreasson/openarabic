@@ -89,11 +89,11 @@ const seeAll = (total: number): string =>
   STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', String(total));
 
 describe('Words to revisit — overflow into the dictionary', () => {
-  test('a truncated list says how many there are and opens all of them', () => {
+  test('a truncated list says how many there are and opens all of them', async () => {
     const total = LEECH_LIST_LIMIT + 27;
     givenLeeches(total);
 
-    const view = render(<WordsToRevisitScreen />);
+    const view = await render(<WordsToRevisitScreen />);
 
     // The count is the real one, not the twenty rows above it.
     const row = view.getByText(seeAll(total));
@@ -101,7 +101,7 @@ describe('Words to revisit — overflow into the dictionary', () => {
     expect(view.getByText(seeAll(total))).toBeTruthy();
     expect(view.queryByText(seeAll(LEECH_LIST_LIMIT))).toBeNull();
 
-    fireEvent.press(row);
+    await fireEvent.press(row);
 
     // `struggling` runs the same `isLeechWord` predicate this list ranks by, so
     // the sheet and the list it opens can never disagree about which words
@@ -112,7 +112,7 @@ describe('Words to revisit — overflow into the dictionary', () => {
     });
   });
 
-  test('the scope it navigates with is one the dictionary will actually accept', () => {
+  test('the scope it navigates with is one the dictionary will actually accept', async () => {
     // The bug this exists for: the row navigated with `struggling`, the screen
     // validated the param with `isNarrowScope` (horizon-*/depth-* only), and the
     // scope was silently dropped — so "See all 47" opened the entire vocabulary.
@@ -121,27 +121,27 @@ describe('Words to revisit — overflow into the dictionary', () => {
     givenLeeches(LEECH_LIST_LIMIT + 5);
     mockNavigate.mockClear();
 
-    const view = render(<WordsToRevisitScreen />);
-    fireEvent.press(view.getByText(seeAll(LEECH_LIST_LIMIT + 5)));
+    const view = await render(<WordsToRevisitScreen />);
+    await fireEvent.press(view.getByText(seeAll(LEECH_LIST_LIMIT + 5)));
 
     const [{ params }] = mockNavigate.mock.calls[0] as [{ params: { scope: string } }];
     expect(isDictionaryScope(params.scope)).toBe(true);
   });
 
-  test('a list that fits offers no way to see what it is already showing', () => {
+  test('a list that fits offers no way to see what it is already showing', async () => {
     givenLeeches(LEECH_LIST_LIMIT - 1);
 
-    const view = render(<WordsToRevisitScreen />);
+    const view = await render(<WordsToRevisitScreen />);
 
     expect(view.queryByText(seeAll(LEECH_LIST_LIMIT - 1))).toBeNull();
   });
 
-  test('exactly at the cap is not truncation', () => {
+  test('exactly at the cap is not truncation', async () => {
     // The boundary the `>` is there for: twenty leeches fill the list exactly,
     // so there is nothing on the other side of the tap.
     givenLeeches(LEECH_LIST_LIMIT);
 
-    const view = render(<WordsToRevisitScreen />);
+    const view = await render(<WordsToRevisitScreen />);
 
     expect(view.queryByText(seeAll(LEECH_LIST_LIMIT))).toBeNull();
   });
@@ -156,12 +156,12 @@ describe('Words to revisit — overflow into the dictionary', () => {
    * each deliberate enough to pin down.
    */
   describe('the rows', () => {
-    test('a row opens that word inline, instead of leading nowhere', () => {
+    test('a row opens that word inline, instead of leading nowhere', async () => {
       givenLeeches(3);
       mockNavigate.mockClear();
 
-      const view = render(<WordsToRevisitScreen />);
-      fireEvent.press(view.getByText('كلمة1'));
+      const view = await render(<WordsToRevisitScreen />);
+      await fireEvent.press(view.getByText('كلمة1'));
 
       // No second navigation — the sheet stays open and swaps its own content
       // for the word's detail, the fix for the close-then-reopen gap
@@ -170,48 +170,48 @@ describe('Words to revisit — overflow into the dictionary', () => {
       expect(view.getByText(STRINGS.WORD_SHEET_OPEN_IN_DICTIONARY)).toBeTruthy();
     });
 
-    test('the back control returns from a word to the list', () => {
+    test('the back control returns from a word to the list', async () => {
       givenLeeches(3);
 
-      const view = render(<WordsToRevisitScreen />);
-      fireEvent.press(view.getByText('كلمة1'));
+      const view = await render(<WordsToRevisitScreen />);
+      await fireEvent.press(view.getByText('كلمة1'));
       expect(view.getByText(STRINGS.WORD_SHEET_OPEN_IN_DICTIONARY)).toBeTruthy();
 
-      fireEvent.press(view.getByLabelText(STRINGS.WORDS_TO_REVISIT_BACK_A11Y));
+      await fireEvent.press(view.getByLabelText(STRINGS.WORDS_TO_REVISIT_BACK_A11Y));
 
       expect(view.queryByText(STRINGS.WORD_SHEET_OPEN_IN_DICTIONARY)).toBeNull();
       expect(view.getByText('كلمة2')).toBeTruthy();
     });
 
-    test('opening a word from the dictionary hop still goes through the practice tab', () => {
+    test('opening a word from the dictionary hop still goes through the practice tab', async () => {
       // The one hop this refactor did not remove: from the inline word detail,
       // "Open in Your words" still leaves this sheet's tab entirely, so it
       // keeps paying iOS's dismiss-before-present cost.
       givenLeeches(3);
       mockNavigate.mockClear();
 
-      const view = render(<WordsToRevisitScreen />);
-      fireEvent.press(view.getByText('كلمة1'));
-      fireEvent.press(view.getByText(STRINGS.WORD_SHEET_OPEN_IN_DICTIONARY));
+      const view = await render(<WordsToRevisitScreen />);
+      await fireEvent.press(view.getByText('كلمة1'));
+      await fireEvent.press(view.getByText(STRINGS.WORD_SHEET_OPEN_IN_DICTIONARY));
 
       expect(mockNavigate).toHaveBeenCalledWith(getPracticeWordRoute(rootId(1)));
     });
 
-    test('the forgot-count is plain text, not twenty red badges', () => {
+    test('the forgot-count is plain text, not twenty red badges', async () => {
       // Every row here is a leech, so colouring all of them as errors says
       // nothing the sheet's own title has not already said.
       givenLeeches(1);
 
-      const view = render(<WordsToRevisitScreen />);
+      const view = await render(<WordsToRevisitScreen />);
 
       const lapses = String(LEECH_MIN_LAPSES + 1);
       expect(view.getByText(STRINGS.FORGOT_N_TIMES.replace('{count}', lapses))).toBeTruthy();
     });
 
-    test('offers no inline reset — it is destructive, rare, and one tap away', () => {
+    test('offers no inline reset — it is destructive, rare, and one tap away', async () => {
       givenLeeches(3);
 
-      const view = render(<WordsToRevisitScreen />);
+      const view = await render(<WordsToRevisitScreen />);
 
       expect(view.queryByTestId('mock-icon-refresh')).toBeNull();
     });

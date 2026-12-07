@@ -83,8 +83,8 @@ jest.mock('@/hooks/theme/useColors', () =>
 import { ErrorBoundary } from '@/app/article/[id]';
 import { ROUTE_PATHS } from '@/constants/routes';
 
-const renderBoundary = (retry = jest.fn(() => Promise.resolve())) => {
-  render(<ErrorBoundary error={new Error('render failed')} retry={retry} />);
+const renderBoundary = async (retry = jest.fn(() => Promise.resolve())) => {
+  await render(<ErrorBoundary error={new Error('render failed')} retry={retry} />);
   return retry;
 };
 
@@ -93,35 +93,35 @@ describe('article reader ErrorBoundary', () => {
     mockCanDismiss.mockReturnValue(true);
   });
 
-  test('draws the screen fallback and a way out', () => {
-    renderBoundary();
+  test('draws the screen fallback and a way out', async () => {
+    await renderBoundary();
 
     expect(screen.getByText('fallback')).toBeOnTheScreen();
     expect(screen.getByText('close reader')).toBeOnTheScreen();
   });
 
-  test('Refresh renders the reader again', () => {
-    const retry = renderBoundary();
+  test('Refresh renders the reader again', async () => {
+    const retry = await renderBoundary();
 
-    fireEvent.press(screen.getByText('refresh'));
+    await fireEvent.press(screen.getByText('refresh'));
 
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  test('close dismisses the modal back to what presented it', () => {
-    renderBoundary();
+  test('close dismisses the modal back to what presented it', async () => {
+    await renderBoundary();
 
-    fireEvent.press(screen.getByText('close reader'));
+    await fireEvent.press(screen.getByText('close reader'));
 
     expect(mockDismiss).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  test('close lands on Explore when nothing presented the reader (cold deep link)', () => {
+  test('close lands on Explore when nothing presented the reader (cold deep link)', async () => {
     mockCanDismiss.mockReturnValue(false);
-    renderBoundary();
+    await renderBoundary();
 
-    fireEvent.press(screen.getByText('close reader'));
+    await fireEvent.press(screen.getByText('close reader'));
 
     expect(mockDismiss).not.toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.EXPLORE_TAB);

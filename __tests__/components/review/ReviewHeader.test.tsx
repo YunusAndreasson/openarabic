@@ -77,22 +77,22 @@ describe('ReviewHeader', () => {
   });
 
   describe('Rendering', () => {
-    test('renders with progress bar', () => {
-      const { getByTestId } = render(<ReviewHeader progress={5} maxProgress={10} />);
+    test('renders with progress bar', async () => {
+      const { getByTestId } = await render(<ReviewHeader progress={5} maxProgress={10} />);
 
       expect(getByTestId('progress-bar')).toBeTruthy();
     });
 
-    test('renders close button when onClose is provided', () => {
-      const { getByTestId } = render(
+    test('renders close button when onClose is provided', async () => {
+      const { getByTestId } = await render(
         <ReviewHeader progress={5} maxProgress={10} onClose={mockOnClose} />,
       );
 
       expect(getByTestId('icon-close')).toBeTruthy();
     });
 
-    test('does not render close button when onClose is not provided', () => {
-      const { queryByTestId } = render(<ReviewHeader progress={5} maxProgress={10} />);
+    test('does not render close button when onClose is not provided', async () => {
+      const { queryByTestId } = await render(<ReviewHeader progress={5} maxProgress={10} />);
 
       expect(queryByTestId('icon-close')).toBeNull();
     });
@@ -103,8 +103,8 @@ describe('ReviewHeader', () => {
       [0, '0 words done'],
       [1, '1 word done'],
       [2, '2 words done'],
-    ] as const)('announces %i completed words', (wordsDone, label) => {
-      const { getByRole } = render(
+    ] as const)('announces %i completed words', async (wordsDone, label) => {
+      const { getByRole } = await render(
         <ReviewHeader progress={10} maxProgress={10} wordsDone={wordsDone} />,
       );
       expect(getByRole('progressbar', { name: `10% through this round, ${label}` })).toBeTruthy();
@@ -114,8 +114,8 @@ describe('ReviewHeader', () => {
       ['keeps the high-water mark when current progress falls', 8, 10, 10],
       ['shows current progress when it exceeds the high-water mark', 15, 10, 15],
       ['keeps a zero baseline at zero', 0, 0, 0],
-    ])('%s', (_label, progress, maxProgress, expected) => {
-      const { getByTestId } = render(
+    ])('%s', async (_label, progress, maxProgress, expected) => {
+      const { getByTestId } = await render(
         <ReviewHeader progress={progress} maxProgress={maxProgress} />,
       );
 
@@ -124,8 +124,8 @@ describe('ReviewHeader', () => {
   });
 
   describe('Close Button Interaction', () => {
-    test('calls onClose when close button is pressed', () => {
-      const { getByTestId } = render(
+    test('calls onClose when close button is pressed', async () => {
+      const { getByTestId } = await render(
         <ReviewHeader progress={5} maxProgress={10} onClose={mockOnClose} />,
       );
 
@@ -134,7 +134,7 @@ describe('ReviewHeader', () => {
       const pressable = closeIcon.parent;
 
       expect(pressable).not.toBeNull();
-      fireEvent.press(pressable!);
+      await fireEvent.press(pressable!);
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
 
@@ -148,15 +148,15 @@ describe('ReviewHeader', () => {
     // navigation, and tier 0 in utils/haptics is everything that only moves the
     // UI. A chrome button that lands as hard as a grade leaves the grade
     // nothing to be louder than.
-    test('the close button carries its own press feedback, at the faintest tier', () => {
+    test('the close button carries its own press feedback, at the faintest tier', async () => {
       const { selectionFeedback, lightFeedback } = require('@/utils/haptics');
-      const { getByTestId } = render(
+      const { getByTestId } = await render(
         <ReviewHeader progress={5} maxProgress={10} onClose={mockOnClose} />,
       );
 
       const pressable = getByTestId('icon-close').parent;
       expect(pressable).toBeTruthy();
-      fireEvent.press(pressable!);
+      await fireEvent.press(pressable!);
 
       expect(selectionFeedback).toHaveBeenCalledTimes(1);
       expect(lightFeedback).not.toHaveBeenCalled();
@@ -168,9 +168,9 @@ describe('ReviewHeader', () => {
   // grade already felt. The header says how far through the session you are,
   // and nothing else.
   describe('No run counter', () => {
-    test('the header carries progress and the way out, nothing else', () => {
+    test('the header carries progress and the way out, nothing else', async () => {
       const { lightFeedback } = require('@/utils/haptics');
-      const { queryByText } = render(<ReviewHeader progress={50} maxProgress={50} />);
+      const { queryByText } = await render(<ReviewHeader progress={50} maxProgress={50} />);
 
       expect(queryByText(/in a row/)).toBeNull();
       expect(lightFeedback).not.toHaveBeenCalled();

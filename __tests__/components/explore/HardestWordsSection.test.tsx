@@ -95,92 +95,94 @@ describe('HardestWordsSection', () => {
     mockPrefetch.mockClear();
   });
 
-  test('renders nothing when the learner has no leeches', () => {
+  test('renders nothing when the learner has no leeches', async () => {
     setRevisit({ leeches: [], totalCount: 0 });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
     expect(screen.queryByText(STRINGS.SECTION_HARDEST_WORDS)).toBeNull();
   });
 
-  test('renders nothing while loading, so the tab never shows a half-built rail', () => {
+  test('renders nothing while loading, so the tab never shows a half-built rail', async () => {
     setRevisit({ leeches: [leech(1)], totalCount: 1, isLoading: true });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
     expect(screen.queryByText(STRINGS.SECTION_HARDEST_WORDS)).toBeNull();
   });
 
-  test('renders nothing on error rather than an error band on a reading tab', () => {
+  test('renders nothing on error rather than an error band on a reading tab', async () => {
     setRevisit({ leeches: [leech(1)], totalCount: 1, isError: true });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
     expect(screen.queryByText(STRINGS.SECTION_HARDEST_WORDS)).toBeNull();
   });
 
-  test('shows one card per leech, with its headword and meaning', () => {
+  test('shows one card per leech, with its headword and meaning', async () => {
     setRevisit({ leeches: [leech(3)], totalCount: 1 });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
     expect(screen.getByText(STRINGS.SECTION_HARDEST_WORDS)).toBeTruthy();
     expect(screen.getByText('كلمة3')).toBeTruthy();
     expect(screen.getByText('Corruption')).toBeTruthy();
   });
 
-  test('does not print the lapse count on the card', () => {
+  test('does not print the lapse count on the card', async () => {
     // The count is the sort key, not content: "Hardest words right now" above
     // the rail has already said these are the ones being lost, so a per-card "4× forgot"
     // restates the heading on every card and reads as a scoreboard. It survives
     // where it is the subject — the revisit sheet, and the stat row in the sheet
     // this card opens.
     setRevisit({ leeches: [leech(3)], totalCount: 1 });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
     expect(
       screen.queryByText(STRINGS.FORGOT_N_TIMES.replace('{count}', String(LEECH_MIN_LAPSES + 3))),
     ).toBeNull();
   });
 
-  test('caps the rail at ten cards even though the hook hands back more', () => {
+  test('caps the rail at ten cards even though the hook hands back more', async () => {
     const words = Array.from({ length: 15 }, (_, index) => leech(index + 1));
     setRevisit({ leeches: words, totalCount: 15 });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
     expect(screen.getByText('كلمة10')).toBeTruthy();
     expect(screen.queryByText('كلمة11')).toBeNull();
   });
 
-  test('the overflow card counts every leech, not the ten on screen', () => {
+  test('the overflow card counts every leech, not the ten on screen', async () => {
     const words = Array.from({ length: 12 }, (_, index) => leech(index + 1));
     setRevisit({ leeches: words, totalCount: 47 });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
     expect(
       screen.getByText(STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', '47')),
     ).toBeTruthy();
   });
 
-  test('no overflow card when the rail is already showing everything', () => {
+  test('no overflow card when the rail is already showing everything', async () => {
     const words = Array.from({ length: 4 }, (_, index) => leech(index + 1));
     setRevisit({ leeches: words, totalCount: 4 });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
     expect(screen.queryByText(/See all/)).toBeNull();
   });
 
-  test('the overflow card opens the full revisit list', () => {
+  test('the overflow card opens the full revisit list', async () => {
     const words = Array.from({ length: 12 }, (_, index) => leech(index + 1));
     setRevisit({ leeches: words, totalCount: 47 });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
-    fireEvent.press(screen.getByText(STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', '47')));
+    await fireEvent.press(
+      screen.getByText(STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', '47')),
+    );
 
     expect(mockPush).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_WORDS_TO_REVISIT);
   });
 
-  test('tapping a card prefetches its root explanation and opens the word sheet', () => {
+  test('tapping a card prefetches its root explanation and opens the word sheet', async () => {
     setRevisit({ leeches: [leech(9)], totalCount: 1 });
-    render(<HardestWordsSection />);
+    await render(<HardestWordsSection />);
 
-    fireEvent.press(screen.getByText('كلمة9'));
+    await fireEvent.press(screen.getByText('كلمة9'));
 
     // Prefetched BEFORE the push, so the root panel is painted by the time the
     // sheet lands rather than a beat after it — and keyed to the SAME query the

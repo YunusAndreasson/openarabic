@@ -72,31 +72,31 @@ describe('GetStartedChecklist', () => {
     mockNavigate.mockReset();
   });
 
-  it('derives the progress denominator from the item list', () => {
-    const { getByText } = render(
+  it('derives the progress denominator from the item list', async () => {
+    const { getByText } = await render(
       <GetStartedChecklist articlesData={ARTICLES} checklist={buildChecklist({ doneCount: 1 })} />,
     );
 
     expect(getByText('1 of 4')).toBeTruthy();
   });
 
-  it('sends the practice row to the Practice tab, not into an article', () => {
-    const { getByText } = render(
+  it('sends the practice row to the Practice tab, not into an article', async () => {
+    const { getByText } = await render(
       <GetStartedChecklist articlesData={ARTICLES} checklist={buildChecklist()} />,
     );
 
-    fireEvent.press(getByText('Practice your first word'));
+    await fireEvent.press(getByText('Practice your first word'));
 
     expect(mockNavigate).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_TAB);
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('sends the reading rows into the starter article', () => {
-    const { getByText } = render(
+  it('sends the reading rows into the starter article', async () => {
+    const { getByText } = await render(
       <GetStartedChecklist articlesData={ARTICLES} checklist={buildChecklist()} />,
     );
 
-    fireEvent.press(getByText('Read your first text'));
+    await fireEvent.press(getByText('Read your first text'));
 
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith(
@@ -106,35 +106,35 @@ describe('GetStartedChecklist', () => {
 
   // Eligible is not on screen: the card waits behind the welcome intro, and
   // Onboarding Checklist Shown used to fire while it did.
-  it('reports itself shown only once it is actually on screen', () => {
+  it('reports itself shown only once it is actually on screen', async () => {
     const trackShown = jest.fn();
     const checklist = buildChecklist({ doneCount: 2, trackShown });
-    const { rerender } = render(
+    const { rerender } = await render(
       <GetStartedChecklist articlesData={ARTICLES} checklist={checklist} isSuppressedByIntro />,
     );
 
     expect(trackShown).not.toHaveBeenCalled();
 
-    rerender(<GetStartedChecklist articlesData={ARTICLES} checklist={checklist} />);
+    await rerender(<GetStartedChecklist articlesData={ARTICLES} checklist={checklist} />);
 
     expect(trackShown).toHaveBeenCalledWith(2);
   });
 
-  it('puts the card away from the close glyph in its header, without opening anything', () => {
+  it('puts the card away from the close glyph in its header, without opening anything', async () => {
     const dismiss = jest.fn();
-    const { getByLabelText } = render(
+    const { getByLabelText } = await render(
       <GetStartedChecklist articlesData={ARTICLES} checklist={buildChecklist({ dismiss })} />,
     );
 
-    fireEvent.press(getByLabelText(STRINGS.CHECKLIST_DISMISS_A11Y));
+    await fireEvent.press(getByLabelText(STRINGS.CHECKLIST_DISMISS_A11Y));
 
     expect(dismiss).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('renders nothing while the welcome intro is on screen', () => {
-    const { queryByText } = render(
+  it('renders nothing while the welcome intro is on screen', async () => {
+    const { queryByText } = await render(
       <GetStartedChecklist
         articlesData={ARTICLES}
         checklist={buildChecklist()}
@@ -145,8 +145,8 @@ describe('GetStartedChecklist', () => {
     expect(queryByText('Get started')).toBeNull();
   });
 
-  it('renders nothing once the checklist has been completed', () => {
-    const { queryByText } = render(
+  it('renders nothing once the checklist has been completed', async () => {
+    const { queryByText } = await render(
       <GetStartedChecklist
         articlesData={ARTICLES}
         checklist={buildChecklist({ isChecklistVisible: false })}

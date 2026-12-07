@@ -25,77 +25,77 @@ describe('ThemedInput', () => {
   });
 
   describe('Basic Rendering', () => {
-    test('renders with placeholder', () => {
-      const { getByPlaceholderText } = render(<ThemedInput placeholder="Enter text" />);
+    test('renders with placeholder', async () => {
+      const { getByPlaceholderText } = await render(<ThemedInput placeholder="Enter text" />);
 
       expect(getByPlaceholderText('Enter text')).toBeTruthy();
     });
 
-    test('renders with value', () => {
-      const { getByDisplayValue } = render(<ThemedInput value="Test value" />);
+    test('renders with value', async () => {
+      const { getByDisplayValue } = await render(<ThemedInput value="Test value" />);
 
       expect(getByDisplayValue('Test value')).toBeTruthy();
     });
   });
 
   describe('Focus States', () => {
-    test('handles focus event', () => {
+    test('handles focus event', async () => {
       const onFocus = jest.fn();
-      const { getByPlaceholderText, getByTestId } = render(
+      const { getByPlaceholderText, getByTestId } = await render(
         <ThemedInput icon="mail" placeholder="Focus me" onFocus={onFocus} />,
       );
       const input = getByPlaceholderText('Focus me');
 
       expect(getByTestId('mock-icon-mail')).toHaveProp('color', '#666666');
 
-      fireEvent(input, 'focus');
+      await fireEvent(input, 'focus');
 
       expect(onFocus).toHaveBeenCalledTimes(1);
       expect(getByTestId('mock-icon-mail')).toHaveProp('color', '#4a7c59');
     });
 
-    test('handles blur event', () => {
+    test('handles blur event', async () => {
       const onBlur = jest.fn();
-      const { getByPlaceholderText } = render(
+      const { getByPlaceholderText } = await render(
         <ThemedInput placeholder="Blur me" onBlur={onBlur} />,
       );
 
-      fireEvent(getByPlaceholderText('Blur me'), 'blur');
+      await fireEvent(getByPlaceholderText('Blur me'), 'blur');
 
       expect(onBlur).toHaveBeenCalled();
     });
   });
 
   describe('Text Input', () => {
-    test('handles text change', () => {
+    test('handles text change', async () => {
       const onChangeText = jest.fn();
-      const { getByPlaceholderText } = render(
+      const { getByPlaceholderText } = await render(
         <ThemedInput placeholder="Type here" onChangeText={onChangeText} />,
       );
 
-      fireEvent.changeText(getByPlaceholderText('Type here'), 'New text');
+      await fireEvent.changeText(getByPlaceholderText('Type here'), 'New text');
 
       expect(onChangeText).toHaveBeenCalledWith('New text');
     });
   });
 
   describe('Error State', () => {
-    test('displays error message', () => {
-      const { getByText } = render(<ThemedInput error="Invalid input" />);
+    test('displays error message', async () => {
+      const { getByText } = await render(<ThemedInput error="Invalid input" />);
 
       expect(getByText('Invalid input')).toBeTruthy();
     });
   });
 
   describe('Hint State', () => {
-    test('displays hint message', () => {
-      const { getByText } = render(<ThemedInput hint="Enter your email" />);
+    test('displays hint message', async () => {
+      const { getByText } = await render(<ThemedInput hint="Enter your email" />);
 
       expect(getByText('Enter your email')).toBeTruthy();
     });
 
-    test('error takes precedence over hint', () => {
-      const { getByText, queryByText } = render(
+    test('error takes precedence over hint', async () => {
+      const { getByText, queryByText } = await render(
         <ThemedInput error="Error message" hint="Hint message" />,
       );
 
@@ -105,14 +105,14 @@ describe('ThemedInput', () => {
   });
 
   describe('Icons', () => {
-    test('renders the requested left icon', () => {
-      const { getByTestId } = render(<ThemedInput icon="mail" placeholder="Email" />);
+    test('renders the requested left icon', async () => {
+      const { getByTestId } = await render(<ThemedInput icon="mail" placeholder="Email" />);
 
       expect(getByTestId('mock-icon-mail')).toHaveProp('name', 'mail');
     });
 
-    test('exposes the right-icon action to screen readers', () => {
-      const { getByLabelText, getByTestId } = render(
+    test('exposes the right-icon action to screen readers', async () => {
+      const { getByLabelText, getByTestId } = await render(
         <ThemedInput
           rightIcon="eye"
           rightIconAccessibilityLabel="Show password"
@@ -124,9 +124,9 @@ describe('ThemedInput', () => {
       expect(getByLabelText('Show password')).toHaveProp('accessibilityRole', 'button');
     });
 
-    test('invokes the right-icon action when pressed', () => {
+    test('invokes the right-icon action when pressed', async () => {
       const onRightIconPress = jest.fn();
-      const { getByLabelText } = render(
+      const { getByLabelText } = await render(
         <ThemedInput
           rightIcon="eye"
           rightIconAccessibilityLabel="Show password"
@@ -135,7 +135,7 @@ describe('ThemedInput', () => {
         />,
       );
 
-      fireEvent.press(getByLabelText('Show password'));
+      await fireEvent.press(getByLabelText('Show password'));
 
       expect(onRightIconPress).toHaveBeenCalledTimes(1);
     });
@@ -144,8 +144,8 @@ describe('ThemedInput', () => {
   describe('Typography', () => {
     // A TextInput inherits no font family, so typed text fell back to SF Pro /
     // Roboto while every other English string in the app is Inter.
-    test('sets typed text in the English face', () => {
-      const { getByPlaceholderText } = render(<ThemedInput placeholder="email" />);
+    test('sets typed text in the English face', async () => {
+      const { getByPlaceholderText } = await render(<ThemedInput placeholder="email" />);
 
       const style = [getByPlaceholderText('email').props.style]
         .flat(Infinity)
@@ -160,8 +160,10 @@ describe('ThemedInput', () => {
   describe('Multiline', () => {
     // The feedback form's message box used to be a raw TextInput: no app font,
     // no selection colour, its own border. It is this variant now.
-    test('is a top-aligned prose field with sentence case and autocorrect', () => {
-      const { getByPlaceholderText } = render(<ThemedInput multiline placeholder="Message" />);
+    test('is a top-aligned prose field with sentence case and autocorrect', async () => {
+      const { getByPlaceholderText } = await render(
+        <ThemedInput multiline placeholder="Message" />,
+      );
 
       const input = getByPlaceholderText('Message');
       expect(input.props.multiline).toBe(true);
@@ -170,8 +172,8 @@ describe('ThemedInput', () => {
       expect(input.props.autoCorrect).toBe(true);
     });
 
-    test('a caller still overrides the prose defaults', () => {
-      const { getByPlaceholderText } = render(
+    test('a caller still overrides the prose defaults', async () => {
+      const { getByPlaceholderText } = await render(
         <ThemedInput multiline autoCapitalize="none" placeholder="Message" />,
       );
 
@@ -180,15 +182,15 @@ describe('ThemedInput', () => {
   });
 
   describe('Accessibility', () => {
-    test('disables auto capitalization', () => {
-      const { getByPlaceholderText } = render(<ThemedInput placeholder="email" />);
+    test('disables auto capitalization', async () => {
+      const { getByPlaceholderText } = await render(<ThemedInput placeholder="email" />);
 
       const input = getByPlaceholderText('email');
       expect(input.props.autoCapitalize).toBe('none');
     });
 
-    test('disables auto correct', () => {
-      const { getByPlaceholderText } = render(<ThemedInput placeholder="email" />);
+    test('disables auto correct', async () => {
+      const { getByPlaceholderText } = await render(<ThemedInput placeholder="email" />);
 
       const input = getByPlaceholderText('email');
       expect(input.props.autoCorrect).toBeFalsy();

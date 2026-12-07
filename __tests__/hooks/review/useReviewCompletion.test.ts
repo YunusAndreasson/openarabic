@@ -96,12 +96,12 @@ describe('useReviewCompletion', () => {
   };
 
   describe('Lifecycle', () => {
-    test('should not crash with undefined metrics', () => {
-      expect(() => renderHook(() => useReviewCompletion())).not.toThrow();
+    test('should not crash with undefined metrics', async () => {
+      await expect(renderHook(() => useReviewCompletion())).resolves.not.toThrow();
     });
 
-    test('does nothing for a zero-word session', () => {
-      renderHook(() =>
+    test('does nothing for a zero-word session', async () => {
+      await renderHook(() =>
         useReviewCompletion({
           ...mockSessionMetrics,
           wordsReviewed: 0,
@@ -123,7 +123,7 @@ describe('useReviewCompletion', () => {
     });
 
     test('records every completion effect for a real session', async () => {
-      renderHook(() => useReviewCompletion(mockSessionMetrics));
+      await renderHook(() => useReviewCompletion(mockSessionMetrics));
 
       await act(async () => {
         await jest.runAllTimersAsync();
@@ -144,7 +144,7 @@ describe('useReviewCompletion', () => {
       jest.mocked(metaEvents.logPracticeSessionComplete).mockImplementation(() => {
         throw new Error('The SDK has not been initialized');
       });
-      renderHook(() => useReviewCompletion(mockSessionMetrics));
+      await renderHook(() => useReviewCompletion(mockSessionMetrics));
 
       await act(async () => {
         await jest.runAllTimersAsync();
@@ -157,7 +157,7 @@ describe('useReviewCompletion', () => {
     // once per session after the writes settle. Refreshing them here too ran
     // every refresh twice on a natural finish, the first racing the last write.
     test('leaves the query caches to the session finalize', async () => {
-      renderHook(() => useReviewCompletion(mockSessionMetrics));
+      await renderHook(() => useReviewCompletion(mockSessionMetrics));
 
       await act(async () => {
         await jest.runAllTimersAsync();

@@ -87,7 +87,7 @@ describe('useAppPreloader splash gate', () => {
 
   test('a signed-out launch and resume leave the catalog and private data untouched', async () => {
     mockUser = null;
-    const { result } = renderPreloader();
+    const { result } = await renderPreloader();
     await act(async () => {
       await result.current.preloadAppData();
       await result.current.preloadAppData();
@@ -100,7 +100,7 @@ describe('useAppPreloader splash gate', () => {
 
   test('an offline cold start settles every awaited query and hides the splash', async () => {
     onlineManager.setOnline(false);
-    const { result } = renderPreloader();
+    const { result } = await renderPreloader();
 
     await act(async () => {
       await result.current.preloadAppData();
@@ -116,7 +116,7 @@ describe('useAppPreloader splash gate', () => {
   });
 
   test('an online failure is not retried on the splash path either', async () => {
-    const { result } = renderPreloader();
+    const { result } = await renderPreloader();
 
     await act(async () => {
       await result.current.preloadAppData();

@@ -10,18 +10,18 @@ describe('createRequiredContext', () => {
     'useThing must be used within a ThingProvider',
   );
 
-  test('throws the caller’s message when no provider is mounted', () => {
-    expect(() => renderHook(() => useThing())).toThrow(
+  test('throws the caller’s message when no provider is mounted', async () => {
+    await expect(renderHook(() => useThing())).rejects.toThrow(
       'useThing must be used within a ThingProvider',
     );
   });
 
-  test('returns the provided value inside a provider', () => {
+  test('returns the provided value inside a provider', async () => {
     const value = { name: 'thing' };
     const wrapper = ({ children }: { children: ReactNode }) => (
       <ThingContext value={value}>{children}</ThingContext>
     );
-    const { result } = renderHook(() => useThing(), { wrapper });
+    const { result } = await renderHook(() => useThing(), { wrapper });
     expect(result.current).toBe(value);
   });
 

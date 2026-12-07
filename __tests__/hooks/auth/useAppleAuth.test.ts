@@ -44,7 +44,7 @@ async function renderAppleProvider(): Promise<{
   config: OAuthProviderConfig;
   appleAuth: unknown;
 }> {
-  renderHook(() => useAppleAuth());
+  await renderHook(() => useAppleAuth());
   const config = jest.mocked(useOAuthProvider).mock.lastCall?.[0];
   if (!config) throw new Error('useAppleAuth did not register a provider');
   return { config, appleAuth: await config.loadModule() };

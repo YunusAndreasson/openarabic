@@ -136,35 +136,35 @@ describe('CompletionScreen Component', () => {
   });
 
   describe('Basic Rendering', () => {
-    test('renders completion screen with default props', () => {
-      const { getByText } = render(<CompletionScreen />);
+    test('renders completion screen with default props', async () => {
+      const { getByText } = await render(<CompletionScreen />);
 
       // Default title from STRINGS.SESSION_COMPLETE
       expect(getByText('Session complete')).toBeTruthy();
     });
 
-    test('renders with custom title', () => {
-      const { getByText } = render(<CompletionScreen title="Great Job!" />);
+    test('renders with custom title', async () => {
+      const { getByText } = await render(<CompletionScreen title="Great Job!" />);
 
       expect(getByText('Great Job!')).toBeTruthy();
     });
 
-    test('renders success icon', () => {
-      const { getByText } = render(<CompletionScreen />);
+    test('renders success icon', async () => {
+      const { getByText } = await render(<CompletionScreen />);
 
       // Default icon is 'checkmark-circle'
       expect(getByText('checkmark-circle')).toBeTruthy();
     });
 
-    test('renders with testID', () => {
-      const { getByTestId } = render(<CompletionScreen testID="completion-screen" />);
+    test('renders with testID', async () => {
+      const { getByTestId } = await render(<CompletionScreen testID="completion-screen" />);
 
       expect(getByTestId('completion-screen')).toBeTruthy();
     });
   });
 
   describe('Session Metrics Display', () => {
-    test('displays session metrics when provided', () => {
+    test('displays session metrics when provided', async () => {
       const metrics = createMockMetrics({
         wordsReviewed: 15,
         currentStreak: 7,
@@ -181,13 +181,13 @@ describe('CompletionScreen Component', () => {
         },
       ]);
 
-      const { getByText } = render(<CompletionScreen sessionMetrics={metrics} />);
+      const { getByText } = await render(<CompletionScreen sessionMetrics={metrics} />);
 
       expect(getByText('15 words reviewed')).toBeTruthy();
       expect(getByText('7-day streak')).toBeTruthy();
     });
 
-    test('displays multiple encouraging metrics', () => {
+    test('displays multiple encouraging metrics', async () => {
       const metrics = createMockMetrics();
 
       useEncouragingMetrics.mockReturnValue([
@@ -205,14 +205,14 @@ describe('CompletionScreen Component', () => {
         },
       ]);
 
-      const { getByText } = render(<CompletionScreen sessionMetrics={metrics} />);
+      const { getByText } = await render(<CompletionScreen sessionMetrics={metrics} />);
 
       expect(getByText('10 words reviewed')).toBeTruthy();
       expect(getByText('5-day streak')).toBeTruthy();
       expect(getByText('3 words mastered')).toBeTruthy();
     });
 
-    test('handles metrics with zero values', () => {
+    test('handles metrics with zero values', async () => {
       const metrics = createMockMetrics({
         wordsReviewed: 0,
         currentStreak: 0,
@@ -220,7 +220,7 @@ describe('CompletionScreen Component', () => {
 
       useEncouragingMetrics.mockReturnValue([]);
 
-      const { queryByText } = render(<CompletionScreen sessionMetrics={metrics} />);
+      const { queryByText } = await render(<CompletionScreen sessionMetrics={metrics} />);
 
       // Should not display metrics with zero values
       expect(queryByText(/0 words/)).toBeFalsy();
@@ -231,14 +231,14 @@ describe('CompletionScreen Component', () => {
   // carries the success haptic. Each row used to sit in a card behind an icon
   // in a tinted square — a trophy, a flame, an hourglass.
   describe('Plain rows', () => {
-    test('rows carry no icon of their own', () => {
+    test('rows carry no icon of their own', async () => {
       useEncouragingMetrics.mockReturnValue([
         { type: 'due', text: '10 words reviewed' },
         { type: 'daily_streak', text: '5-day streak' },
         { type: 'mastery', text: '3 words mastered' },
       ]);
 
-      const { getAllByTestId, getByText } = render(
+      const { getAllByTestId, getByText } = await render(
         <CompletionScreen sessionMetrics={createMockMetrics()} />,
       );
 
@@ -249,18 +249,18 @@ describe('CompletionScreen Component', () => {
   });
 
   describe('Review Completion Hooks', () => {
-    test('calls useReviewCompletion with metrics', () => {
+    test('calls useReviewCompletion with metrics', async () => {
       const metrics = createMockMetrics();
 
-      render(<CompletionScreen sessionMetrics={metrics} />);
+      await render(<CompletionScreen sessionMetrics={metrics} />);
 
       expect(useReviewCompletion).toHaveBeenCalledWith(metrics, undefined);
     });
 
-    test('calls useEncouragingMetrics with metrics and dailyStreak', () => {
+    test('calls useEncouragingMetrics with metrics and dailyStreak', async () => {
       const metrics = createMockMetrics();
 
-      render(<CompletionScreen sessionMetrics={metrics} />);
+      await render(<CompletionScreen sessionMetrics={metrics} />);
 
       expect(useEncouragingMetrics).toHaveBeenCalledWith(
         metrics,
@@ -268,33 +268,33 @@ describe('CompletionScreen Component', () => {
       );
     });
 
-    test('calls useReviewCompletion even when there are no metrics', () => {
+    test('calls useReviewCompletion even when there are no metrics', async () => {
       useReviewCompletion.mockClear();
 
-      render(<CompletionScreen />);
+      await render(<CompletionScreen />);
 
       expect(useReviewCompletion).toHaveBeenCalledWith(undefined, undefined);
     });
   });
 
   describe('Continue Button', () => {
-    test('renders continue button with default text', () => {
-      const { getByText } = render(<CompletionScreen />);
+    test('renders continue button with default text', async () => {
+      const { getByText } = await render(<CompletionScreen />);
 
       expect(getByText('Continue')).toBeTruthy();
     });
 
-    test('button is pressable', () => {
-      const { getByText } = render(<CompletionScreen />);
+    test('button is pressable', async () => {
+      const { getByText } = await render(<CompletionScreen />);
 
       const button = getByText('Continue');
 
-      expect(() => fireEvent.press(button)).not.toThrow();
+      await expect(fireEvent.press(button)).resolves.not.toThrow();
     });
   });
 
   describe('Different Completion Scenarios', () => {
-    test('renders for successful practice session', () => {
+    test('renders for successful practice session', async () => {
       const metrics = createMockMetrics({
         wordsReviewed: 20,
         wordsKnown: 18,
@@ -312,7 +312,7 @@ describe('CompletionScreen Component', () => {
         },
       ]);
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <CompletionScreen title="Excellent Work!" sessionMetrics={metrics} />,
       );
 
@@ -321,7 +321,7 @@ describe('CompletionScreen Component', () => {
       expect(getByText('10-day streak')).toBeTruthy();
     });
 
-    test('renders for small session (few words)', () => {
+    test('renders for small session (few words)', async () => {
       const metrics = createMockMetrics({
         wordsReviewed: 3,
         wordsKnown: 3,
@@ -334,12 +334,12 @@ describe('CompletionScreen Component', () => {
         },
       ]);
 
-      const { getByText } = render(<CompletionScreen sessionMetrics={metrics} />);
+      const { getByText } = await render(<CompletionScreen sessionMetrics={metrics} />);
 
       expect(getByText('3 words reviewed')).toBeTruthy();
     });
 
-    test('renders for perfect session (all known)', () => {
+    test('renders for perfect session (all known)', async () => {
       const metrics = createMockMetrics({
         wordsReviewed: 10,
         wordsKnown: 10,
@@ -353,7 +353,7 @@ describe('CompletionScreen Component', () => {
         },
       ]);
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <CompletionScreen title="Perfect Session!" sessionMetrics={metrics} />,
       );
 
@@ -363,46 +363,48 @@ describe('CompletionScreen Component', () => {
   });
 
   describe('Edge Cases', () => {
-    test('handles undefined sessionMetrics', () => {
-      expect(() => render(<CompletionScreen />)).not.toThrow();
+    test('handles undefined sessionMetrics', async () => {
+      await expect(render(<CompletionScreen />)).resolves.not.toThrow();
     });
 
-    test('handles empty title', () => {
-      const { queryByText } = render(<CompletionScreen title="" />);
+    test('handles empty title', async () => {
+      const { queryByText } = await render(<CompletionScreen title="" />);
 
       // Empty title should render but be empty
       expect(queryByText('Session complete')).toBeFalsy();
     });
 
-    test('handles very long title', () => {
+    test('handles very long title', async () => {
       const longTitle = 'A'.repeat(200);
 
-      const { getByText } = render(<CompletionScreen title={longTitle} />);
+      const { getByText } = await render(<CompletionScreen title={longTitle} />);
 
       expect(getByText(longTitle)).toBeTruthy();
     });
 
-    test('handles special characters in title', () => {
-      const { getByText } = render(<CompletionScreen title="Great! You've completed 100% 🎉" />);
+    test('handles special characters in title', async () => {
+      const { getByText } = await render(
+        <CompletionScreen title="Great! You've completed 100% 🎉" />,
+      );
 
       expect(getByText("Great! You've completed 100% 🎉")).toBeTruthy();
     });
 
-    test('handles RTL text in title', () => {
-      const { getByText } = render(<CompletionScreen title="أحسنت! جلسة ممتازة" />);
+    test('handles RTL text in title', async () => {
+      const { getByText } = await render(<CompletionScreen title="أحسنت! جلسة ممتازة" />);
 
       expect(getByText('أحسنت! جلسة ممتازة')).toBeTruthy();
     });
   });
 
   describe('Performance', () => {
-    test('renders without performance degradation', () => {
+    test('renders without performance degradation', async () => {
       const metrics = createMockMetrics({
         wordsReviewed: 100,
       });
 
       const start = Date.now();
-      render(<CompletionScreen sessionMetrics={metrics} />);
+      await render(<CompletionScreen sessionMetrics={metrics} />);
       const elapsed = Date.now() - start;
 
       // Should render quickly even with many metrics
@@ -411,17 +413,17 @@ describe('CompletionScreen Component', () => {
   });
 
   describe('Regression Tests', () => {
-    test('should call review completion hook for review flow', () => {
+    test('should call review completion hook for review flow', async () => {
       const metrics = createMockMetrics();
 
       useReviewCompletion.mockClear();
 
-      render(<CompletionScreen sessionMetrics={metrics} />);
+      await render(<CompletionScreen sessionMetrics={metrics} />);
 
       expect(useReviewCompletion).toHaveBeenCalledWith(metrics, undefined);
     });
 
-    test('should display metrics in order of importance', () => {
+    test('should display metrics in order of importance', async () => {
       const metrics = createMockMetrics();
 
       useEncouragingMetrics.mockReturnValue([
@@ -435,7 +437,7 @@ describe('CompletionScreen Component', () => {
         },
       ]);
 
-      const { getAllByText } = render(<CompletionScreen sessionMetrics={metrics} />);
+      const { getAllByText } = await render(<CompletionScreen sessionMetrics={metrics} />);
 
       // Both metrics should be displayed
       expect(getAllByText(/streak|reviewed/)).toBeTruthy();
@@ -460,18 +462,18 @@ describe('CompletionScreen Component', () => {
         decline: jest.fn(),
       }));
 
-    test('shows the notification ask when it wants the slot', () => {
+    test('shows the notification ask when it wants the slot', async () => {
       useNotificationPriming.mockReturnValue(notificationOn());
 
-      const { queryByText } = render(<CompletionScreen />);
+      const { queryByText } = await render(<CompletionScreen />);
       expect(queryByText(STRINGS.NOTIFICATION_PRIMING_TITLE)).toBeTruthy();
       expect(queryByText(STRINGS.VOICE_PRIMING_TITLE)).toBeNull();
     });
 
-    test('shows the voice offer when the slot is free', () => {
+    test('shows the voice offer when the slot is free', async () => {
       useVoicePriming.mockImplementation(voiceEligible());
 
-      const { queryByText } = render(<CompletionScreen />);
+      const { queryByText } = await render(<CompletionScreen />);
       expect(queryByText(STRINGS.VOICE_PRIMING_TITLE)).toBeTruthy();
       expect(queryByText(STRINGS.NOTIFICATION_PRIMING_TITLE)).toBeNull();
     });
@@ -480,29 +482,29 @@ describe('CompletionScreen Component', () => {
     // the life of the install, while the voice offer stands until answered. Voice
     // reaching the early completions is enforced upstream by
     // VOICE_FIRST_SESSION_GRACE, not by anything on this screen.
-    test('notifications win when both are eligible — never both', () => {
+    test('notifications win when both are eligible — never both', async () => {
       useNotificationPriming.mockReturnValue(notificationOn());
       useVoicePriming.mockImplementation(voiceEligible());
 
-      const { queryByText } = render(<CompletionScreen />);
+      const { queryByText } = await render(<CompletionScreen />);
       expect(queryByText(STRINGS.NOTIFICATION_PRIMING_TITLE)).toBeTruthy();
       expect(queryByText(STRINGS.VOICE_PRIMING_TITLE)).toBeNull();
     });
 
     // The `rendered` argument is the whole mechanism keeping the voice funnel
     // honest, so assert it is actually passed rather than trusting the wiring.
-    test('tells the voice offer it does NOT have the slot when notifications win', () => {
+    test('tells the voice offer it does NOT have the slot when notifications win', async () => {
       useNotificationPriming.mockReturnValue(notificationOn());
       useVoicePriming.mockImplementation(voiceEligible());
 
-      render(<CompletionScreen />);
+      await render(<CompletionScreen />);
       expect(useVoicePriming).toHaveBeenCalledWith('completion', false);
     });
 
     // Notification eligibility is async, so before it settles the slot is not yet
     // free — the voice card must not claim it and log an impression for a card
     // the reminders ask is about to take.
-    test('withholds the slot until notification eligibility has resolved', () => {
+    test('withholds the slot until notification eligibility has resolved', async () => {
       useNotificationPriming.mockReturnValue({
         showPrimingCard: false,
         resolved: false,
@@ -511,14 +513,14 @@ describe('CompletionScreen Component', () => {
       });
       useVoicePriming.mockImplementation(voiceEligible());
 
-      const { queryByText } = render(<CompletionScreen />);
+      const { queryByText } = await render(<CompletionScreen />);
       expect(useVoicePriming).toHaveBeenCalledWith('completion', false);
       expect(queryByText(STRINGS.VOICE_PRIMING_TITLE)).toBeNull();
       expect(queryByText(STRINGS.NOTIFICATION_PRIMING_TITLE)).toBeNull();
     });
 
-    test('neither renders when both decline the slot', () => {
-      const { queryByText } = render(<CompletionScreen />);
+    test('neither renders when both decline the slot', async () => {
+      const { queryByText } = await render(<CompletionScreen />);
       expect(queryByText(STRINGS.NOTIFICATION_PRIMING_TITLE)).toBeNull();
       expect(queryByText(STRINGS.VOICE_PRIMING_TITLE)).toBeNull();
     });

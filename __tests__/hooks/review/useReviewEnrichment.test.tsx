@@ -110,7 +110,7 @@ describe('review enrichment batches', () => {
       [studyWord(5), studyWord(6)],
     ];
     const { wrapper } = createHookTestWrapper();
-    const { result, rerender } = renderHook(
+    const { result, rerender } = await renderHook(
       ({ batches }: { batches: readonly (readonly StudyWord[])[] }) => useReviewExamples(batches),
       { initialProps: { batches: batches.slice(0, 1) }, wrapper },
     );
@@ -118,16 +118,16 @@ describe('review enrichment batches', () => {
     await waitFor(() => expect(result.current.size).toBe(2));
     const firstExample = result.current.get(1);
     const counts = [jest.mocked(computeColoredSegments).mock.calls.length];
-    rerender({ batches: batches.slice(0, 2) });
+    await rerender({ batches: batches.slice(0, 2) });
     await waitFor(() => expect(result.current.size).toBe(4));
     counts.push(jest.mocked(computeColoredSegments).mock.calls.length);
-    rerender({ batches });
+    await rerender({ batches });
     await waitFor(() => expect(result.current.size).toBe(6));
     counts.push(jest.mocked(computeColoredSegments).mock.calls.length);
 
     expect(counts).toEqual([2, 4, 6]);
     expect(result.current.get(1)).toBe(firstExample);
-    rerender({ batches: batches.map(batch => [...batch]) });
+    await rerender({ batches: batches.map(batch => [...batch]) });
     expect(computeColoredSegments).toHaveBeenCalledTimes(6);
     expect(result.current.get(1)).toBe(firstExample);
   });
@@ -139,13 +139,13 @@ describe('review enrichment batches', () => {
       [studyWord(5), studyWord(6)],
     ];
     const { wrapper } = createHookTestWrapper();
-    const { result, rerender } = renderHook(() => useReviewExamples(batches), { wrapper });
+    const { result, rerender } = await renderHook(() => useReviewExamples(batches), { wrapper });
 
     await waitFor(() => expect(result.current.size).toBe(6));
     const firstExample = result.current.get(1);
     jest.mocked(computeColoredSegments).mockClear();
     mockColors = { text: '#222222' };
-    rerender({});
+    await rerender({});
 
     await waitFor(() =>
       expect(result.current.get(1)?.words[0]?.coloredSegments?.[0]?.color).toBe('#222222'),
@@ -162,7 +162,7 @@ describe('review enrichment batches', () => {
   test('fetches each example batch once and retains earlier card context', async () => {
     const firstBatch = [studyWord(2), studyWord(1)];
     const { wrapper } = createHookTestWrapper();
-    const { result, rerender } = renderHook(
+    const { result, rerender } = await renderHook(
       ({ batches }: { batches: readonly (readonly StudyWord[])[] }) => useReviewExamples(batches),
       { initialProps: { batches: [firstBatch] }, wrapper },
     );
@@ -175,11 +175,11 @@ describe('review enrichment batches', () => {
 
     // A grade can replace the arrays handed down by React, but immutable batch
     // identities keep the cached query stable.
-    rerender({ batches: [[...firstBatch]] });
+    await rerender({ batches: [[...firstBatch]] });
     await waitFor(() => expect(result.current.has(1)).toBeTruthy());
     expect(sentencesService.getExamplesForRoots).toHaveBeenCalledTimes(1);
 
-    rerender({ batches: [[...firstBatch], [studyWord(3)]] });
+    await rerender({ batches: [[...firstBatch], [studyWord(3)]] });
     await waitFor(() => expect(result.current.size).toBe(3));
     expect(sentencesService.getExamplesForRoots).toHaveBeenCalledTimes(2);
     expect(sentencesService.getExamplesForRoots).toHaveBeenLastCalledWith([rootId(3)], MANAGED);
@@ -189,14 +189,14 @@ describe('review enrichment batches', () => {
   test('merges gloss alternates across refills without refetching old batches', async () => {
     const firstBatch = [studyWord(1), studyWord(2)];
     const { wrapper } = createHookTestWrapper();
-    const { result, rerender } = renderHook(
+    const { result, rerender } = await renderHook(
       ({ batches }: { batches: readonly (readonly StudyWord[])[] }) =>
         useReviewGlossAlternates(batches),
       { initialProps: { batches: [firstBatch] }, wrapper },
     );
 
     await waitFor(() => expect(result.current.size).toBe(2));
-    rerender({ batches: [[...firstBatch], [studyWord(3)]] });
+    await rerender({ batches: [[...firstBatch], [studyWord(3)]] });
     await waitFor(() => expect(result.current.size).toBe(3));
 
     expect(sentencesService.getGlossAlternatesForRoots).toHaveBeenCalledTimes(2);
@@ -207,7 +207,7 @@ describe('review enrichment batches', () => {
   test('loads root stories once per batch and retains earlier explanations', async () => {
     const firstBatch = [studyWord(2), studyWord(1)];
     const { wrapper } = createHookTestWrapper();
-    const { result, rerender } = renderHook(
+    const { result, rerender } = await renderHook(
       ({ batches }: { batches: readonly (readonly StudyWord[])[] }) =>
         useReviewRootEnrichments(batches),
       { initialProps: { batches: [firstBatch] }, wrapper },
@@ -219,7 +219,7 @@ describe('review enrichment batches', () => {
       MANAGED,
     );
 
-    rerender({ batches: [[...firstBatch], [studyWord(3)]] });
+    await rerender({ batches: [[...firstBatch], [studyWord(3)]] });
     await waitFor(() => expect(result.current.size).toBe(3));
 
     expect(rootEnrichmentService.getByRootIds).toHaveBeenCalledTimes(2);
@@ -261,7 +261,7 @@ describe('review enrichment batches', () => {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
 
-    const { result } = renderHook(() => useReviewExamples([[studyWord(1)]]), { wrapper });
+    const { result } = await renderHook(() => useReviewExamples([[studyWord(1)]]), { wrapper });
 
     await waitFor(() =>
       expect(queryClient.getQueryState(['review', 'examples', '1'])?.status).toBe('error'),

@@ -86,36 +86,36 @@ const measured = (root_id: number, overrides: Partial<StudyWord>) =>
 const ids = (words: StudyWord[]): number[] => words.map(word => word.root_id);
 
 describe('dictionary search preparation', () => {
-  test('preserves sorted order, ties and unmeasured-last while searching and clearing', () => {
+  test('preserves sorted order, ties and unmeasured-last while searching and clearing', async () => {
     const studyWords = [
       withRoot(unmeasured(4), 'ب', 'Shared new'),
       withRoot(measured(3, { fsrs_difficulty: 8 }), 'ت', 'Shared hard'),
       withRoot(measured(2, { fsrs_difficulty: 3 }), 'ث', 'Shared easy'),
       withRoot(measured(1, { fsrs_difficulty: 3 }), 'ج', 'Shared easy'),
     ];
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
-    act(() => result.current.setSearchQuery('shared'));
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
+    await act(() => result.current.setSearchQuery('shared'));
     expect(ids(result.current.words)).toEqual([3, 1, 2, 4]);
-    act(() => result.current.selectSortField('difficulty'));
+    await act(() => result.current.selectSortField('difficulty'));
     expect(ids(result.current.words)).toEqual([1, 2, 3, 4]);
-    act(() => result.current.setSearchQuery(''));
+    await act(() => result.current.setSearchQuery(''));
     expect(ids(result.current.words)).toEqual([1, 2, 3, 4]);
     expect(ids(studyWords)).toEqual([4, 3, 2, 1]);
   });
 
-  test('refreshes search text when cached words with the same IDs are replaced', () => {
+  test('refreshes search text when cached words with the same IDs are replaced', async () => {
     const original = withRoot(mastered(1), 'التَّوْفِيق', 'Ṣayd');
-    const { result, rerender } = renderHook(
+    const { result, rerender } = await renderHook(
       ({ studyWords }: { studyWords: StudyWord[] }) => useDictionaryList({ studyWords }),
       { initialProps: { studyWords: [original] } },
     );
-    act(() => result.current.setSearchQuery('SAYD'));
+    await act(() => result.current.setSearchQuery('SAYD'));
     expect(ids(result.current.words)).toEqual([1]);
-    rerender({ studyWords: [withRoot(original, 'التَّوْفِيق', 'Changed')] });
+    await rerender({ studyWords: [withRoot(original, 'التَّوْفِيق', 'Changed')] });
     expect(result.current.words).toEqual([]);
-    act(() => result.current.setSearchQuery('التوفيق'));
+    await act(() => result.current.setSearchQuery('التوفيق'));
     expect(ids(result.current.words)).toEqual([1]);
-    act(() => result.current.setSearchQuery('changedالتوفيق'));
+    await act(() => result.current.setSearchQuery('changedالتوفيق'));
     expect(result.current.words).toEqual([]);
   });
 });
@@ -123,40 +123,40 @@ describe('dictionary search preparation', () => {
 describe('useDictionaryList scopes', () => {
   const studyWords = [mastered(1), struggling(2), unmeasured(3)];
 
-  test('defaults to showing everything', () => {
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
+  test('defaults to showing everything', async () => {
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
 
     expect(result.current.scope).toBe('all');
     expect(result.current.words).toHaveLength(3);
     expect(result.current.totalCount).toBe(3);
   });
 
-  test('due includes overdue words and new ones, which are always due', () => {
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
+  test('due includes overdue words and new ones, which are always due', async () => {
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
 
-    act(() => result.current.setScope('due'));
+    await act(() => result.current.setScope('due'));
 
     expect(ids(result.current.words).sort()).toEqual([2, 3]);
   });
 
-  test('struggling is the leech rule, so a mastered word never qualifies', () => {
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
+  test('struggling is the leech rule, so a mastered word never qualifies', async () => {
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
 
-    act(() => result.current.setScope('struggling'));
+    await act(() => result.current.setScope('struggling'));
 
     expect(ids(result.current.words)).toEqual([2]);
   });
 
-  test('mastered excludes anything that has not graduated', () => {
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
+  test('mastered excludes anything that has not graduated', async () => {
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
 
-    act(() => result.current.setScope('mastered'));
+    await act(() => result.current.setScope('mastered'));
 
     expect(ids(result.current.words)).toEqual([1]);
   });
 
-  test('reports a count per scope so an empty one is visible before it is chosen', () => {
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
+  test('reports a count per scope so an empty one is visible before it is chosen', async () => {
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
 
     expect(result.current.scopeCounts).toEqual({
       all: 3,
@@ -166,26 +166,26 @@ describe('useDictionaryList scopes', () => {
     });
   });
 
-  test('totalCount stays the whole library while a scope narrows the list', () => {
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
+  test('totalCount stays the whole library while a scope narrows the list', async () => {
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
 
-    act(() => result.current.setScope('mastered'));
+    await act(() => result.current.setScope('mastered'));
 
     expect(result.current.words).toHaveLength(1);
     expect(result.current.totalCount).toBe(3);
   });
 
-  test('search asks its question inside the active scope', () => {
+  test('search asks its question inside the active scope', async () => {
     const words = [
       withRoot(mastered(1), 'كِتاب', 'book'),
       withRoot(struggling(2), 'مَدرَسة', 'book shop'),
     ];
-    const { result } = renderHook(() => useDictionaryList({ studyWords: words }));
+    const { result } = await renderHook(() => useDictionaryList({ studyWords: words }));
 
-    act(() => result.current.setSearchQuery('book'));
+    await act(() => result.current.setSearchQuery('book'));
     expect(ids(result.current.words).sort()).toEqual([1, 2]);
 
-    act(() => result.current.setScope('struggling'));
+    await act(() => result.current.setScope('struggling'));
     expect(ids(result.current.words)).toEqual([2]);
   });
 });
@@ -208,11 +208,13 @@ describe('useDictionaryList horizon scopes', () => {
     unmeasured(7),
   ];
 
-  test('each band shows exactly the words the memory sheet counts in it', () => {
-    const { result: list } = renderHook(() =>
+  test('each band shows exactly the words the memory sheet counts in it', async () => {
+    const { result: list } = await renderHook(() =>
       useDictionaryList({ studyWords, initialScope: 'horizon-days' }),
     );
-    const { result: distribution } = renderHook(() => useMemoryHorizonDistribution(studyWords));
+    const { result: distribution } = await renderHook(() =>
+      useMemoryHorizonDistribution(studyWords),
+    );
 
     const counted = Object.fromEntries(
       distribution.current.bands.map(band => [band.key, band.count]),
@@ -222,16 +224,20 @@ describe('useDictionaryList horizon scopes', () => {
     expect(ids(list.current.words).sort()).toEqual([1, 2]);
 
     for (const [band, scope] of Object.entries(HORIZON_BAND_SCOPES)) {
-      const { result } = renderHook(() => useDictionaryList({ studyWords, initialScope: scope }));
+      const { result } = await renderHook(() =>
+        useDictionaryList({ studyWords, initialScope: scope }),
+      );
       expect(result.current.words).toHaveLength(counted[band] as number);
     }
   });
 
-  test('not-started is the words with no horizon, placeholders included', () => {
-    const { result } = renderHook(() =>
+  test('not-started is the words with no horizon, placeholders included', async () => {
+    const { result } = await renderHook(() =>
       useDictionaryList({ studyWords, initialScope: 'horizon-none' }),
     );
-    const { result: distribution } = renderHook(() => useMemoryHorizonDistribution(studyWords));
+    const { result: distribution } = await renderHook(() =>
+      useMemoryHorizonDistribution(studyWords),
+    );
 
     // The trap: a never-practised word carries stability 0.4, not null, so a
     // numeric test would file both of these under "days".
@@ -239,19 +245,22 @@ describe('useDictionaryList horizon scopes', () => {
     expect(result.current.words).toHaveLength(distribution.current.notStartedCount);
   });
 
-  test('the five horizon scopes partition the collection, with no word in two', () => {
+  test('the five horizon scopes partition the collection, with no word in two', async () => {
     const scopes = [...Object.values(HORIZON_BAND_SCOPES), 'horizon-none' as const];
-    const seen = scopes.flatMap(scope => {
-      const { result } = renderHook(() => useDictionaryList({ studyWords, initialScope: scope }));
-      return ids(result.current.words);
-    });
+    const seen: number[] = [];
+    for (const scope of scopes) {
+      const { result } = await renderHook(() =>
+        useDictionaryList({ studyWords, initialScope: scope }),
+      );
+      seen.push(...ids(result.current.words));
+    }
 
     expect(seen).toHaveLength(studyWords.length);
     expect(new Set(seen).size).toBe(studyWords.length);
   });
 
-  test('a band opens weakest-first, so the words about to leave it lead', () => {
-    const { result } = renderHook(() =>
+  test('a band opens weakest-first, so the words about to leave it lead', async () => {
+    const { result } = await renderHook(() =>
       useDictionaryList({ studyWords, initialScope: 'horizon-days' }),
     );
 
@@ -260,8 +269,8 @@ describe('useDictionaryList horizon scopes', () => {
     expect(ids(result.current.words)).toEqual([1, 2]);
   });
 
-  test('not-started opens by when the words were saved — it has no strength to sort on', () => {
-    const { result } = renderHook(() =>
+  test('not-started opens by when the words were saved — it has no strength to sort on', async () => {
+    const { result } = await renderHook(() =>
       useDictionaryList({ studyWords, initialScope: 'horizon-none' }),
     );
 
@@ -269,12 +278,12 @@ describe('useDictionaryList horizon scopes', () => {
     expect(result.current.sortDirection).toBe('desc');
   });
 
-  test('clearing returns to the whole dictionary', () => {
-    const { result } = renderHook(() =>
+  test('clearing returns to the whole dictionary', async () => {
+    const { result } = await renderHook(() =>
       useDictionaryList({ studyWords, initialScope: 'horizon-days' }),
     );
 
-    act(() => result.current.setScope('all'));
+    await act(() => result.current.setScope('all'));
 
     expect(result.current.words).toHaveLength(studyWords.length);
   });
@@ -297,30 +306,35 @@ describe('useDictionaryList depth scopes', () => {
     measured(6, { fsrs_reps: 30, fsrs_stability: 90 }),
   ];
 
-  test('each band shows exactly the words the review-depth sheet counts in it', () => {
-    const { result: distribution } = renderHook(() => useReviewDepthDistribution(studyWords));
+  test('each band shows exactly the words the review-depth sheet counts in it', async () => {
+    const { result: distribution } = await renderHook(() => useReviewDepthDistribution(studyWords));
     const counted = Object.fromEntries(
       distribution.current.bands.map(band => [band.key, band.count]),
     );
 
     for (const [band, scope] of Object.entries(DEPTH_BAND_SCOPES)) {
-      const { result } = renderHook(() => useDictionaryList({ studyWords, initialScope: scope }));
+      const { result } = await renderHook(() =>
+        useDictionaryList({ studyWords, initialScope: scope }),
+      );
       expect(result.current.words).toHaveLength(counted[band] as number);
     }
   });
 
-  test('the five depth scopes partition the collection, with no word in two', () => {
-    const seen = Object.values(DEPTH_BAND_SCOPES).flatMap(scope => {
-      const { result } = renderHook(() => useDictionaryList({ studyWords, initialScope: scope }));
-      return ids(result.current.words);
-    });
+  test('the five depth scopes partition the collection, with no word in two', async () => {
+    const seen: number[] = [];
+    for (const scope of Object.values(DEPTH_BAND_SCOPES)) {
+      const { result } = await renderHook(() =>
+        useDictionaryList({ studyWords, initialScope: scope }),
+      );
+      seen.push(...ids(result.current.words));
+    }
 
     expect(seen).toHaveLength(studyWords.length);
     expect(new Set(seen).size).toBe(studyWords.length);
   });
 
-  test('a depth band opens weakest-first, so drilled-but-still-shaky words lead', () => {
-    const { result } = renderHook(() =>
+  test('a depth band opens weakest-first, so drilled-but-still-shaky words lead', async () => {
+    const { result } = await renderHook(() =>
       useDictionaryList({ studyWords, initialScope: 'depth-few' }),
     );
 
@@ -330,8 +344,8 @@ describe('useDictionaryList depth scopes', () => {
     expect(ids(result.current.words)).toEqual([4, 3]);
   });
 
-  test('never-reviewed opens by when the words were saved — nothing to rank', () => {
-    const { result } = renderHook(() =>
+  test('never-reviewed opens by when the words were saved — nothing to rank', async () => {
+    const { result } = await renderHook(() =>
       useDictionaryList({ studyWords, initialScope: 'depth-none' }),
     );
 
@@ -357,7 +371,7 @@ describe('useDictionaryList depth scopes', () => {
 });
 
 describe('useDictionaryList sorting', () => {
-  test('never-practised words stay grouped at the end under both directions', () => {
+  test('never-practised words stay grouped at the end under both directions', async () => {
     // The bug this guards: a never-practised word is ranked on placeholder
     // numbers (difficulty 6.5, stability 0.4) that measure nothing, so it landed
     // mid-table one way and dead last the other — an order the learner cannot
@@ -368,54 +382,54 @@ describe('useDictionaryList sorting', () => {
       measured(2, { fsrs_difficulty: 9, fsrs_stability: 30 }),
     ];
 
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
 
     // Default: difficulty, hardest first
     expect(ids(result.current.words)).toEqual([2, 1, 3]);
 
     // Flip to easiest first — the unmeasured word must not migrate to the top
-    act(() => result.current.selectSortField('difficulty'));
+    await act(() => result.current.selectSortField('difficulty'));
     expect(ids(result.current.words)).toEqual([1, 2, 3]);
   });
 
-  test('the same holds for the strength sort', () => {
+  test('the same holds for the strength sort', async () => {
     const studyWords = [
       unmeasured(3),
       measured(1, { fsrs_stability: 1, fsrs_difficulty: 5 }),
       measured(2, { fsrs_stability: 30, fsrs_difficulty: 5 }),
     ];
 
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
 
-    act(() => result.current.selectSortField('strength'));
+    await act(() => result.current.selectSortField('strength'));
     expect(ids(result.current.words)).toEqual([1, 2, 3]);
 
-    act(() => result.current.selectSortField('strength'));
+    await act(() => result.current.selectSortField('strength'));
     expect(ids(result.current.words)).toEqual([2, 1, 3]);
   });
 
-  test('re-selecting the active field flips direction; a new field resets it', () => {
-    const { result } = renderHook(() => useDictionaryList({ studyWords: [mastered(1)] }));
+  test('re-selecting the active field flips direction; a new field resets it', async () => {
+    const { result } = await renderHook(() => useDictionaryList({ studyWords: [mastered(1)] }));
 
     expect(result.current.sortDirection).toBe('desc');
 
-    act(() => result.current.selectSortField('difficulty'));
+    await act(() => result.current.selectSortField('difficulty'));
     expect(result.current.sortDirection).toBe('asc');
 
-    act(() => result.current.selectSortField('strength'));
+    await act(() => result.current.selectSortField('strength'));
     expect(result.current.sortField).toBe('strength');
     expect(result.current.sortDirection).toBe('asc'); // weakest memory first
   });
 
-  test('the recent sort has nothing to bucket — every word has a created_at', () => {
+  test('the recent sort has nothing to bucket — every word has a created_at', async () => {
     const studyWords = [
       measured(1, { created_at: new Date(Date.now() - HOUR_MS).toISOString() }),
       unmeasured(2),
     ];
 
-    const { result } = renderHook(() => useDictionaryList({ studyWords }));
+    const { result } = await renderHook(() => useDictionaryList({ studyWords }));
 
-    act(() => result.current.selectSortField('recent'));
+    await act(() => result.current.selectSortField('recent'));
     expect(ids(result.current.words)).toEqual([2, 1]);
   });
 });

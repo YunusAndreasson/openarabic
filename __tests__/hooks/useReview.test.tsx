@@ -111,18 +111,18 @@ describe('useReview Hook', () => {
     // status subscription it never read a single field from, so that interval
     // re-rendered the hook — and the entire review screen under it — ten times a
     // second for the whole of every prompt and every revealed answer.
-    test('does not subscribe to audio status', () => {
+    test('does not subscribe to audio status', async () => {
       const wrapper = createWrapper();
-      renderHook(() => useReview(), { wrapper });
+      await renderHook(() => useReview(), { wrapper });
 
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { simpleAudioService } = require('@/services/audioPlayer');
       expect(simpleAudioService.subscribe).not.toHaveBeenCalled();
     });
 
-    test('should initialize with default state', () => {
+    test('should initialize with default state', async () => {
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       expect(result.current.currentWord).toBeNull();
       expect(result.current.wordQueue).toEqual([]);
@@ -132,26 +132,26 @@ describe('useReview Hook', () => {
       expect(result.current.showTranslation).toBeFalsy();
     });
 
-    test('should initialize with word queue', () => {
+    test('should initialize with word queue', async () => {
       const word1 = createMockWord({ root_id: rootId(101) });
       const word2 = createMockWord({ root_id: rootId(102) });
 
       useFSRS.mockReturnValue(fsrsState(mocks, word1, { wordQueue: [word1, word2] }));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       expect(result.current.currentWord).toEqual(word1);
       expect(result.current.wordQueue).toHaveLength(2);
       expect(result.current.currentSentence.wordForm).toBe('كتاب');
     });
 
-    test('should preconfigure audio session on mount', () => {
+    test('should preconfigure audio session on mount', async () => {
       const word = createMockWord();
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      renderHook(() => useReview(), { wrapper });
+      await renderHook(() => useReview(), { wrapper });
 
       expect(mocks.mockAudioPlayer.preconfigureAudioSession).toHaveBeenCalled();
     });
@@ -197,7 +197,7 @@ describe('useReview Hook', () => {
       audioCache.getAudio.mockClear();
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       await act(async () => {
         await result.current.handleReplayAudio();
@@ -227,7 +227,7 @@ describe('useReview Hook', () => {
         useFSRS.mockReturnValue(fsrsState(mocks, createMockWord()));
         mocks.mockAudioPlayer.play.mockResolvedValue(true);
 
-        const { result } = renderHook(() => useReview(), { wrapper: createWrapper() });
+        const { result } = await renderHook(() => useReview(), { wrapper: createWrapper() });
 
         await waitFor(() => {
           expect(getPromptSnapshot(result.current.currentWordKey)?.started).toBe(true);
@@ -260,9 +260,9 @@ describe('useReview Hook', () => {
       mocks.mockAudioPlayer.play.mockResolvedValue(true);
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => {
+      await act(() => {
         void result.current.handleReplayAudio();
         void result.current.handleReplayAudio();
       });
@@ -296,14 +296,14 @@ describe('useReview Hook', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      renderHook(() => useReview(), { wrapper });
+      await renderHook(() => useReview(), { wrapper });
 
       await waitFor(() => {
         expect(mocks.mockAudioPlayer.play).toHaveBeenCalled();
       });
     });
 
-    test('should not play audio during preloading', () => {
+    test('should not play audio during preloading', async () => {
       useAudioPreloader.mockReturnValue({
         isPreloading: true,
         isReady: false,
@@ -313,16 +313,16 @@ describe('useReview Hook', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      renderHook(() => useReview(), { wrapper });
+      await renderHook(() => useReview(), { wrapper });
 
       expect(mocks.mockAudioPlayer.play).not.toHaveBeenCalled();
     });
 
-    test('should stop audio on session completion', () => {
+    test('should stop audio on session completion', async () => {
       useFSRS.mockReturnValue(fsrsState(mocks, null, { isComplete: true, progress: 100 }));
 
       const wrapper = createWrapper();
-      renderHook(() => useReview(), { wrapper });
+      await renderHook(() => useReview(), { wrapper });
 
       expect(mocks.mockAudioPlayer.stop).toHaveBeenCalled();
     });
@@ -331,18 +331,20 @@ describe('useReview Hook', () => {
   // Grading tests live in useReview.grade.test.tsx
 
   describe('Progress Tracking', () => {
-    test('does not complete while an uninitialized queue has no current card', () => {
+    test('does not complete while an uninitialized queue has no current card', async () => {
       useFSRS.mockReturnValue(fsrsState(mocks, null, { isLoading: false, progress: 0 }));
-      const { result, rerender } = renderHook(() => useReview(), { wrapper: createWrapper() });
-      act(() => jest.advanceTimersByTime(1000));
+      const { result, rerender } = await renderHook(() => useReview(), {
+        wrapper: createWrapper(),
+      });
+      await act(() => jest.advanceTimersByTime(1000));
       expect(result.current.maxProgress).toBe(0);
       useFSRS.mockReturnValue(fsrsState(mocks, createMockWord(), { progress: 0 }));
-      rerender({});
+      await rerender({});
       expect(result.current.maxProgress).toBe(0);
       expect(result.current.isComplete).toBe(false);
     });
 
-    test('should update progress as words are reviewed', () => {
+    test('should update progress as words are reviewed', async () => {
       useFSRS.mockReturnValue(
         fsrsState(mocks, createMockWord(), {
           wordQueue: [createMockWord(), createMockWord()],
@@ -351,16 +353,16 @@ describe('useReview Hook', () => {
       );
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       expect(result.current.progress).toBe(50);
     });
 
-    test('should reach 100% progress on completion', () => {
+    test('should reach 100% progress on completion', async () => {
       useFSRS.mockReturnValue(fsrsState(mocks, null, { isComplete: true, progress: 100 }));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
       expect(result.current.progress).toBe(100);
       expect(result.current.isComplete).toBeTruthy();

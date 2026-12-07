@@ -43,41 +43,41 @@ describe('DictionarySortBar', () => {
       />,
     );
 
-  test('the accessible name is the visible label, so voice input can reach it', () => {
-    const { getByLabelText, getByText } = renderBar();
+  test('the accessible name is the visible label, so voice input can reach it', async () => {
+    const { getByLabelText, getByText } = await renderBar();
 
     expect(getByText('11 words')).toBeTruthy();
     expect(getByLabelText('11 words')).toBeTruthy();
   });
 
-  test('a scoped count leads with the scope it is describing', () => {
-    const { getByText } = renderBar({ scope: 'struggling', wordCount: 4 });
+  test('a scoped count leads with the scope it is describing', async () => {
+    const { getByText } = await renderBar({ scope: 'struggling', wordCount: 4 });
 
     expect(getByText('Struggling · 4')).toBeTruthy();
   });
 
-  test('opens the picker under a picker scope', () => {
+  test('opens the picker under a picker scope', async () => {
     const onPressScope = jest.fn();
     const onClearScope = jest.fn();
-    const { getByLabelText } = renderBar({ onPressScope, onClearScope });
+    const { getByLabelText } = await renderBar({ onPressScope, onClearScope });
 
-    fireEvent.press(getByLabelText('11 words'));
+    await fireEvent.press(getByLabelText('11 words'));
 
     expect(onPressScope).toHaveBeenCalledTimes(1);
     expect(onClearScope).not.toHaveBeenCalled();
   });
 
-  test('clears instead of opening under a scope the picker cannot show', () => {
+  test('clears instead of opening under a scope the picker cannot show', async () => {
     const onPressScope = jest.fn();
     const onClearScope = jest.fn();
-    const { getByLabelText } = renderBar({
+    const { getByLabelText } = await renderBar({
       scope: 'horizon-weeks',
       wordCount: 4,
       onPressScope,
       onClearScope,
     });
 
-    fireEvent.press(getByLabelText('Holds for weeks · 4'));
+    await fireEvent.press(getByLabelText('Holds for weeks · 4'));
 
     expect(onClearScope).toHaveBeenCalledTimes(1);
     expect(onPressScope).not.toHaveBeenCalled();

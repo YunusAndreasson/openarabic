@@ -85,7 +85,7 @@ async function openReviewForBook() {
     translation: line.translation,
   });
   const { wrapper, queryClient } = createHookTestWrapper({ withRedux: true });
-  const view = render(<FirstReviewScreen rootId={root} />, { wrapper });
+  const view = await render(<FirstReviewScreen rootId={root} />, { wrapper });
   const reveal = await screen.findByText(STRINGS.SHOW_ANSWER);
   return { line, entry, root, sentence, view, reveal, queryClient };
 }
@@ -93,7 +93,7 @@ async function openReviewForBook() {
 test('without a GPU, revealing كتابًا wraps complete words at the measured card width', async () => {
   const shape = jest.spyOn(paragraphs, 'buildWordParagraph');
   const { line, sentence, reveal } = await openReviewForBook();
-  fireEvent.press(reveal);
+  await fireEvent.press(reveal);
   const row = await screen.findByLabelText(sentence);
   expect(StyleSheet.flatten(row.props.style)).toMatchObject({
     flexDirection: 'row-reverse',
@@ -102,7 +102,7 @@ test('without a GPU, revealing كتابًا wraps complete words at the measured
   });
   // Replay the actual inner card width, then a narrower split-screen layout.
   for (const width of [329, 148]) {
-    fireEvent(row, 'layout', { nativeEvent: { layout: { width } } });
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { width } } });
     for (const { form } of line.words) {
       const text = screen.getByText(form, { includeHiddenElements: true });
       expect(text.props.numberOfLines).toBe(1);
@@ -129,7 +129,7 @@ test('only reveal exposes the dictionary meaning and inflected sentence, and onl
       reviewed: new Date(now).toISOString(),
     });
   const user = { id: 'reader', created_at: new Date(now).toISOString() };
-  const tutorial = renderHook(useTutorialManager, {
+  const tutorial = await renderHook(useTutorialManager, {
     wrapper: ({ children }) => (
       <AuthContext value={{ user, session: { user }, isAuthenticated: true, isLoading: false }}>
         {children}
@@ -142,18 +142,18 @@ test('only reveal exposes the dictionary meaning and inflected sentence, and onl
   const { line, entry, root, sentence, view, reveal } = await openReviewForBook();
   expect(view.queryByText(entry.meaning)).toBeNull();
   expect(view.queryByText(line.translation)).toBeNull();
-  fireEvent.press(reveal);
+  await fireEvent.press(reveal);
   expect(await view.findByText(entry.meaning)).toBeTruthy();
   expect(view.getByLabelText(sentence)).toBeTruthy();
-  fireEvent.press(view.getByText(STRINGS.GRADE_KNEW_IT));
+  await fireEvent.press(view.getByText(STRINGS.GRADE_KNEW_IT));
   expect(await view.findByText(STRINGS.FIRST_REVIEW_FAILED)).toBeTruthy();
   expect(view.queryByText(STRINGS.METRIC_WORDS_REVIEWED(1))).toBeNull();
-  fireEvent.press(view.getByText(STRINGS.PLEASE_TRY_AGAIN));
+  await fireEvent.press(view.getByText(STRINGS.PLEASE_TRY_AGAIN));
   await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith(getFirstReviewReceiptRoute(root)));
   // The already-mounted tutorial provider must know before ordinary Practice opens.
   expect(tutorial.result.current.shouldShowTutorial(TutorialId.REVIEW_GRADES)).toBe(false);
   mockSchedule = [createTestWord({ root_id: root, fsrs_due: firstDue })];
-  view.rerender(<FirstReviewReceipt owner="reader" root={root} fallback={null} />);
+  await view.rerender(<FirstReviewReceipt owner="reader" root={root} fallback={null} />);
   expect(await view.findByText(STRINGS.METRIC_WORDS_REVIEWED(1))).toBeTruthy();
   expect(await view.findByText(STRINGS.WORD_STAT_NEXT_REVIEW)).toBeTruthy();
 });
@@ -173,11 +173,11 @@ test.each(['clock', 'rescheduled'] as const)(
       reviewed: new Date(now).toISOString(),
     });
     const { root, view, reveal, queryClient } = await openReviewForBook();
-    fireEvent.press(reveal);
-    fireEvent.press(await screen.findByText(STRINGS.GRADE_KNEW_IT));
+    await fireEvent.press(reveal);
+    await fireEvent.press(await screen.findByText(STRINGS.GRADE_KNEW_IT));
     await waitFor(() => expect(mockRedirect).toHaveBeenCalled());
     mockSchedule = [createTestWord({ root_id: root, fsrs_due: due })];
-    view.rerender(
+    await view.rerender(
       <FirstReviewReceipt owner="reader" root={root} fallback={<Text>Dashboard</Text>} />,
     );
     expect(await screen.findByText(STRINGS.WORD_STAT_NEXT_REVIEW)).toBeTruthy();
@@ -189,7 +189,7 @@ test.each(['clock', 'rescheduled'] as const)(
       mockSchedule = [
         createTestWord({ root_id: root, fsrs_due: new Date(2026, 10, 26, 20, 51).toISOString() }),
       ];
-      act(() => {
+      await act(() => {
         queryClient.setQueryData(fsrsQueries.all('reader').queryKey, mockSchedule);
       });
     }

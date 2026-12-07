@@ -33,7 +33,7 @@ describe('usePlaylistUI', () => {
     jest.clearAllMocks();
   });
 
-  test('moving a track uses the saved playlist order and announces its new position', () => {
+  test('moving a track uses the saved playlist order and announces its new position', async () => {
     const tracks: BookmarkItem[] = [1, 2, 3].map(id => ({
       article_id: id,
       user_id: 'learner',
@@ -55,7 +55,7 @@ describe('usePlaylistUI', () => {
         article_sentences: [],
       },
     }));
-    const { result } = renderHook(() =>
+    const { result } = await renderHook(() =>
       usePlaylistUI({ sortedReadingList: tracks, editMode: true }),
     );
     // DraggableFlatList returns a new array even when the handle was released
@@ -74,10 +74,10 @@ describe('usePlaylistUI', () => {
     expect(tracks.map(track => track.article_id)).toEqual([1, 2, 3]);
   });
 
-  test('the first track offers only a move later action and keeps long-press dragging', () => {
+  test('the first track offers only a move later action and keeps long-press dragging', async () => {
     const moveLater = jest.fn();
     const drag = jest.fn();
-    const { getByLabelText } = render(
+    const { getByLabelText } = await render(
       <DragHandle
         accessibilityLabel="Reorder article"
         delayLongPress={200}
@@ -87,29 +87,33 @@ describe('usePlaylistUI', () => {
     );
     const handle = getByLabelText('Reorder article');
     expect(handle).toHaveProp('accessibilityActions', [{ name: 'later', label: 'Move later' }]);
-    fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'later' } });
+    await fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'later' } });
     expect(moveLater).toHaveBeenCalledTimes(1);
-    fireEvent(handle, 'longPress');
+    await fireEvent(handle, 'longPress');
     expect(drag).toHaveBeenCalledTimes(1);
   });
 
-  test('reveals the empty state on the next animation frame', () => {
-    const { result } = renderHook(() => usePlaylistUI({ sortedReadingList: [], editMode: false }));
+  test('reveals the empty state on the next animation frame', async () => {
+    const { result } = await renderHook(() =>
+      usePlaylistUI({ sortedReadingList: [], editMode: false }),
+    );
 
     expect(result.current.canShowEmpty).toBe(false);
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersToNextFrame();
     });
 
     expect(result.current.canShowEmpty).toBe(true);
   });
 
-  test('cancels the pending animation frame on unmount', () => {
+  test('cancels the pending animation frame on unmount', async () => {
     const cancelFrameSpy = jest.spyOn(global, 'cancelAnimationFrame');
-    const { unmount } = renderHook(() => usePlaylistUI({ sortedReadingList: [], editMode: false }));
+    const { unmount } = await renderHook(() =>
+      usePlaylistUI({ sortedReadingList: [], editMode: false }),
+    );
 
-    unmount();
+    await unmount();
 
     expect(cancelFrameSpy).toHaveBeenCalledWith(expect.anything());
   });

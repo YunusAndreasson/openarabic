@@ -158,7 +158,9 @@ describe('useArticleData', () => {
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue(mockStudyWords);
 
     const palette = jest.spyOn(theme, 'useColors').mockReturnValue(Colors.light);
-    const { result, unmount } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result, unmount } = await renderHook(() => useArticleData(articleId(1), 'u1'), {
+      wrapper,
+    });
 
     // Wait for queries to resolve
     await waitFor(() => {
@@ -191,20 +193,20 @@ describe('useArticleData', () => {
       MANAGED,
     );
 
-    unmount();
+    await unmount();
     const colorWord = jest.spyOn(wordAnalysis, 'computeColoredSegments');
-    const reopened = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const reopened = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
     expect(reopened.result.current.sentenceWordsMap.get(2)).toEqual(words);
     expect(colorWord).not.toHaveBeenCalled();
 
     palette.mockReturnValue(Colors.dark);
-    reopened.rerender(undefined);
+    await reopened.rerender(undefined);
     expect(colorWord).toHaveBeenCalledTimes(3);
     expect(reopened.result.current.sentenceWordsMap.get(1)?.[0]?.coloredSegments?.[0]?.color).toBe(
       Colors.dark.arabicText,
     );
 
-    act(() => {
+    await act(() => {
       queryClient.setQueryData(articleQueries.detail(mockArticle.id).queryKey, {
         ...mockArticle,
         article_sentences:
@@ -221,7 +223,7 @@ describe('useArticleData', () => {
     mockBookmarkService.getReadingList.mockResolvedValue([]);
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
 
-    const { result } = renderHook(() => useArticleData(undefined, undefined), { wrapper });
+    const { result } = await renderHook(() => useArticleData(undefined, undefined), { wrapper });
 
     // Article query shouldn't run without articleId
     expect(result.current.article).toBeUndefined();
@@ -256,14 +258,18 @@ describe('useArticleData', () => {
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
 
     // First render
-    const { result: result1 } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result: result1 } = await renderHook(() => useArticleData(articleId(1), 'u1'), {
+      wrapper,
+    });
     await waitFor(() => expect(result1.current.isLoadingArticle).toBe(false));
 
     // Clear mock calls
     mockArticlesService.getArticleById.mockClear();
 
     // Second render - should use cache
-    const { result: result2 } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result: result2 } = await renderHook(() => useArticleData(articleId(1), 'u1'), {
+      wrapper,
+    });
 
     // Article should be immediately available from cache
     expect(result2.current.article).toEqual(mockArticle);
@@ -278,7 +284,7 @@ describe('useArticleData', () => {
     mockBookmarkService.getReadingList.mockResolvedValue([]);
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
 
-    const { result } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
 
     // Wait for query to fail (no retries in test config)
     // With retry disabled, the query should fail immediately and stop loading
@@ -312,7 +318,9 @@ describe('useArticleData', () => {
   test('an uncached offline link can be retried without declaring the article missing', async () => {
     onlineManager.setOnline(false);
     try {
-      const { result } = renderHook(() => useArticleData(articleId(2), undefined), { wrapper });
+      const { result } = await renderHook(() => useArticleData(articleId(2), undefined), {
+        wrapper,
+      });
       await waitFor(() => expect(result.current.isArticleError).toBe(true));
       expect(result.current.isArticleMissing).toBe(false);
       expect(mockArticlesService.getArticleById).not.toHaveBeenCalled();
@@ -325,7 +333,7 @@ describe('useArticleData', () => {
     queryClient.setQueryDefaults(['article'], { retryDelay: 0 });
     queryClient.setQueryData(['articles'], [{ id: articleId(1) }]);
     mockArticlesService.getArticleById.mockRejectedValue(new Error('Network request failed'));
-    const { result } = renderHook(() => useArticleData(articleId(2), undefined), { wrapper });
+    const { result } = await renderHook(() => useArticleData(articleId(2), undefined), { wrapper });
     await waitFor(() => expect(result.current.isLoadingArticle).toBe(false));
     expect(result.current.isArticleError).toBe(true);
     expect(result.current.isArticleMissing).toBe(false);
@@ -341,7 +349,7 @@ describe('useArticleData', () => {
       queryClient.setQueryDefaults(['articles'], { gcTime: Infinity });
       queryClient.setQueryData(['articles'], [{ id: articleId(listedId) }]);
 
-      const { result } = renderHook(() => useArticleData(articleId(99), 'u1'), { wrapper });
+      const { result } = await renderHook(() => useArticleData(articleId(99), 'u1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoadingArticle).toBe(false), { timeout: 5000 });
 
@@ -357,14 +365,14 @@ describe('useArticleData', () => {
     queryClient.setQueryDefaults(['articles'], { gcTime: Infinity });
     queryClient.setQueryData(['articles'], [{ id: articleId(1) }]);
 
-    const { result } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
 
     await waitFor(() => expect(result.current.isArticleError).toBe(true), { timeout: 5000 });
     expect(result.current.isArticleMissing).toBe(false);
 
     // The retry is in flight: loading again, not still an error
     mockArticlesService.getArticleById.mockReturnValue(new Promise(() => undefined));
-    act(() => {
+    await act(() => {
       result.current.refetchArticle();
     });
 
@@ -380,17 +388,17 @@ describe('useArticleData', () => {
     mockBookmarkService.getReadingList.mockResolvedValue([savedArticle(2)]);
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
 
-    const { result } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
 
     await waitFor(() => expect(mockBookmarkService.getReadingList).toHaveBeenCalled());
     expect(result.current.isInReadingList).toBe(false);
 
-    act(() => {
+    await act(() => {
       queryClient.setQueryData(['readingList', 'u1'], [savedArticle(2), savedArticle(1)]);
     });
     await waitFor(() => expect(result.current.isInReadingList).toBe(true));
 
-    act(() => {
+    await act(() => {
       queryClient.setQueryData(['readingList', 'u1'], [savedArticle(2)]);
     });
     await waitFor(() => expect(result.current.isInReadingList).toBe(false));

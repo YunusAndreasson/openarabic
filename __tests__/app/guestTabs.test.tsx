@@ -26,9 +26,9 @@ jest.mock('@/hooks/vocabulary/useFSRSQueries', () => ({
 }));
 jest.mock('@/hooks/ui/useTabBarAutoHide', () => ({ useIsTabBarHidden: () => false }));
 
-test('guests and signed-in readers use the same native tabs, with no guest due badge', () => {
+test('guests and signed-in readers use the same native tabs, with no guest due badge', async () => {
   mockDueCount.mockReturnValue(0);
-  render(<TabLayout />);
+  await render(<TabLayout />);
   expect(mockTab.mock.calls.flat()).toEqual(['explore', 'playlist', 'practice', 'account']);
   expect(mockDueCount).toHaveBeenCalledWith(expect.objectContaining({ userId: undefined }));
 });
