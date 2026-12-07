@@ -28,16 +28,18 @@ export async function bakeRasterSprite(
 ): Promise<SkImage | null> {
   try {
     const picture = await drawAsPicture(element, rect(0, 0, size.width, size.height));
-    const surface = Skia.Surface.MakeRaster(size.width, size.height);
-    if (!surface) {
+    try {
+      // Throws for a size below 1x1, or when there is no memory for the pixels.
+      const surface = Skia.Surface.MakeRaster(size.width, size.height);
+      try {
+        surface.getCanvas().drawPicture(picture);
+        return surface.makeImageSnapshot();
+      } finally {
+        surface.dispose();
+      }
+    } finally {
       picture.dispose();
-      return null;
     }
-    surface.getCanvas().drawPicture(picture);
-    const image = surface.makeImageSnapshot();
-    surface.dispose();
-    picture.dispose();
-    return image;
   } catch {
     return null;
   }
