@@ -21,7 +21,6 @@
     "@expo/agent-cli",
     "@expo-google-fonts/material-symbols",
     "@eslint/js",
-    "@swmansion/argent",
     "eslint-plugin-react"
   ],
   "ignoreExportsUsedInFile": {
@@ -29,7 +28,7 @@
     "type": true
   },
   "includeEntryExports": false,
-  "ignoreBinaries": ["supabase", "eas"],
+  "ignoreBinaries": ["supabase"],
   "exclude": ["duplicates"],
   "tags": ["-internal"]
 }
