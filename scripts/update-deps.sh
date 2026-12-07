@@ -150,7 +150,29 @@ fi
 
 echo
 echo "▸ [4/6] Re-pinning Expo-managed packages to SDK-compatible versions…"
+# `expo install --fix` rewrites a patched Expo package (expo-notifications,
+# expo-widgets) to a plain range when the SDK expects a newer version, which
+# silently drops its patch. Put the patch: ranges back; moving one is a manual
+# job (check the patch against the new version, then rename it).
+PATCHED_RANGES="$(node -p "JSON.stringify(Object.fromEntries(Object.entries(require('./package.json').dependencies).filter(([, r]) => r.startsWith('patch:'))))")"
 npx expo install --fix --yarn
+PATCHED_RANGES="$PATCHED_RANGES" node <<'NODE'
+const fs = require('fs');
+const patched = JSON.parse(process.env.PATCHED_RANGES);
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const restored = [];
+for (const [name, range] of Object.entries(patched)) {
+  if (pkg.dependencies[name] === range) continue;
+  restored.push(
+    `  ${name}: kept the patched ${range.split('#')[0]} (SDK wants ${pkg.dependencies[name]}; move the patch by hand)`,
+  );
+  pkg.dependencies[name] = range;
+}
+if (restored.length) {
+  fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+  console.log(restored.join('\n'));
+}
+NODE
 
 # Keep React's companions aligned with it; Expo intentionally ignores both.
 REACT_VERSION="$(node -p "require('./package.json').dependencies.react")"
