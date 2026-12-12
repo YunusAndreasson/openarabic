@@ -118,8 +118,8 @@ export function WordTooltip({
     animationOptions: PRESS_ANIMATION_BUTTON,
   });
 
-  // Clean text by removing punctuation for display
-  const cleanedText = cleanWordText(text);
+  // Keep gloss separators, contractions and bracketed teaching cues intact.
+  const cleanedText = text.trim();
   const cleanedArabicWord = cleanWordText(arabicWord || '');
 
   // Arabic word analysis for English color-coding

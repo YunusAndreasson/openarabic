@@ -5,6 +5,8 @@
 import {
   ARABIC_DIACRITICS,
   ARABIC_INFIXES,
+  ARABIC_PREFIXES,
+  ARABIC_SUFFIXES,
   ComponentType,
   GrammaticalRole,
   type WordComponent,
@@ -97,6 +99,23 @@ const ENGLISH_TOKEN_REGEX = /\s+/;
  */
 const SHORTENED_PREPOSITION_FORMS = new Set(['عل', 'إل', 'لد', 'حت']);
 
+// Keep the original longest-first order within each bucket. Prefix lookup uses
+// the same alef folding as the analyzer, including for the bucket key.
+function indexAffixes(components: WordComponent[], prefix: boolean) {
+  const index = new Map<string, WordComponent[]>();
+  for (const component of components) {
+    const key = prefix ? foldAlefVariants(component.arabic).charAt(0) : component.arabic.slice(-1);
+    const bucket = index.get(key);
+    if (bucket) bucket.push(component);
+    else index.set(key, [component]);
+  }
+  return index;
+}
+
+const prefixes = indexAffixes(ARABIC_PREFIXES, true);
+const suffixes = indexAffixes(ARABIC_SUFFIXES, false);
+const foldedPrefixes = new Map(ARABIC_PREFIXES.map(c => [c, foldAlefVariants(c.arabic)]));
+
 /**
  * Unified function to find components (prefix, infix, suffix, or diacritic)
  */
@@ -105,8 +124,16 @@ export function findComponent(
   english: string,
   components: WordComponent[],
   type: ComponentType,
+  originalArabic?: string,
 ): AnalyzedComponent | undefined {
-  for (const component of components) {
+  const candidates =
+    components === ARABIC_PREFIXES && type === ComponentType.PREFIX
+      ? prefixes.get(arabic.charAt(0))
+      : components === ARABIC_SUFFIXES && type === ComponentType.SUFFIX
+        ? suffixes.get(arabic.slice(-1))
+        : components;
+  if (!candidates) return undefined;
+  for (const component of candidates) {
     const pattern = component.arabic;
 
     // Check if pattern matches based on type
@@ -114,7 +141,7 @@ export function findComponent(
     if (type === ComponentType.PREFIX) {
       // Hamza-insensitive: normalize pattern alef variants to match normalizeArabic() output
       // Input arabic is already normalized (أ/إ/آ/ٱ → ا), so normalize pattern to match
-      matches = arabic.startsWith(foldAlefVariants(pattern));
+      matches = arabic.startsWith(foldedPrefixes.get(component) ?? foldAlefVariants(pattern));
     } else if (type === ComponentType.SUFFIX) {
       matches = arabic.endsWith(pattern);
     } else if (type === ComponentType.INFIX) {
@@ -238,13 +265,19 @@ export function findComponent(
           const potentialFa3eelPattern =
             pattern === 'ه' && remaining.length === 3 && remaining.charAt(2) === 'ي';
 
-          const isKnownPreposition = isFormWithSuffixPattern(remaining);
-
-          // The relaxation now only fires when `remaining` is a known preposition
-          // (إلي, علي, لدي) — those are the genuine ـيه stem+suffix cases (إِلَيْهِ
-          // "toward him"). Tightening earlier "any English pronoun" relaxation prevents
-          // FPs like سفيه "his foolish" where ه is a root letter.
-          const isFa3eelPattern = potentialFa3eelPattern && !isKnownPreposition;
+          // A vocalized or doubled ي before ه is consonantal (رَأْيِهِ,
+          // نَبِيِّهِ), unlike the long vowel in سفيه. The genitive kinship
+          // stems أبي and أخي also take a real possessive suffix.
+          const isFa3eelPattern =
+            potentialFa3eelPattern &&
+            !isFormWithSuffixPattern(remaining) &&
+            remaining !== 'الي' &&
+            !(
+              hasPossessivePronoun &&
+              (remaining === 'أبي' ||
+                remaining === 'أخي' ||
+                /ي[َُِّ]+ه[َُِّ]*$/u.test(originalArabic ?? ''))
+            );
 
           if (!minLengthSatisfied || !hasEnoughConsonants || isFa3eelPattern) {
             matches = false;
@@ -254,7 +287,7 @@ export function findComponent(
     }
 
     if (matches) {
-      const englishMatches = hasEnglishMatch(english, component.english, arabic, pattern);
+      const englishMatches = hasEnglishMatch(english, component.english);
       if (englishMatches.length > 0) {
         // Component arrays are sorted longest-first, so the first match is the longest.
         return {

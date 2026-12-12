@@ -114,11 +114,11 @@ export function expandContractions(text: string): string {
 
   // Fast path: no apostrophe means no contractions possible
   // Skips 39 regex replacements for ~95% of Arabic translations
-  if (!lower.includes("'")) {
+  if (!lower.includes("'") && !lower.includes('’')) {
     return lower;
   }
 
-  let expanded = lower;
+  let expanded = lower.replaceAll('’', "'");
   for (const { regex, expansion } of CONTRACTION_REGEXES) {
     regex.lastIndex = 0;
     expanded = expanded.replace(regex, expansion);

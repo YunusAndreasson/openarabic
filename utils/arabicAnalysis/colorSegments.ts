@@ -239,7 +239,12 @@ function reconstructWithColors(analysis: WordAnalysis) {
       const prefix = analysis.prefixes[i];
       if (!prefix) continue; // TypeScript strict null check
 
-      const prefixLength = prefix.arabicMatch.length;
+      const sharedNun =
+        analysis.suffix?.arabicMatch === 'نا' &&
+        !analysis.remainingArabic &&
+        (prefix.arabicMatch === 'من' || prefix.arabicMatch === 'عن') &&
+        normalizeArabic(arabic).endsWith(prefix.arabicMatch + 'ا');
+      const prefixLength = prefix.arabicMatch.length - (sharedNun ? 1 : 0);
       const isLastPrefix = i === analysis.prefixes.length - 1;
 
       let originalEnd: number;
@@ -450,7 +455,13 @@ export function formatWordAnalysis(analysis: WordAnalysis) {
   }
 
   // Add suffix section only if it produced a segment
-  if (analysis.suffix && hasSuffixSegment) {
+  if (analysis.suffix?.inheritColorFrom === ComponentType.PREFIX && hasSuffixSegment) {
+    // One pronoun, one color, two discontinuous Arabic affixes.
+    const parent = sections.findLast(
+      s => s.type === 'components' && s.colorName === segmentColorByType.get('suffix')?.[0],
+    );
+    if (parent) parent.arabicPart += '…' + analysis.suffix.arabicMatch;
+  } else if (analysis.suffix && hasSuffixSegment) {
     const fallbackColor = getComponentColorName(analysis.suffix, ComponentType.SUFFIX);
     sections.push({
       type: 'components',

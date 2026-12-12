@@ -1005,11 +1005,6 @@
       "count": 1
     }
   },
-  "utils/arabicAnalysis/englishMatching.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "utils/arabicAnalysis/prefixDetection.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
@@ -1017,7 +1012,7 @@
   },
   "utils/arabicWordAnalysis.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 1
     }
   },
   "utils/bottomSheetUtils.tsx": {

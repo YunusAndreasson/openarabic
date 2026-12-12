@@ -2,12 +2,17 @@
  * Prefix detection functions for Arabic word analysis
  */
 
-import { ARABIC_PREFIXES, ComponentType, GrammaticalRole } from '@/constants/arabicWordComponents';
+import {
+  ARABIC_PREFIXES,
+  ARABIC_SUFFIXES,
+  ComponentType,
+  GrammaticalRole,
+} from '@/constants/arabicWordComponents';
 
 import { findComponent, hasNonArticleAlef } from './componentDetection';
 import { DIACRITIC_REGEX } from './constants';
 import { hasEnglishMatch } from './englishMatching';
-import { normalizeEnglish } from './normalization';
+import { foldAlefVariants, normalizeEnglish } from './normalization';
 import type { AnalyzedComponent } from './types';
 import {
   getShortenedPrepositionForm,
@@ -130,10 +135,22 @@ export function detectPrefixes(
   normalizedArabic: string,
   english: string,
   originalArabic?: string,
-): { prefixes: AnalyzedComponent[]; remainingArabic: string; elidedPrefixLength: number } {
+): {
+  prefixes: AnalyzedComponent[];
+  remainingArabic: string;
+  elidedPrefixLength: number;
+  subjectEnding?: AnalyzedComponent;
+} {
   const detectedPrefixes: AnalyzedComponent[] = [];
   let remaining = normalizedArabic;
   let elidedPrefixLength = 0;
+  // In plural imperfect verbs the prefix and ending jointly express
+  // one subject. Require a vocalized -ū and a matching English subject.
+  const plural =
+    originalArabic && /ُو(?:ا|نَ?)$/u.test(originalArabic)
+      ? /^(?:(?:and|so|then) )?(they|you)\b/i.exec(english)?.[1]?.toLowerCase()
+      : undefined;
+  const subjectLetter = plural === 'they' ? 'ي' : 'ت';
   const lowerEnglish = english.toLowerCase();
 
   // Track which roles we've seen to prevent duplicates
@@ -147,6 +164,53 @@ export function detectPrefixes(
 
   while (continueDetection && iterationCount < MAX_ITERATIONS) {
     iterationCount++;
+    // In تَفَعَّلُوا / تَفَاعَلُوا the initial ت can be the stem's
+    // derivational marker. Trust only the plural ending in these forms.
+    if (
+      plural &&
+      remaining.startsWith('ت') &&
+      remaining.endsWith('وا') &&
+      originalArabic &&
+      /^(?:[وف]َ?)?تَ[ء-ي]َ(?:[ء-ي](?:َّ|َّ)|ا[ء-ي]َ)[ء-ي]ُوا$/u.test(originalArabic)
+    ) {
+      break;
+    }
+    if (
+      plural &&
+      remaining.startsWith(subjectLetter) &&
+      remaining.length >= 5 &&
+      (remaining.endsWith('ون') || remaining.endsWith('وا')) &&
+      detectedPrefixes.every(p => p.role === GrammaticalRole.CONJUNCTION)
+    ) {
+      const component = ARABIC_PREFIXES.find(
+        p => p.arabic === subjectLetter && p.role === GrammaticalRole.SUBJECT_PREFIX,
+      );
+      const endingText = remaining.slice(-2);
+      const ending = ARABIC_SUFFIXES.find(c => c.arabic === endingText);
+      if (component && ending) {
+        detectedPrefixes.push({
+          component,
+          role: component.role,
+          arabicMatch: subjectLetter,
+          englishMatches: [plural],
+          matchedInEnglish: true,
+          position: detectedPrefixes.length,
+        });
+        return {
+          prefixes: detectedPrefixes,
+          remainingArabic: remaining.slice(1),
+          elidedPrefixLength,
+          subjectEnding: {
+            component: ending,
+            arabicMatch: ending.arabic,
+            role: component.role,
+            matchedInEnglish: true,
+            englishMatches: [plural],
+            inheritColorFrom: ComponentType.PREFIX,
+          },
+        };
+      }
+    }
     const prefixMatch = findComponent(remaining, english, ARABIC_PREFIXES, ComponentType.PREFIX);
 
     if (prefixMatch) {
@@ -173,17 +237,12 @@ export function detectPrefixes(
         if (hasPossessivePronoun && hasShadda) {
           // Try using shortened form to allow suffix detection
           const shortenedForm = getShortenedPrepositionForm(prefixMatch.arabicMatch);
-          if (shortenedForm && remaining.startsWith(shortenedForm)) {
+          if (shortenedForm && remaining.startsWith(foldAlefVariants(shortenedForm))) {
             // Find the shortened component pattern
             const shortenedComponent = ARABIC_PREFIXES.find(p => p.arabic === shortenedForm);
             if (shortenedComponent) {
               // Create new match with shortened form
-              const shortenedEnglishMatches = hasEnglishMatch(
-                english,
-                shortenedComponent.english,
-                remaining,
-                shortenedForm,
-              );
+              const shortenedEnglishMatches = hasEnglishMatch(english, shortenedComponent.english);
               if (shortenedEnglishMatches.length > 0) {
                 // Replace the match with shortened form
                 prefixMatch.component = shortenedComponent;

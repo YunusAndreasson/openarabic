@@ -84,6 +84,7 @@ import {
   type AnalyzedComponent,
   type WordAnalysis,
 } from './arabicAnalysis';
+import { COLORING_CACHE } from './arabicAnalysis/cache';
 import { MIN_REMAINING_LENGTH, OVERLAP_REJECTION } from './arabicAnalysis/validationConstants';
 
 /** Subject pronouns that indicate verb conjugation, not suffix attachment */
@@ -142,7 +143,7 @@ export function analyzeArabicWord(arabic: string, english: string): WordAnalysis
   // and normalized English. Different diacritizations of the same word get separate cache
   // entries because reconstruction uses the original text for display.
   const normalized = normalizeArabic(arabic);
-  const cacheKey = `${arabic}|${normalizedEnglish}`;
+  const cacheKey = `${arabic.length}:${arabic}${normalizedEnglish}`;
 
   // Check cache first
   const cachedResult = ANALYSIS_CACHE.get(cacheKey);
@@ -189,6 +190,7 @@ export function analyzeArabicWord(arabic: string, english: string): WordAnalysis
     prefixes: detectedPrefixes,
     remainingArabic: remainingAfterPrefixes,
     elidedPrefixLength,
+    subjectEnding,
   } = detectPrefixes(
     normalized,
     normalizedEnglish,
@@ -198,17 +200,28 @@ export function analyzeArabicWord(arabic: string, english: string): WordAnalysis
   // CRITICAL: Detect suffix from remaining text AFTER prefixes to avoid false "hidden prefix" detection
   // Example: "تجده" → prefix "ت" detected → check suffix on "جده" (not full "تجده")
   // This prevents validation from incorrectly flagging already-detected prefixes as "hidden"
-  let suffix = findComponent(
-    remainingAfterPrefixes,
-    normalizedEnglish,
-    ARABIC_SUFFIXES,
-    ComponentType.SUFFIX,
-  );
+  const lastPrefix = detectedPrefixes.at(-1);
+  // مِنَّا and عَنَّا share a written ن between the preposition and نا.
+  // Keep the grammatical spelling for analysis and only split the glyph once.
+  const sharedNun =
+    remainingAfterPrefixes === 'ا' &&
+    (lastPrefix?.arabicMatch === 'من' || lastPrefix?.arabicMatch === 'عن') &&
+    /نَ?َّ?ا$/u.test(arabic) &&
+    /\bus\b/i.test(normalizedEnglish);
+  let suffix =
+    subjectEnding ??
+    findComponent(
+      sharedNun ? 'نا' : remainingAfterPrefixes,
+      normalizedEnglish,
+      ARABIC_SUFFIXES,
+      ComponentType.SUFFIX,
+      arabic,
+    );
 
   // ADDITIONAL VALIDATION: Prevent suffix from matching same English words as prefix
   // Example: "يكره" (he hates) → prefix ي matches "he", suffix ה shouldn't also match "he"
   // If prefix exists AND suffix English overlaps with prefix English AND remaining would be < 3 chars → reject suffix
-  if (suffix && detectedPrefixes.length > 0) {
+  if (suffix && !suffix.inheritColorFrom && detectedPrefixes.length > 0) {
     const prefixEnglishWords = new Set<string>();
     detectedPrefixes.forEach(prefix => {
       prefix.englishMatches.forEach(match => {
@@ -325,8 +338,9 @@ export function analyzeArabicWord(arabic: string, english: string): WordAnalysis
   const diacritic = findDiacritic(arabic, normalizedEnglish);
 
   // Resolve overlaps between the last prefix and suffix (only last prefix can overlap with suffix)
-  const lastPrefix = detectedPrefixes.at(-1);
-  const { resolvedPrefix, resolvedSuffix } = resolveOverlap(normalized, lastPrefix, suffix);
+  const { resolvedPrefix, resolvedSuffix } = sharedNun
+    ? { resolvedPrefix: lastPrefix, resolvedSuffix: suffix }
+    : resolveOverlap(normalized, lastPrefix, suffix);
 
   // If last prefix was removed due to overlap, remove it from the detected prefixes array
   let finalPrefixes = detectedPrefixes;
@@ -429,7 +443,7 @@ export function analyzeArabicWord(arabic: string, english: string): WordAnalysis
   // Also drop components whose englishMatches reference tokens NOT actually in the displayed
   // English (e.g., ال bypass setting englishMatches=['the'] when the english elides "the").
   // Use the expanded form so contractions like "don't" still allow matches on 'not'.
-  const lowerEnglish = expandContractions(normalizedEnglish).toLowerCase();
+  const lowerEnglish = expandedEnglish;
   const englishContainsAnyMatch = (matches: readonly string[]) =>
     matches.some(m => tokenBoundaryRegex(m.toLowerCase(), 'u').test(lowerEnglish));
 
@@ -441,76 +455,103 @@ export function analyzeArabicWord(arabic: string, english: string): WordAnalysis
   let visibleInfix = isVisible(infix) ? infix : undefined;
   let visibleDiacritic = isVisible(resolvedDiacritic) ? resolvedDiacritic : undefined;
 
-  // Occurrence-aware filter: when two components claim the same English word and that word
-  // appears fewer times than the number of claimers, only the higher-priority component (prefix
-  // > infix > suffix; left-to-right within prefixes) survives. The renderer cannot paint the
-  // same English token in two different colors — without this, تَصْبِرُوا "you are patient" would
-  // show ت + وا both colored in Arabic but only one "you" painted in English (asymmetric).
-  // یَشُقُّهَا "it splits it open" stays whole because English has two "it"s.
-  const countOccurrences = (token: string) =>
-    (lowerEnglish.match(tokenBoundaryRegex(token, 'gu')) ?? []).length;
-  const remainingOccurrences = new Map<string, number>();
-  const ensureToken = (t: string) => {
-    if (!remainingOccurrences.has(t)) remainingOccurrences.set(t, countOccurrences(t));
-  };
-  const claimOne = (c: AnalyzedComponent): boolean => {
-    for (const m of c.englishMatches) {
-      const t = m.toLowerCase();
-      ensureToken(t);
-      const remaining = remainingOccurrences.get(t) ?? 0;
-      if (remaining > 0) {
-        remainingOccurrences.set(t, remaining - 1);
-        return true;
+  // A lone visible component already has a verified occurrence. Only
+  // competing components need the more expensive assignment pass.
+  if (
+    visiblePrefixes.length +
+      Number(!!visibleSuffix) +
+      Number(!!visibleInfix) +
+      Number(!!visibleDiacritic) >
+    1
+  ) {
+    const countOccurrences = (token: string) =>
+      (lowerEnglish.match(tokenBoundaryRegex(token, 'gu')) ?? []).length;
+    const remainingOccurrences = new Map<string, number>();
+    const ensureToken = (t: string) => {
+      if (!remainingOccurrences.has(t)) remainingOccurrences.set(t, countOccurrences(t));
+    };
+    const claimOne = (c: AnalyzedComponent): boolean => {
+      for (const m of c.englishMatches) {
+        const t = m.toLowerCase();
+        ensureToken(t);
+        const remaining = remainingOccurrences.get(t) ?? 0;
+        if (remaining > 0) {
+          remainingOccurrences.set(t, remaining - 1);
+          return true;
+        }
+      }
+      return false;
+    };
+    // English SVO claim priority: an object/possessive pronoun in non-initial position
+    // is the verb's object and belongs to the object suffix, not to a subject prefix
+    // that shares the trigger. يَدْفَعَهَا "repels it": 'it' translates ها — without this,
+    // prefix ي claimed the only 'it' and the UI taught that يَ means "it" while the
+    // actual object pronoun ها stayed unpainted. An English-initial pronoun ("you are
+    // patient") stays with the prefix — initial position marks the subject.
+    // The steal only fires when contention is total — the suffix has no claimable token
+    // of its own. With an uncontested token available (وَيَأْمُرُهُ "and it instructs him":
+    // suffix ه can take 'him'), normal order stands and ي keeps its subject 'it'.
+
+    let suffixClaimedEarly = false;
+    if (visibleSuffix && !visibleSuffix.inheritColorFrom && visiblePrefixes.length) {
+      const prefixTokens = new Set(
+        visiblePrefixes.flatMap(p => p.englishMatches.map(m => m.toLowerCase())),
+      );
+      const claimables = visibleSuffix.englishMatches
+        .map(m => m.toLowerCase())
+        .filter(t => {
+          ensureToken(t);
+          return (remainingOccurrences.get(t) ?? 0) > 0;
+        });
+      const englishFirstToken = lowerEnglish.trim().split(/\s+/)[0] ?? '';
+      // A non-initial "you two" belongs to the object suffix كما. Its
+      // "you" cannot simultaneously stand for the subject marker ت.
+      if (
+        visibleSuffix.arabicMatch === 'كما' &&
+        claimables.includes('you two') &&
+        englishFirstToken !== 'you' &&
+        prefixTokens.has('you') &&
+        countOccurrences('you') === 1
+      ) {
+        remainingOccurrences.set('you', 0);
+      }
+      const allContested = claimables.length > 0 && claimables.every(t => prefixTokens.has(t));
+      const first = claimables[0];
+      if (
+        allContested &&
+        first &&
+        OBJECT_POSSESSIVE_SET.has(first) &&
+        first !== englishFirstToken
+      ) {
+        suffixClaimedEarly = claimOne(visibleSuffix);
       }
     }
-    return false;
-  };
-  // English SVO claim priority: an object/possessive pronoun in non-initial position
-  // is the verb's object and belongs to the object suffix, not to a subject prefix
-  // that shares the trigger. يَدْفَعَهَا "repels it": 'it' translates ها — without this,
-  // prefix ي claimed the only 'it' and the UI taught that يَ means "it" while the
-  // actual object pronoun ها stayed unpainted. An English-initial pronoun ("you are
-  // patient") stays with the prefix — initial position marks the subject.
-  // The steal only fires when contention is total — the suffix has no claimable token
-  // of its own. With an uncontested token available (وَيَأْمُرُهُ "and it instructs him":
-  // suffix ه can take 'him'), normal order stands and ي keeps its subject 'it'.
-  const englishFirstToken = lowerEnglish.trim().split(/\s+/)[0] ?? '';
-  let suffixClaimedEarly = false;
-  if (visibleSuffix) {
-    const prefixTokens = new Set(
-      visiblePrefixes.flatMap(p => p.englishMatches.map(m => m.toLowerCase())),
-    );
-    const claimables = visibleSuffix.englishMatches
-      .map(m => m.toLowerCase())
-      .filter(t => {
-        ensureToken(t);
-        return (remainingOccurrences.get(t) ?? 0) > 0;
-      });
-    const allContested = claimables.length > 0 && claimables.every(t => prefixTokens.has(t));
-    const first = claimables[0];
-    if (allContested && first && OBJECT_POSSESSIVE_SET.has(first) && first !== englishFirstToken) {
-      suffixClaimedEarly = claimOne(visibleSuffix);
+    const claimedPrefixes: AnalyzedComponent[] = [];
+    for (const p of visiblePrefixes) {
+      if (claimOne(p)) claimedPrefixes.push(p);
     }
-  }
-  const claimedPrefixes: AnalyzedComponent[] = [];
-  for (const p of visiblePrefixes) {
-    if (claimOne(p)) claimedPrefixes.push(p);
-  }
-  visiblePrefixes = claimedPrefixes;
-  if (visibleInfix && !claimOne(visibleInfix)) visibleInfix = undefined;
-  if (visibleSuffix && !suffixClaimedEarly && !claimOne(visibleSuffix)) visibleSuffix = undefined;
-  // Diacritics that inherit color from another component merge into that component's
-  // section in formatWordAnalysis (lines 397-428 of colorSegments.ts). If the parent
-  // component is still visible, the diacritic shares its claim and rides along. If the
-  // parent was filtered out, the diacritic falls back to a fresh color slot — drop it
-  // unless it can claim its own English occurrence to keep both sides paired.
-  if (visibleDiacritic) {
-    const parentStillVisible =
-      (visibleDiacritic.inheritColorFrom === ComponentType.SUFFIX && visibleSuffix) ||
-      (visibleDiacritic.inheritColorFrom === ComponentType.PREFIX && visiblePrefixes.length > 0) ||
-      (visibleDiacritic.inheritColorFrom === ComponentType.INFIX && visibleInfix);
-    if (!parentStillVisible && !claimOne(visibleDiacritic)) {
-      visibleDiacritic = undefined;
+    visiblePrefixes = claimedPrefixes;
+    if (visibleInfix && !claimOne(visibleInfix)) visibleInfix = undefined;
+    const sharedSubject =
+      visibleSuffix?.inheritColorFrom === ComponentType.PREFIX &&
+      lastPrefix &&
+      visiblePrefixes.includes(lastPrefix);
+    if (visibleSuffix && !sharedSubject && !suffixClaimedEarly && !claimOne(visibleSuffix))
+      visibleSuffix = undefined;
+    // Diacritics that inherit color from another component merge into that component's
+    // section in formatWordAnalysis (lines 397-428 of colorSegments.ts). If the parent
+    // component is still visible, the diacritic shares its claim and rides along. If the
+    // parent was filtered out, the diacritic falls back to a fresh color slot — drop it
+    // unless it can claim its own English occurrence to keep both sides paired.
+    if (visibleDiacritic) {
+      const parentStillVisible =
+        (visibleDiacritic.inheritColorFrom === ComponentType.SUFFIX && visibleSuffix) ||
+        (visibleDiacritic.inheritColorFrom === ComponentType.PREFIX &&
+          visiblePrefixes.length > 0) ||
+        (visibleDiacritic.inheritColorFrom === ComponentType.INFIX && visibleInfix);
+      if (!parentStillVisible && !claimOne(visibleDiacritic)) {
+        visibleDiacritic = undefined;
+      }
     }
   }
 
@@ -635,32 +676,40 @@ function reportColorMismatch(
   }
 }
 
-/**
- * Pre-computes colored segments for a word given theme colors
- * Used during data loading to avoid computing during render
- */
+/** Shared, theme-independent analysis for article text and detail views. */
+export function getWordColoring(arabicWord: string, englishTranslation: string) {
+  const key = `${arabicWord.length}:${arabicWord}${englishTranslation}`;
+  const cached = COLORING_CACHE.get(key);
+  if (cached) return cached;
+  const processedEnglish = shouldInjectBracket(
+    normalizeArabic(arabicWord),
+    englishTranslation,
+    arabicWord,
+  )
+    ? `[the] ${englishTranslation}`
+    : englishTranslation;
+  const analysis = analyzeArabicWord(arabicWord, processedEnglish);
+  const formattedAnalysis = analysis.hasComponents ? formatWordAnalysis(analysis) : null;
+  const result = { analysis, formattedAnalysis };
+  cacheWithFifoEviction(COLORING_CACHE, key, result);
+  return result;
+}
+
 export function computeColoredSegments(
   arabicWord: string,
   englishTranslation: string,
   colors: ThemeColors,
 ): ColoredSegment[] {
-  // Apply bracket injection if needed
-  const normalizedArabic = normalizeArabic(arabicWord);
-  const processedEnglish = shouldInjectBracket(normalizedArabic, englishTranslation, arabicWord)
-    ? `[the] ${englishTranslation}`
-    : englishTranslation;
+  return resolveArabicSegments(getWordColoring(arabicWord, englishTranslation), colors);
+}
 
-  // Analyze word (single-word check happens inside analyzeArabicWord now)
-  const analysis = analyzeArabicWord(arabicWord, processedEnglish);
-
-  // Return plain text if no components found (includes single-word case)
-  if (!analysis?.hasComponents) {
-    return [{ text: arabicWord, color: colors.arabicText, type: 'root' as const }];
-  }
-
-  const plain = [{ text: arabicWord, color: colors.arabicText, type: 'root' as const }];
-
-  const formatted = formatWordAnalysis(analysis);
+export function resolveArabicSegments(
+  { analysis, formattedAnalysis: formatted }: ReturnType<typeof getWordColoring>,
+  colors: ThemeColors,
+  defaultColor = colors.arabicText,
+): ColoredSegment[] {
+  const { arabic: arabicWord, english: englishTranslation } = analysis.original;
+  const plain = [{ text: arabicWord, color: defaultColor, type: 'root' as const }];
   if (!formatted?.reconstructedArabic) {
     return plain;
   }
@@ -682,9 +731,15 @@ export function computeColoredSegments(
   // Safety net: the number of distinct non-default colors in Arabic must match
   // the number of English component sections. An inherited diacritic shares its
   // parent's color, so it doesn't add a new distinct color — just reinforces the same one.
-  const defaultColors = new Set([colors.arabicText, colors.text]);
-  const distinctArabicColors = new Set(segments.map(s => s.color)).difference(defaultColors).size;
-  const englishComponentCount = formatted.sections.filter(s => s.type === 'components').length;
+  let distinctArabicColors = 0;
+  for (const [i, segment] of segments.entries()) {
+    if (segment.color === colors.arabicText || segment.color === colors.text) continue;
+    if (segments.findIndex(other => other.color === segment.color) === i) distinctArabicColors++;
+  }
+  let englishComponentCount = 0;
+  for (const section of formatted.sections) {
+    if (section.type === 'components') englishComponentCount++;
+  }
 
   if (distinctArabicColors !== englishComponentCount) {
     reportColorMismatch(arabicWord, englishTranslation, segments, formatted.sections, analysis);

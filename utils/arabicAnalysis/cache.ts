@@ -2,18 +2,27 @@
  * FIFO cache management for Arabic word analysis
  */
 
+import type { formatWordAnalysis } from './colorSegments';
 import { CACHE_SIZE_LIMIT } from './constants';
 import type { WordAnalysis } from './types';
 
 // Separate caches for Arabic and English normalization to avoid contention
 export const ARABIC_NORMALIZATION_CACHE = new Map<string, string>();
 export const ENGLISH_NORMALIZATION_CACHE = new Map<string, string>();
+export const COLORING_CACHE = new Map<
+  string,
+  {
+    analysis: WordAnalysis;
+    formattedAnalysis: ReturnType<typeof formatWordAnalysis> | null;
+  }
+>();
 export const ANALYSIS_CACHE = new Map<string, WordAnalysis>();
 
 /**
  * Clear all analysis caches - useful for testing or after updating component definitions
  */
 export function clearAnalysisCache(): void {
+  COLORING_CACHE.clear();
   ANALYSIS_CACHE.clear();
   ARABIC_NORMALIZATION_CACHE.clear();
   ENGLISH_NORMALIZATION_CACHE.clear();

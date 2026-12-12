@@ -1,12 +1,11 @@
 import { useColors } from '@/hooks/theme/useColors';
 import type { ColoredSegment } from '@/types/vocabulary.types';
 import {
-  analyzeArabicWord,
-  formatWordAnalysis,
-  normalizeArabic,
-  shouldInjectBracket,
+  type analyzeArabicWord,
+  type formatWordAnalysis,
+  getWordColoring,
+  resolveArabicSegments,
 } from '@/utils/arabicWordAnalysis';
-import { resolveColorName } from '@/utils/colorResolution';
 
 interface UseArabicWordAnalysisResult {
   /** Whether the word has analyzable components */
@@ -30,41 +29,18 @@ export function useArabicWordAnalysis(
 ): UseArabicWordAnalysisResult {
   const colors = useColors();
 
-  // Derive analysis from inputs
-  const analysis = (() => {
-    if (!enabled || !arabicWord || !englishTranslation) return null;
-
-    const normalizedArabicWord = normalizeArabic(arabicWord);
-    const hasBracketInjection = shouldInjectBracket(
-      normalizedArabicWord,
-      englishTranslation,
-      arabicWord,
-    );
-    const processedEnglish = hasBracketInjection
-      ? `[the] ${englishTranslation}`
-      : englishTranslation;
-
-    return analyzeArabicWord(arabicWord, processedEnglish);
-  })();
-
-  const formattedAnalysis = analysis?.hasComponents ? formatWordAnalysis(analysis) : null;
-
-  const coloredSegments: ColoredSegment[] = (() => {
-    if (!analysis?.hasComponents || !formattedAnalysis?.reconstructedArabic) {
-      return [{ text: arabicWord, color: colors.text, type: 'root' as const }];
-    }
-
-    return formattedAnalysis.reconstructedArabic.segments.map(segment => ({
-      text: segment.text,
-      color: resolveColorName(segment.colorName, colors),
-      type: segment.type,
-    }));
-  })();
-
+  if (!enabled || !arabicWord || !englishTranslation) {
+    return {
+      analysis: null,
+      formattedAnalysis: null,
+      hasComponents: false,
+      coloredSegments: [{ text: arabicWord, color: colors.text, type: 'root' }],
+    };
+  }
+  const coloring = getWordColoring(arabicWord, englishTranslation);
   return {
-    hasComponents: analysis?.hasComponents ?? false,
-    coloredSegments,
-    analysis,
-    formattedAnalysis,
+    ...coloring,
+    hasComponents: coloring.analysis.hasComponents,
+    coloredSegments: resolveArabicSegments(coloring, colors, colors.text),
   };
 }

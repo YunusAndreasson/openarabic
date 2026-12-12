@@ -1,23 +1,103 @@
-import { CONTRACTION_EXPANSIONS, EXPANSION_TO_CONTRACTION } from '@/constants/contractions';
+import { CONTRACTION_MAP, EXPANSION_TO_CONTRACTION } from '@/constants/contractions';
 import type { ThemeColors } from '@/types/ui/theme.types';
 import type { formatWordAnalysis, WordAnalysis } from '@/utils/arabicWordAnalysis';
-import { resolveColorName, shouldApplyColorCoding } from '@/utils/colorResolution';
+import {
+  resolveColorName,
+  shouldApplyColorCoding,
+  type ValidColorName,
+} from '@/utils/colorResolution';
 
 // Helper type for formatted analysis result
 type FormattedAnalysis = ReturnType<typeof formatWordAnalysis>;
 
-// Match on the original UTF-16 string. Lowercasing İ expands it to two code
-// points, so offsets in a lowercased copy cannot index the displayed text.
-const WORD_PART = /[\p{L}\p{M}]/u;
-const ESCAPE_PATTERN = /[.*+?^${}()|[\]\\]/g;
+interface EnglishSpan {
+  start: number;
+  end: number;
+  colorName?: ValidColorName;
+}
 
-function isWordBoundary(text: string, start: number, end: number): boolean {
-  const before = Array.from(text.slice(Math.max(0, start - 2), start)).at(-1);
-  const after = text.codePointAt(end);
-  return (
-    !(before && WORD_PART.test(before)) &&
-    (after === undefined || !WORD_PART.test(String.fromCodePoint(after)))
-  );
+// The original string supplies UTF-16 offsets. Lowercasing the entire string
+// before slicing would shift everything following an expanding letter such as İ.
+const WORD = /[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu;
+const OF_PRONOUN = /^of (him|her|it|you|us|them|me|his|its|my|our|your|their)$/;
+const SUBJECT_VERB = /^(we|they|you|he|she|i|it) (did|were|was|said)$/;
+
+function alternatives(part: string): string[] {
+  const values: string[] = [];
+  for (const raw of part.split('/')) {
+    // In "of your Lord" the suffix ك represents "your". Leave "of"
+    // available for a separate preposition. Dual forms keep "two".
+    const value = raw.trim().toLowerCase().replace(OF_PRONOUN, '$1').replace(SUBJECT_VERB, '$1');
+    if (!value) continue;
+    values.push(value);
+    const contracted = EXPANSION_TO_CONTRACTION.get(value);
+    if (contracted) values.push(contracted);
+    const expanded = CONTRACTION_MAP[value];
+    if (expanded) values.push(expanded);
+  }
+  return values;
+}
+
+const spanCache = new WeakMap<FormattedAnalysis, { text: string; spans: EnglishSpan[] }>();
+
+function alignEnglish(formatted: FormattedAnalysis, text: string): EnglishSpan[] {
+  const cached = spanCache.get(formatted);
+  if (cached?.text === text) return cached.spans;
+  const tokens = Array.from(text.matchAll(WORD), m => ({
+    start: m.index,
+    end: m.index + m[0].length,
+    word: m[0].toLowerCase().replaceAll('’', "'"),
+  }));
+  const sections = formatted.sections
+    .filter(s => s.type === 'components')
+    .map(s => ({
+      colorName: s.colorName,
+      choices: alternatives(s.englishPart ?? '').sort((a, b) => b.length - a.length),
+    }));
+  const spans: EnglishSpan[] = [];
+  const claimed = new Set<number>();
+  for (const [index, section] of sections.entries()) {
+    let selected: string | undefined;
+    for (const [i, token] of tokens.entries()) {
+      if (claimed.has(i)) continue;
+      for (const choice of section.choices) {
+        if (selected && choice !== selected) continue;
+        if (!choice.startsWith(token.word)) continue;
+        let last = i;
+        if (choice !== token.word) {
+          const words = choice.split(' ');
+          if (
+            words.length < 2 ||
+            !words.every((word, offset) => {
+              const next = tokens[i + offset];
+              const prev = tokens[i + offset - 1];
+              return (
+                next?.word === word &&
+                !claimed.has(i + offset) &&
+                (!offset || (prev && /^\s+$/.test(text.slice(prev.end, next.start))))
+              );
+            })
+          )
+            continue;
+          last += words.length - 1;
+        }
+        selected = choice;
+        for (let k = i; k <= last; k++) claimed.add(k);
+        spans.push({
+          start: token.start,
+          end: tokens[last]?.end ?? token.end,
+          colorName: section.colorName,
+        });
+        break;
+      }
+      // Reserve later occurrences for another component claiming the same word.
+      const match = selected;
+      if (match && sections.some((s, j) => j > index && s.choices.includes(match))) break;
+    }
+  }
+  spans.sort((a, b) => a.start - b.start);
+  spanCache.set(formatted, { text, spans });
+  return spans;
 }
 
 export interface ColoredTextSegment {
@@ -69,168 +149,13 @@ export const generateColorCodedSegments = ({
     return [{ text: displayedText, color: defaultColor, key: 'single-word' }];
   }
 
-  // No analysis available or no components found
-  // analyzeArabicWord() now handles single-word check, so we just trust hasComponents
-  // Note: Some tests pass analysis=null with manual formattedAnalysis, so check both
-  const hasComponentSections = formattedAnalysis.sections.some(
-    (s: { type: string }) => s.type === 'components',
-  );
-  if ((!analysis?.hasComponents && analysis !== null) || !hasComponentSections) {
+  if (analysis && !analysis.hasComponents) {
     return [{ text: displayedText, color: defaultColor, key: 'no-components' }];
   }
-
-  const componentSections = formattedAnalysis.sections.filter(
-    (s: { type: string }) => s.type === 'components',
-  );
-
-  // No components found
-  if (!componentSections.length) {
+  const sortedMatches = alignEnglish(formattedAnalysis, displayedText);
+  if (!sortedMatches.length) {
     return [{ text: displayedText, color: defaultColor, key: 'no-components' }];
   }
-
-  const matchPositions: {
-    start: number;
-    end: number;
-    color: string;
-    /** Section processing order — earlier sections (prefixes) win ties over later ones (suffixes) */
-    sectionIndex: number;
-  }[] = [];
-
-  // An injected "[the]" needs no special case: the ال prefix section carries
-  // "the" as its English part and matches it inside the brackets like any other
-  // component, so it is painted in the article's own colour. The brackets are
-  // word boundaries to the matcher, and stay unpainted — see `formatWordAnalysis`.
-
-  // Process each component section (order matters: prefixes first, then suffix/infix/diacritic)
-  for (let sectionIdx = 0; sectionIdx < componentSections.length; sectionIdx++) {
-    const section = componentSections[sectionIdx];
-    if (!section?.englishPart) continue;
-
-    const colorValue = section.colorName
-      ? resolveColorName(section.colorName, colors)
-      : colors.text;
-
-    // Split slash-separated alternatives like "his / its / it"
-    // Also split compound patterns like "of him" into individual words for matching
-    // BUT keep compound intact if it's a contraction expansion (e.g., "do not" → "don't")
-    const baseCandidates = section.englishPart
-      .split('/')
-      .flatMap(s => {
-        const trimmed = s.trim();
-        if (!trimmed) return [];
-        if (trimmed.includes(' ')) {
-          const isContractionExpansion = CONTRACTION_EXPANSIONS.has(trimmed.toLowerCase());
-          if (isContractionExpansion) {
-            return [trimmed];
-          }
-          return trimmed.split(/\s+/);
-        }
-        return [trimmed];
-      })
-      .filter(Boolean);
-
-    // Expand candidates to include contracted forms
-    // e.g., "do not" should also match "don't"
-    //
-    // CONTRACTION HANDLING: This bidirectional mapping ensures correct matching regardless of
-    // whether displayedText has contracted ("don't") or expanded ("do not") form.
-    // arabicWordAnalysis.ts expands contractions ONLY for word counting, not for component detection,
-    // so components reference the actual text structure (e.g., englishPart="do not" for وَلَا).
-    const candidates: string[] = [];
-    for (const candidate of baseCandidates) {
-      candidates.push(candidate);
-      // Check if this candidate has a contracted form
-      // O(1) lookup using pre-computed reverse Map
-      const contractedForm = EXPANSION_TO_CONTRACTION.get(candidate.toLowerCase());
-      if (contractedForm) {
-        candidates.push(contractedForm);
-      }
-    }
-
-    // Track duplicates (start:end) to avoid overlapping duplicates
-    // Collect ALL candidate match positions for this section.
-    // Overlap resolution (section ordering) + per-section limiting (below) handle conflicts.
-    const seen = new Set<string>();
-    for (const candidate of candidates) {
-      const pattern = new RegExp(candidate.replace(ESCAPE_PATTERN, '\\$&'), 'giu');
-      for (const match of displayedText.matchAll(pattern)) {
-        const start = match.index;
-        const end = start + match[0].length;
-        const key = `${start}:${end}`;
-        if (seen.has(key) || !isWordBoundary(displayedText, start, end)) continue;
-        seen.add(key);
-        matchPositions.push({ start, end, color: colorValue, sectionIndex: sectionIdx });
-      }
-    }
-  }
-
-  // Greedy section-ordered assignment:
-  // Process sections in order (prefixes first, then suffix). Each section claims
-  // ONE non-conflicting position. Earlier sections get priority, matching
-  // the left-to-right correspondence between Arabic and English.
-  const claimedRanges: { start: number; end: number }[] = [];
-  const finalMatches: typeof matchPositions = [];
-
-  const isOverlapping = (start: number, end: number) =>
-    claimedRanges.some(r => start < r.end && end > r.start);
-
-  // Group match positions by section, preserving text position order within each group
-  const bySectionIndex = Object.groupBy(matchPositions, m => m.sectionIndex);
-
-  // Process sections in order (sorted by sectionIndex)
-  const sectionIndices = Object.keys(bySectionIndex)
-    .map(Number)
-    .sort((a, b) => a - b);
-
-  // Pre-compute which sections claim each English word so we can distribute repeated
-  // occurrences across claiming sections instead of letting the first claim them all.
-  // Example: يَشُقُّهَا "it splits it open" — prefix ي and suffix ها both claim "it".
-  // English has two "it"s; without this, the prefix's section would greedily take both
-  // and paint them in the prefix color, leaving the suffix's color asymmetric (Arabic
-  // span colored, English span uncolored).
-  const wordClaimingSections = new Map<string, Set<number>>();
-  for (const m of matchPositions) {
-    const word = displayedText.substring(m.start, m.end).toLowerCase();
-    const set = wordClaimingSections.get(word) ?? new Set<number>();
-    set.add(m.sectionIndex);
-    wordClaimingSections.set(word, set);
-  }
-
-  for (const si of sectionIndices) {
-    const candidates = bySectionIndex[si] ?? [];
-    candidates.sort((a, b) => a.start - b.start);
-
-    // Find the first non-overlapping candidate, then also accept all other matches
-    // of the SAME word (e.g., "from" in "from from" → both colored). But STOP claiming
-    // additional occurrences of a word once a later section also claims that word —
-    // those occurrences belong to the later section.
-    let matchedWord: string | undefined;
-    for (const candidate of candidates) {
-      if (!isOverlapping(candidate.start, candidate.end)) {
-        const word = displayedText.substring(candidate.start, candidate.end).toLowerCase();
-        const claimingSections = wordClaimingSections.get(word);
-        const isSharedWithLaterSection =
-          claimingSections != null && [...claimingSections].some(s => s > si);
-
-        if (!matchedWord) {
-          matchedWord = word;
-          finalMatches.push(candidate);
-          claimedRanges.push({ start: candidate.start, end: candidate.end });
-          // If this word is also claimed by a later section, leave its repeat
-          // occurrences (if any) for that later section.
-          if (isSharedWithLaterSection) break;
-          continue;
-        }
-        // Repeat-of-same-word: only claim if no later section also claims it.
-        if (word === matchedWord && !isSharedWithLaterSection) {
-          finalMatches.push(candidate);
-          claimedRanges.push({ start: candidate.start, end: candidate.end });
-        }
-      }
-    }
-  }
-
-  const sortedMatches = finalMatches.sort((a, b) => a.start - b.start);
 
   // Build final segments
   const parts: ColoredTextSegment[] = [];
@@ -247,7 +172,7 @@ export const generateColorCodedSegments = ({
 
     parts.push({
       text: displayedText.substring(match.start, match.end),
-      color: match.color,
+      color: match.colorName ? resolveColorName(match.colorName, colors) : colors.text,
       key: `match-${match.start}`,
     });
     currentIndex = match.end;

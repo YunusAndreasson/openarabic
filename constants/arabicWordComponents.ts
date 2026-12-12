@@ -123,8 +123,16 @@ const BASE_PREPOSITIONS = [
     english: ['on', 'upon', 'over', 'above', 'against', 'to', 'in'],
     role: GrammaticalRole.PREPOSITION,
   }, // 'to' for obligation/direction, 'in' for certain contexts
-  { arabic: 'علي', english: ['on', 'upon', 'in', 'to'], role: GrammaticalRole.PREPOSITION }, // Form with suffix (على + ه → عليه): alef maksura ى → yeh ي before pronoun suffixes. Inherits 'to' from على
-  { arabic: 'عل', english: ['on', 'upon', 'to'], role: GrammaticalRole.PREPOSITION }, // Shortened form before possessive suffixes (على + ي → عليّ → normalized: عل + ي)
+  {
+    arabic: 'علي',
+    english: ['on', 'upon', 'in', 'to', 'against', 'over'],
+    role: GrammaticalRole.PREPOSITION,
+  }, // Form with suffix (على + ه → عليه): alef maksura ى → yeh ي before pronoun suffixes. Inherits 'to' from على
+  {
+    arabic: 'عل',
+    english: ['on', 'upon', 'to', 'against', 'over'],
+    role: GrammaticalRole.PREPOSITION,
+  }, // Shortened form before possessive suffixes (على + ي → عليّ → normalized: عل + ي)
   {
     arabic: 'عن',
     english: ['about', 'from', 'concerning', 'regarding'],
@@ -135,9 +143,13 @@ const BASE_PREPOSITIONS = [
     english: ['at', 'with', 'near', 'within', 'according to'],
     role: GrammaticalRole.PREPOSITION,
   }, // 'according to' added for interpretive translations like عِنْدَ → "according to"
-  { arabic: 'إلى', english: ['to', 'towards', 'into', 'until'], role: GrammaticalRole.PREPOSITION },
-  { arabic: 'إلي', english: ['to', 'towards'], role: GrammaticalRole.PREPOSITION }, // Form before pronoun suffixes (إلى + ه → إليه)
-  { arabic: 'إل', english: ['to', 'towards'], role: GrammaticalRole.PREPOSITION }, // Shortened form before possessive suffixes (إلى + ي → إليّ → normalized: إل + ي)
+  {
+    arabic: 'إلى',
+    english: ['to', 'toward', 'towards', 'into', 'until'],
+    role: GrammaticalRole.PREPOSITION,
+  },
+  { arabic: 'إلي', english: ['to', 'toward', 'towards'], role: GrammaticalRole.PREPOSITION }, // Form before pronoun suffixes (إلى + ه → إليه)
+  { arabic: 'إل', english: ['to', 'toward', 'towards'], role: GrammaticalRole.PREPOSITION }, // Shortened form before possessive suffixes (إلى + ي → إليّ → normalized: إل + ي)
   { arabic: 'لدى', english: ['with', 'at', 'by', 'near'], role: GrammaticalRole.PREPOSITION },
   { arabic: 'لدي', english: ['with', 'at'], role: GrammaticalRole.PREPOSITION }, // Form before pronoun suffixes (لدى + ه → لديه)
   { arabic: 'لد', english: ['with', 'at'], role: GrammaticalRole.PREPOSITION }, // Shortened form before possessive suffixes (لدى + ي → لديّ → normalized: لد + ي)
