@@ -29,7 +29,7 @@ interface HeaderScrimProps {
   colors: ThemeColors;
   /** Live scroll offset of the article list. */
   scrollY: SharedValue<number>;
-  /** Height of the parallax hero, i.e. the list's top content inset. */
+  /** Distance from the top of the list to the first line of the headline. */
   headerHeight: number;
 }
 
@@ -85,7 +85,7 @@ const HeaderScrimInternal = memo<HeaderScrimProps>(({ colors, scrollY, headerHei
   // change lands while the hero still covers the band rather than on top of
   // the first line of text.
   const opaqueStyle = useAnimatedStyle(() => {
-    const fadeEnd = Math.max(0, headerHeight - scrimHeight);
+    const fadeEnd = Math.max(1, headerHeight - scrimHeight);
     const fadeStart = Math.max(0, fadeEnd - OPAQUE_FADE_DISTANCE);
     return {
       opacity: interpolate(scrollY.get(), [fadeStart, fadeEnd], [0, 1], Extrapolation.CLAMP),

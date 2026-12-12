@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  scrollContent: LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
+  scrollContent: LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
 });
 
 AccountScreen.displayName = 'AccountScreen';

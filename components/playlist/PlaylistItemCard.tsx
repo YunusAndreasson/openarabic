@@ -61,7 +61,11 @@ export const PlaylistItemCard = memo(
     trailingAction,
   }: PlaylistItemCardProps) => {
     const colors = useColors();
-    const { wrapArticleText: wrapText } = useTextLayout();
+    const { crowded, wrapArticleText: wrapText } = useTextLayout();
+    // In a narrow text column, put the cover and bookmark above the title.
+    const stacked = crowded && !!imageUrl;
+
+    const hasProgress = progressPercentage !== undefined && progressPercentage > 0;
 
     // Edit mode animation (scales down when in edit mode or being dragged)
     const { animatedStyle } = useEditModeCardAnimation({
@@ -90,7 +94,10 @@ export const PlaylistItemCard = memo(
             PressableComponent={PressableComponent}
             trailingAction={
               !editMode && trailingAction ? (
-                <View pointerEvents="box-none" style={styles.actionContainer}>
+                <View
+                  pointerEvents="box-none"
+                  style={[styles.actionContainer, stacked && styles.topAction]}
+                >
                   {trailingAction}
                 </View>
               ) : null
@@ -100,7 +107,9 @@ export const PlaylistItemCard = memo(
               style={[
                 styles.cardContent,
                 compact && styles.railFill,
-                !editMode && !!trailingAction && styles.contentWithAction,
+                hasProgress && styles.withProgress,
+                !editMode && !!trailingAction && !stacked && styles.contentWithAction,
+                stacked && styles.stackedCard,
               ]}
             >
               {/* Article thumbnail - bookmarks style */}
@@ -115,7 +124,7 @@ export const PlaylistItemCard = memo(
                 </View>
               )}
 
-              <View style={styles.contentWrapper}>
+              <View style={!stacked && styles.contentWrapper}>
                 <View style={styles.textContent}>
                   {/* Ink only, no opacity: a faded heading slips under AA. The
                       tint marks the article the player is on. */}
@@ -146,7 +155,7 @@ export const PlaylistItemCard = memo(
             </View>
 
             {/* Reading Progress Indicator - at bottom edge (media app style) */}
-            {progressPercentage !== undefined && progressPercentage > 0 && (
+            {hasProgress && (
               <ProgressBar
                 progress={progressPercentage}
                 height={LAYOUT.SPACING.TINY}
@@ -203,6 +212,17 @@ const styles = StyleSheet.create({
     padding: LAYOUT.SPACING.SMALL, // 2025: tighter padding for compact list items
     alignItems: 'center',
   },
+  stackedCard: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: LAYOUT.SPACING.SMALL,
+    padding: LAYOUT.CARD.PADDING.COMPACT,
+  },
+  topAction: {
+    top: LAYOUT.SPACING.SMALL,
+    height: MIN_TOUCH_TARGET.MEDIUM,
+  },
+  withProgress: { paddingBottom: LAYOUT.SPACING.MEDIUM },
   contentWithAction: {
     paddingEnd: MIN_TOUCH_TARGET.MEDIUM + LAYOUT.SPACING.SMALL,
   },
@@ -257,10 +277,10 @@ const styles = StyleSheet.create({
     paddingLeft: LAYOUT.SPACING.SMALL,
   },
   imageContainer: {
-    marginEnd: LAYOUT.SPACING.SMALL, // 2025: tighter gap between image and text
-    alignSelf: 'flex-start',
+    marginEnd: LAYOUT.SPACING.MEDIUM,
   },
   thumbnailImage: {
+    borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
     height: LAYOUT.CARD.IMAGE.THUMBNAIL.HEIGHT,
     width: LAYOUT.CARD.IMAGE.THUMBNAIL.WIDTH,
   },

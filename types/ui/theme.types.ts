@@ -12,8 +12,6 @@ export interface ThemeColors {
   englishText: string;
   arabicText: string;
 
-  cardOverlayHeading: string;
-  cardOverlayAuthor: string;
   subtitleText: string;
   subtleLabelText: string;
 
@@ -56,9 +54,6 @@ export interface ThemeColors {
   chartGrid: string;
   chartThreshold: string;
   chartAccent: string;
-
-  // Card gradients - pre-computed for performance
-  cardGradient: readonly string[];
 
   // Grammar color palette - dedicated educational colors for grammar concepts
   grammar: {

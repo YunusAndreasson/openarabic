@@ -32,6 +32,7 @@ const mockNavigate = jest.fn();
 const searchParams: { rootId?: string } = { rootId: '42' };
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useLocalSearchParams: () => searchParams,
 }));
 

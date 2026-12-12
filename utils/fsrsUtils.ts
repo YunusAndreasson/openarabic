@@ -224,10 +224,9 @@ export function calculateDueWordsForecast(
  * `WORD_DUE_LATER_TODAY` exists as its own branch rather than collapsing into
  * the `days <= 0` case.
  */
-export function getNextReviewLabel(due: string | null): string {
+export function getNextReviewLabel(due: string | null, now = new Date()): string {
   const dueDate = parseSupabaseTimestamp(due);
   if (!dueDate) return STRINGS.WORD_STATE_NEW;
-  const now = new Date();
   if (dueDate.getTime() <= now.getTime()) return STRINGS.WORD_DUE_NOW;
 
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());

@@ -5,6 +5,7 @@ import type { TextStyle } from 'react-native';
 import { STRINGS } from '@/constants/strings';
 import { getArabicHeroFontSize, getArabicHeroTextStyle } from '@/constants/layout';
 import { fsrsQueries, gated } from '@/constants/queries';
+import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
 import { useWordAudioPlayback } from '@/hooks/audio/useWordAudioPlayback';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useDebouncedArabicFontSize } from '@/hooks/theme/useDebouncedArabicFontSize';
@@ -15,6 +16,8 @@ import type { Tables } from '@/types/database.types';
 import type { RootEnrichment } from '@/types/rootEnrichment.types';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { toWordAudioData } from '@/utils/audioUtils';
+import { timestampMs } from '@/utils/dateTimeUtils';
+import { getNextReviewLabel } from '@/utils/fsrsUtils';
 import { getRootLemma } from '@/utils/stringUtils';
 
 export interface SavedWordDetail {
@@ -28,6 +31,7 @@ export interface SavedWordDetail {
   loadError: string | undefined;
   retry: () => void;
   memory: WordMemory | null;
+  dueLabel: string;
   enrichment: RootEnrichment | undefined;
   /** The lemma, `roots.letters`; empty until the word resolves. */
   arabicText: string;
@@ -85,7 +89,9 @@ export function useSavedWordDetail(
   const word = found ?? (held?.root_id === rootId ? held : undefined);
 
   const root = publicRoot ?? word?.root;
-  const memory = useWordMemory(word);
+  const deadline = timestampMs(word?.fsrs_due);
+  const now = useFocusedLocalClock(after => (deadline > after ? deadline : Infinity));
+  const memory = useWordMemory(word, now);
   const enrichment = useRootEnrichment(rootId);
 
   // Debounced like every other Arabic surface, so dragging the size slider does
@@ -120,6 +126,7 @@ export function useSavedWordDetail(
           : undefined,
     retry: () => void query.refetch(),
     memory,
+    dueLabel: getNextReviewLabel(word?.fsrs_due ?? null, new Date(now)),
     enrichment,
     arabicText,
     englishText,

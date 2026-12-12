@@ -115,12 +115,10 @@ const TYPOGRAPHY_HIERARCHY = {
    * crosses zero at about 13pt. The scale used to key some of these by weight
    * instead: `bodyBold` took −0.3 (−0.019em) while `body`, the same 16pt, took
    * +0.1, so a semibold title was set tighter than the 18pt heading above it
-   * and visibly condensed against the regular text beside it. And the 38pt
-   * article title — the largest English in the app — took −0.5, looser in em
-   * than every heading under it.
+   * and visibly condensed against the regular text beside it.
    */
   LETTER_SPACING: {
-    /** The article title, 38pt → −0.022em */
+    /** Large display numerals, 38pt → −0.022em */
     HERO: -0.84,
     /** heading1, 32pt → −0.020em */
     DISPLAY: -0.64,
@@ -128,7 +126,7 @@ const TYPOGRAPHY_HIERARCHY = {
     BODY: -0.18,
     /** caption, label and overline, 13pt: at this size Inter wants none taken off */
     SLIGHT_POSITIVE: 0.1,
-    /** 11–13pt set as a quiet aside (the article summary, the brand footer) */
+    /** 11–13pt set as a quiet aside (the brand footer) */
     WIDE: 0.2,
   },
 
@@ -221,7 +219,7 @@ const BORDER_RADIUS = {
 
 // Keep the horizontal gutter independent of the gap below a navigation header.
 // Rails own their gutter, while padded screens can take both insets together.
-const SCREEN_HORIZONTAL_PADDING = SPACING_SCALE.MEDIUM;
+const SCREEN_HORIZONTAL_PADDING = SPACING_SCALE.LARGE;
 const SCREEN_TOP_PADDING = SPACING_SCALE.MEDIUM;
 
 export const LAYOUT = {
@@ -307,7 +305,7 @@ export const LAYOUT = {
       MEDIUM: BASE_UNIT * 5, // 20 - responsive to base unit
       LARGE: SPACING_SCALE.XLARGE, // 24 - responsive to spacing scale
       XLARGE: BASE_UNIT * 7, // 28 - responsive to base unit
-      HERO: BASE_UNIT * 24, // 96 - large icons for empty states and illustrations
+      HERO: BASE_UNIT * 10, // 40 - empty state glyph
     },
   },
 
@@ -315,6 +313,7 @@ export const LAYOUT = {
     SCALE: {
       TINY: BASE_UNIT * 2.75, // 11 - responsive to base unit
       SMALL: BASE_UNIT * 3.25, // 13 - responsive to base unit
+      SUMMARY: BASE_UNIT * 3.5, // 14
       MEDIUM: BASE_UNIT * 4, // 16 - Material Design minimum (improved from 15px)
       LARGE: BASE_UNIT * 4.5, // 18 - clear heading3/body distinction (1.125x ratio)
       XLARGE: BASE_UNIT * 5.5, // 22 - bolder heading (2025 trend)
@@ -471,12 +470,6 @@ export const LAYOUT = {
      * Tab bar auto-adjusts for safe area, so just add small buffer
      */
     bottomDefault: SPACING_SCALE.SMALL, // 8px buffer above tab bar
-  },
-
-  /** Text shadow settings for overlaid text (e.g., article titles on images) */
-  TEXT_SHADOW: {
-    offset: { width: 0, height: 1 },
-    radius: 2,
   },
 
   /** Blur effect configuration for translucent surfaces */

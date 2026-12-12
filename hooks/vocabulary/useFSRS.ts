@@ -139,7 +139,16 @@ export function useFSRS({
 
   const awaitingRecoveryQueue = !!rootId && (!dueQuery.isFetchedAfterMount || dueQuery.isError);
   const dueWords = awaitingRecoveryQueue ? undefined : dueQuery.data;
-  const isLoading = dueQuery.isLoading || (awaitingRecoveryQueue && dueQuery.isFetching);
+  // The queue freezes on its first result. Don't freeze a stale list (even an
+  // empty one) while its mount refetch is running. A paused offline read can
+  // still use the cached cards, and later refetches never interrupt a session.
+  const refreshingOnEntry =
+    allSessionWords.length === 0 &&
+    !isEmpty &&
+    !dueQuery.isFetchedAfterMount &&
+    dueQuery.isFetching;
+  const isLoading =
+    dueQuery.isLoading || refreshingOnEntry || (awaitingRecoveryQueue && dueQuery.isFetching);
 
   // Helper function to get next available word with proper spacing
   const getNextWordWithSpacing = useCallback((): StudyWord | null => {
@@ -659,7 +668,15 @@ export function useFSRS({
     isLoading,
     loadError: allSessionWords.length
       ? undefined
-      : firstLoadError(dueQuery, STRINGS.FAILED_TO_LOAD_PRACTICE_DATA),
+      : firstLoadError(
+          {
+            data: dueWords,
+            isPaused: dueQuery.isPaused,
+            isError: dueQuery.isError,
+            isFetching: dueQuery.isFetching,
+          },
+          STRINGS.FAILED_TO_LOAD_PRACTICE_DATA,
+        ),
     retryLoad: () => void dueQuery.refetch(),
     isEmpty,
     isComplete,

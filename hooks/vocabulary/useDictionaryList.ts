@@ -12,7 +12,7 @@ import {
   type HorizonBandKey,
 } from '@/utils/memoryHorizon';
 import { getWordDepthBand, type DepthBandKey } from '@/utils/practiceDepth';
-import { hasBeenPractised, isDueWord, isMasteredWord } from '@/utils/wordClassification';
+import { hasBeenPractised, isDueAt, isMasteredWord } from '@/utils/wordClassification';
 
 export type DictionarySortField = 'difficulty' | 'strength' | 'recent';
 export type SortDirection = 'asc' | 'desc';
@@ -25,9 +25,7 @@ export type PickerScope = (typeof PICKER_SCOPES)[number];
 /**
  * The horizon bands, as scopes.
  *
- * These are NOT in the scope picker: it renders full-height option cards inside
- * a dynamically-sized bottom sheet with no scroll, and nine of them overflow a
- * small phone. They are reached from the memory-horizon sheet, which is where
+ * These are reached from the memory-horizon sheet, where
  * the bands are drawn and explained, and left through the sort bar's clear
  * control.
  *
@@ -141,9 +139,9 @@ const DEFAULT_DIRECTIONS: Record<DictionarySortField, SortDirection> = {
  * word can never be "due" here and not due on the Practice screen, or
  * "struggling" here and absent from Words to revisit.
  */
-const SCOPE_PREDICATES: Record<DictionaryScope, (word: StudyWord) => boolean> = {
+const SCOPE_PREDICATES: Record<DictionaryScope, (word: StudyWord, now?: number) => boolean> = {
   all: () => true,
-  due: isDueWord,
+  due: (word, now) => isDueAt(word, now ?? Date.now()),
   struggling: isLeechWord,
   mastered: isMasteredWord,
   // Through `getWordHorizonBand`, never a bare stability comparison: the band
@@ -230,6 +228,7 @@ function sortValue(word: StudyWord, field: DictionarySortField): number {
 
 interface UseDictionaryListProps {
   studyWords: StudyWord[];
+  now?: number;
   /**
    * The scope this list opens under, when it was opened *at* something — the
    * memory sheet's horizon rows are the only caller today.
@@ -272,6 +271,7 @@ interface UseDictionaryListReturn {
 export const useDictionaryList = ({
   studyWords,
   initialScope = 'all',
+  now,
 }: UseDictionaryListProps): UseDictionaryListReturn => {
   // A band arrives with its own ordering — see NARROW_SCOPE_SORT. Applied here
   // rather than by calling `selectSortField` later, which flips the direction
@@ -301,11 +301,11 @@ export const useDictionaryList = ({
   const scopeCounts = useMemo<Record<PickerScope, number>>(
     () => ({
       all: studyWords?.length ?? 0,
-      due: studyWords?.filter(SCOPE_PREDICATES.due).length ?? 0,
+      due: studyWords?.filter(word => SCOPE_PREDICATES.due(word, now)).length ?? 0,
       struggling: studyWords?.filter(SCOPE_PREDICATES.struggling).length ?? 0,
       mastered: studyWords?.filter(SCOPE_PREDICATES.mastered).length ?? 0,
     }),
-    [studyWords],
+    [studyWords, now],
   );
 
   // Sorting is independent of scope and search. Prepare it only when data or
@@ -347,15 +347,16 @@ export const useDictionaryList = ({
   );
 
   const words = useMemo(() => {
-    // Keep time-sensitive scope predicates on the filtering path: typing can
-    // reveal a word that became due since the vocabulary cache last changed.
-    const inScope = scope === 'all' ? sortedWords : sortedWords.filter(SCOPE_PREDICATES[scope]);
+    const inScope =
+      scope === 'all'
+        ? sortedWords
+        : sortedWords.filter(word => SCOPE_PREDICATES[scope](word, now));
     if (!query || !searchIndex) return inScope;
     return inScope.filter(word => {
       const text = searchIndex.get(word);
       return text?.meaning.includes(query) || text?.letters.includes(query);
     });
-  }, [sortedWords, query, searchIndex, scope]);
+  }, [sortedWords, query, searchIndex, scope, now]);
 
   return {
     words,

@@ -22,10 +22,12 @@ import { SocialAuthButtons } from './SocialAuthButtons';
  * 3. Email Sign In / Create Account navigation buttons
  */
 export function Auth({
+  creating,
   onEmailSelect,
   onProviderCancel,
   startAttempt,
 }: {
+  creating: boolean;
   onEmailSelect: (form: 'sign-in' | 'sign-up') => void;
   onProviderCancel: () => void;
   startAttempt?: StartReaderAuth;
@@ -46,7 +48,7 @@ export function Auth({
           contentFit="contain"
         />
 
-        <ThemedText align="center" type="heading1">
+        <ThemedText align="center" type="heading1" numberOfLines={1} adjustsFontSizeToFit>
           {STRINGS.WELCOME_TITLE}
         </ThemedText>
       </View>
@@ -62,7 +64,7 @@ export function Auth({
         />
 
         {/* Email Auth Options (Sign In / Create Account) */}
-        <EmailAuthOptions onSelect={onEmailSelect} />
+        <EmailAuthOptions creating={creating} onSelect={onEmailSelect} />
       </View>
 
       {/* Legal Links */}

@@ -20,7 +20,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { SettingsCard, SettingsSection } from '@/components/account';
 import { useVoiceGrading } from '@/components/providers';
-import { ScreenScaffold, SectionLabel } from '@/components/common';
+import { ScreenScaffold } from '@/components/common';
 import { PulsatingLoader } from '@/components/ui';
 import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
@@ -185,7 +185,9 @@ const AdvancedScreen = () => {
         />
       </SettingsSection>
 
-      <SectionLabel title={STRINGS.ADVANCED_DEBUG_FOOTER} style={styles.footer} />
+      <ThemedText type="caption" style={styles.footer}>
+        {STRINGS.ADVANCED_DEBUG_FOOTER}
+      </ThemedText>
     </ScreenScaffold>
   );
 };

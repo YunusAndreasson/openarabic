@@ -162,17 +162,17 @@ const styles = StyleSheet.create({
     marginVertical: 0,
     overflow: 'visible',
   },
-  plainArabic: { paddingHorizontal: LAYOUT.SPACING.MEDIUM },
+  plainArabic: { paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING },
   englishText: {
     fontFamily: FONTS.ENGLISH,
-    paddingTop: LAYOUT.SPACING.XXLARGE, // More separation from previous Arabic sentence
+    paddingTop: LAYOUT.SPACING.XLARGE,
     paddingBottom: LAYOUT.SPACING.TINY, // Small gap before its Arabic text
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
   // BaseCard supplies the radius, surface and elevation; this is the card's
   // margin. Inset like the sentence text it sits above.
   tutorialCard: {
-    marginHorizontal: LAYOUT.SPACING.MEDIUM,
+    marginHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     marginTop: LAYOUT.SPACING.SMALL,
   },
   tutorialCardContent: {

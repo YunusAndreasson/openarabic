@@ -1,7 +1,8 @@
 // Helper functions for consistent messaging
 const tryAgain = 'Try again';
 export const STRINGS = {
-  PRACTICE_GATE_TITLE: 'Account required for Practice',
+  PRACTICE_GATE_TITLE: 'Remember what you read',
+  PRACTICE_GATE_HINT: 'Sign in to save Arabic words as you read and review them here.',
   PRACTICE_GATE_WORD: 'Save to Practice',
   PRACTICE_GATE_BACKLOG: 'Clear some reviews first',
   PRACTICE_GATE_OPEN: 'Open Practice',
@@ -232,7 +233,7 @@ export const STRINGS = {
   // Says out loud what the bar can only draw: how far into this sitting you are,
   // and how many words the whole session has actually put behind you.
   SESSION_PROGRESS_A11Y: (percent: number, done: number) =>
-    `${percent}% through this round, ${done} ${done === 1 ? 'word' : 'words'} done`,
+    `${percent}% through this round, ${done} ${done === 1 ? 'word' : 'words'} reviewed`,
   GRADE_FORGOT: 'Forgot',
   GRADE_GUESSED: 'Barely',
   GRADE_KNEW_IT: 'Knew it',
@@ -429,9 +430,10 @@ export const STRINGS = {
   CHECKLIST_DISMISS_A11Y: 'Hide the Get started checklist',
   // Sign In screen
   SIGN_IN_TITLE: 'Sign in',
-  AUTH_BACK_TO_OPTIONS: 'Back to sign-in options',
+  AUTH_BACK_TO_OPTIONS: 'Back to account options',
   // Sign Up screen
   CREATE_ACCOUNT_TITLE: 'Create account',
+  SIGN_UP_TITLE: 'Sign up',
   CATEGORY: 'Category',
   // Category display names with proper transliteration and English subtitles
   CATEGORIES: {
@@ -872,13 +874,13 @@ export const STRINGS = {
    * maths is a median: stability is heavily right-skewed, and a mean sits where
    * no real word does. If this ever reads "average", the maths must change too.
    */
-  PRACTICE_TYPICAL_HORIZON: 'Typical word holds for {horizon}',
+  PRACTICE_TYPICAL_HORIZON: 'Typical recall lasts {horizon}',
   PRACTICE_SLIPPING_NOW: '{count} slipping',
   PRACTICE_NOTHING_SLIPPING: 'Nothing slipping',
   PRACTICE_SLIPPING_WEEK: '{count} more slip this week',
   PRACTICE_NOTHING_SLIPPING_WEEK: 'Nothing else slips this week',
   /** Shown only when a dot stops being one word, so the scale is never silent. */
-  PRACTICE_DOT_SCALE: 'each dot is {count} words',
+  PRACTICE_DOT_SCALE: '{count} words per dot',
   // Memory horizon bands — deliberately the units formatHorizon rounds to, so a
   // band label can never contradict a word's own detail screen.
   HORIZON_BAND_DAYS: 'Days',

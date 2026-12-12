@@ -1,6 +1,7 @@
 import { exploreRailBasis } from '@/utils/layoutUtils';
 import { memo } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
+import { LAYOUT } from '@/constants/layout';
 
 import { SnapRail } from '@/components/common';
 import type { ArticleRailItem } from '@/hooks/explore/useExploreRails';
@@ -8,7 +9,7 @@ import type { Article } from '@/types/articles.types';
 
 import { ArticleRow } from './ArticleRow';
 
-const CARD_WIDTH_RATIO = 0.7;
+const CARD_WIDTH_RATIO = 0.76;
 
 interface ArticleRailProps {
   items: ArticleRailItem[];
@@ -25,10 +26,15 @@ interface ArticleRailProps {
  * label above it.
  */
 const ArticleRailComponent = ({ items, keyPrefix, onArticlePress }: ArticleRailProps) => {
-  const { width } = useWindowDimensions();
+  const { width, crowded } = useTextLayout();
+  const basis = exploreRailBasis(width);
+  const itemWidth =
+    items.length === 1
+      ? basis - 2 * LAYOUT.SCREEN_HORIZONTAL_PADDING
+      : basis * (crowded ? 0.84 : CARD_WIDTH_RATIO);
 
   return (
-    <SnapRail itemWidth={exploreRailBasis(width) * CARD_WIDTH_RATIO}>
+    <SnapRail itemWidth={itemWidth}>
       {items.map(({ article, progress }) => (
         <ArticleRow
           bookmarkable

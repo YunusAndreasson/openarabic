@@ -14,7 +14,6 @@ import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useSavedWordDetail } from '@/hooks/vocabulary/useSavedWordDetail';
 import type { RootId } from '@/types/branded.types';
-import { getNextReviewLabel } from '@/utils/fsrsUtils';
 import { getPracticeWordRoute } from '@/utils/routeBuilders';
 import { dismissSheetThenNavigate } from '@/utils/sheetNavigation';
 
@@ -57,6 +56,7 @@ export const WordDetailContent = ({
     loadError,
     retry,
     memory,
+    dueLabel,
     enrichment,
     arabicText,
     englishText,
@@ -134,11 +134,11 @@ export const WordDetailContent = ({
         >
           {/* The only thing here that shows the model rather than a reading of
               it: the decay this word is on, and where the schedule sits on it. */}
-          {memory && word ? (
-            <WordMemoryPanel dueLabel={getNextReviewLabel(word.fsrs_due)} memory={memory} />
-          ) : null}
+          {memory && word ? <WordMemoryPanel dueLabel={dueLabel} memory={memory} /> : null}
 
-          {word ? <WordFsrsStats memory={memory} variant="sheet" word={word} /> : null}
+          {word ? (
+            <WordFsrsStats dueLabel={dueLabel} memory={memory} variant="sheet" word={word} />
+          ) : null}
 
           {/* Absent for most words, and silently so — coverage is a small
               fraction of the dictionary, and a band explaining its own emptiness

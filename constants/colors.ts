@@ -36,14 +36,14 @@ const forestOKLCH = {
  * Dark mode: deep backgrounds with ~4% lightness steps from darkest → medium,
  * plus an `outline` tier (+0.04 above medium) reserved for borders so they
  * remain distinct from elevation3 surfaces.
- * Higher chroma (0.020-0.026) for visible sage tint on dark backgrounds.
+ * Low chroma keeps the reading canvas neutral beside the sage controls.
  * Hue range: 151-167° (subtle green tint)
  */
 const sageOKLCH = {
-  darkest: { l: 0.145, c: 0.02, h: 160.0 }, // Dark background (elevation0)
-  dark: { l: 0.185, c: 0.022, h: 158.0 }, // +4% L step (elevation1 / cards)
-  mediumDark: { l: 0.225, c: 0.024, h: 156.0 }, // +4% L step (elevation2)
-  medium: { l: 0.265, c: 0.026, h: 155.0 }, // +4% L step (elevation3 / tooltips)
+  darkest: { l: 0.145, c: 0.009, h: 160.0 }, // Dark background (elevation0)
+  dark: { l: 0.202, c: 0.014, h: 158.0 }, // Lift the card face above the reading canvas
+  mediumDark: { l: 0.232, c: 0.018, h: 156.0 }, // Raised controls
+  medium: { l: 0.265, c: 0.02, h: 155.0 }, // Tooltips
   outline: { l: 0.305, c: 0.022, h: 154.0 }, // +4% above medium — dedicated dark-mode border
   // The light theme's border. It used to be `light` below (L 0.95), which is
   // 1.06:1 on the page: a hairline drawn in it under a dictionary row or a
@@ -426,7 +426,7 @@ const basePalette = {
   charts: {
     ui: {
       grid: sage.light,
-      // One step above the L 0.185 card so the grid stays recessive (was
+      // One step above the card so the grid stays recessive (was
       // sage.medium — two steps up, competing with the data line)
       gridDark: sage.mediumDark,
       gridSepia: autumn.paper.light,
@@ -449,9 +449,7 @@ const opacity = {
   border: 0.15,
   overlay: 0.52,
   backdrop: 0.68,
-  shadow: 0.75,
   darkBackdrop: 0.7, // Dark-mode modal scrim — opaque enough to obscure content, light enough to feel modern
-  modal: 0.92,
   header: 0.96,
   full: 0.97,
 } as const;
@@ -514,32 +512,6 @@ const createGrammarColors = (variant: 'light' | 'dark' | 'sepia') => ({
   conjunction: basePalette.grammar.periwinkle[variant],
   futureTense: basePalette.grammar.violet[variant],
   definiteArticle: basePalette.grammar.golden[variant],
-});
-
-// =============================================================================
-// CARD OVERLAY FACTORY
-// =============================================================================
-
-/**
- * The scrim over a card's image and the text laid on it, for one theme.
- *
- * The gradient (pre-computed for performance) darkens toward the bottom for
- * text readability on images, ending on the card surface itself. The overlay
- * text stays light in every theme because it always sits on that scrim.
- *
- * @param darkest - The scrim's hue, faded in from fully transparent
- * @param dark - The solid colour the scrim ends on
- * @param white - The theme's white, for the overlay text
- */
-const createCardOverlay = (darkest: string, dark: string, white: string) => ({
-  cardGradient: [
-    withAlpha(darkest, 0),
-    withAlpha(darkest, opacity.medium),
-    withAlpha(darkest, opacity.modal),
-    dark,
-  ] as const,
-  cardOverlayHeading: white,
-  cardOverlayAuthor: withAlpha(white, opacity.shadow),
 });
 
 // =============================================================================
@@ -626,9 +598,6 @@ const lightColors: ThemeColors = {
   chartThreshold: basePalette.charts.ui.threshold,
   chartAccent: basePalette.chartAccent.light,
 
-  // Card image scrim and the text laid on it
-  ...createCardOverlay(basePalette.sage.darkest, basePalette.sage.dark, basePalette.pure.white),
-
   // Utility colors
   modalIndicator: basePalette.forest.lighter,
   white: basePalette.pure.white,
@@ -707,9 +676,6 @@ const darkColors: ThemeColors = {
   chartGrid: basePalette.charts.ui.gridDark,
   chartThreshold: basePalette.charts.ui.thresholdDark,
   chartAccent: basePalette.chartAccent.dark,
-
-  // Card image scrim and the text laid on it
-  ...createCardOverlay(basePalette.sage.darkest, basePalette.sage.dark, basePalette.pure.white),
 
   // Utility colors
   modalIndicator: basePalette.forest.light,
@@ -797,13 +763,6 @@ const sepiaColors: ThemeColors = {
   chartThreshold: basePalette.charts.ui.thresholdSepia,
   chartAccent: basePalette.chartAccent.sepia,
 
-  // Card image scrim and the text laid on it
-  ...createCardOverlay(
-    basePalette.autumn.darkest,
-    basePalette.autumn.dark,
-    basePalette.sepiaPure.white,
-  ),
-
   // Utility colors
   modalIndicator: basePalette.autumn.lighter,
   white: basePalette.sepiaPure.white,
@@ -826,13 +785,6 @@ export type ColorName = keyof ThemeColors;
 
 /**
  * The theme keys that hold a single colour.
- *
- * `ColorName` covers every key, including `cardGradient` (an array) and
- * `grammar` (a nested map). Anything that assigns a theme value straight to a
- * `color` / `backgroundColor` style wants this narrower type instead — with
- * `ColorName` those two keys typecheck and then fail at runtime, which is why
- * ThemedText carries a `typeof color === 'string'` guard that silently renders
- * uncoloured text.
  */
 export type SolidColorName = {
   [K in keyof ThemeColors]: ThemeColors[K] extends string ? K : never;

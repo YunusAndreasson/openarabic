@@ -1,4 +1,5 @@
 import { Icon } from '@/components/ui';
+import { ThemedText } from '@/components/primitives/ThemedText';
 import { ProgressBar } from '@/components/common';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -33,6 +34,8 @@ import { mixColors } from '@/utils/colorUtils';
 
 /** Tint mixed into the elevation surface to make the progress track visible. */
 const TRACK_TINT = 0.15;
+const reviewedCount = STRINGS.METRIC_WORDS_REVIEWED;
+const sessionProgressLabel = STRINGS.SESSION_PROGRESS_A11Y;
 
 const STATIC_STYLES = StyleSheet.create({
   header: {
@@ -48,8 +51,13 @@ const STATIC_STYLES = StyleSheet.create({
   },
   progressContainer: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: LAYOUT.SPACING.MEDIUM,
     marginRight: LAYOUT.SPACING.LARGE,
   },
+  track: { flex: 1 },
+  count: { maxWidth: '60%', fontVariant: ['tabular-nums'] },
   close: {
     alignItems: 'center',
     height: MIN_TOUCH_TARGET.MEDIUM,
@@ -66,10 +74,9 @@ interface ReviewHeaderProps {
   progress: number;
   maxProgress: number;
   onClose?: () => void;
-  /** Unique words answered this session (useSessionMetrics.wordsReviewed).
-   *  Announced in the progress bar's accessible label only — the bar itself is
-   *  the visual count, so there is no on-screen tally beside it. */
+  /** Unique words answered this session, including misses awaiting a repeat. */
   wordsDone?: number;
+  sessionSize?: number;
 }
 
 export const ReviewHeader = ({
@@ -77,6 +84,7 @@ export const ReviewHeader = ({
   maxProgress,
   onClose,
   wordsDone = 0,
+  sessionSize = 0,
 }: ReviewHeaderProps) => {
   const colors = useColors();
 
@@ -103,23 +111,36 @@ export const ReviewHeader = ({
       <View
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={STRINGS.SESSION_PROGRESS_A11Y(Math.round(displayProgress), wordsDone)}
+        accessibilityLabel={sessionProgressLabel(Math.round(displayProgress), wordsDone)}
         style={STATIC_STYLES.progressContainer}
       >
+        {/* Above 100 words, a whole percentage point can span several grades. */}
+        {sessionSize > 100 && (
+          <ThemedText
+            type="caption"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={STATIC_STYLES.count}
+          >
+            {reviewedCount(wordsDone)}
+          </ThemedText>
+        )}
         {/* Deliberately thinner than the ProgressBar default (12), which beside
             a bare glyph would be the header's loudest element and read as a
             control rather than as chrome. */}
-        <ProgressBar
-          animationDuration={TIMING_CONFIG.PROGRESS.duration}
-          progress={displayProgress}
-          height={PROGRESS_HEIGHT}
-          // The default track is tint at 15%, which over this screen's near-black
-          // background is within a shade of the page — so on the first card, when
-          // the fill is still zero-width, the bar was invisible and the session
-          // opened with a header that looked empty. A mixed track is a real
-          // channel the fill visibly travels along, in both themes.
-          backgroundColor={mixColors(colors.elevation2, colors.tint, TRACK_TINT)}
-        />
+        <View style={STATIC_STYLES.track}>
+          <ProgressBar
+            animationDuration={TIMING_CONFIG.PROGRESS.duration}
+            progress={displayProgress}
+            height={PROGRESS_HEIGHT}
+            // The default track is tint at 15%, which over this screen's near-black
+            // background is within a shade of the page — so on the first card, when
+            // the fill is still zero-width, the bar was invisible and the session
+            // opened with a header that looked empty. A mixed track is a real
+            // channel the fill visibly travels along, in both themes.
+            backgroundColor={mixColors(colors.elevation2, colors.tint, TRACK_TINT)}
+          />
+        </View>
       </View>
       {onClose && (
         <Pressable

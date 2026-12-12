@@ -32,7 +32,7 @@ const mockRedirect = jest.fn();
 const mockNativeGoogle =
   jest.fn<(start?: StartReaderAuth, onCancel?: () => void) => Promise<void>>();
 const mockStartReaderAttempt = jest.fn();
-let mockParams: { saveIntent?: string };
+let mockParams: { saveIntent?: string; mode?: string };
 let mockPending: ReaderSave | undefined;
 
 jest.mock('expo-router', () => ({
@@ -115,13 +115,12 @@ test.each(['Practice', 'Save word'] as const)('%s opens the full account choice'
     : ROUTE_PATHS.AUTH;
   await fireEvent.press(gate.getByText(STRINGS.SIGN_IN));
   await fireEvent.press(gate.getByText(STRINGS.CREATE_ACCOUNT));
-  expect(mockNavigate.mock.calls).toEqual([[target], [target]]);
+  const params = { mode: 'sign-up', saveIntent: fromWord ? save.id : undefined };
+  expect(mockNavigate.mock.calls).toEqual([[target], [{ pathname: ROUTE_PATHS.AUTH, params }]]);
   await gate.unmount();
 
-  if (fromWord) {
-    mockParams = { saveIntent: save.id };
-    mockPending = save;
-  }
+  mockParams = params;
+  if (fromWord) mockPending = save;
   const choice = await render(<AuthScreen />);
   expect(choice.getByTestId('apple-sign-in-button')).toBeTruthy();
   expect(choice.getByText(STRINGS.SIGN_IN_WITH_EMAIL)).toBeTruthy();
@@ -144,7 +143,8 @@ test.each([SignInLink, SignUpLink])(
     await render(<Link />);
     expect(mockRedirect).toHaveBeenCalledWith({
       pathname: ROUTE_PATHS.AUTH,
-      params: { saveIntent: save.id },
+      params:
+        Link === SignUpLink ? { saveIntent: save.id, mode: 'sign-up' } : { saveIntent: save.id },
     });
   },
 );

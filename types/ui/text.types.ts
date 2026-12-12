@@ -9,6 +9,7 @@ export type TextTypeName =
   | 'body'
   | 'bodyBold'
   | 'caption'
+  | 'summary'
   | 'heading1'
   | 'heading2'
   | 'heading3'

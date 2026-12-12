@@ -9,9 +9,11 @@ const CLOCK_JUMP_THRESHOLD_MS = 2000;
 
 /** Refresh calendar-derived data on visible screens, including clock changes
  * while the screen stays mounted. Ordinary samples do not trigger renders. */
-export function useFocusedLocalClock(): number {
+export function useFocusedLocalClock(nextChangeAfter?: (now: number) => number): number {
   const focused = useIsFocused();
   const [now, setNow] = useState(() => Date.now());
+
+  const nextChange = nextChangeAfter?.(now) ?? Infinity;
 
   useEffect(() => {
     if (!focused) return;
@@ -30,6 +32,7 @@ export function useFocusedLocalClock(): number {
       const jump = Math.abs(wallTime - lastWallTime - (monotonicTime - lastMonotonicTime));
       if (
         force ||
+        wallTime >= nextChange ||
         day !== previousDay ||
         offset !== previousOffset ||
         jump >= CLOCK_JUMP_THRESHOLD_MS
@@ -63,7 +66,7 @@ export function useFocusedLocalClock(): number {
       stop();
       subscription.remove();
     };
-  }, [focused]);
+  }, [focused, nextChange]);
 
   return now;
 }

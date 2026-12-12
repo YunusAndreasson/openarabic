@@ -5,8 +5,9 @@
  */
 
 import { describe, expect, jest, test } from '@jest/globals';
-import { renderHook } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 
+import { STRINGS } from '@/constants/strings';
 import { createTestWord } from '@/__tests__/helpers/fsrsTestHelpers';
 import { rootId } from '@/__tests__/helpers/ids';
 import { useSavedWordDetail } from '@/hooks/vocabulary/useSavedWordDetail';
@@ -55,6 +56,21 @@ describe('useSavedWordDetail', () => {
     expect(queryKeys.length).toBeGreaterThan(0);
     for (const key of queryKeys) {
       expect(key).toEqual(['fsrs-words', 'test-user']);
+    }
+  });
+
+  test('refreshes the saved word deadline while the detail stays open', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(new Date(2026, 11, 12, 12));
+      const due = new Date(Date.now() + 2000).toISOString();
+      mockAllWords = [{ ...saved(42), fsrs_due: due }];
+      const { result } = await renderHook(() => useSavedWordDetail(rootId(42)));
+      expect(result.current.dueLabel).toBe(STRINGS.WORD_DUE_LATER_TODAY);
+      await act(() => jest.advanceTimersByTime(2000));
+      expect(result.current.dueLabel).toBe(STRINGS.WORD_DUE_NOW);
+    } finally {
+      jest.useRealTimers();
     }
   });
 

@@ -1,10 +1,52 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
+import { useEffect } from 'react';
+import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
+import { dueTimestampMs } from '@/utils/wordClassification';
 import { firstLoadError } from '@/utils/firstLoadError';
 import { STRINGS } from '@/constants/strings';
 import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
-import { estimateDueWordsFromCache, fsrsQueries, gated } from '@/constants/queries';
+import {
+  PRACTICE_DUE_WORDS_LIMIT,
+  estimateDueWordsFromCache,
+  fsrsQueries,
+  gated,
+} from '@/constants/queries';
 import type { StudyWord } from '@/types/vocabulary.types';
+
+function nextDueAfter(words: StudyWord[] | undefined, after: number) {
+  let next = Infinity;
+  for (const word of words ?? []) {
+    const due = dueTimestampMs(word);
+    if (due > after && due < next) next = due;
+  }
+  return next;
+}
+
+// The dashboard and dictionary can stay open through a short learning
+// interval. Wake on the next due word without polling the server.
+export function usePracticeClock(userId: string | undefined, words?: StudyWord[]) {
+  const client = useQueryClient();
+  const now = useFocusedLocalClock(after => nextDueAfter(words, after));
+
+  useEffect(() => {
+    if (!userId) return;
+    const key = fsrsQueries.due(
+      userId,
+      DEFAULT_SESSION_COOLDOWN_HOURS,
+      PRACTICE_DUE_WORDS_LIMIT,
+    ).queryKey;
+    const updated = client.getQueryState(key)?.dataUpdatedAt;
+    if (updated && nextDueAfter(words, updated) <= now) {
+      void client.invalidateQueries(
+        { queryKey: fsrsQueries.duePrefix(userId) },
+        { cancelRefetch: false },
+      );
+    }
+  }, [client, userId, now, words]);
+
+  return now;
+}
 
 interface UseFSRSQueriesOptions {
   userId: string | undefined;

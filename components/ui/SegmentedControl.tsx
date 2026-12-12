@@ -34,7 +34,7 @@ interface SegmentedControlProps<T extends string> {
  *
  * Text-only rather than the boxed iOS segmented control: it sits inline above a
  * list as chrome, and a filled track there reads as a second toolbar. The
- * active option carries weight and full-strength text colour; the rest recede.
+ * active option uses semibold type and the theme tint.
  *
  * Announces itself as a radio group, which the hand-rolled version it replaces
  * did not do at all.
@@ -91,8 +91,9 @@ function SegmentOption<T extends string>({
       onPress={handlePress}
     >
       <ThemedText
-        colorName={isActive ? 'text' : 'subtleLabelText'}
-        type={isActive ? 'label' : 'caption'}
+        colorName={isActive ? 'tint' : 'subtleLabelText'}
+        type="label"
+        weight={isActive ? 'semibold' : 'normal'}
       >
         {option.label}
       </ThemedText>
@@ -100,7 +101,7 @@ function SegmentOption<T extends string>({
         <Icon
           accessible={false}
           importantForAccessibility="no"
-          color={colors.secondaryText}
+          color={colors.tint}
           name={option.activeIcon}
           size={LAYOUT.BUTTON.ICON_SIZE.INDICATOR}
         />

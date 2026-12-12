@@ -9,7 +9,7 @@ import { LAYOUT } from '@/constants/layout';
  * Not exported: it used to be three constants named `CARD_SPACING`, one per
  * rail, and the point of moving it here is that no caller needs to know it.
  */
-const RAIL_ITEM_SPACING = LAYOUT.SPACING.SMALL;
+const RAIL_ITEM_SPACING = LAYOUT.SPACING.MEDIUM;
 
 interface SnapRailProps {
   /**
@@ -19,8 +19,6 @@ interface SnapRailProps {
    * apart.
    */
   itemWidth: number;
-  /** Fixed slot height, for rails whose cards are not intrinsically sized. */
-  itemHeight?: number;
   children: ReactNode;
 }
 
@@ -38,7 +36,7 @@ interface SnapRailProps {
  * the standard screen padding — flush with the `SectionLabel` above it — while
  * the rest scroll under both screen edges. Explore's own scroll view is
  * deliberately unpadded to allow exactly this; padding the container instead
- * clips every rail 12px early.
+ * clips the sides of each rail.
  *
  * **`flexGrow: 0, flexShrink: 0` is load-bearing.** A ScrollView carries RN's
  * `baseHorizontal` (`flexGrow: 1, flexShrink: 1`), and a rail that is a direct
@@ -53,11 +51,8 @@ interface SnapRailProps {
  * stretches its children to the tallest, so cards that fill their slot come out
  * the same height without anyone measuring anything.
  */
-const SnapRailComponent = ({ itemWidth, itemHeight, children }: SnapRailProps) => {
-  const slotStyle = {
-    width: itemWidth,
-    ...(itemHeight === undefined ? null : { height: itemHeight }),
-  };
+const SnapRailComponent = ({ itemWidth, children }: SnapRailProps) => {
+  const slotStyle = { width: itemWidth };
 
   return (
     <ScrollView
@@ -84,8 +79,11 @@ const styles = StyleSheet.create({
   content: {
     gap: RAIL_ITEM_SPACING,
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
+    // Leave room inside the scroll viewport for card shadows.
+    paddingVertical: LAYOUT.SPACING.SMALL,
   },
   rail: {
+    marginVertical: -LAYOUT.SPACING.SMALL,
     flexGrow: 0,
     flexShrink: 0,
   },

@@ -49,6 +49,7 @@ export function SocialAuthButtons({
         icon="logo-google"
         loading={googleLoading}
         disabled={isIOS ? appleLoading || googleLoading : googleLoading}
+        allowTitleWrap
         fullWidth
         testID="google-sign-in-button"
         accessibilityLabel="Sign in with Google"

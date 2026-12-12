@@ -37,6 +37,7 @@ import type { ThemeColors } from '@/types/ui/theme.types';
  * (`subtleLabelText`) from its own tier.
  */
 const DEFAULT_COLOR_BY_TYPE: Partial<Record<TextTypeName, SolidColorName>> = {
+  summary: 'secondaryText',
   caption: 'textTertiary',
   label: 'subtitleText',
   overline: 'subtitleText',
@@ -52,9 +53,9 @@ const getTextColor = (
   colorName?: ThemedTextProps['colorName'],
   skipDefaultColor?: boolean,
 ): string | undefined => {
-  // `SolidColorName` excludes the array/object theme keys, so this is a string
+  // `SolidColorName` excludes the nested theme keys, so this is a string
   // by construction — the old runtime `typeof color === 'string'` guard silently
-  // rendered uncoloured text when someone passed `cardGradient` or `grammar`.
+  // rendered uncoloured text when someone passed `grammar`.
   if (colorName) return colors[colorName];
   if (skipDefaultColor) return undefined;
   return colors[DEFAULT_COLOR_BY_TYPE[type] ?? 'text'];
@@ -73,6 +74,11 @@ const styles = StyleSheet.create({
     ...BODY_TEXT_METRICS,
   },
   // Secondary by colour (`textTertiary` — see DEFAULT_COLOR_BY_TYPE), not opacity.
+  summary: {
+    fontFamily: FONTS.ENGLISH,
+    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SUMMARY,
+    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SUMMARY * LINE_HEIGHT_MULTIPLIERS.RELAXED,
+  },
   caption: {
     fontFamily: FONTS.ENGLISH,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
@@ -109,6 +115,7 @@ const styles = StyleSheet.create({
 const BASE_STYLE_MAP = {
   body: styles.body,
   bodyBold: styles.bodyBold,
+  summary: styles.summary,
   caption: styles.caption,
   heading1: styles.heading1,
   heading2: styles.heading2,

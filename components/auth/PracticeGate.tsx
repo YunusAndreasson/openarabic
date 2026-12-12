@@ -12,16 +12,20 @@ import { useColors } from '@/hooks/theme/useColors';
 import { getAccountRoute } from '@/utils/routeBuilders';
 
 export function AccountGateActions({ saveIntent }: { saveIntent?: string }) {
-  const openAccount = () => router.navigate(getAccountRoute(saveIntent));
   return (
     <View style={styles.actions}>
-      <ThemedButton fullWidth allowTitleWrap title={STRINGS.CREATE_ACCOUNT} onPress={openAccount} />
+      <ThemedButton
+        fullWidth
+        allowTitleWrap
+        title={STRINGS.CREATE_ACCOUNT}
+        onPress={() => router.navigate(getAccountRoute(saveIntent, 'sign-up'))}
+      />
       <ThemedButton
         fullWidth
         allowTitleWrap
         variant="outlined"
         title={STRINGS.SIGN_IN}
-        onPress={openAccount}
+        onPress={() => router.navigate(getAccountRoute(saveIntent))}
       />
     </View>
   );
@@ -36,20 +40,16 @@ export function PracticeGate() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={[styles.page, { paddingBottom: clearance }]}
     >
-      <View
-        style={[
-          styles.hero,
-          { backgroundColor: colors.elevation1, borderColor: colors.cardBorder },
-        ]}
-      >
-        <View style={[styles.mark, { backgroundColor: colors.tint }]}>
-          <Icon name="school-outline" color={colors.onTint} size={LAYOUT.BUTTON.ICON_SIZE.LARGE} />
-        </View>
-        <ThemedText type="heading1" accessibilityRole="header">
-          {STRINGS.PRACTICE_GATE_TITLE}
-        </ThemedText>
-        <AccountGateActions />
+      <View style={[styles.mark, { backgroundColor: colors.tintBackground }]}>
+        <Icon name="school-outline" color={colors.tint} size={LAYOUT.BUTTON.ICON_SIZE.HERO} />
       </View>
+      <ThemedText type="heading2" align="center" accessibilityRole="header">
+        {STRINGS.PRACTICE_GATE_TITLE}
+      </ThemedText>
+      <ThemedText align="center" colorName="secondaryText" style={styles.hint}>
+        {STRINGS.PRACTICE_GATE_HINT}
+      </ThemedText>
+      <AccountGateActions />
       <ThemedButton
         allowTitleWrap
         variant="ghost"
@@ -62,19 +62,21 @@ export function PracticeGate() {
 
 const styles = StyleSheet.create({
   page: {
-    ...LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
-    gap: LAYOUT.SPACING.MEDIUM,
-  },
-  hero: {
-    padding: LAYOUT.SPACING.XLARGE,
-    gap: LAYOUT.SPACING.MEDIUM,
-    borderRadius: LAYOUT.BORDER_RADIUS.LARGE,
-    borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: LAYOUT.EMPTY_STATE.HINT_MAX_WIDTH + LAYOUT.SPACING.XXLARGE,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
+    paddingTop: LAYOUT.SPACING.LARGE,
+    gap: LAYOUT.SPACING.SMALL,
   },
   mark: {
-    alignSelf: 'flex-start',
-    padding: LAYOUT.SPACING.MEDIUM,
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    alignSelf: 'center',
+    padding: LAYOUT.SPACING.LARGE,
+    marginBottom: LAYOUT.SPACING.SMALL,
+    borderRadius: LAYOUT.BORDER_RADIUS.PILL,
   },
+  hint: { marginBottom: LAYOUT.SPACING.LARGE },
   actions: { gap: LAYOUT.SPACING.SMALL },
 });

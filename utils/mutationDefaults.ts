@@ -124,6 +124,22 @@ export const fsrsGradeMutation = mutationOptions({
       void fsrsQueries.invalidateAll(client, userId);
       throw Object.assign(new Error(STRINGS.FIRST_REVIEW_CONFLICT), { code: '40001' });
     }
+
+    // A large vocabulary takes several pages to refresh. Show a confirmed
+    // grade immediately, without replacing a newer or re-added word. The
+    // session's final refetch supplies the server's new revision.
+    if (!expected) return;
+    const key = fsrsQueries.all(userId).queryKey;
+    client.setQueryData(key, words => {
+      if (!words) return undefined;
+      const index = words.findIndex(word => word.root_id === rootId);
+      const word = words[index];
+      if (word?.created_at !== expected.created || word.fsrs_reps !== expected.reps)
+        return undefined;
+      const next = words.slice();
+      next[index] = { ...word, ...update, review_revision: undefined };
+      return next;
+    });
   },
 });
 

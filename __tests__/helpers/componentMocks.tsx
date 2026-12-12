@@ -98,7 +98,6 @@ const mockColors = {
   textShadowDark: '#000000',
 
   // Special colors
-  cardGradient: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)'],
   completionSuccess: '#10b981',
   progressIndicator: '#3b82f6',
   wordDueUnderline: '#FF5722',

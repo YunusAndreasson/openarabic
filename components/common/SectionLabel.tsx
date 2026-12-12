@@ -1,6 +1,5 @@
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { LAYOUT } from '@/constants/layout';
-import type { StyleProp, ViewStyle } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 
 type SectionLabelDensity = 'comfortable' | 'compact' | 'first';
@@ -10,8 +9,8 @@ interface SectionLabelProps {
   title: string;
   /** Optional subtitle displayed below the title in secondary color */
   subtitle?: string;
-  /** Optional container style override */
-  style?: StyleProp<ViewStyle>;
+  /** The parent already supplies the screen gutter. */
+  flush?: boolean;
   /**
    * Vertical rhythm:
    * - `comfortable` (default): 24px top — clear separation between top-level sections
@@ -28,18 +27,23 @@ const DENSITY_TOP_PADDING: Record<SectionLabelDensity, number> = {
 };
 
 /**
- * Quiet section label for filter lists and grouped content.
+ * Section heading for filter lists and grouped content.
  *
  * Example: Topics, Continue reading, Featured, Appearance.
  */
 export const SectionLabel = ({
   title,
   subtitle,
-  style,
+  flush = false,
   density = 'comfortable',
 }: SectionLabelProps) => (
-  <View style={[styles.container, { paddingTop: DENSITY_TOP_PADDING[density] }, style]}>
-    <ThemedText accessibilityRole="header" type="overline">
+  <View
+    style={[
+      !flush && LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
+      { paddingTop: DENSITY_TOP_PADDING[density], paddingBottom: LAYOUT.SPACING.SMALL },
+    ]}
+  >
+    <ThemedText accessibilityRole="header" type="heading3">
       {title}
     </ThemedText>
     {subtitle ? (
@@ -53,10 +57,6 @@ export const SectionLabel = ({
 SectionLabel.displayName = 'SectionLabel';
 
 const styles = StyleSheet.create({
-  container: {
-    paddingBottom: LAYOUT.SPACING.SMALL, // 8px
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING, // 12px
-  },
   subtitle: {
     marginTop: LAYOUT.SPACING.TINY, // 4px
   },

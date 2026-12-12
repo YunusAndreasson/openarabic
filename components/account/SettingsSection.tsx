@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Children, isValidElement, memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { BaseCard, ListSeparator, SectionLabel } from '@/components/common';
 import { LAYOUT } from '@/constants/layout';
@@ -38,12 +38,8 @@ export const SettingsSection = memo(({ title, subtitle, children }: SettingsSect
 
   return (
     <>
-      {/* No style override: `density="comfortable"` is already the 24/8 rhythm
-          this used to restate by hand. */}
-      <SectionLabel title={title} subtitle={subtitle} />
-      <BaseCard style={styles.sectionContainer}>
-        <View style={styles.linksContainer}>{childrenWithDividers}</View>
-      </BaseCard>
+      <SectionLabel title={title} subtitle={subtitle} flush />
+      <BaseCard>{childrenWithDividers}</BaseCard>
     </>
   );
 });
@@ -74,13 +70,7 @@ const DIVIDER_INSET =
   LAYOUT.SPACING.MEDIUM;
 
 const styles = StyleSheet.create({
-  sectionContainer: {
-    overflow: 'hidden',
-  },
-  linksContainer: {
-    marginBottom: LAYOUT.SPACING.SMALL,
-  },
   divider: {
-    opacity: LAYOUT.OPACITY.MEDIUM,
+    opacity: LAYOUT.OPACITY.ACTIVE,
   },
 });

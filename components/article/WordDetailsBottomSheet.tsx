@@ -369,15 +369,8 @@ export function WordDetailsBottomSheet({
                 />
               </View>
 
-              {/* The one action, directly under the word.
-                  ABOVE both explanations, not below them: this is the only
-                  thing here that must stay reachable without a thought, and
-                  both blocks beneath it can be opened by the learner. Putting
-                  it first is what lets either of them grow freely — the root
-                  block used to be exiled below the buttons for exactly that
-                  reason, which cost it its place in the reading order. */}
               {(!hideAdd || optimisticIsInStudyList) && (
-                <View style={styles.buttonSection}>
+                <View style={styles.practiceAction}>
                   <ThemedButton
                     title={
                       isStudyStateLoading || isToggling
@@ -400,11 +393,11 @@ export function WordDetailsBottomSheet({
               )}
 
               {word.root_id && onOpenDictionary ? (
-                <View style={styles.buttonSection}>
+                <View style={styles.dictionaryAction}>
                   <ThemedButton
                     title={STRINGS.PUBLIC_DICTIONARY_OPEN_WORD}
                     icon="book-outline"
-                    variant="outlined"
+                    variant="ghost"
                     allowTitleWrap
                     fullWidth
                     onPress={() => {
@@ -444,7 +437,7 @@ WordDetailsBottomSheet.displayName = 'WordDetailsBottomSheet';
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
+    paddingHorizontal: LAYOUT.SPACING.XLARGE,
     paddingTop: LAYOUT.SPACING.MEDIUM,
   },
   titleSection: {
@@ -455,25 +448,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     // Font size handled by ThemedText type="heading3"
   },
-  buttonSection: {
-    marginTop: LAYOUT.SPACING.XLARGE,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
-  },
-
-  // Left-aligned, like every block below the hero. It was centred, which put a
-  // centred paragraph directly above the left-aligned root section and read as
-  // an accident rather than a choice — reported on device as "some text
-  // centered and some left aligned". The rule now has no exceptions: the hero
-  // (the Arabic word and its gloss) is centred because it is a title; prose and
-  // lists beneath it are read and scanned, so they are left-aligned.
-  // The lead lives HERE, not on whichever block happens to come first. It used
-  // to ride on RootExplanation's own section margin, which meant the gap under
-  // "Add to practice" was XLARGE for a word with a root record and SMALL for one
-  // without — two card layouts decided by data availability.
-  contentSection: {
-    marginTop: LAYOUT.SPACING.XLARGE,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
-  },
+  practiceAction: { marginTop: LAYOUT.SPACING.LARGE },
+  dictionaryAction: { marginTop: LAYOUT.SPACING.SMALL },
+  contentSection: { marginTop: LAYOUT.SPACING.MEDIUM },
   noteSection: {
     gap: LAYOUT.SPACING.TINY,
     marginTop: LAYOUT.SPACING.LARGE,

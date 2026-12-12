@@ -33,6 +33,10 @@ jest.mock('@/hooks/theme/useColors', () =>
   require('@/__tests__/helpers/componentMocks').useColorsMockFactory(),
 );
 
+jest.mock('@/components/primitives/ThemedText', () => ({
+  ThemedText: require('react-native').Text,
+}));
+
 // Mock ProgressBar component
 jest.mock('@/components/common', () => {
   const { View } = require('react-native');
@@ -99,11 +103,18 @@ describe('ReviewHeader', () => {
   });
 
   describe('Progress Display', () => {
+    test('shows a real word count when one grade is less than a percentage point', async () => {
+      const { getByText } = await render(
+        <ReviewHeader progress={0} maxProgress={0} wordsDone={1} sessionSize={1948} />,
+      );
+      expect(getByText('1 word reviewed')).toBeTruthy();
+    });
+
     test.each([
-      [0, '0 words done'],
-      [1, '1 word done'],
-      [2, '2 words done'],
-    ] as const)('announces %i completed words', async (wordsDone, label) => {
+      [0, '0 words reviewed'],
+      [1, '1 word reviewed'],
+      [2, '2 words reviewed'],
+    ] as const)('announces %i reviewed words', async (wordsDone, label) => {
       const { getByRole } = await render(
         <ReviewHeader progress={10} maxProgress={10} wordsDone={wordsDone} />,
       );

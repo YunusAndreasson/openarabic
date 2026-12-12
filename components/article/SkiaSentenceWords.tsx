@@ -563,7 +563,7 @@ export function SkiaSentenceWords(props: SkiaSentenceWordsProps) {
 const styles = StyleSheet.create({
   wordsContainer: {
     minHeight: LAYOUT.SPACING.XLARGE * 1.5,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     paddingTop: 0, // No gap - English and Arabic belong together
     paddingBottom: LAYOUT.SPACING.SMALL, // Minimal bottom, separation handled by next English's paddingTop
     width: '100%',

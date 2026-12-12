@@ -9,29 +9,37 @@ import { STRINGS } from '@/constants/strings';
  * Email authentication navigation buttons (Sign In / Create Account).
  */
 export function EmailAuthOptions({
+  creating,
   onSelect,
 }: {
+  creating: boolean;
   onSelect: (form: 'sign-in' | 'sign-up') => void;
 }): JSX.Element {
+  const signIn = (
+    <ThemedButton
+      variant={creating ? 'ghost' : 'filled'}
+      allowTitleWrap
+      title={STRINGS.SIGN_IN_WITH_EMAIL}
+      icon="mail-outline"
+      testID="navigate-to-sign-in-button"
+      onPress={() => onSelect('sign-in')}
+    />
+  );
+  const signUp = (
+    <ThemedButton
+      variant={creating ? 'filled' : 'ghost'}
+      allowTitleWrap
+      title={STRINGS.CREATE_ACCOUNT_WITH_EMAIL}
+      icon="mail-outline"
+      testID="navigate-to-sign-up-button"
+      onPress={() => onSelect('sign-up')}
+    />
+  );
+
   return (
     <View style={styles.container}>
-      <ThemedButton
-        variant="outlined"
-        title={STRINGS.SIGN_IN_WITH_EMAIL}
-        icon="mail-outline"
-        testID="navigate-to-sign-in-button"
-        accessibilityLabel="Go to sign in screen"
-        onPress={() => onSelect('sign-in')}
-      />
-
-      <ThemedButton
-        variant="outlined"
-        title={STRINGS.CREATE_ACCOUNT_WITH_EMAIL}
-        icon="mail-outline"
-        testID="navigate-to-sign-up-button"
-        accessibilityLabel="Go to create account screen"
-        onPress={() => onSelect('sign-up')}
-      />
+      {creating ? signUp : signIn}
+      {creating ? signIn : signUp}
     </View>
   );
 }

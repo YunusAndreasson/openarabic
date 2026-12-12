@@ -29,5 +29,8 @@ test('both authentication actions enter one choice route with the exact pending 
   await fireEvent.press(screen.getByText(STRINGS.SIGN_IN));
   await fireEvent.press(screen.getByText(STRINGS.CREATE_ACCOUNT));
   const accountChoice = { pathname: ROUTE_PATHS.AUTH, params: { saveIntent: 'reader-intent' } };
-  expect(jest.mocked(router.navigate).mock.calls).toEqual([[accountChoice], [accountChoice]]);
+  expect(jest.mocked(router.navigate).mock.calls).toEqual([
+    [accountChoice],
+    [{ ...accountChoice, params: { ...accountChoice.params, mode: 'sign-up' } }],
+  ]);
 });

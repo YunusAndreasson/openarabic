@@ -29,6 +29,21 @@ describe('useFocusedLocalClock', () => {
     expect(result.current).toBe(new Date(2026, 10, 26).getTime());
   });
 
+  it('wakes on the next learning deadline and stays still between deadlines', async () => {
+    const start = new Date(2026, 10, 25, 12).getTime();
+    jest.setSystemTime(start);
+    const due = start + 2000;
+    const { result } = await renderHook(() =>
+      useFocusedLocalClock(now => (now < due ? due : Infinity)),
+    );
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(result.current).toBe(start);
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(result.current).toBe(due);
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(result.current).toBe(due);
+  });
+
   it('refreshes for a wall clock jump on the same day', async () => {
     const earlier = new Date(2026, 10, 25, 12).getTime();
     const later = new Date(2026, 10, 25, 14).getTime();

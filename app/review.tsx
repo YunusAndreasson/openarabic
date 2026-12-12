@@ -743,6 +743,7 @@ function ReviewContent({
           progress={progress}
           onClose={handleClose}
           wordsDone={sessionMetrics.wordsReviewed}
+          sessionSize={sessionWords.length}
         />
       </View>
 

@@ -1,6 +1,6 @@
 import { BrandedBottomSheet } from '@/components/ui/BrandedBottomSheet';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { BottomSheetView } from '@gorhom/bottom-sheet';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -45,7 +45,7 @@ function SettingsPickerComponent<T>({
 
   return (
     <BrandedBottomSheet isVisible={isVisible} onClose={onClose}>
-      <BottomSheetView>
+      <BottomSheetScrollView bounces={false}>
         <BottomSheetHeader title={title} />
 
         {/* Options */}
@@ -98,7 +98,7 @@ function SettingsPickerComponent<T>({
             );
           })}
         </View>
-      </BottomSheetView>
+      </BottomSheetScrollView>
     </BrandedBottomSheet>
   );
 }

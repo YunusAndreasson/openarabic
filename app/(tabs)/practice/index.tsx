@@ -18,13 +18,12 @@ import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useVoiceGrading } from '@/components/providers';
 import { useAppPreloader } from '@/hooks/app/useAppPreloader';
-import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useHeldFigures } from '@/hooks/practice/useHeldFigures';
 import { useStudyStreak } from '@/hooks/practice/useStudyStreak';
 import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
-import { useFSRSQueries } from '@/hooks/vocabulary/useFSRSQueries';
+import { useFSRSQueries, usePracticeClock } from '@/hooks/vocabulary/useFSRSQueries';
 import { useAppSelectorShallow } from '@/store/hooks';
 import { selectVoiceEnabled } from '@/store/settingsSlice';
 import { useMemoryHorizonDistribution } from '@/hooks/vocabulary/useMemoryHorizonDistribution';
@@ -150,7 +149,7 @@ function PracticeDashboard(): JSX.Element {
   // Memory capacity gauge needs all words, not just due
   const studyWords = useMemo(() => allWords ?? [], [allWords]);
 
-  const now = useFocusedLocalClock();
+  const now = usePracticeClock(userId, allWords);
 
   // Only the current recall snapshot is needed here. The full seven-day
   // forgetting forecast belongs to the due-words sheet and is intentionally

@@ -17,7 +17,7 @@ export function useTextLayout() {
     width,
     fontScale,
     crowded: width / fontScale < INLINE_VALUE_MIN_WIDTH,
-    // Cards must release their line caps and the rail's fixed height together.
+    // Let the rail grow with the text at larger accessibility sizes.
     wrapArticleText: fontScale > 1,
   };
 }

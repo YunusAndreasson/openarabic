@@ -13,6 +13,7 @@ import type {
   SortDirection,
 } from '@/hooks/vocabulary/useDictionaryList';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
+import { formatCount } from '@/utils/stringUtils';
 import { formatWordCount } from '@/utils/wordCountText';
 
 const SORT_LABELS: { field: DictionarySortField; label: string }[] = [
@@ -125,7 +126,7 @@ const DictionarySortBarComponent = ({
   const countLabel = isScoped
     ? STRINGS.SCOPE_COUNT_TEMPLATE.replace('{scope}', SCOPE_LABELS[scope]).replace(
         '{count}',
-        String(wordCount),
+        formatCount(wordCount),
       )
     : formatWordCount(wordCount);
 

@@ -26,8 +26,6 @@ export const createThemeColorsMock = (overrides: Partial<ThemeColors> = {}): The
   englishText: '#000000',
   arabicText: '#1F2937',
 
-  cardOverlayHeading: '#FFFFFF',
-  cardOverlayAuthor: '#E5E7EB',
   subtitleText: '#4B5563',
   subtleLabelText: '#9CA3AF',
 
@@ -69,8 +67,6 @@ export const createThemeColorsMock = (overrides: Partial<ThemeColors> = {}): The
   chartGrid: '#E5E7EB',
   chartThreshold: '#9CA3AF',
   chartAccent: '#4A9B6F',
-
-  cardGradient: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)'] as const,
 
   grammar: MOCK_GRAMMAR_COLORS,
 

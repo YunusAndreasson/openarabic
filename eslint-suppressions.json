@@ -472,11 +472,6 @@
       "count": 2
     }
   },
-  "components/review/ReviewHeader.tsx": {
-    "react-hooks/capitalized-calls": {
-      "count": 1
-    }
-  },
   "components/review/ReviewRootInsight.tsx": {
     "mobile/compiler-memoization": {
       "count": 1

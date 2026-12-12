@@ -32,7 +32,10 @@ export type ArticleOpenSource = (typeof ARTICLE_OPEN_SOURCES)[number];
 export const readArticleOpenSource = (param: string | undefined): ArticleOpenSource | 'other' =>
   ARTICLE_OPEN_SOURCES.find(source => source === param) ?? 'other';
 
-export function getAccountRoute(saveIntent?: string) {
+export function getAccountRoute(saveIntent?: string, mode: 'sign-in' | 'sign-up' = 'sign-in') {
+  if (mode === 'sign-up') {
+    return { pathname: ROUTE_PATHS.AUTH, params: { mode, saveIntent } } satisfies Href;
+  }
   return saveIntent
     ? ({ pathname: ROUTE_PATHS.AUTH, params: { saveIntent } } satisfies Href)
     : ROUTE_PATHS.AUTH;

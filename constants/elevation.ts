@@ -37,8 +37,8 @@ import { withOpacity } from '@/utils/colorUtils';
  */
 const ELEVATION_SPEC = {
   NONE: { offsetY: 0, blur: 0, opacity: 0 },
-  HAIRLINE: { offsetY: 1, blur: 6, opacity: 0.12 },
-  CARD: { offsetY: 2, blur: 12, opacity: 0.16 },
+  HAIRLINE: { offsetY: 1, blur: 4, opacity: 0.06 },
+  CARD: { offsetY: 2, blur: 8, opacity: 0.08 },
   FLOATING: { offsetY: 3, blur: 16, opacity: 0.2 },
   MODAL: { offsetY: 5, blur: 24, opacity: 0.25 },
 } as const;

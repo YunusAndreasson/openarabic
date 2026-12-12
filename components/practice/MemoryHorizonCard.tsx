@@ -75,7 +75,7 @@ export function MemoryHorizonCard({
   return (
     <BaseCard onPress={onPress} accessibilityLabel={accessibilityLabel}>
       <PracticeCardBody>
-        <ThemedText type="caption" colorName="subtleLabelText">
+        <ThemedText type="label" colorName="subtleLabelText">
           {STRINGS.PRACTICE_RECALL_NOW_LABEL}
         </ThemedText>
 

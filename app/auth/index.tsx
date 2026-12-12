@@ -16,7 +16,10 @@ export default function AuthScreen(): JSX.Element {
   // Keeping email on the same route gives system Back and swipe the same
   // dismissal target as Close. Only the email step's toolbar Back changes step.
   const [form, setForm] = useState<'sign-in' | 'sign-up'>();
-  const { saveIntent } = useLocalSearchParams<{ saveIntent?: string }>();
+  const { saveIntent, mode } = useLocalSearchParams<{ saveIntent?: string; mode?: string }>();
+  const creating = mode === 'sign-up';
+  const choiceTitle = creating ? STRINGS.CREATE_ACCOUNT_TITLE : STRINGS.SIGN_IN_TITLE;
+  const formTitle = form === 'sign-up' ? STRINGS.SIGN_UP_TITLE : STRINGS.SIGN_IN_TITLE;
   const pending = usePendingReaderSave();
   const matchingIntent =
     pending?.phase === 'auth' && pending.id === saveIntent ? pending.id : undefined;
@@ -29,7 +32,7 @@ export default function AuthScreen(): JSX.Element {
     <>
       <Stack.Screen
         options={{
-          title: form === 'sign-up' ? STRINGS.CREATE_ACCOUNT_TITLE : STRINGS.SIGN_IN_TITLE,
+          title: form ? formTitle : choiceTitle,
           headerRight: () => <CloseButton onPress={closeAuth} />,
           headerLeft: form
             ? () => (
@@ -62,7 +65,12 @@ export default function AuthScreen(): JSX.Element {
           contentContainerStyle={styles.scrollContent}
           scrollViewProps={KEYBOARD_AWARE_SCROLL_PROPS}
         >
-          <Auth onEmailSelect={setForm} startAttempt={startAttempt} onProviderCancel={closeAuth} />
+          <Auth
+            creating={creating}
+            onEmailSelect={setForm}
+            startAttempt={startAttempt}
+            onProviderCancel={closeAuth}
+          />
         </ThemedView>
       )}
     </>

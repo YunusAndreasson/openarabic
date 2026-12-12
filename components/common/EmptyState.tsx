@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 
 interface EmptyStateAction {
@@ -33,8 +33,8 @@ export function EmptyState({
 
   return (
     <View style={styles.container}>
-      <View style={styles.iconContainer}>
-        <Icon name={icon} size={iconSize} color={colors.textTertiary} />
+      <View style={[styles.iconContainer, { backgroundColor: colors.tintBackground }]}>
+        <Icon name={icon} size={iconSize} color={colors.tint} />
       </View>
 
       <ThemedText type="heading3" style={styles.title}>
@@ -43,7 +43,7 @@ export function EmptyState({
 
       {hint ? (
         <View style={styles.hintContainer}>
-          <ThemedText style={styles.hint} type="caption" colorName="secondaryText">
+          <ThemedText align="center" type="summary">
             {hint}
           </ThemedText>
         </View>
@@ -79,21 +79,19 @@ const styles = StyleSheet.create({
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: LAYOUT.SPACING.MEDIUM, // 12px - tight proximity groups icon with title
+    borderRadius: LAYOUT.BORDER_RADIUS.PILL,
+    padding: LAYOUT.SPACING.LARGE,
+    marginBottom: LAYOUT.SPACING.LARGE,
   },
   title: {
     textAlign: 'center',
   },
   hintContainer: {
-    marginTop: LAYOUT.SPACING.LARGE,
+    marginTop: LAYOUT.SPACING.SMALL,
     maxWidth: LAYOUT.EMPTY_STATE.HINT_MAX_WIDTH,
     paddingHorizontal: LAYOUT.SPACING.LARGE,
     width: '100%',
     alignItems: 'center',
-  },
-  hint: {
-    textAlign: 'center',
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.LOOSE, // 1.6x for better readability
   },
   actions: {
     marginTop: LAYOUT.SPACING.XLARGE,

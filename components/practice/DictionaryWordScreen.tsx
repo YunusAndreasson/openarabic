@@ -39,7 +39,6 @@ import { useResetWordProgress, useSentencesByWord } from '@/hooks/vocabulary';
 import { useSavedWordDetail } from '@/hooks/vocabulary/useSavedWordDetail';
 import type { SentenceArticle } from '@/services/sentences';
 import type { RootId } from '@/types/branded.types';
-import { getNextReviewLabel } from '@/utils/fsrsUtils';
 import {
   getArticleRoute,
   getDictionaryWordRoute,
@@ -102,6 +101,7 @@ function DictionaryWordDetail({
     word,
     root: entry,
     memory,
+    dueLabel,
     enrichment,
     readingFontSize,
     heroArabicStyle,
@@ -256,10 +256,8 @@ function DictionaryWordDetail({
         )}
         {!publicEntry && word && (
           <>
-            {memory && (
-              <WordMemoryPanel dueLabel={getNextReviewLabel(word.fsrs_due)} memory={memory} />
-            )}
-            <WordFsrsStats memory={memory} word={word} />
+            {memory && <WordMemoryPanel dueLabel={dueLabel} memory={memory} />}
+            <WordFsrsStats dueLabel={dueLabel} memory={memory} word={word} />
           </>
         )}
 

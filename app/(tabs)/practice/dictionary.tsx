@@ -30,6 +30,7 @@ import { STRINGS } from '@/constants/strings';
 import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useColors } from '@/hooks/theme/useColors';
+import { usePracticeClock } from '@/hooks/vocabulary/useFSRSQueries';
 import { useDictionaryList, useResetWordProgress } from '@/hooks/vocabulary';
 import { isDictionaryScope, isNarrowScope } from '@/hooks/vocabulary/useDictionaryList';
 import type { DictionaryScope, PickerScope } from '@/hooks/vocabulary/useDictionaryList';
@@ -107,6 +108,7 @@ function SavedWords({
 
   const query = useQuery(gated(fsrsQueries.all, userId));
   const studyWords = query.data;
+  const now = usePracticeClock(userId, studyWords);
   const loadError = firstLoadError(query, STRINGS.FAILED_TO_LOAD_PRACTICE_DATA);
 
   // No refetch callback needed - mutation's onSuccess handles invalidation
@@ -124,7 +126,7 @@ function SavedWords({
     scope,
     setScope,
     scopeCounts,
-  } = useDictionaryList({ studyWords: studyWords || [], initialScope });
+  } = useDictionaryList({ studyWords: studyWords || [], initialScope, now });
 
   const [isScopePickerVisible, setScopePickerVisible] = useState(false);
 
@@ -232,13 +234,6 @@ function SavedWords({
     [confirmReset],
   );
 
-  // One instant for every row's age meter, read once per screen. A clock read
-  // inside each row would give two words measured a millisecond apart different
-  // fractions and defeat the row's memo comparison on every pass; a bare
-  // `Date.now()` in render is an impure call the React Compiler rejects. Same
-  // lazy-initialiser pattern as useSessionMetrics and useReview.
-  const [nowMs] = useState(() => Date.now());
-
   const renderItem = useCallback(
     (props: { item: StudyWord }) => (
       <Animated.View style={ROW_FADE_IN_STYLE}>
@@ -246,7 +241,7 @@ function SavedWords({
           word={props.item}
           openRowRef={openRowRef}
           sortField={sortField}
-          nowMs={nowMs}
+          nowMs={now}
           onPress={handleWordPress}
           // Explicit intent: a delete must never flip into a re-add when the
           // cached study list is stale. A failure is reported once, by the
@@ -256,7 +251,7 @@ function SavedWords({
         />
       </Animated.View>
     ),
-    [sortField, nowMs, handleWordPress, handleRootPress, handleResetProgress],
+    [sortField, now, handleWordPress, handleRootPress, handleResetProgress],
   );
 
   // A hairline rule, not a gap: the rows are flat, so the line is what

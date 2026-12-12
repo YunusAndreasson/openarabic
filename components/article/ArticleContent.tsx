@@ -2,7 +2,7 @@ import type { FlashListRef, ViewToken } from '@shopify/flash-list';
 import { FlashList } from '@shopify/flash-list';
 import { memo, type ReactElement, type RefObject } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,14 +11,8 @@ import { HeaderScrim } from '@/components/article/HeaderScrim';
 import { ParallaxHeader } from '@/components/article/ParallaxHeader';
 import { RelatedArticlesSection } from '@/components/article/RelatedArticlesSection';
 import { SCROLL_EVENT_THROTTLE, TIMING_CONFIG, fadeInStyle } from '@/constants/animation';
-import {
-  LAYOUT,
-  LETTER_SPACING,
-  READING_COLUMN_WIDTH,
-  LINE_HEIGHT_MULTIPLIERS,
-  MIN_TOUCH_TARGET,
-  TEXT_STYLES,
-} from '@/constants/layout';
+import { LAYOUT, READING_COLUMN_WIDTH, MIN_TOUCH_TARGET } from '@/constants/layout';
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import { useArticleScrollHandler } from '@/hooks/articles/useArticleScrollHandler';
 import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
 import type { Article } from '@/types/articles.types';
@@ -50,7 +44,7 @@ const VIEWABILITY_CONFIG = {
  * Tuned so the title sits inside the gradient fade-out (not under the bright
  * image area), giving a magazine-style hero / title relationship.
  */
-const TITLE_HERO_OVERLAP = LAYOUT.SPACING.XXXLARGE + LAYOUT.SPACING.SMALL; // 56
+const TITLE_HERO_OVERLAP = LAYOUT.SPACING.XXLARGE;
 
 // Static styles for better performance
 const styles = StyleSheet.create({
@@ -64,50 +58,18 @@ const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
   },
-  titleContainer: {
+  intro: {
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     marginTop: -TITLE_HERO_OVERLAP,
-    paddingBottom: LAYOUT.SPACING.SMALL,
-    zIndex: LAYOUT.Z_INDEX.OVERLAY,
+    gap: LAYOUT.SPACING.SMALL,
+    paddingBottom: LAYOUT.SPACING.XLARGE,
+    borderBottomWidth: LAYOUT.BORDER.WIDTH.NORMAL,
   },
-  titleText: {
-    width: '100%',
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXHUGE, // 38
-    letterSpacing: LETTER_SPACING.HERO,
-    lineHeight: Math.round(LAYOUT.TYPOGRAPHY.SCALE.XXHUGE * LINE_HEIGHT_MULTIPLIERS.TIGHT), // 1.2 — multi-line spacing
-    textShadowOffset: LAYOUT.TEXT_SHADOW.offset,
-    textShadowRadius: LAYOUT.TEXT_SHADOW.radius,
+  credit: {
+    gap: LAYOUT.SPACING.TINY,
   },
-  leftAlign: {
-    textAlign: 'left',
-  },
-  authorContainer: {
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    paddingBottom: LAYOUT.SPACING.SMALL,
-    zIndex: LAYOUT.Z_INDEX.OVERLAY,
-  },
-  summaryContainer: {
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    paddingBottom: LAYOUT.SPACING.LARGE,
+  summary: {
     marginTop: LAYOUT.SPACING.SMALL,
-    zIndex: LAYOUT.Z_INDEX.OVERLAY,
-  },
-  summaryText: {
-    textAlign: 'left',
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
-    letterSpacing: LETTER_SPACING.WIDE,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL, // Increased from TIGHT for better breathing
-  },
-  authorText: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
-    letterSpacing: TEXT_STYLES.AUTHOR_BYLINE.letterSpacing,
-  },
-  bookText: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
-    letterSpacing: TEXT_STYLES.AUTHOR_BYLINE.letterSpacing,
-    // No `fontStyle: 'italic'`: no Inter italic face is bundled, so it rendered
-    // as the platform's synthesised slant of the regular face.
-    marginTop: LAYOUT.SPACING.TINY,
   },
 });
 
@@ -150,79 +112,37 @@ const ArticleContentInternal = function ArticleContent({
   const reducedMotion = useReducedMotion();
 
   // React Compiler auto-memoizes
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, crowded } = useTextLayout();
   const headerHeight = calculateHeaderHeight(insets.top, windowWidth);
 
   // High-performance scroll handler - runs on UI thread (no cross-thread calls)
   const { scrollY, onScrollAnimated } = useArticleScrollHandler();
 
-  // Reserve the full header row even while Listen moves to the MiniPlayer.
-  const headerButtons = article.published ? 3 : 2;
-  const rightOverlayPadding =
-    headerButtons * MIN_TOUCH_TARGET.MEDIUM +
-    (headerButtons - 1) * LAYOUT.SPACING.TINY +
-    LAYOUT.SPACING.LARGE;
-
-  // React Compiler auto-memoizes — title needs extra right padding so it never sits
-  // under the floating action buttons in the top-right corner.
-  const titleContainerStyle = [styles.titleContainer, { paddingRight: rightOverlayPadding }];
-
-  // React Compiler auto-memoizes
-  const authorContainerStyle = [styles.authorContainer, { paddingRight: rightOverlayPadding }];
-
-  // 1px solid divider at full border opacity — the previous hairline + 50% opacity
-  // was effectively invisible in light mode and a smudge in dark mode.
-  const dividerStyle = {
-    height: LAYOUT.BORDER.WIDTH.NORMAL,
-    backgroundColor: colors.border,
-    marginHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    marginTop: LAYOUT.SPACING.TINY,
-    marginBottom: LAYOUT.SPACING.MEDIUM,
-  } as const;
-
-  // Get formatted metadata (author · category · reading time)
-  const metadataText = getArticleMetadata(article);
-
-  // Render title/author below the hero image but above content
-  // React Compiler auto-memoizes
   const headerComponent = (
-    <View>
-      <View style={titleContainerStyle}>
-        <ThemedText
-          accessibilityRole="header"
-          type="heading1"
-          style={[styles.titleText, styles.leftAlign, { textShadowColor: colors.shadow }]}
-        >
-          {article.title}
-        </ThemedText>
-      </View>
-
-      {/* Metadata line - author, category, and reading time */}
-      <View style={authorContainerStyle}>
-        <ThemedText type="body" colorName="secondaryText" style={styles.authorText}>
-          {metadataText}
+    <View style={[styles.intro, { borderBottomColor: colors.border }]}>
+      <ThemedText
+        accessibilityRole="header"
+        type={crowded ? 'heading2' : 'heading1'}
+        textBreakStrategy="balanced"
+        align="left"
+      >
+        {article.title}
+      </ThemedText>
+      <View style={styles.credit}>
+        <ThemedText type="label" colorName="tint">
+          {getArticleMetadata(article)}
         </ThemedText>
         {article.book && (
-          <ThemedText
-            type="label"
-            weight="normal"
-            colorName="secondaryText"
-            style={styles.bookText}
-          >
+          <ThemedText type="caption">
             {fillTemplate(STRINGS.SOURCE_BOOK, { book: article.book })}
           </ThemedText>
         )}
       </View>
-
-      {/* Summary section - positioned between author and content for natural reading flow */}
       {article.summary && (
-        <View style={styles.summaryContainer}>
-          <ThemedText type="caption" colorName="subtitleText" style={styles.summaryText}>
-            {article.summary}
-          </ThemedText>
-        </View>
+        <ThemedText type="summary" style={styles.summary}>
+          {article.summary}
+        </ThemedText>
       )}
-      <View style={dividerStyle} />
     </View>
   );
 
@@ -286,7 +206,11 @@ const ArticleContentInternal = function ArticleContent({
           (by design), so without this, body text scrolls directly under the
           status bar and buttons with no scrim for the rest of the article. */}
       {sortedSentences.length > 0 && (
-        <HeaderScrim colors={colors} scrollY={scrollY} headerHeight={headerHeight} />
+        <HeaderScrim
+          colors={colors}
+          scrollY={scrollY}
+          headerHeight={headerHeight - TITLE_HERO_OVERLAP}
+        />
       )}
 
       {/* The floating controls this scrim sits under are drawn by

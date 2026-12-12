@@ -91,14 +91,14 @@ export interface WordMemory {
  * the same scheduler the review screen grades this word with, so the preview and
  * the real schedule cannot disagree.
  */
-export function useWordMemory(word: StudyWord | undefined): WordMemory | null {
+export function useWordMemory(word: StudyWord | undefined, nowMs?: number): WordMemory | null {
   return useMemo(() => {
     if (!word) return null;
 
     const stage = getMemoryStage(word);
     const horizonDays = getMemoryHorizonDays(word);
     const lastReview = parseSupabaseTimestamp(word.fsrs_last_review);
-    const now = new Date();
+    const now = nowMs === undefined ? new Date() : new Date(nowMs);
 
     const base: WordMemory = {
       stage,
@@ -162,7 +162,7 @@ export function useWordMemory(word: StudyWord | undefined): WordMemory | null {
         floorRetrievability,
       },
     };
-  }, [word]);
+  }, [word, nowMs]);
 }
 
 /**

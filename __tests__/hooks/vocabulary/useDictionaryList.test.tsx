@@ -175,6 +175,23 @@ describe('useDictionaryList scopes', () => {
     expect(result.current.totalCount).toBe(3);
   });
 
+  test('an open due search and its picker count advance together with the clock', async () => {
+    const due = Date.now() + HOUR_MS;
+    const words = [
+      withRoot({ ...mastered(1), fsrs_due: new Date(due).toISOString() }, 'كِتاب', 'book'),
+    ];
+    const { result, rerender } = await renderHook(
+      (now: number) => useDictionaryList({ studyWords: words, initialScope: 'due', now }),
+      { initialProps: due - 1 },
+    );
+    await act(() => result.current.setSearchQuery('book'));
+    expect(result.current.words).toHaveLength(0);
+    expect(result.current.scopeCounts.due).toBe(0);
+    await rerender(due);
+    expect(result.current.words).toEqual(words);
+    expect(result.current.scopeCounts.due).toBe(1);
+  });
+
   test('search asks its question inside the active scope', async () => {
     const words = [
       withRoot(mastered(1), 'كِتاب', 'book'),

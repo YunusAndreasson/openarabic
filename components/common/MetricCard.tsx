@@ -76,7 +76,7 @@ export const MetricCard = memo<MetricCardProps>(
       >
         <View style={[styles.cardWrapper, density === 'comfortable' && styles.comfortable]}>
           <ThemedText
-            type="caption"
+            type="label"
             colorName="subtleLabelText"
             style={styles.label}
             numberOfLines={1}

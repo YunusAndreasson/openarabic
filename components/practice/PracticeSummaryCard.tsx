@@ -46,6 +46,7 @@ export function PracticeCardFooter({ text, showDisclosure }: PracticeCardFooterP
 
 const styles = StyleSheet.create({
   body: {
+    gap: LAYOUT.SPACING.TINY,
     paddingTop: LAYOUT.SPACING.LARGE,
     paddingHorizontal: LAYOUT.SPACING.LARGE,
   },

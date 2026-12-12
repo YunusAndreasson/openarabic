@@ -18,6 +18,8 @@ import { beforeEach, afterEach, describe, expect, jest, test } from '@jest/globa
 import { State } from 'ts-fsrs';
 
 import { createHookTestWrapper } from '@/__tests__/helpers/hookMocks';
+import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
+import { fsrsQueries } from '@/constants/queries';
 import { useFSRS } from '@/hooks/vocabulary/useFSRS';
 import type { StudyWord } from '@/types/vocabulary.types';
 import type { RootId, UserId } from '@/types/branded.types';
@@ -68,6 +70,29 @@ describe('useFSRS Hook - Edge Cases', () => {
   // ============================================================================
 
   describe('Queue Initialization Timing', () => {
+    test.each([false, true])(
+      'waits for the initial refetch with stale cards (empty=%s)',
+      async empty => {
+        const key = fsrsQueries.due('test-user', DEFAULT_SESSION_COOLDOWN_HOURS).queryKey;
+        queryClient.setQueryData(key, empty ? [] : [createMockStudyWord()], { updatedAt: 1 });
+        let resolveWords!: (words: StudyWord[]) => void;
+        studyWordsFSRSService.getFSRSWords = jest.fn(
+          () =>
+            new Promise<StudyWord[]>(resolve => {
+              resolveWords = resolve;
+            }),
+        );
+
+        const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+        expect(result.current.isLoading).toBe(true);
+        expect(result.current.isEmpty).toBe(false);
+        expect(result.current.currentWord).toBeNull();
+
+        await act(async () => resolveWords([createMockStudyWord({ root_id: rootId(2) })]));
+        await waitFor(() => expect(result.current.currentWord?.root_id).toBe(2));
+      },
+    );
+
     test('handles rapid userId changes without race conditions', async () => {
       const words1 = [createMockStudyWord({ root_id: 1 as RootId })];
       const words2 = [createMockStudyWord({ root_id: 2 as RootId })];

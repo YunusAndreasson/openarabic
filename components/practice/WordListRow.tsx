@@ -94,13 +94,7 @@ const WordListRowComponent = ({
     onAccessibilityAction={onAccessibilityAction}
     style={styles.row}
   >
-    <ThemedText
-      type="caption"
-      colorName="secondaryText"
-      align="left"
-      numberOfLines={1}
-      style={styles.gloss}
-    >
+    <ThemedText type="summary" colorName="text" align="left" numberOfLines={1} style={styles.gloss}>
       {gloss}
     </ThemedText>
     <ThemedText type="arabicCompact" align="right" numberOfLines={1} style={styles.arabic}>

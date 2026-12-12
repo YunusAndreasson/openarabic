@@ -174,6 +174,30 @@ describe('registerMutationDefaults', () => {
   });
 });
 
+test('confirmed grades refresh the dashboard cache without overwriting a re-added word', async () => {
+  const client = createClient();
+  const observer = new MutationObserver(client, fsrsGradeMutation);
+  const key = ['fsrs-words', 'user-1'];
+  const original = { root_id: 7, created_at: 'first', fsrs_reps: 4, review_revision: 'old' };
+  const grade = {
+    userId: 'user-1',
+    rootId: 7 as RootId,
+    expected: { created: 'first', reps: 4, last: null, revision: 'old' },
+    update: gradeWithReps(5),
+  };
+  client.setQueryData(key, [original]);
+  await observer.mutate(grade);
+  expect(client.getQueryData(key)).toEqual([
+    { ...original, ...grade.update, review_revision: undefined },
+  ]);
+
+  const replacement = { ...original, created_at: 'second' };
+  client.setQueryData(key, [replacement]);
+  await observer.mutate(grade);
+  expect(client.getQueryData(key)).toEqual([replacement]);
+  client.clear();
+});
+
 test('a restored ordinary grade receiving SQLSTATE 40001 refetches the account once without replaying the grade', async () => {
   const client = createClient();
   const invalidate = jest.spyOn(client, 'invalidateQueries');
