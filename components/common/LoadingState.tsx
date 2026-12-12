@@ -16,7 +16,7 @@ interface LoadingStateProps {
  * screen-filling state, where 48 reads as lost in the middle of an empty page.
  * Inline loaders inside a section should use `PulsatingLoader` directly.
  */
-export const LOADING_STATE_LOADER_SIZE = 64;
+export const LOADING_STATE_LOADER_SIZE = LAYOUT.LOADING_STATE.SIZE;
 
 /**
  * Generic loading state mirroring EmptyState / ErrorState — a flex-filled,
@@ -52,6 +52,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   message: {
-    marginTop: LAYOUT.SPACING.LARGE,
+    marginTop: LAYOUT.LOADING_STATE.MESSAGE_GAP,
   },
 });

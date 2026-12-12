@@ -231,18 +231,14 @@ const STATIC_STYLES = StyleSheet.create({
     right: 0,
     bottom: 0,
     backfaceVisibility: 'hidden',
-    // MEDIUM, not LARGE: matches BaseCard (the app's card radius everywhere
-    // else) and the action buttons this card sits directly above — LARGE was
-    // a one-off that made this the only card/button pair in the app whose
-    // corners didn't match.
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    // Match the shared card surface and its verdict ring.
+    borderRadius: LAYOUT.CARD.RADIUS,
     // No resting border. BaseCard, TodayCard, ArticleCard and PlaylistItemCard
     // all separate from the page with a flat elevation step (+4% L) and a
-    // shadow, no stroke — see surfaceStyle below. A border was the other half
-    // of this card's one-off chrome, alongside the LARGE radius above.
-    paddingHorizontal: LAYOUT.SPACING.LARGE,
-    paddingTop: LAYOUT.SPACING.LARGE,
-    paddingBottom: LAYOUT.SPACING.LARGE,
+    // shadow, no stroke — see surfaceStyle below.
+    paddingHorizontal: LAYOUT.CARD.PADDING.COMFORTABLE,
+    paddingTop: LAYOUT.CARD.PADDING.COMFORTABLE,
+    paddingBottom: LAYOUT.CARD.PADDING.COMFORTABLE,
   },
   facePressable: {
     flex: 1,
@@ -257,7 +253,7 @@ const STATIC_STYLES = StyleSheet.create({
     right: 0,
     bottom: 0,
     // Kept in lockstep with `face`'s radius — see the comment there.
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    borderRadius: LAYOUT.CARD.RADIUS,
     borderWidth: CARD_CONSTANTS.VERDICT_RING_WIDTH,
   },
   // No rule between the Arabic and its meaning. A hairline across a card that

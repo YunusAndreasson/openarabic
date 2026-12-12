@@ -56,9 +56,7 @@ const STATIC_STYLES = StyleSheet.create({
     justifyContent: 'center',
     width: MIN_TOUCH_TARGET.MEDIUM,
   },
-  closePressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
+  closePressed: LAYOUT.COMMON_STYLES.PRESSED,
 });
 
 /** Progress track thickness. Thin enough to read as chrome beside a bare glyph. */

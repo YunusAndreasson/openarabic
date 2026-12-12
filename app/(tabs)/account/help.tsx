@@ -247,8 +247,7 @@ const styles = StyleSheet.create({
   },
   // Search bar styles
   searchContainer: {
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    paddingTop: LAYOUT.SPACING.MEDIUM,
+    ...LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
     paddingBottom: LAYOUT.SPACING.SMALL,
     gap: LAYOUT.SPACING.TINY,
   },

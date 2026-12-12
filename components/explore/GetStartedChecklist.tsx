@@ -226,16 +226,12 @@ function ChecklistRow({
 
 const styles = StyleSheet.create({
   cardWrapper: {
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    // First content under the header — match the 12px lead-in all tabs share
-    paddingTop: LAYOUT.SPACING.MEDIUM,
+    ...LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
     paddingBottom: LAYOUT.SPACING.MEDIUM,
   },
   cardContent: {
-    // MEDIUM interior padding — the card norm across tab screens (CompactNavCard,
-    // MetricCard)
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
-    paddingVertical: LAYOUT.SPACING.MEDIUM,
+    paddingHorizontal: LAYOUT.CARD.PADDING.COMPACT,
+    paddingVertical: LAYOUT.CARD.PADDING.COMPACT,
   },
   headerRow: {
     flexDirection: 'row',

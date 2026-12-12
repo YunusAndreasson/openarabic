@@ -37,11 +37,6 @@ jest.mock('@/utils/haptics', () => ({
   errorFeedback: jest.fn(),
 }));
 
-jest.mock('@/utils/layoutUtils', () => ({
-  createAndroidRipple: () => ({ color: 'rgba(0,0,0,0.1)' }),
-  createPadding: () => ({}),
-}));
-
 describe('SettingsCard', () => {
   const mockOnPress = jest.fn();
   const mockOnToggleChange = jest.fn();

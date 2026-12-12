@@ -254,12 +254,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  scrollContent: {
-    ...LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
-    // The 12px lead-in every other screen sits below its header by; this one
-    // was alone on 24.
-    paddingTop: LAYOUT.SPACING.MEDIUM,
-  },
+  scrollContent: LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
 });
 
 AccountScreen.displayName = 'AccountScreen';

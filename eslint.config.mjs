@@ -340,6 +340,28 @@ export default defineConfig([
     plugins: {
       mobile: {
         rules: {
+          'layout-tokens': {
+            meta: { schema: [] },
+            create(context) {
+              return {
+                "Property[computed=false][value.type='Literal'][value.value>0]"(node) {
+                  if (typeof node.value.value !== 'number') return;
+                  const key = node.key.name ?? node.key.value;
+                  if (
+                    !/^(gap|rowGap|columnGap|lineHeight|border([A-Z][a-z]+){0,2}Radius)$/.test(key)
+                  )
+                    return;
+                  const token =
+                    key === 'lineHeight'
+                      ? 'a ThemedText role or LINE_HEIGHT_MULTIPLIERS'
+                      : key.endsWith('Radius')
+                        ? 'LAYOUT.BORDER_RADIUS'
+                        : 'LAYOUT.SPACING';
+                  context.report({ node, message: `Use ${token} for ${key}.` });
+                },
+              };
+            },
+          },
           'sheet-shell': {
             meta: { schema: [] },
             create(context) {
@@ -386,6 +408,11 @@ export default defineConfig([
       },
     },
     rules: { 'mobile/sheet-shell': 'error', 'mobile/compiler-memoization': 'error' },
+  },
+
+  {
+    files: ['{app,components}/**/*.{js,jsx,ts,tsx}'],
+    rules: { 'mobile/layout-tokens': 'error' },
   },
 
   // Hermes v1 guard. TypeScript's ESNext lib types these and jest runs them on

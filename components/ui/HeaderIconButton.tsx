@@ -1,11 +1,11 @@
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { memo, useMemo } from 'react';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 
 import { TIMING_CONSTANTS } from '@/constants/animation';
 import {
   ICON_BUTTON_SIZES,
-  IOS_HEADER_CONTROL_SIZE,
+  IOS_HEADER_CONTAINER,
   type IconButtonSize,
 } from '@/constants/iconButton';
 import { LAYOUT } from '@/constants/layout';
@@ -86,22 +86,18 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
     const isTransparent = finalBackgroundColor === colors.transparent;
     // iOS 26 header buttons: use 36pt to match native UIBarButton for circular glass
     const isIOSHeaderButton = Platform.OS === 'ios' && isTransparent;
-    const buttonDimension = isIOSHeaderButton ? IOS_HEADER_CONTROL_SIZE : config.dimension;
-    const buttonRadius = buttonDimension / 2;
+    const container = isIOSHeaderButton ? IOS_HEADER_CONTAINER : config.container;
 
     const buttonStyle = useMemo(
       () => [
-        styles.button,
+        container,
         {
-          width: buttonDimension,
-          height: buttonDimension,
-          borderRadius: buttonRadius,
           backgroundColor: finalBackgroundColor,
           // Use full opacity for transparent buttons (native header icons), otherwise apply hover opacity
           opacity: isTransparent ? LAYOUT.OPACITY.FULL : LAYOUT.OPACITY.HOVER,
         },
       ],
-      [buttonDimension, buttonRadius, finalBackgroundColor, isTransparent],
+      [container, finalBackgroundColor, isTransparent],
     );
 
     const finalIconColor = iconColor ?? colors.text;
@@ -119,8 +115,8 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
         hitSlop={config.hitSlop}
         style={({ pressed }) => [
           buttonStyle,
-          pressed && styles.pressed,
-          disabled && styles.disabled,
+          pressed && LAYOUT.COMMON_STYLES.PRESSED,
+          disabled && LAYOUT.COMMON_STYLES.DISABLED,
         ]}
         testID={testID}
         onLongPress={onLongPress}
@@ -131,18 +127,5 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
     );
   },
 );
-
-const styles = StyleSheet.create({
-  button: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: {
-    opacity: LAYOUT.OPACITY.MEDIUM,
-  },
-  pressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
-});
 
 HeaderIconButton.displayName = 'HeaderIconButton';

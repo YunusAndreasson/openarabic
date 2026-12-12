@@ -62,9 +62,8 @@ export function PracticeGate() {
 
 const styles = StyleSheet.create({
   page: {
-    ...LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
+    ...LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
     gap: LAYOUT.SPACING.MEDIUM,
-    paddingTop: LAYOUT.SPACING.MEDIUM,
   },
   hero: {
     padding: LAYOUT.SPACING.XLARGE,

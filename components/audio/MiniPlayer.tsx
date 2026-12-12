@@ -14,8 +14,7 @@ import { ThemedText } from '@/components/primitives/ThemedText';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import { EnhancedImage, IconButton } from '@/components/ui';
 import { TIMING_CONFIG, TIMING_CONSTANTS } from '@/constants/animation';
-import { FONTS } from '@/constants/fonts';
-import { LAYOUT, TEXT_STYLES } from '@/constants/layout';
+import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import { useIsTabBarHidden } from '@/hooks/ui/useTabBarAutoHide';
@@ -304,6 +303,11 @@ export const MiniPlayer = memo<MiniPlayerProps>(MiniPlayerComponent, MiniPlayerC
 
 MiniPlayer.displayName = 'MiniPlayer';
 
+const playbackMetrics = {
+  fontSize: LAYOUT.TYPOGRAPHY.SCALE.TINY,
+  lineHeight: LAYOUT.TYPOGRAPHY.SCALE.TINY + LAYOUT.SPACING.HALF_TINY,
+};
+
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
@@ -327,9 +331,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
 
-  pressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
+  pressed: LAYOUT.COMMON_STYLES.PRESSED,
 
   textColumn: {
     flex: 1,
@@ -338,25 +340,18 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    letterSpacing: TEXT_STYLES.CARD_TITLE.letterSpacing,
     marginBottom: LAYOUT.SPACING.TINY,
   },
 
   artist: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
-    fontFamily: FONTS.ENGLISH,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL + LAYOUT.SPACING.HALF_TINY,
     marginBottom: LAYOUT.SPACING.TINY,
   },
 
-  queuePosition: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.TINY,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.TINY + LAYOUT.SPACING.HALF_TINY,
-  },
+  queuePosition: playbackMetrics,
 
   timeDisplay: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.TINY,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.TINY + LAYOUT.SPACING.HALF_TINY,
+    ...playbackMetrics,
     fontVariant: ['tabular-nums'],
     textAlign: 'left',
   },
@@ -395,7 +390,6 @@ const styles = StyleSheet.create({
   artwork: {
     width: LAYOUT.CARD.IMAGE.MINI_PLAYER_ARTWORK,
     height: LAYOUT.CARD.IMAGE.MINI_PLAYER_ARTWORK,
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
   },
 });
 

@@ -1,6 +1,7 @@
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import { BaseCard, ProgressBar } from '@/components/common';
 import { memo, type ComponentType, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { EnhancedImage, IconButton } from '@/components/ui';
@@ -15,11 +16,6 @@ import { useEditModeCardAnimation } from '@/hooks/cards';
 import { useColors } from '@/hooks/theme/useColors';
 import type { PressableLikeProps } from '@/types/ui/base.types';
 import { fillTemplate } from '@/utils/fillTemplate';
-
-// Bookmarks thumbnail size with 4:3 ratio for optimal vertical space in portrait mobile
-// Uses centralized constants from layout.ts for consistency
-const BOOKMARKS_IMAGE_WIDTH = LAYOUT.CARD.IMAGE.THUMBNAIL.WIDTH;
-const BOOKMARKS_IMAGE_HEIGHT = LAYOUT.CARD.IMAGE.THUMBNAIL.HEIGHT;
 
 interface PlaylistItemCardProps {
   title: string;
@@ -65,10 +61,7 @@ export const PlaylistItemCard = memo(
     trailingAction,
   }: PlaylistItemCardProps) => {
     const colors = useColors();
-    const { fontScale } = useWindowDimensions();
-    // Larger system text is a request for readability; keep the article's full
-    // title and byline available instead of preserving the compact line caps.
-    const wrapText = fontScale > 1;
+    const { wrapArticleText: wrapText } = useTextLayout();
 
     // Edit mode animation (scales down when in edit mode or being dragged)
     const { animatedStyle } = useEditModeCardAnimation({
@@ -243,8 +236,8 @@ const styles = StyleSheet.create({
   progressBar: {
     position: 'absolute',
     bottom: 0,
-    left: LAYOUT.BORDER_RADIUS.MEDIUM,
-    right: LAYOUT.BORDER_RADIUS.MEDIUM,
+    left: LAYOUT.CARD.RADIUS,
+    right: LAYOUT.CARD.RADIUS,
   },
   dragHandleContainer: {
     alignItems: 'center',
@@ -268,8 +261,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   thumbnailImage: {
-    height: BOOKMARKS_IMAGE_HEIGHT,
-    width: BOOKMARKS_IMAGE_WIDTH,
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    height: LAYOUT.CARD.IMAGE.THUMBNAIL.HEIGHT,
+    width: LAYOUT.CARD.IMAGE.THUMBNAIL.WIDTH,
   },
 });

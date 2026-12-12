@@ -102,11 +102,16 @@ export function formatSecondsToClock(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-/** Format a local hour/minute pair with the app's consistent 24-hour clock. */
-export function format24HourTime(hour: number, minute: number): string {
+/** Local calendar time for today's picker and reminder. The picker opens at noon by default. */
+export function todayAt(hour = 12, minute = 0): Date {
   const date = new Date();
   date.setHours(hour, minute, 0, 0);
-  return date.toLocaleTimeString('en-US', {
+  return date;
+}
+
+/** Format a local hour/minute pair with the app's consistent 24-hour clock. */
+export function format24HourTime(hour: number, minute: number): string {
+  return todayAt(hour, minute).toLocaleTimeString('en-US', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

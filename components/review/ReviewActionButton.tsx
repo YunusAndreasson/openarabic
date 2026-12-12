@@ -176,7 +176,7 @@ export const ReviewActionButton = ({
           // capsule dims instead — the same press idiom as the card's own
           // controls. A quiet button keeps the fill swap, which reads better on
           // a surface that is mostly its own background.
-          isPrimary && pressed && { opacity: LAYOUT.OPACITY.PRESSED },
+          isPrimary && pressed && LAYOUT.COMMON_STYLES.PRESSED,
         ];
       }}
     >

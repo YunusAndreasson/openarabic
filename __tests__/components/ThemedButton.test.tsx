@@ -158,6 +158,38 @@ describe('ThemedButton', () => {
   });
 
   describe('Sizes', () => {
+    test.each([
+      ['small', 32, 12, 8],
+      ['medium', 44, 16, 12],
+      ['large', 48, 24, 16],
+    ] as const)(
+      'keeps the %s touch target when ghost padding takes over',
+      async (size, minHeight, paddingHorizontal, paddingVertical) => {
+        const { getByTestId, rerender } = await render(
+          <ThemedButton testID="action" title="Save" size={size} onPress={mockOnPress} />,
+        );
+        expect(getByTestId('action')).toHaveStyle({
+          minHeight,
+          paddingHorizontal,
+          paddingVertical,
+        });
+        await rerender(
+          <ThemedButton
+            testID="action"
+            title="Save"
+            size={size}
+            variant="ghost"
+            onPress={mockOnPress}
+          />,
+        );
+        expect(getByTestId('action')).toHaveStyle({
+          minHeight,
+          paddingHorizontal: 8,
+          paddingVertical: 8,
+        });
+      },
+    );
+
     test('renders small size with 13pt text', async () => {
       const { getByText } = await render(
         <ThemedButton title="Small" size="small" onPress={mockOnPress} />,

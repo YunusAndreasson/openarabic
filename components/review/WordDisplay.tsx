@@ -86,9 +86,7 @@ const STATIC_STYLES = StyleSheet.create({
   // is no border or glyph to dim — audio starts a beat later than the finger
   // lifts, and without this the learner cannot tell a registered tap from a
   // missed one and taps again.
-  heroPressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
+  heroPressed: LAYOUT.COMMON_STYLES.PRESSED,
   // Sized by its content now, not by a share of the card. It grew to fill
   // everything below the hero, so a word with no example sentence ended with
   // half a card of dead air inside a bordered box.

@@ -68,9 +68,7 @@ export const TextLink = ({
 };
 
 const styles = StyleSheet.create({
-  pressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
+  pressed: LAYOUT.COMMON_STYLES.PRESSED,
   underline: {
     textDecorationLine: 'underline',
   },

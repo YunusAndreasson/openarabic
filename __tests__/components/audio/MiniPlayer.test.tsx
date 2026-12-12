@@ -34,11 +34,6 @@ jest.mock('@/utils/haptics', () => ({
   errorFeedback: jest.fn(),
 }));
 
-jest.mock('@/utils/layoutUtils', () => ({
-  createAndroidRipple: () => ({ color: 'rgba(0,0,0,0.1)' }),
-  createPadding: () => ({}),
-}));
-
 // Mock EnhancedImage
 jest.mock('@/components/ui/EnhancedImage', () => ({
   EnhancedImage: ({ style }: { style: object }) => {

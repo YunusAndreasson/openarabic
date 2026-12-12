@@ -11,29 +11,38 @@ import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { ThemedButtonProps } from '@/types/ui/button.types';
 import { tonalInk, tonalSurface } from '@/utils/colorUtils';
-import { createPadding } from '@/utils/layoutUtils';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/**
- * Text type per size. This is the ONLY place a button's font size is decided.
- *
- * It used to pick a type here and then override `fontSize` again via
- * `createButtonTextStyle()`, so every button rendered one step larger than its
- * declared type — a `label`-typed small button came out at 16pt, not 13, and
- * the type survived only as a fontFamily hint. The declared type now wins,
- * giving a real 13 / 16 / 18 ramp.
- */
-const TEXT_TYPE_MAP = {
-  small: 'label',
-  medium: 'bodyBold',
-  large: 'heading3',
-} as const;
-
-const ICON_SIZE_MAP = {
-  small: LAYOUT.BUTTON.ICON_SIZE.SMALL,
-  medium: LAYOUT.BUTTON.ICON_SIZE.MEDIUM,
-  large: LAYOUT.BUTTON.ICON_SIZE.LARGE,
+// Keep the label, glyph and touch target together for each button size.
+const BUTTON_SIZES = {
+  small: {
+    textType: 'label',
+    iconSize: LAYOUT.BUTTON.ICON_SIZE.SMALL,
+    style: {
+      minHeight: LAYOUT.BUTTON.HEIGHT.SMALL,
+      paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+      paddingVertical: LAYOUT.SPACING.SMALL,
+    },
+  },
+  medium: {
+    textType: 'bodyBold',
+    iconSize: LAYOUT.BUTTON.ICON_SIZE.MEDIUM,
+    style: {
+      minHeight: LAYOUT.BUTTON.HEIGHT.MEDIUM,
+      paddingHorizontal: LAYOUT.SPACING.LARGE,
+      paddingVertical: LAYOUT.SPACING.MEDIUM,
+    },
+  },
+  large: {
+    textType: 'heading3',
+    iconSize: LAYOUT.BUTTON.ICON_SIZE.LARGE,
+    style: {
+      minHeight: LAYOUT.BUTTON.HEIGHT.LARGE,
+      paddingHorizontal: LAYOUT.SPACING.XLARGE,
+      paddingVertical: LAYOUT.SPACING.LARGE,
+    },
+  },
 } as const;
 
 export function ThemedButton({
@@ -95,47 +104,36 @@ export function ThemedButton({
   // A tonal fill is part hue, so the hue itself is under AA on it — see `tonalInk`.
   const textColor =
     variant === 'tonal' && !isInert ? tonalInk(hue, colors.text) : colors[textColorName];
-  const iconSize = ICON_SIZE_MAP[size];
+  const { textType, iconSize, style: sizeStyle } = BUTTON_SIZES[size];
 
   // Android Material Design 3 ripple config (must be a prop, not style)
   const androidRipple = Platform.OS === 'android' ? rippleConfig : undefined;
 
   const surfaceStyle = (() => {
-    if (variant === 'filled') {
-      return {
-        backgroundColor: isInert ? colors.disabledButtonBg : hue,
-        borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-        borderColor: isInert ? colors.cardBorder : hue,
-      };
-    }
-    if (variant === 'tonal') {
-      return isInert
-        ? {
-            backgroundColor: colors.disabledButtonBg,
-            borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-            borderColor: colors.cardBorder,
-          }
-        : {
-            ...tonalSurface(colors.elevation2, hue),
-            borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-          };
-    }
+    if (variant === 'ghost') return { backgroundColor: colors.transparent };
+    const borderWidth = LAYOUT.BORDER.WIDTH.NORMAL;
     if (variant === 'outlined') {
       return {
-        borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
+        borderWidth,
         borderColor: isInert ? colors.border : hue,
         backgroundColor: colors.transparent,
       };
     }
-    // ghost — no fill, no border. Tertiary actions ("Not now", "Skip", inline links).
-    return { backgroundColor: colors.transparent };
+    if (isInert) {
+      return {
+        borderWidth,
+        backgroundColor: colors.disabledButtonBg,
+        borderColor: colors.cardBorder,
+      };
+    }
+    return variant === 'tonal'
+      ? { borderWidth, ...tonalSurface(colors.elevation2, hue) }
+      : { borderWidth, backgroundColor: hue, borderColor: hue };
   })();
 
-  // Button styles
   const buttonStyle = [
     styles.button,
-    size === 'large' && styles.buttonLarge,
-    size === 'small' && styles.buttonSmall,
+    sizeStyle,
     variant === 'ghost' && styles.buttonGhost,
     shape === 'pill' && styles.buttonPill,
     fullWidth && styles.buttonFullWidth,
@@ -186,7 +184,7 @@ export function ThemedButton({
           skipDefaultColor
           numberOfLines={allowTitleWrap ? undefined : 1}
           style={[labelStyle, { color: textColor }]}
-          type={TEXT_TYPE_MAP[size]}
+          type={textType}
         >
           {title}
         </ThemedText>
@@ -201,23 +199,11 @@ const styles = StyleSheet.create({
   button: {
     borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
     overflow: 'hidden',
-    minHeight: LAYOUT.BUTTON.HEIGHT.MEDIUM,
-    ...createPadding({ horizontal: 'LARGE', vertical: 'MEDIUM' }),
   },
-  buttonLarge: {
-    minHeight: LAYOUT.BUTTON.HEIGHT.LARGE,
-    ...createPadding({ horizontal: 'XLARGE', vertical: 'LARGE' }),
-  },
-  buttonSmall: {
-    minHeight: LAYOUT.BUTTON.HEIGHT.SMALL,
-    ...createPadding({ horizontal: 'MEDIUM', vertical: 'SMALL' }),
-  },
-  // A ghost button has no surface to pad against, so horizontal padding only
-  // pushes its label away from its neighbours — keep it tight. The 44pt
-  // minHeight from `button` stays: with no fill to aim at, the touch target is
-  // the only thing making it hittable.
+  // Ghost buttons keep their size's touch target with tighter insets.
   buttonGhost: {
-    ...createPadding({ horizontal: 'SMALL', vertical: 'SMALL' }),
+    paddingHorizontal: LAYOUT.SPACING.SMALL,
+    paddingVertical: LAYOUT.SPACING.SMALL,
   },
   // The iOS 26 / M3 Expressive shape for a standalone prominent CTA. Scoped to
   // an opt-in so ordinary buttons keep the app radius — and so a row of peers

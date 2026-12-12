@@ -15,6 +15,7 @@ import { StyleSheet } from 'react-native';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { BottomSheetHeader } from '@/components/common/BottomSheetHeader';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { BODY_TEXT_METRICS, LAYOUT } from '@/constants/layout';
 
 // Use shared mock factories from componentMocks.tsx
 jest.mock('@/hooks/theme/useColors', () =>
@@ -79,6 +80,15 @@ describe('ThemedText', () => {
       expect(getByText(title)).toHaveProp('accessibilityRole', 'header');
     }
     expect(getByText('Duration').props.accessibilityRole).toBeUndefined();
+  });
+
+  test.each([
+    ['first', LAYOUT.SCREEN_TOP_PADDING],
+    ['compact', LAYOUT.SPACING.LARGE],
+    ['comfortable', LAYOUT.SPACING.XLARGE],
+  ] as const)('aligns the %s section with the screen gutter', async (density, paddingTop) => {
+    const { root } = await render(<SectionLabel title="Reading" density={density} />);
+    expect(root).toHaveStyle({ paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING, paddingTop });
   });
 
   test.each(['arabic', 'arabicCompact'] as const)(
@@ -313,6 +323,11 @@ describe('ThemedText', () => {
         lineHeight: Number(style?.lineHeight),
       };
     };
+
+    test('both body weights match the metrics used to measure a line', async () => {
+      expect(await styleOf('body')).toEqual(BODY_TEXT_METRICS);
+      expect(await styleOf('bodyBold')).toEqual(BODY_TEXT_METRICS);
+    });
 
     test('tracking belongs to the size: two roles at one size share it', async () => {
       const bySize = new Map<number, number>();

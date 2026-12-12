@@ -1,18 +1,19 @@
 import { useWidgetOffer } from '@/hooks/onboarding/useWidgetOffer';
 import { openWidgetGuide } from '@/components/widget/WidgetOffer';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { Icon } from '@/components/ui/Icon';
 import { ROUTE_PATHS } from '@/constants/routes';
-import { getElevation } from '@/constants/elevation';
+import { getReviewPanelStyles } from '@/components/practice/reviewPanelStyles';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useReviewReminder } from '@/hooks/onboarding/useReviewReminder';
 import { useColors } from '@/hooks/theme/useColors';
 import type { FirstReview } from '@/services/firstReview';
+import { todayAt } from '@/utils/dateTimeUtils';
 import { getDueWordReviewRoute } from '@/utils/routeBuilders';
 
 const reminderCopy = STRINGS.REVIEW_REMINDER_COPY;
@@ -67,17 +68,12 @@ export function ReviewReminderPanel({
       </>
     );
   const off = state === 'off' || state === 'recovery';
-  const card = [
-    styles.card,
-    { backgroundColor: colors.card, borderColor: colors.border },
-    getElevation(colors, 'CARD'),
-  ];
-  const preferredTime = new Date();
-  preferredTime.setHours(pref.hour, pref.minute, 0, 0);
+  const panelStyles = getReviewPanelStyles(colors, LAYOUT.SPACING.SMALL);
+  const preferredTime = todayAt(pref.hour, pref.minute);
   return (
     <>
       {due?.root && state === 'recovery' && (
-        <View style={card}>
+        <View style={panelStyles.panel}>
           <ThemedText type="heading2">{STRINGS.ONE_WORD_DUE}</ThemedText>
           <ThemedText accessibilityLanguage="ar" type="arabic" align="right">
             {due.root.letters}
@@ -88,8 +84,8 @@ export function ReviewReminderPanel({
           />
         </View>
       )}
-      <View style={card} accessibilityLiveRegion="polite">
-        <View style={styles.title}>
+      <View style={panelStyles.panel} accessibilityLiveRegion="polite">
+        <View style={panelStyles.title}>
           {state === 'on' && (
             <Icon name="notifications" size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} color={colors.tint} />
           )}
@@ -98,7 +94,7 @@ export function ReviewReminderPanel({
           </ThemedText>
         </View>
         {state === 'on' && next ? (
-          <View style={[styles.next, { borderColor: colors.border }]}>
+          <View style={panelStyles.schedule}>
             <ThemedText colorName="secondaryText">{STRINGS.NEXT_REMINDER}</ThemedText>
             <ThemedText type="bodyBold">{nextTime(next)}</ThemedText>
           </View>
@@ -135,26 +131,3 @@ export function ReviewReminderPanel({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  title: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: LAYOUT.SPACING.SMALL,
-    flexWrap: 'wrap',
-  },
-  next: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: LAYOUT.SPACING.SMALL,
-    borderTopWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-    paddingTop: LAYOUT.SPACING.MEDIUM,
-  },
-  card: {
-    padding: LAYOUT.SPACING.LARGE,
-    gap: LAYOUT.SPACING.SMALL,
-    borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-    borderRadius: LAYOUT.BORDER_RADIUS.LARGE,
-  },
-});

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { MAX_PULSE_SCALE } from '@/components/ui/PulsatingLoader';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { BODY_TEXT_METRICS, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 
 // Siblings by direct path, never through `@/components/common` — going through
@@ -11,9 +11,7 @@ import { STRINGS } from '@/constants/strings';
 import { ErrorState } from './ErrorState';
 import { LOADING_STATE_LOADER_SIZE, LoadingState } from './LoadingState';
 
-/** One line of `type="body"` copy — the message under the loader. Mirrors
- *  ThemedText's own `body` line height, rather than guessing at it. */
-const STATE_MESSAGE_LINE_HEIGHT = LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL;
+const STATE_PADDING = LAYOUT.SPACING.XLARGE;
 
 export interface BottomSheetStateHandlerProps {
   /**
@@ -65,9 +63,9 @@ export interface BottomSheetStateHandlerProps {
  */
 const STATE_MIN_HEIGHT = Math.ceil(
   LOADING_STATE_LOADER_SIZE * MAX_PULSE_SCALE + // the loader's reserved box
-    LAYOUT.SPACING.LARGE + // LoadingState's message marginTop
-    STATE_MESSAGE_LINE_HEIGHT + // one line of body copy
-    LAYOUT.SPACING.XLARGE * 2, // the container's own paddingVertical
+    LAYOUT.LOADING_STATE.MESSAGE_GAP +
+    BODY_TEXT_METRICS.lineHeight + // one line of body copy
+    STATE_PADDING * 2, // the container's own paddingVertical
 );
 
 /**
@@ -137,7 +135,7 @@ export function BottomSheetStateHandler({
 
 const styles = StyleSheet.create({
   stateContainer: {
-    paddingVertical: LAYOUT.SPACING.XLARGE,
+    paddingVertical: STATE_PADDING,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: STATE_MIN_HEIGHT,

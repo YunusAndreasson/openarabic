@@ -159,7 +159,7 @@ function ReviewLoadingState() {
   return (
     <View style={[baseStyles.container, { backgroundColor: colors.background }]}>
       <View style={baseStyles.containerCentered}>
-        <PulsatingLoader size={64} />
+        <PulsatingLoader size={LAYOUT.LOADING_STATE.SIZE} />
         <ThemedText style={baseStyles.loadingText}>{STRINGS.PREPARING_PRACTICE_SESSION}</ThemedText>
       </View>
     </View>

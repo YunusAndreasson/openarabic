@@ -50,7 +50,7 @@ const WORD_ACTIONS = [
   { name: 'remove', label: STRINGS.REMOVE_FROM_PRACTICE_ACTION },
 ];
 const ACTIONS_WIDTH = ACTION_WIDTH * 2;
-const ACTION_ICON_SIZE = 20;
+const ACTION_ICON_SIZE = LAYOUT.BUTTON.ICON_SIZE.MEDIUM;
 
 interface RowActionsProps {
   /** Live drag offset from the swipeable — negative as the row moves left. */
@@ -312,9 +312,7 @@ const styles = StyleSheet.create({
     // against the row, and stretch the row's full height.
     width: ACTIONS_WIDTH,
   },
-  pressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
+  pressed: LAYOUT.COMMON_STYLES.PRESSED,
   action: {
     width: ACTION_WIDTH,
     alignItems: 'center',

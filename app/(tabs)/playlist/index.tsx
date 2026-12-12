@@ -178,9 +178,7 @@ export default function PlaylistScreen(): JSX.Element {
 
   const listContainerStyle = useMemo(
     () => ({
-      ...LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
-      // 12px first-content lead-in under the header — same rhythm as Explore/Practice
-      paddingTop: LAYOUT.SPACING.MEDIUM,
+      ...LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
       // Room for the floating mini player so the last row never hides behind
       // it. Derived from the player's own geometry rather than a constant: a
       // hardcoded inset left the last rows stranded behind it the moment audio

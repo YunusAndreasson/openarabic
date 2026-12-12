@@ -86,9 +86,7 @@ const styles = StyleSheet.create({
     minHeight: LAYOUT.BUTTON.HEIGHT.MEDIUM,
     paddingHorizontal: LAYOUT.SPACING.SMALL,
   },
-  pressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
+  pressed: LAYOUT.COMMON_STYLES.PRESSED,
 });
 
 HeaderTextButton.displayName = 'HeaderTextButton';

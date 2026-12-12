@@ -11,9 +11,31 @@
 
 import { describe, expect, test } from '@jest/globals';
 
-import { formatSecondsToClock, parseSupabaseTimestamp, safePercent } from '@/utils/dateTimeUtils';
+import {
+  formatSecondsToClock,
+  parseSupabaseTimestamp,
+  safePercent,
+  todayAt,
+} from '@/utils/dateTimeUtils';
 
 describe('dateTimeUtils', () => {
+  test.each([
+    [undefined, undefined, 12, 0],
+    [0, 0, 0, 0],
+    [18, 35, 18, 35],
+  ] as const)(
+    'constructs the picker time for %s and %s',
+    (hour, minute, expectedHour, expectedMinute) => {
+      const date = todayAt(hour, minute);
+      expect([
+        date.getHours(),
+        date.getMinutes(),
+        date.getSeconds(),
+        date.getMilliseconds(),
+      ]).toEqual([expectedHour, expectedMinute, 0, 0]);
+    },
+  );
+
   describe('parseSupabaseTimestamp', () => {
     test('should parse timestamp with space and +00 timezone', () => {
       const result = parseSupabaseTimestamp('2024-01-15 12:00:00+00');

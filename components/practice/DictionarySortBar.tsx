@@ -178,9 +178,7 @@ const styles = StyleSheet.create({
     // Seats the control against the first row, matching the list's separators
     borderBottomWidth: LAYOUT.BORDER.WIDTH.HAIRLINE,
   },
-  pressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
+  pressed: LAYOUT.COMMON_STYLES.PRESSED,
   scopeButton: {
     minHeight: MIN_TOUCH_TARGET.SMALL,
     flexDirection: 'row',

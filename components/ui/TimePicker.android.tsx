@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 
 import { useColors } from '@/hooks/theme/useColors';
 import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
+import { todayAt } from '@/utils/dateTimeUtils';
 import type { TimePickerProps } from './TimePicker';
 
 export type { TimePickerProps } from './TimePicker';
@@ -11,13 +12,11 @@ export function TimePicker({
   isVisible,
   onClose,
   onTimeSet,
-  initialHour = 12,
-  initialMinute = 0,
+  initialHour,
+  initialMinute,
 }: TimePickerProps) {
   const colors = useColors();
   const colorScheme = useNativeColorScheme();
-  const initialDate = new Date();
-  initialDate.setHours(initialHour, initialMinute, 0, 0);
 
   const handleValueChange = useCallback(
     (date: Date) => {
@@ -34,7 +33,7 @@ export function TimePicker({
   return (
     <Host colorScheme={colorScheme} seedColor={colors.tint}>
       <TimePickerDialog
-        initialDate={initialDate.toISOString()}
+        initialDate={todayAt(initialHour, initialMinute).toISOString()}
         is24Hour
         onDateSelected={handleValueChange}
         onDismissRequest={onClose}

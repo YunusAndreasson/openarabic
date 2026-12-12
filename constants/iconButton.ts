@@ -13,31 +13,25 @@ import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 export type IconButtonSize = 'small' | 'medium' | 'large';
 
 /** Fixed diameter of an iOS 26 native navigation-bar glass control. */
-export const IOS_HEADER_CONTROL_SIZE = 36;
+const IOS_HEADER_CONTROL_SIZE = 36;
+
+const circle = (diameter: number) =>
+  ({
+    alignItems: 'center',
+    borderRadius: diameter / 2,
+    height: diameter,
+    justifyContent: 'center',
+    width: diameter,
+  }) as const;
 
 const containers = StyleSheet.create({
-  small: {
-    alignItems: 'center',
-    borderRadius: MIN_TOUCH_TARGET.SMALL / 2,
-    height: MIN_TOUCH_TARGET.SMALL,
-    justifyContent: 'center',
-    width: MIN_TOUCH_TARGET.SMALL,
-  },
-  medium: {
-    alignItems: 'center',
-    borderRadius: MIN_TOUCH_TARGET.MEDIUM / 2,
-    height: MIN_TOUCH_TARGET.MEDIUM,
-    justifyContent: 'center',
-    width: MIN_TOUCH_TARGET.MEDIUM,
-  },
-  large: {
-    alignItems: 'center',
-    borderRadius: MIN_TOUCH_TARGET.LARGE / 2,
-    height: MIN_TOUCH_TARGET.LARGE,
-    justifyContent: 'center',
-    width: MIN_TOUCH_TARGET.LARGE,
-  },
+  small: circle(MIN_TOUCH_TARGET.SMALL),
+  medium: circle(MIN_TOUCH_TARGET.MEDIUM),
+  large: circle(MIN_TOUCH_TARGET.LARGE),
+  iosHeader: circle(IOS_HEADER_CONTROL_SIZE),
 });
+
+export const IOS_HEADER_CONTAINER = containers.iosHeader;
 
 export const ICON_BUTTON_SIZES = {
   small: {

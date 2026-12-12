@@ -138,13 +138,13 @@ const styles = StyleSheet.create({
   cardWrapper: {
     alignItems: 'flex-start',
     justifyContent: 'center',
-    paddingVertical: LAYOUT.SPACING.MEDIUM,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    paddingVertical: LAYOUT.CARD.PADDING.COMPACT,
+    paddingHorizontal: LAYOUT.CARD.PADDING.COMPACT,
     gap: LAYOUT.SPACING.SMALL,
   },
   comfortable: {
-    paddingVertical: LAYOUT.SPACING.LARGE,
-    paddingHorizontal: LAYOUT.SPACING.LARGE,
+    paddingVertical: LAYOUT.CARD.PADDING.COMFORTABLE,
+    paddingHorizontal: LAYOUT.CARD.PADDING.COMFORTABLE,
   },
   // The chevron sits on the value's baseline row and is pushed to the tile's
   // right edge, so a one-digit and a four-digit value put it in the same place.

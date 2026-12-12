@@ -24,7 +24,7 @@ interface SectionLabelProps {
 const DENSITY_TOP_PADDING: Record<SectionLabelDensity, number> = {
   comfortable: LAYOUT.SPACING.XLARGE, // 24
   compact: LAYOUT.SPACING.LARGE, // 16
-  first: LAYOUT.SPACING.MEDIUM, // 12
+  first: LAYOUT.SCREEN_TOP_PADDING,
 };
 
 /**

@@ -11,7 +11,13 @@ import { INLINE_VALUE_MIN_WIDTH } from '@/constants/layout';
  * ratio against `INLINE_VALUE_MIN_WIDTH` by hand to decide whether a label and
  * its value still fit side by side; `crowded` is that decision, made once.
  */
-export function useTextLayout(): { fontScale: number; crowded: boolean } {
+export function useTextLayout() {
   const { width, fontScale } = useWindowDimensions();
-  return { fontScale, crowded: width / fontScale < INLINE_VALUE_MIN_WIDTH };
+  return {
+    width,
+    fontScale,
+    crowded: width / fontScale < INLINE_VALUE_MIN_WIDTH,
+    // Cards must release their line caps and the rail's fixed height together.
+    wrapArticleText: fontScale > 1,
+  };
 }

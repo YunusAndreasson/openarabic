@@ -1,3 +1,4 @@
+import type * as PreviewModule from '@/components/dev/DesignPreview';
 import { registerAccountStorageReset } from '@/services/accountLifecycle';
 import { AccountTeardownGate } from '@/components/providers/AccountTeardownGate';
 import { resetAccountPersistence } from '@/store/resetAccountPersistence';
@@ -720,6 +721,7 @@ function AppContent() {
 
               {/* Audio overlays are isolated to prevent root re-renders on audio ticks */}
               <AudioOverlays />
+              {DesignPreview && <DesignPreview />}
 
               <StatusBar style={isDark ? 'light' : 'dark'} />
             </GlobalAudioStateProvider>
@@ -754,6 +756,12 @@ const AudioOverlays = memo(function AudioOverlays() {
 const ErrorFallback = memo(function ErrorFallback({ error }: FallbackProps) {
   return <AppErrorFallback error={error} showDetails roomy />;
 });
+
+// No route or fixture imports in release bundles.
+const DesignPreview =
+  __DEV__ && process.env.NODE_ENV !== 'test'
+    ? (require('@/components/dev/DesignPreview') as typeof PreviewModule).DesignPreview
+    : null;
 
 const PERSIST_GATE_LOADING = <View />;
 const renderSentryFallback = ({ error }: FallbackProps) => <ErrorFallback error={error} />;

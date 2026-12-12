@@ -299,13 +299,7 @@ function PracticeDashboard(): JSX.Element {
 
 const styles = StyleSheet.create({
   container: LAYOUT.COMMON_STYLES.CONTAINER,
-  contentContainer: {
-    ...LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
-    // 12px first-content lead-in under the header — same rhythm as Explore/Playlist
-    paddingTop: LAYOUT.SPACING.MEDIUM,
-    // paddingBottom comes from useMiniPlayerClearance() at the call site — it
-    // depends on the safe-area inset and on whether the mini player is up.
-  },
+  contentContainer: LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
   vocabularySection: {
     gap: LAYOUT.SPACING.SMALL, // 8px gap for perfect consistency with stat cards
   },

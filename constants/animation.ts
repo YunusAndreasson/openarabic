@@ -114,10 +114,7 @@ export const VERDICT = {
     easing: Easing.out(Easing.cubic),
   },
   /** Verdict releasing as the card leaves. Matched to CARD_EXIT so they land together. */
-  DECAY: {
-    duration: 180,
-    easing: Easing.out(Easing.cubic),
-  },
+  DECAY: TIMING_CONFIG.CARD_EXIT,
   /** Verdict falling back to its held level after a miss. */
   SETTLE: {
     duration: 220,

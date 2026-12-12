@@ -1,6 +1,6 @@
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import { exploreRailBasis } from '@/utils/layoutUtils';
 import { memo } from 'react';
-import { useWindowDimensions } from 'react-native';
 
 import { SnapRail } from '@/components/common';
 import { LAYOUT } from '@/constants/layout';
@@ -39,8 +39,8 @@ const SLIDER_CARD_STYLE = {
  * Snaps by a single interval, since every card is the same width.
  */
 const HorizontalArticleSliderComponent = ({ articles }: HorizontalArticleSliderProps) => {
-  const { width, fontScale } = useWindowDimensions();
-  const compactHeight = fontScale <= 1;
+  const { width, wrapArticleText } = useTextLayout();
+  const compactHeight = !wrapArticleText;
   if (!articles.length) return null;
 
   const displayArticles = articles.slice(0, MAX_FEATURED_ARTICLES);

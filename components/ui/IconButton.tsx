@@ -132,7 +132,7 @@ export const IconButton = ({
           animatedStyle,
           {
             backgroundColor: resolvedBackgroundColor,
-            opacity: disabled ? LAYOUT.OPACITY.MEDIUM : 1,
+            opacity: disabled ? LAYOUT.COMMON_STYLES.DISABLED.opacity : LAYOUT.OPACITY.FULL,
           },
         ]}
       >

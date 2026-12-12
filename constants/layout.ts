@@ -198,9 +198,35 @@ export const STATUS_INDICATOR = {
  */
 export const COMPLETION_THRESHOLD = 90;
 
+const OPACITY = {
+  FAINT: 0.15, // Very subtle elements (chart cursors, hints)
+  SUBTLE: 0.3, // Secondary elements
+  MEDIUM: 0.5, // Mid-level visibility
+  PRESSED: 0.6, // Button pressed state
+  HIGH: 0.7, // Primary visibility
+  ACTIVE: 0.75, // Active button state
+  HOVER: 0.8, // Hover state
+  FULL: 1.0, // Complete opacity
+};
+
+const BORDER_RADIUS = {
+  NONE: 0, // No border radius
+  MICRO: 2, // For chart dots and small elements
+  SMALL: BASE_UNIT * 2.5, // 10 - compact controls
+  MEDIUM: SPACING_SCALE.LARGE, // 16 - standard controls and cards
+  LARGE: BASE_UNIT * 5, // 20 - large surfaces
+  SHEET: SHEET_CORNER_RADIUS, // 24 - all sheet top corners (see createSheetOptions)
+  PILL: 9999, // Keep as is for perfect circles
+};
+
+// Keep the horizontal gutter independent of the gap below a navigation header.
+// Rails own their gutter, while padded screens can take both insets together.
+const SCREEN_HORIZONTAL_PADDING = SPACING_SCALE.MEDIUM;
+const SCREEN_TOP_PADDING = SPACING_SCALE.MEDIUM;
+
 export const LAYOUT = {
-  /** Left/right screen edge padding for all content (12px) */
-  SCREEN_HORIZONTAL_PADDING: SPACING_SCALE.MEDIUM,
+  SCREEN_HORIZONTAL_PADDING,
+  SCREEN_TOP_PADDING,
 
   SPACING: SPACING_SCALE,
 
@@ -208,16 +234,7 @@ export const LAYOUT = {
    * Standardized opacity values for consistent visual appearance
    * Comprehensive scale from very subtle to full opacity
    */
-  OPACITY: {
-    FAINT: 0.15, // Very subtle elements (chart cursors, hints)
-    SUBTLE: 0.3, // Secondary elements, disabled states
-    MEDIUM: 0.5, // Mid-level visibility
-    PRESSED: 0.6, // Button pressed state
-    HIGH: 0.7, // Primary visibility
-    ACTIVE: 0.75, // Active button state
-    HOVER: 0.8, // Hover state
-    FULL: 1.0, // Complete opacity
-  },
+  OPACITY,
 
   BOTTOM_BAR: {
     // Intrinsic height of the NATIVE tab bar, excluding the safe-area inset
@@ -233,17 +250,14 @@ export const LAYOUT = {
     HEIGHT: Platform.OS === 'android' ? 80 : 49,
   },
 
-  BORDER_RADIUS: {
-    NONE: 0, // No border radius
-    MICRO: 2, // For chart dots and small elements
-    SMALL: BASE_UNIT * 2.5, // 10 - compact controls
-    MEDIUM: SPACING_SCALE.LARGE, // 16 - standard controls and cards
-    LARGE: BASE_UNIT * 5, // 20 - large surfaces
-    SHEET: SHEET_CORNER_RADIUS, // 24 - all sheet top corners (see createSheetOptions)
-    PILL: 9999, // Keep as is for perfect circles
-  },
+  BORDER_RADIUS,
 
   CARD: {
+    RADIUS: BORDER_RADIUS.MEDIUM,
+    PADDING: {
+      COMPACT: SPACING_SCALE.MEDIUM,
+      COMFORTABLE: SPACING_SCALE.LARGE,
+    },
     HEIGHT: {
       // Dynamic heights based on content
       LIST_ITEM: TOUCH_TARGETS.LARGE + SPACING_SCALE.LARGE * 2, // 48 + 32 = 80
@@ -277,6 +291,7 @@ export const LAYOUT = {
       LARGE: TOUCH_TARGETS.LARGE, // 48 - responsive to touch targets
     },
     ICON_SIZE: {
+      INDICATOR: SPACING_SCALE.MEDIUM, // 12 - selection marker beside a label
       /**
        * The `chevron-forward` that means "this leads somewhere".
        *
@@ -343,6 +358,11 @@ export const LAYOUT = {
   /** Standard height for thin progress bars */
   PROGRESS_BAR: {
     HEIGHT: BASE_UNIT, // 4 - responsive to base unit (changed from 0.75 to avoid fractional pixels)
+  },
+
+  LOADING_STATE: {
+    SIZE: BASE_UNIT * 16,
+    MESSAGE_GAP: SPACING_SCALE.LARGE,
   },
 
   /** The centred icon, title, hint and action of an empty list or screen */
@@ -422,16 +442,22 @@ export const LAYOUT = {
     WIDTH: BORDER_WIDTHS,
   },
 
-  /**
-   * Common styles used across tab screens to reduce duplication
-   * Centralizes frequently repeated style patterns
-   */
   COMMON_STYLES: {
     CONTAINER: {
       flex: 1,
     },
     CONTENT_CONTAINER: {
-      paddingHorizontal: SPACING_SCALE.MEDIUM, // 12 - responsive to spacing scale
+      paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
+    },
+    SCREEN_CONTENT: {
+      paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
+      paddingTop: SCREEN_TOP_PADDING,
+    },
+    PRESSED: {
+      opacity: OPACITY.PRESSED,
+    },
+    DISABLED: {
+      opacity: OPACITY.MEDIUM,
     },
   },
 
@@ -475,6 +501,13 @@ export const LAYOUT = {
     },
   },
 };
+
+/** Shared by regular and semibold body text and layouts measuring a body line. */
+export const BODY_TEXT_METRICS = {
+  fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
+  letterSpacing: LETTER_SPACING.BODY,
+  lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
+} as const;
 
 export const getArabicTextStyle = (
   fontSize: number,

@@ -102,7 +102,7 @@ function SegmentOption<T extends string>({
           importantForAccessibility="no"
           color={colors.secondaryText}
           name={option.activeIcon}
-          size={LAYOUT.SPACING.MEDIUM}
+          size={LAYOUT.BUTTON.ICON_SIZE.INDICATOR}
         />
       ) : null}
     </Pressable>
@@ -117,9 +117,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     flexShrink: 1,
   },
-  pressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
+  pressed: LAYOUT.COMMON_STYLES.PRESSED,
   option: {
     minHeight: MIN_TOUCH_TARGET.SMALL,
     alignItems: 'center',

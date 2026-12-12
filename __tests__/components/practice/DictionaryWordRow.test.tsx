@@ -44,11 +44,6 @@ jest.mock('@/utils/haptics', () => ({
   errorFeedback: jest.fn(),
 }));
 
-jest.mock('@/utils/layoutUtils', () => ({
-  createAndroidRipple: () => ({ color: 'rgba(0,0,0,0.1)' }),
-  createPadding: () => ({}),
-}));
-
 const mockClose = jest.fn();
 const mockMount = jest.fn();
 

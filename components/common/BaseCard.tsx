@@ -221,12 +221,10 @@ export const BaseCard = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    borderRadius: LAYOUT.CARD.RADIUS,
     overflow: 'hidden', // Clip absolute children (progress bars) to border radius
   },
-  disabled: {
-    opacity: LAYOUT.OPACITY.MEDIUM,
-  },
+  disabled: LAYOUT.COMMON_STYLES.DISABLED,
 });
 
 BaseCard.displayName = 'BaseCard';

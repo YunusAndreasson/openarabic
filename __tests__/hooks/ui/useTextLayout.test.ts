@@ -9,6 +9,7 @@ describe('useTextLayout', () => {
     const { result } = await renderHook(() => useTextLayout());
     expect(result.current.crowded).toBe(false);
     expect(result.current.fontScale).toBe(1);
+    expect(result.current.wrapArticleText).toBe(false);
   });
 
   test('large accessibility text makes the same window crowded', async () => {
@@ -24,6 +25,7 @@ describe('useTextLayout', () => {
     const { result } = await renderHook(() => useTextLayout());
     expect(result.current.crowded).toBe(true);
     expect(result.current.fontScale).toBe(2);
+    expect(result.current.wrapArticleText).toBe(true);
     spy.mockRestore();
   });
 });

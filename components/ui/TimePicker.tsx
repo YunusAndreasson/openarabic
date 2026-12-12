@@ -11,7 +11,7 @@ import { LAYOUT, LETTER_SPACING, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
-import { format24HourTime } from '@/utils/dateTimeUtils';
+import { format24HourTime, todayAt } from '@/utils/dateTimeUtils';
 
 export interface TimePickerProps {
   isVisible: boolean;
@@ -25,37 +25,14 @@ export function TimePicker({
   isVisible,
   onClose,
   onTimeSet,
-  initialHour = 12,
-  initialMinute = 0,
-}: TimePickerProps) {
-  return (
-    <IosTimePicker
-      isVisible={isVisible}
-      onClose={onClose}
-      onTimeSet={onTimeSet}
-      initialHour={initialHour}
-      initialMinute={initialMinute}
-    />
-  );
-}
-
-TimePicker.displayName = 'TimePicker';
-
-function IosTimePicker({
-  isVisible,
-  onClose,
-  onTimeSet,
-  initialHour = 12,
-  initialMinute = 0,
+  initialHour,
+  initialMinute,
 }: TimePickerProps) {
   const colors = useColors();
   const colorScheme = useNativeColorScheme();
   const insets = useSafeAreaInsets();
 
-  const initialDate = new Date();
-  initialDate.setHours(initialHour, initialMinute, 0, 0);
-
-  const [selectedDate, setSelectedDate] = useState(initialDate);
+  const [selectedDate, setSelectedDate] = useState(() => todayAt(initialHour, initialMinute));
 
   const handleDateChange = (_event: unknown, date: Date) => {
     setSelectedDate(date);
@@ -99,6 +76,8 @@ function IosTimePicker({
     </BrandedBottomSheet>
   );
 }
+
+TimePicker.displayName = 'TimePicker';
 
 const styles = StyleSheet.create({
   container: {

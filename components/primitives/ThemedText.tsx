@@ -5,6 +5,7 @@ import { StyleSheet, Text } from 'react-native';
 import type { SolidColorName } from '@/constants/colors';
 import { FONTS } from '@/constants/fonts';
 import {
+  BODY_TEXT_METRICS,
   LAYOUT,
   LETTER_SPACING,
   LINE_HEIGHT_MULTIPLIERS,
@@ -63,17 +64,13 @@ const getTextColor = (
 const styles = StyleSheet.create({
   body: {
     fontFamily: FONTS.ENGLISH,
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
-    letterSpacing: LETTER_SPACING.BODY,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
+    ...BODY_TEXT_METRICS,
   },
   // Same tracking as `body`: the two differ by weight alone, so a semibold
   // title and the regular text beside it share one rhythm.
   bodyBold: {
     fontFamily: FONTS.ENGLISH_SEMIBOLD,
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
-    letterSpacing: LETTER_SPACING.BODY,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
+    ...BODY_TEXT_METRICS,
   },
   // Secondary by colour (`textTertiary` — see DEFAULT_COLOR_BY_TYPE), not opacity.
   caption: {

@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/primitives/ThemedText';
 import { ReviewReminderPanel } from '@/components/practice/ReviewReminderPanel';
 import { Icon } from '@/components/ui/Icon';
 import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
-import { getElevation } from '@/constants/elevation';
+import { getReviewPanelStyles } from '@/components/practice/reviewPanelStyles';
 import { getArabicHeroTextStyle, LAYOUT } from '@/constants/layout';
 import { fsrsQueries, PRACTICE_DUE_WORDS_LIMIT } from '@/constants/queries';
 import { ROUTE_PATHS } from '@/constants/routes';
@@ -115,15 +115,11 @@ export function FirstReviewReceipt({
       setError(true);
     }
   }
-  const panel = [
-    styles.panel,
-    { backgroundColor: colors.card, borderColor: colors.border },
-    getElevation(colors, 'CARD'),
-  ];
+  const panelStyles = getReviewPanelStyles(colors, LAYOUT.SPACING.MEDIUM);
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.page}>
-      <View style={panel}>
-        <View style={styles.row}>
+      <View style={panelStyles.panel}>
+        <View style={panelStyles.title}>
           <Icon name="checkmark-circle" size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} color={colors.tint} />
           <ThemedText type="heading2" accessibilityRole="header" accessibilityLiveRegion="polite">
             {reviewedCount(1)}
@@ -138,7 +134,7 @@ export function FirstReviewReceipt({
           {review.card.letters}
         </ThemedText>
         {scheduleKnown && (
-          <View style={[styles.due, { borderColor: colors.border }]}>
+          <View style={panelStyles.schedule}>
             <ThemedText colorName="secondaryText">{STRINGS.WORD_STAT_NEXT_REVIEW}</ThemedText>
             <ThemedText type="bodyBold">
               {new Date(review.due).toLocaleString(undefined, {
@@ -154,7 +150,7 @@ export function FirstReviewReceipt({
       <ReviewReminderPanel owner={owner} review={review} onContinue={() => void backToReader()} />
       {error && <ThemedText accessibilityRole="alert">{STRINGS.PLEASE_TRY_AGAIN}</ThemedText>}
       {due && (
-        <View style={[panel, styles.dueSummary]}>
+        <View style={[panelStyles.panel, styles.dueSummary]}>
           <View>
             <ThemedText type="label">{STRINGS.DUE_NOW_LABEL}</ThemedText>
             <ThemedText type="heading2">{formatDueCount(due.length)}</ThemedText>
@@ -169,21 +165,6 @@ export function FirstReviewReceipt({
 }
 const styles = StyleSheet.create({
   page: { padding: LAYOUT.SPACING.LARGE, gap: LAYOUT.SPACING.MEDIUM },
-  panel: {
-    padding: LAYOUT.SPACING.LARGE,
-    gap: LAYOUT.SPACING.MEDIUM,
-    borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-    borderRadius: LAYOUT.BORDER_RADIUS.LARGE,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: LAYOUT.SPACING.SMALL, flexWrap: 'wrap' },
-  due: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: LAYOUT.SPACING.SMALL,
-    borderTopWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-    paddingTop: LAYOUT.SPACING.MEDIUM,
-  },
   dueSummary: {
     flexDirection: 'row',
     alignItems: 'center',

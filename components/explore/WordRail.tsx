@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: LAYOUT.SPACING.TINY,
     justifyContent: 'center',
-    padding: LAYOUT.SPACING.MEDIUM,
+    padding: LAYOUT.CARD.PADDING.COMPACT,
   },
 });
 

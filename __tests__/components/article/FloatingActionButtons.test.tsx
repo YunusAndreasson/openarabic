@@ -44,14 +44,6 @@ jest.mock('@/components/ui/Icon', () => {
   };
 });
 
-// Mock layout utils
-jest.mock('@/utils/layoutUtils', () => ({
-  // Spread the real module: these buttons now reach ThemedButton through the
-  // components/ui barrel, and it needs createPadding at module-init time.
-  ...jest.requireActual<Record<string, unknown>>('@/utils/layoutUtils'),
-  createAndroidRipple: () => ({ color: 'rgba(0,0,0,0.1)' }),
-}));
-
 describe('FloatingActionButtons', () => {
   const mockOnToggleReadingList = jest.fn(async (..._args: unknown[]) => undefined);
   const mockOnClose = jest.fn();

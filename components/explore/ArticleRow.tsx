@@ -76,8 +76,7 @@ export const ArticleRowSeparator = () => <ListSeparator height={LAYOUT.SPACING.S
 export function useArticleListContentStyle() {
   const insets = useSafeAreaInsets();
   return {
-    paddingTop: LAYOUT.SPACING.MEDIUM,
+    ...LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
     paddingBottom: LAYOUT.SCREEN_PADDING.bottomDefault + insets.bottom,
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   };
 }

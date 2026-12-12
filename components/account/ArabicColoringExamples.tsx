@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { ColorCodedText, Dot } from '@/components/common';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { BODY_TEXT_METRICS, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 
@@ -156,6 +156,6 @@ const styles = StyleSheet.create({
     borderTopWidth: LAYOUT.BORDER.WIDTH.NORMAL,
   },
   noteText: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
+    lineHeight: BODY_TEXT_METRICS.lineHeight,
   },
 });
