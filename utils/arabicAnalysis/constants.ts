@@ -39,7 +39,6 @@ export const DIACRITIC_REGEX = /[\u064B-\u065F\u0670\u06D6-\u06ED]/;
 export const UNICODE_FORMAT_REGEX = /[\u200B-\u200F\u202A-\u202E\uFEFF]/g;
 
 export const NON_WORD_REGEX = /[^\w\s]/g;
-export const WHITESPACE_REGEX = /\s+/;
 
 /** Maximum cache size before FIFO eviction (see `cacheWithFifoEviction`) */
 export const CACHE_SIZE_LIMIT = 500;

@@ -160,7 +160,7 @@ export function analyzeArabicWord(arabic: string, english: string): WordAnalysis
   //
   // CONTRACTION HANDLING: Expand contractions ONLY for word counting (e.g., "it's" → "it is")
   // Component detection still uses normalizedEnglish (unexpanded) to match actual text structure.
-  // colorCodedTextUtils.ts handles contraction matching via bidirectional mapping (CONTRACTION_EXPANSIONS).
+  // colorCodedTextUtils.ts matches contracted and expanded forms in both directions.
   const expandedEnglish = expandContractions(normalizedEnglish);
   if (!shouldApplyColorCoding(expandedEnglish) && !hasBracketInjection) {
     // Only skip analysis if single word AND no bracket injection

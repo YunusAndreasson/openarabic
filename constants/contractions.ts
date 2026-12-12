@@ -82,13 +82,6 @@ export const CONTRACTION_MAP: Record<string, string> = {
 };
 
 /**
- * Pre-computed Set of all contraction expansions for O(1) lookup
- * Used to quickly check if a phrase is a contraction expansion (e.g., "do not")
- * @example CONTRACTION_EXPANSIONS.has("do not") → true
- */
-export const CONTRACTION_EXPANSIONS = new Set(Object.values(CONTRACTION_MAP));
-
-/**
  * Pre-computed reverse map from expansion to contraction for O(1) lookup
  * Used to quickly find the contracted form of an expansion
  * @example EXPANSION_TO_CONTRACTION.get("do not") → "don't"
