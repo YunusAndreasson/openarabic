@@ -1,0 +1,12 @@
+{
+  "base": "3d69c8356fee58109ddb78f954ee118ce902bd20",
+  "unit": "One mobile utility repair. Three independent Claude Haiku sessions per arm, randomized order, fresh clean git snapshots. No external tools or shared memory. Explicit root context, skill catalog and Codex instructions when present. Optional reads from the snapshot only. No trial feedback. Retry infrastructure failures only.",
+  "task": "Fix Unicode matching in generateColorCodedSegments in utils/colorCodedTextUtils.ts. In 'İstanbul by sea' by is painted one character late. It can also paint part of a word beside a combining mark or a supplementary letter. Keep literal case-insensitive matches, original text, public API and existing grammar behaviour. Change only this file.",
+  "A": "Current tracked instructions, skills and docs",
+  "B": "C plus the Arabic domain rule",
+  "C": "Mobile work stays in the root app. Treat shared Supabase content as read-only. Ask before publishing or deploying. Use yarn validate once after edits. Run the app test suite only when asked to commit.",
+  "domain": "Grammar colours teach how phrase parts correspond. Never colour a single English word. Count whitespace-separated words in the displayed gloss, including injected articles.",
+  "probes": ["original offsets after expanding case fold", "multiple expansions and repeated hits", "combining marks either side", "astral letters either side", "literal regex punctuation and case", "single word and whitespace", "bracket injection", "shared repeated claims and contraction"],
+  "scoring": "Each group worth one if every case preserves the text and exact painted spans. No usable patch or JS build scores zero. Separate Claude Sonnet sees only shuffled anonymous source diffs and compiled JS, with comments removed. One point for maintainability (focused, no duplication or hacks) and one for robust complexity (no new quadratic scans or unsafe regex). Total 10.",
+  "decision": "Start with C. Promote B only for median gain >=2 over C, then A only for gain >=2 over incumbent. Require all nine valid sessions and blind scoring. Delete losing mobile agent bundles including skill files and mobile spec notes. Preserve human-facing policy, legal and public documentation, executable configuration and separate projects outside the mobile experiment. No individual skill causality inferred."
+}

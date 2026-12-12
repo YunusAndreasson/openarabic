@@ -38,7 +38,7 @@
     "lint:tests": "eslint -c eslint.tests.config.mjs --no-inline-config --cache --cache-location .eslintcache-tests __tests__",
     "validate": "node scripts/validate-changed.js",
     "validate:full": "yarn typecheck && yarn typecheck:tests && yarn lint && yarn lint:tests && yarn api:check && yarn check-unused",
-    "verify": "yarn runtime:check && yarn validate:full && yarn test:all",
+    "verify": "yarn runtime:check && node audit/probe.mjs && yarn validate:full && yarn test:all",
     "runtime:check": "node scripts/check-runtime.js",
     "runtime:record": "node scripts/check-runtime.js --record",
     "bump": "node scripts/bumpVersion.js",

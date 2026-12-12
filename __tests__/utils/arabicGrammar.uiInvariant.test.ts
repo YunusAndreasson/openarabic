@@ -10,7 +10,7 @@
  * 1. **Pairing**: for every distinct non-default color the user sees on the Arabic side,
  *    the same color must appear on the English side, and vice-versa. A component painted
  *    on one side only is a P0 visual bug.
- * 2. **Single-word rule** (per CLAUDE.md): a translation that is one word must NEVER get
+ * 2. **Single-word rule**: a translation that is one word must NEVER get
  *    grammar coloring, regardless of how the analyzer parsed the Arabic.
  * 3. **Reconstruction**: rendered Arabic segments concatenate back to the input word.
  *
@@ -174,7 +174,7 @@ describe('Arabic grammar — UI-truth gate', () => {
   });
 
   test('single-word rule — single-word translations must never be colored', () => {
-    // Per CLAUDE.md: single-word English translations get NO grammar color-coding,
+    // Single-word English translations get NO grammar color-coding,
     // with one principled exception: bracket-injected ال (e.g., "medicine" → "[the]
     // medicine") because the displayed tooltip renders as "the medicine" — two words,
     // composition visible. This matches the analyzer's own gate at

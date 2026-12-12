@@ -146,3 +146,5 @@ google-service-account.json
 assets/images/articles/
 translate/data/images/
 admin-dashboard/public/books/
+
+/audit/__pycache__/

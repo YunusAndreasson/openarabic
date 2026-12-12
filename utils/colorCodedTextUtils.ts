@@ -6,18 +6,19 @@ import { resolveColorName, shouldApplyColorCoding } from '@/utils/colorResolutio
 // Helper type for formatted analysis result
 type FormattedAnalysis = ReturnType<typeof formatWordAnalysis>;
 
-/**
- * Pre-compiled regex for word boundary detection
- * Matches any Unicode letter (including accented characters like é, ñ, ü)
- * Uses Unicode property escapes to support international text (café, André, naïve, etc.)
- * Note: Arabic text is handled separately in dedicated analysis functions
- */
-const LETTER_REGEX = /\p{L}/u;
+// Match on the original UTF-16 string. Lowercasing İ expands it to two code
+// points, so offsets in a lowercased copy cannot index the displayed text.
+const WORD_PART = /[\p{L}\p{M}]/u;
+const ESCAPE_PATTERN = /[.*+?^${}()|[\]\\]/g;
 
-/**
- * Check if a character is a non-letter (word boundary)
- */
-const isNonLetter = (ch: string): boolean => !LETTER_REGEX.test(ch);
+function isWordBoundary(text: string, start: number, end: number): boolean {
+  const before = Array.from(text.slice(Math.max(0, start - 2), start)).at(-1);
+  const after = text.codePointAt(end);
+  return (
+    !(before && WORD_PART.test(before)) &&
+    (after === undefined || !WORD_PART.test(String.fromCodePoint(after)))
+  );
+}
 
 export interface ColoredTextSegment {
   text: string;
@@ -105,7 +106,6 @@ export const generateColorCodedSegments = ({
     const section = componentSections[sectionIdx];
     if (!section?.englishPart) continue;
 
-    const searchText = displayedText.toLowerCase();
     const colorValue = section.colorName
       ? resolveColorName(section.colorName, colors)
       : colors.text;
@@ -114,13 +114,12 @@ export const generateColorCodedSegments = ({
     // Also split compound patterns like "of him" into individual words for matching
     // BUT keep compound intact if it's a contraction expansion (e.g., "do not" → "don't")
     const baseCandidates = section.englishPart
-      .toLowerCase()
       .split('/')
       .flatMap(s => {
         const trimmed = s.trim();
         if (!trimmed) return [];
         if (trimmed.includes(' ')) {
-          const isContractionExpansion = CONTRACTION_EXPANSIONS.has(trimmed);
+          const isContractionExpansion = CONTRACTION_EXPANSIONS.has(trimmed.toLowerCase());
           if (isContractionExpansion) {
             return [trimmed];
           }
@@ -142,7 +141,7 @@ export const generateColorCodedSegments = ({
       candidates.push(candidate);
       // Check if this candidate has a contracted form
       // O(1) lookup using pre-computed reverse Map
-      const contractedForm = EXPANSION_TO_CONTRACTION.get(candidate);
+      const contractedForm = EXPANSION_TO_CONTRACTION.get(candidate.toLowerCase());
       if (contractedForm) {
         candidates.push(contractedForm);
       }
@@ -153,34 +152,14 @@ export const generateColorCodedSegments = ({
     // Overlap resolution (section ordering) + per-section limiting (below) handle conflicts.
     const seen = new Set<string>();
     for (const candidate of candidates) {
-      let fromIndex = 0;
-      while (fromIndex <= searchText.length) {
-        const idx = searchText.indexOf(candidate, fromIndex);
-        if (idx === -1) break;
-
-        const prevChar = idx > 0 ? (searchText[idx - 1] ?? ' ') : ' ';
-        const nextIdx = idx + candidate.length;
-        const nextChar = nextIdx < searchText.length ? (searchText[nextIdx] ?? ' ') : ' ';
-        const isValidMatch =
-          (idx === 0 || isNonLetter(prevChar)) &&
-          (nextIdx === searchText.length || isNonLetter(nextChar));
-
-        if (isValidMatch) {
-          const key = `${idx}:${idx + candidate.length}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            matchPositions.push({
-              start: idx,
-              end: idx + candidate.length,
-              color: colorValue,
-              sectionIndex: sectionIdx,
-            });
-          }
-          // Move past this match to find further non-overlapping matches
-          fromIndex = idx + candidate.length;
-        } else {
-          fromIndex = idx + 1;
-        }
+      const pattern = new RegExp(candidate.replace(ESCAPE_PATTERN, '\\$&'), 'giu');
+      for (const match of displayedText.matchAll(pattern)) {
+        const start = match.index;
+        const end = start + match[0].length;
+        const key = `${start}:${end}`;
+        if (seen.has(key) || !isWordBoundary(displayedText, start, end)) continue;
+        seen.add(key);
+        matchPositions.push({ start, end, color: colorValue, sectionIndex: sectionIdx });
       }
     }
   }

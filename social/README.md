@@ -27,7 +27,7 @@ renderer, hand-signed X OAuth 1.0a, Meta Graph API feed/story).
 
 ## Curating words (run locally)
 
-Ask Claude to run the **`openarabic-word-picker`** skill (or `/openarabic-word-picker`).
+From `social/`, ask Claude to run the **`openarabic-word-picker`** skill (or `/openarabic-word-picker`).
 It pulls the most-used words, validates learner-suitability in a second pass,
 writes transliterations, and appends to `queue.json`. Commit + push when done so
 the Hetzner checkout picks them up (`git pull`). Keep the queue ≥ ~8 words.

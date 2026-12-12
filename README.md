@@ -87,8 +87,7 @@ you've changed.
 The app doesn't run in Expo Go. It needs a
 [development build](https://docs.expo.dev/develop/development-builds/introduction/),
 and it reads the production database with the public key in
-[`constants/supabase.ts`](constants/supabase.ts). [AGENTS.md](AGENTS.md) has the
-conventions, and [CONTRIBUTING.md](CONTRIBUTING.md) what a pull request needs.
+[`constants/supabase.ts`](constants/supabase.ts). See [CONTRIBUTING.md](CONTRIBUTING.md) for pull request guidance.
 
 ## Layout
 
@@ -107,14 +106,13 @@ brand/ store-listing/               the app mark and the store images
 The website is its own repository,
 [openarabic.io](https://github.com/YunusAndreasson/openarabic.io).
 
-## Docs
+## Reference
 
-- [Design system](docs/DESIGN_SYSTEM.md): colour, type, motion and components
-- [Grammar colour](.claude/docs/arabic-grammar.md): which parts get which colour
-- [State](.claude/docs/state-management.md): Redux, TanStack Query or Context
-- [Releases](.claude/docs/deployment.md): EAS builds, store submission, OTA
-  updates
-- [Testing](.claude/docs/testing.md)
+- [Design tokens](constants/layout.ts) and [theme colours](constants/colors.ts)
+- [Grammar invariants](__tests__/utils/arabicGrammar.uiInvariant.test.ts)
+- [App state](store/rootReducer.ts) and [queries](constants/queries.ts)
+- [Store releases](.github/workflows/release.yml) and [production OTA](scripts/eas-update.sh)
+- [Verification](.github/workflows/verify.yml)
 
 ## Under the hood
 

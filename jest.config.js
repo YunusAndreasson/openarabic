@@ -47,7 +47,7 @@ module.exports = {
   // Kept out of the module map as well: each agent checkout under
   // .claude/worktrees carries its own __mocks__, and a duplicate manual mock is
   // resolved to whichever copy the crawler saw last. The other projects share
-  // no code with the app (AGENTS.md).
+  // no code with the app.
   modulePathIgnorePatterns: [
     '<rootDir>/.claude/',
     '<rootDir>/admin-dashboard/',

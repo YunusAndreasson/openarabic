@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Session, User } from '@supabase/supabase-js';
+import type { PostgrestQueryBuilder, Session, User } from '@supabase/supabase-js';
 import { createClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
@@ -64,7 +64,7 @@ export const fetchWithTimeout: typeof fetch = async (input, init) => {
  * Supabase client configuration and initialization
  * Relies on Supabase's built-in session management
  */
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+const client = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,
@@ -86,6 +86,22 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, 
     retry: false,
   },
 });
+
+type Table = keyof Database['public']['Tables'];
+type WritableTable = 'reading_list' | 'reading_progress' | 'study_words' | 'voice_grading_attempts';
+
+type Query<Name extends Table> = PostgrestQueryBuilder<
+  Database['__InternalSupabase'],
+  Database['public'],
+  Database['public']['Tables'][Name],
+  Name
+>;
+
+// Only learner-owned tables expose mutations. New content tables default to SELECT.
+export const supabase: Omit<typeof client, 'from' | 'schema'> & {
+  from<Name extends WritableTable>(name: Name): Query<Name>;
+  from<Name extends Table>(name: Name): Pick<Query<Name>, 'select'>;
+} = client;
 
 /**
  * Registers the single AppState listener that drives supabase-js token

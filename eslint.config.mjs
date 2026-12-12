@@ -333,6 +333,61 @@ export default defineConfig([
     },
   },
 
+  {
+    files: [
+      '{app,components,hooks,services,store,constants,utils,lib,widgets,types}/**/*.{js,jsx,ts,tsx}',
+    ],
+    plugins: {
+      mobile: {
+        rules: {
+          'sheet-shell': {
+            meta: { schema: [] },
+            create(context) {
+              if (context.filename.endsWith('/components/ui/BrandedBottomSheet.tsx')) return {};
+              return {
+                "ImportDeclaration[source.value='@gorhom/bottom-sheet']:not([importKind='type']) > :matches(ImportDefaultSpecifier, ImportNamespaceSpecifier, ImportSpecifier[imported.name='default'])"(
+                  node,
+                ) {
+                  context.report({
+                    node,
+                    message:
+                      'Use BrandedBottomSheet for dynamic sizing, height limits and accessibility.',
+                  });
+                },
+              };
+            },
+          },
+          'compiler-memoization': {
+            meta: { schema: [] },
+            create(context) {
+              const names = new Set();
+              return {
+                "ImportDeclaration[source.value='react']"(node) {
+                  for (const specifier of node.specifiers) {
+                    if (['memo', 'useMemo', 'useCallback'].includes(specifier.imported?.name)) {
+                      names.add(specifier.local.name);
+                    }
+                  }
+                },
+                CallExpression(node) {
+                  const { callee } = node;
+                  if (
+                    names.has(callee.name) ||
+                    (callee.object?.name === 'React' &&
+                      ['memo', 'useMemo', 'useCallback'].includes(callee.property?.name))
+                  ) {
+                    context.report({ node, message: 'Leave new memoization to React Compiler.' });
+                  }
+                },
+              };
+            },
+          },
+        },
+      },
+    },
+    rules: { 'mobile/sheet-shell': 'error', 'mobile/compiler-memoization': 'error' },
+  },
+
   // Hermes v1 guard. TypeScript's ESNext lib types these and jest runs them on
   // Node, so a call passes both and then throws on device — `toSorted` already
   // shipped that way once. App source only: scripts and tests run on Node.
@@ -371,6 +426,37 @@ export default defineConfig([
       'no-restricted-syntax': [
         'error',
         {
+          selector: String.raw`:matches(ImportDeclaration,ExportNamedDeclaration,ExportAllDeclaration)[source.value=/^(@|\.\.?)(\/\.\.)*\/(admin-dashboard|translate|social|publish|brand|store-listing)(\/|$)/]`,
+          message: 'Keep mobile imports within the app.',
+        },
+        {
+          selector:
+            "ImportDeclaration[source.value='@gorhom/bottom-sheet'] > ImportSpecifier[imported.name=/^(BottomSheetModal|BottomSheetFlashList)$/]",
+          message: 'Use BrandedBottomSheet with BottomSheetView or BottomSheetScrollView.',
+        },
+        {
+          selector:
+            "Property[key.name=/^(fontSize|padding|margin|paddingHorizontal|paddingVertical|marginHorizontal|marginVertical|paddingTop|paddingBottom|paddingLeft|paddingRight|marginTop|marginBottom|marginLeft|marginRight)$/][value.type='Literal'][value.value>0]",
+          message: 'Use LAYOUT.SPACING or LAYOUT.TYPOGRAPHY.SCALE.',
+        },
+        {
+          selector:
+            'JSXElement[openingElement.name.name=/^(ThemedText|Text)$/] > JSXText[value=/[a-zA-Z]/]',
+          message: 'Put displayed copy in STRINGS.',
+        },
+        {
+          selector: "JSXAttribute[name.name='estimatedItemSize']",
+          message: 'FlashList v2 measures its own items.',
+        },
+        {
+          selector: "SpreadElement[argument.object.name='TEXT_STYLES']",
+          message: 'Pick the individual text fields. lineHeightMultiplier is not a native style.',
+        },
+        {
+          selector: String.raw`:matches(CallExpression[callee.object.name='router'][callee.property.name=/^(navigate|push|replace|dismissTo|prefetch)$/] > Literal.arguments, Property[key.name='pathname'] > Literal.value, JSXAttribute[name.name='href'] > Literal.value)[value=/^\//]`,
+          message: 'Use ROUTE_PATHS or a route builder.',
+        },
+        {
           selector: "VariableDeclaration[kind='using']",
           message: `\`using\`: ${HERMES_V1_MISSING} use try/finally.`,
         },
@@ -393,7 +479,7 @@ export default defineConfig([
     '__tests__/',
     '**/*.test.*',
     '**/*.spec.*',
-    // Separate projects with their own tooling (see AGENTS.md)
+    // Separate projects with their own tooling
     'translate/',
     'admin-dashboard/',
     'social/',

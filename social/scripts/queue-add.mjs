@@ -31,9 +31,16 @@ const now = new Date().toISOString()
 let added = 0
 const skipped = []
 for (const e of entries) {
-  const missing = REQUIRED.filter((k) => e[k] === undefined || e[k] === null || e[k] === '')
+  const missing = REQUIRED.filter((k) => e?.[k] == null || e[k] === '')
   if (missing.length) {
-    skipped.push(`${e.root_id ?? '?'} (missing ${missing.join(', ')})`)
+    skipped.push(`${e?.root_id ?? '?'} (missing ${missing.join(', ')})`)
+    continue
+  }
+  if (!Number.isSafeInteger(e.root_id) || e.root_id <= 0 ||
+      !['arabic', 'english', 'translit', 'slug'].every(k => typeof e[k] === 'string' && e[k].trim()) ||
+      !/\p{Script=Arabic}/u.test(e.arabic) || !/\p{Script=Latin}/u.test(e.translit) ||
+      /\p{Script=Arabic}/u.test(e.translit + e.english) || e.english.trim().split(/\s+/).length > 3) {
+    skipped.push(`${e.root_id} (check ID, Arabic, transliteration and 1–3 word gloss)`)
     continue
   }
   if (used.has(e.root_id)) {

@@ -1,7 +1,90 @@
 {
+  "app/(tabs)/_layout.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "app/(tabs)/account/_layout.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "app/(tabs)/account/advanced.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 6
+    }
+  },
+  "app/(tabs)/account/help.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 5
+    }
+  },
+  "app/(tabs)/account/index.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 7
+    }
+  },
+  "app/(tabs)/explore/_layout.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "app/(tabs)/explore/filter.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "app/(tabs)/explore/index.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 6
+    }
+  },
+  "app/(tabs)/explore/search.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "app/(tabs)/playlist/index.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 10
+    }
+  },
+  "app/(tabs)/practice/dictionary.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 13
+    }
+  },
+  "app/(tabs)/practice/index.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 12
+    }
+  },
+  "app/_layout.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 5
+    }
+  },
+  "app/article/[id].tsx": {
+    "mobile/compiler-memoization": {
+      "count": 7
+    }
+  },
+  "app/reset-password.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 9
+    }
+  },
   "app/review.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 6
+    },
     "react-hooks/capitalized-calls": {
       "count": 1
+    }
+  },
+  "app/sleep-timer.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 3
     }
   },
   "app/study-streak.tsx": {
@@ -9,8 +92,96 @@
       "count": 2
     }
   },
+  "components/account/ArabicColoringExamples.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/account/FeedbackForm.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/account/SettingsCard.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/account/SettingsSection.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/account/settings/AboutSection.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "components/account/settings/AccountSection.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/account/settings/AppSection.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/account/settings/ListeningSection.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/account/settings/PracticeSection.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 7
+    }
+  },
+  "components/account/settings/ReadingSection.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "components/account/settings/SupportSection.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "components/article/ArticleContent.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
   "components/article/ArticleSentence.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/article/FloatingActionButtons.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/article/HeaderScrim.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "components/article/ParallaxHeader.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 8
+    }
+  },
+  "components/article/RelatedArticlesByFilter.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "components/article/RelatedArticlesSection.tsx": {
+    "mobile/compiler-memoization": {
       "count": 1
     }
   },
@@ -19,8 +190,111 @@
       "count": 4
     }
   },
+  "components/article/WordDetailsBottomSheet.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/article/WordTooltip.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/audio/AudioErrorBoundary.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
   "components/audio/GlobalMiniPlayer.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    },
     "react-perf/jsx-no-new-function-as-prop": {
+      "count": 1
+    }
+  },
+  "components/audio/MiniPlayer.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/auth/AuthFormInputs.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/auth/PasswordStrengthMeter.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "components/auth/SignInForm.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/common/BottomSheetErrorBoundary.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/common/ColorCodedText.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "components/common/EmailLink.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/common/MetricCard.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/common/ScreenScaffold.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/common/SkiaColoredArabic.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "components/common/SnapRail.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/explore/ArticleCard.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/explore/ArticleRail.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/explore/BrandFooter.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/explore/ContinueReadingSection.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/explore/DiscoverySections.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/explore/ExploreSearchButton.tsx": {
+    "mobile/compiler-memoization": {
       "count": 1
     }
   },
@@ -32,15 +306,169 @@
   "components/explore/FilteredArticleView.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
+    },
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/explore/GetStartedChecklist.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/explore/HorizontalArticleSlider.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/explore/SearchResultList.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "components/explore/StreakChart.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/explore/StreakMetrics.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/explore/WordRail.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/explore/WordRailCard.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/playlist/EditModeButton.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/playlist/PlayAllButton.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/playlist/PlaylistItemCard.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/practice/ChartSheetContent.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/practice/DictionaryButton.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/practice/DictionaryEmptyState.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/practice/DictionarySortBar.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "components/practice/DictionaryWordRow.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 8
+    }
+  },
+  "components/practice/DictionaryWordScreen.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/practice/ReviewButton.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/practice/SortMeter.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/practice/WordExampleBlock.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/practice/WordListRow.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/practice/WordMemoryCurve.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/practice/WordMemoryPanel.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/practice/charts/MemoryHorizonBand.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "components/primitives/ThemedInput.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 4
     }
   },
   "components/primitives/ThemedText.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
+    },
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/primitives/ThemedView.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/providers/FSRSDataProvider.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/providers/ToastProvider.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 3
     }
   },
   "components/providers/VoiceGradingProvider.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 14
+    },
     "react-hooks/memo-dependencies": {
+      "count": 2
+    }
+  },
+  "components/review/ReviewContextSentence.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/review/ReviewFlipCard.tsx": {
+    "mobile/compiler-memoization": {
       "count": 2
     }
   },
@@ -49,25 +477,157 @@
       "count": 1
     }
   },
+  "components/review/ReviewRootInsight.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
   "components/review/VoiceAnswerButton.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    },
     "react-hooks/capitalized-calls": {
       "count": 1
+    }
+  },
+  "components/review/VoiceListeningIndicator.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/review/VoiceResultPanel.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/review/WordDisplay.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/tutorials/ReviewGradesTutorial.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/tutorials/WelcomeIntro.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/ui/BrandedBottomSheetHandle.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/ui/CloseButton.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/ui/HeaderIconButton.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "components/ui/HeaderTextButton.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/ui/SegmentedControl.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/ui/TimePicker.android.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "components/ui/TransparentHeaderButton.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/account/useAccountDeletion.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/account/useAccountScreen.ts": {
+    "mobile/compiler-memoization": {
+      "count": 7
+    }
+  },
+  "hooks/account/useArabicFontSelector.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/account/useDailyWordLimitSummary.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/account/useFAQSearch.ts": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "hooks/account/useScreenshotAttachment.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/animations/useOpacityAnimation.ts": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "hooks/animations/usePressAnimation.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
     }
   },
   "hooks/app/useAppPreloader.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
+    "mobile/compiler-memoization": {
+      "count": 4
+    },
     "react-hooks/memo-dependencies": {
+      "count": 1
+    }
+  },
+  "hooks/articles/useArticleData.ts": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "hooks/articles/useArticleListen.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/articles/useArticlePrefetch.ts": {
+    "mobile/compiler-memoization": {
       "count": 1
     }
   },
   "hooks/articles/useArticleScreen.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 7
+    },
+    "mobile/compiler-memoization": {
+      "count": 7
     }
   },
   "hooks/articles/useArticleWordInteractions.ts": {
+    "mobile/compiler-memoization": {
+      "count": 7
+    },
     "react-hooks/exhaustive-deps": {
       "count": 2
     },
@@ -75,7 +635,15 @@
       "count": 2
     }
   },
+  "hooks/articles/useArticlesByDueWords.ts": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
   "hooks/articles/useFilteredArticles.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    },
     "react-hooks/exhaustive-deps": {
       "count": 2
     }
@@ -84,6 +652,9 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
+    "mobile/compiler-memoization": {
+      "count": 8
+    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     },
@@ -91,33 +662,143 @@
       "count": 1
     }
   },
+  "hooks/articles/useReadingListMutations.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/articles/useReadingProgress.ts": {
+    "mobile/compiler-memoization": {
+      "count": 5
+    }
+  },
+  "hooks/articles/useStudyWordMutations.ts": {
+    "mobile/compiler-memoization": {
+      "count": 5
+    }
+  },
+  "hooks/audio/useGlobalAudioState.tsx": {
+    "mobile/compiler-memoization": {
+      "count": 8
+    }
+  },
   "hooks/audio/useSleepTimer.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "hooks/audio/useWordAudioPlayback.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/auth/useAuthForm.ts": {
+    "mobile/compiler-memoization": {
+      "count": 6
+    }
+  },
+  "hooks/auth/useAuthFormFields.ts": {
+    "mobile/compiler-memoization": {
+      "count": 5
+    }
+  },
+  "hooks/auth/useOAuthProvider.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/auth/useProvideAuth.ts": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "hooks/gestures/useSwipeGesture.ts": {
+    "mobile/compiler-memoization": {
       "count": 1
     }
   },
   "hooks/onboarding/useOnboardingChecklist.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 4
+    },
+    "mobile/compiler-memoization": {
+      "count": 5
+    }
+  },
+  "hooks/playlist/useAddBeginnerArticles.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/playlist/usePlaylistHeaderActions.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/playlist/usePlaylistScreen.ts": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "hooks/playlist/usePlaylistUI.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/playlist/useSortedEnhancedTracks.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/practice/useAddCommonWords.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/practice/useStudyStreak.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
     }
   },
   "hooks/review/useAudioPreloader.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
+    "mobile/compiler-memoization": {
+      "count": 6
+    },
     "react-hooks/memo-dependencies": {
+      "count": 1
+    }
+  },
+  "hooks/review/useCardVerdict.ts": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "hooks/review/useEncouragingMetrics.ts": {
+    "mobile/compiler-memoization": {
       "count": 1
     }
   },
   "hooks/review/useNotificationPriming.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
+    },
+    "mobile/compiler-memoization": {
+      "count": 2
     }
   },
   "hooks/review/useReview.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 4
     },
+    "mobile/compiler-memoization": {
+      "count": 18
+    },
     "react-hooks/exhaustive-deps": {
       "count": 2
     },
@@ -125,42 +806,173 @@
       "count": 1
     }
   },
-  "hooks/review/useVoiceReview.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
+  "hooks/review/useReviewExamples.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/review/useReviewGlossAlternates.ts": {
+    "mobile/compiler-memoization": {
       "count": 1
     }
   },
+  "hooks/review/useReviewRootEnrichments.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/review/useSessionMetrics.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/review/useVoicePriming.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/review/useVoiceReview.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "mobile/compiler-memoization": {
+      "count": 5
+    }
+  },
+  "hooks/tutorials/useTutorial.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/tutorials/useTutorialManager.ts": {
+    "mobile/compiler-memoization": {
+      "count": 4
+    }
+  },
+  "hooks/ui/useBottomSheetDynamicStyles.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/ui/useButtonPress.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/ui/useEditMode.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/ui/useModalState.ts": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "hooks/ui/usePressLock.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/ui/useTabBarAutoHide.ts": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
   "hooks/utils/useTimerCleanup.ts": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    },
     "react-hooks/exhaustive-deps": {
       "count": 1
+    }
+  },
+  "hooks/vocabulary/useDailyWordLimit.ts": {
+    "mobile/compiler-memoization": {
+      "count": 10
     }
   },
   "hooks/vocabulary/useDictionaryList.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 10
+    },
+    "mobile/compiler-memoization": {
+      "count": 5
     }
   },
   "hooks/vocabulary/useFSRS.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
+    "mobile/compiler-memoization": {
+      "count": 8
+    },
     "react-hooks/memo-dependencies": {
+      "count": 1
+    }
+  },
+  "hooks/vocabulary/useMemoryHorizonDistribution.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/vocabulary/useMemoryInsights.ts": {
+    "mobile/compiler-memoization": {
+      "count": 3
+    }
+  },
+  "hooks/vocabulary/useResetWordProgress.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/vocabulary/useReviewDepthDistribution.ts": {
+    "mobile/compiler-memoization": {
       "count": 1
     }
   },
   "hooks/vocabulary/useSentencesByWord.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
+    },
+    "mobile/compiler-memoization": {
+      "count": 1
     }
   },
   "hooks/vocabulary/useSmartDueWordsCalculator.ts": {
+    "mobile/compiler-memoization": {
+      "count": 2
+    },
     "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "hooks/vocabulary/useStudyWordByRoot.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/vocabulary/useWordMemory.ts": {
+    "mobile/compiler-memoization": {
+      "count": 1
+    }
+  },
+  "hooks/vocabulary/useWordsToRevisit.ts": {
+    "mobile/compiler-memoization": {
       "count": 1
     }
   },
   "hooks/voice/useSherpaStt.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
+    },
+    "mobile/compiler-memoization": {
+      "count": 2
+    }
+  },
+  "hooks/voice/useSpeechGate.ts": {
+    "mobile/compiler-memoization": {
+      "count": 4
     }
   },
   "services/audioPlayer.ts": {
@@ -205,6 +1017,11 @@
   },
   "utils/arabicWordAnalysis.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    }
+  },
+  "utils/bottomSheetUtils.tsx": {
+    "mobile/compiler-memoization": {
       "count": 3
     }
   },
