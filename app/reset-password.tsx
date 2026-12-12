@@ -13,7 +13,7 @@ import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { supabase } from '@/services/supabase';
 import { getPasswordError, NEW_PASSWORD_ACCESSIBILITY_HINT } from '@/utils/authUtils';
-import { handleError, showSuccessToast } from '@/utils/errorHandling';
+import { handleError } from '@/utils/errorHandling';
 import { successFeedback } from '@/utils/haptics';
 
 /**
@@ -156,21 +156,19 @@ export default function ResetPasswordScreen(): JSX.Element {
 
       if (error) {
         void handleError(error, {
-          toastMessage: `Password reset failed. ${error.message}`,
+          toastMessage:
+            error.code === 'same_password' ? STRINGS.SAME_PASSWORD : STRINGS.PASSWORD_RESET_FAILED,
           analyticsEventName: 'Password_Reset_Error',
           sentrySeverity: 'error',
           showToast: true,
         });
       } else {
         successFeedback();
-        showSuccessToast(
-          'Password reset successfully! You can now sign in with your new password.',
-        );
         router.replace(ROUTE_PATHS.EXPLORE_TAB);
       }
     } catch (err) {
       void handleError(err, {
-        toastMessage: 'Password reset failed. Please try again.',
+        toastMessage: STRINGS.PASSWORD_RESET_FAILED,
         analyticsEventName: 'Password_Reset_Error',
         sentrySeverity: 'error',
         showToast: true,
@@ -204,9 +202,6 @@ export default function ResetPasswordScreen(): JSX.Element {
         <View style={styles.headerContainer}>
           <ThemedText align="center" type="heading1">
             {STRINGS.RESET_PASSWORD_TITLE}
-          </ThemedText>
-          <ThemedText align="center" type="body" colorName="secondaryText" style={styles.subtitle}>
-            {STRINGS.RESET_PASSWORD_SUBTITLE}
           </ThemedText>
         </View>
 
@@ -318,8 +313,5 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: LAYOUT.SPACING.XXLARGE,
-  },
-  subtitle: {
-    marginTop: LAYOUT.SPACING.MEDIUM,
   },
 });

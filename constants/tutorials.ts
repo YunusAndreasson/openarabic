@@ -17,12 +17,11 @@ export const TutorialId = {
 export type TutorialId = (typeof TutorialId)[keyof typeof TutorialId];
 
 /**
- * Review tutorial step indices: how it works → the three grades → ready.
+ * Review tutorial step indices: how it works → the three grades.
  */
 export const ReviewTutorialStep = {
   INTRO: 0,
   GRADES: 1,
-  READY: 2,
 } as const;
 
 export type ReviewTutorialStep = (typeof ReviewTutorialStep)[keyof typeof ReviewTutorialStep];

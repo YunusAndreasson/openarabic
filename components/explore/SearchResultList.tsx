@@ -121,13 +121,7 @@ export const SearchResultList = ({
   const ListEmptyComponent = useMemo(
     () => (
       <View style={styles.emptyContainer}>
-        {!hasQuery ? (
-          <EmptyState
-            icon="library-outline"
-            title={STRINGS.SEARCH_TEXTS_IDLE_TITLE}
-            hint={STRINGS.SEARCH_TEXTS_IDLE_HINT}
-          />
-        ) : loadError ? (
+        {!hasQuery ? null : loadError ? (
           <EmptyState
             icon="cloud-offline-outline"
             title={STRINGS.SEARCH_TEXTS_INCOMPLETE_TITLE}
@@ -137,11 +131,7 @@ export const SearchResultList = ({
         ) : isBodyLoading ? (
           <LoadingState message={STRINGS.SEARCH_TEXTS_BODY_LOADING} />
         ) : (
-          <EmptyState
-            icon="search-outline"
-            title={STRINGS.SEARCH_TEXTS_NO_RESULTS_TITLE}
-            hint={STRINGS.SEARCH_TEXTS_NO_RESULTS_HINT}
-          />
+          <EmptyState icon="search-outline" title={STRINGS.SEARCH_TEXTS_NO_RESULTS_TITLE} />
         )}
       </View>
     ),

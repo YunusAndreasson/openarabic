@@ -61,11 +61,5 @@ function DueWordsContent({ studyWords }: { studyWords: StudyWord[] }): JSX.Eleme
 }
 
 export default function DueWordsScreen(): JSX.Element {
-  return (
-    <ChartSheetScreen
-      title={STRINGS.DUE_WORDS_FORECAST}
-      subtitle={STRINGS.DUE_WORDS_FORECAST_SUBTITLE}
-      ChartComponent={DueWordsContent}
-    />
-  );
+  return <ChartSheetScreen title={STRINGS.DUE_WORDS_FORECAST} ChartComponent={DueWordsContent} />;
 }

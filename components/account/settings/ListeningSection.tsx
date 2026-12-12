@@ -39,10 +39,7 @@ export const ListeningSection = memo<ListeningSectionProps>(
     );
 
     return (
-      <SettingsSection
-        title={STRINGS.LISTENING_SECTION}
-        subtitle={STRINGS.LISTENING_SECTION_SUBTITLE}
-      >
+      <SettingsSection title={STRINGS.LISTENING_SECTION}>
         <SettingsCard
           icon="volume-high"
           label={STRINGS.AUDIO_LANGUAGE}

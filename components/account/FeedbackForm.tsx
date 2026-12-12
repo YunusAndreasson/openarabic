@@ -62,7 +62,7 @@ export const FeedbackForm = memo(() => {
 
   const handleSubmit = useCallback(async () => {
     if (!message || message.trim().length === 0) {
-      Alert.alert(STRINGS.FEEDBACK_EMPTY_TITLE, STRINGS.FEEDBACK_EMPTY_MESSAGE);
+      Alert.alert(STRINGS.FEEDBACK_EMPTY_TITLE);
       return;
     }
 
@@ -136,11 +136,6 @@ export const FeedbackForm = memo(() => {
       });
 
       router.back();
-
-      // Show success message after navigating back
-      setTimeout(() => {
-        Alert.alert(STRINGS.FEEDBACK_SUCCESS_TITLE, STRINGS.FEEDBACK_SUCCESS_MESSAGE);
-      }, 300);
     } catch (error) {
       void handleError(error, {
         showToast: false,

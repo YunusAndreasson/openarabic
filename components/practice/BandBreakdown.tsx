@@ -12,7 +12,7 @@ export interface BreakdownBand {
   key: string;
   label: string;
   /** The caption under the label — what the band MEANS, in plain language. */
-  hint: string;
+  hint?: string;
   count: number;
   /**
    * Position on the shared axis, or `undefined` for a row that is not on it.

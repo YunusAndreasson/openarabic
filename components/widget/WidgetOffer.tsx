@@ -13,11 +13,11 @@ export function openWidgetGuide(surface: WidgetSurface) {
 }
 export function WidgetSettingsEntry({ guest = false }: { guest?: boolean }) {
   const surface = guest ? 'guest_settings' : 'settings';
-  const { show, placed } = useWidgetOffer(surface);
+  const { show } = useWidgetOffer(surface);
   if (!show) return null;
   return (
     <ThemedButton
-      title={placed ? STRINGS.WIDGET_PLACED : STRINGS.HOME_WIDGET}
+      title={STRINGS.HOME_WIDGET}
       variant="outlined"
       onPress={() => (guest ? router.push(ROUTE_PATHS.WIDGET_SETTINGS) : openWidgetGuide(surface))}
     />

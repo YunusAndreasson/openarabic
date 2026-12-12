@@ -1,17 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { useToast } from '@/components/providers';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { articleQueries } from '@/constants/queries';
-import { STRINGS } from '@/constants/strings';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { analytics } from '@/services/analytics';
 import { guestArticlesAdded } from '@/store/guestLibrarySlice';
 import { guestBookmark } from '@/utils/guestLibrary';
 import { useAppDispatch } from '@/store/hooks';
 import { resetEditMode } from '@/store/editModeSlice';
-import { ToastType } from '@/types/enums';
 import { getBeginnerArticles } from '@/utils/articleUtils';
 import { successFeedback } from '@/utils/haptics';
 import { readingListAddManyMutation } from '@/utils/mutationDefaults';
@@ -41,7 +38,6 @@ export function useAddBeginnerArticles(
   options?: UseAddBeginnerArticlesOptions,
 ): UseAddBeginnerArticlesResult {
   const { user } = useAuth();
-  const { showToast } = useToast();
   const dispatch = useAppDispatch();
 
   // Fetch all articles to get beginner articles
@@ -58,9 +54,7 @@ export function useAddBeginnerArticles(
     onSuccess: (_data, { userId, articleIds }) => {
       if (!userId || user?.id !== userId) return;
 
-      // Show toast with haptic immediately (don't wait for cache invalidation)
       successFeedback();
-      showToast(STRINGS.ARTICLES_ADDED_SUCCESS, undefined, ToastType.SUCCESS);
 
       // Track analytics
       void analytics.track(ANALYTICS_EVENTS.BEGINNER_ARTICLES_ADDED, {

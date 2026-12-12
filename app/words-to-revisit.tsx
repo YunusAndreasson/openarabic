@@ -171,10 +171,7 @@ export default function WordsToRevisitScreen(): JSX.Element {
   return (
     <>
       <View collapsable={false} style={styles.header}>
-        <BottomSheetHeader
-          title={STRINGS.WORDS_TO_REVISIT}
-          subtitle={STRINGS.WORDS_TO_REVISIT_SUBTITLE}
-        />
+        <BottomSheetHeader title={STRINGS.WORDS_TO_REVISIT} />
       </View>
 
       <BottomSheetStateHandler

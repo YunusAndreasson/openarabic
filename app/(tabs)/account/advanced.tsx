@@ -39,7 +39,7 @@ import {
   setVoiceIosRawMode,
 } from '@/store/settingsSlice';
 
-type StatusColor = 'success' | 'error' | 'tint' | 'textTertiary';
+type StatusColor = 'error' | 'tint' | 'textTertiary';
 
 /**
  * Inline loader sized to sit beside a single line of `body` text in the status
@@ -58,11 +58,11 @@ const AdvancedScreen = () => {
   const iosRawMode = useAppSelectorShallow(selectVoiceIosRawMode);
   const debugEnabled = useAppSelectorShallow(selectVoiceDebugEnabled);
 
-  // Shares `voiceReadiness` with the Practice row and the review screen, so the
-  // three cannot drift apart again. This screen keeps the raw error string,
-  // though — it is the developer surface, and the exact library message is the
-  // whole reason to open it.
-  const modelStatus = useMemo<{ label: string; color: StatusColor; spinner: boolean }>(() => {
+  const modelStatus = useMemo<{
+    label: string;
+    color: StatusColor;
+    spinner: boolean;
+  } | null>(() => {
     const readiness = voiceReadiness({
       voiceEnabled: voice.enabled,
       micDenied: false,
@@ -73,16 +73,16 @@ const AdvancedScreen = () => {
       case 'off':
         return { label: STRINGS.ADVANCED_MODEL_VOICE_OFF, color: 'textTertiary', spinner: false };
       case 'ready':
-      // This section reports the MODEL, and bytes-on-disk is what "Ready" means
-      // here. Whether a recognizer is currently resident in RAM is the review
-      // screen's business, not this row's.
       case 'model-ready':
-        return { label: STRINGS.ADVANCED_MODEL_READY, color: 'success', spinner: false };
+        return null;
       case 'waiting-wifi':
         return { label: STRINGS.ADVANCED_MODEL_WAITING_WIFI, color: 'tint', spinner: false };
       case 'failed':
         return {
-          label: voice.error ?? model.error ?? readiness.reason,
+          label:
+            readiness.reason === 'disk-space'
+              ? STRINGS.SPEAK_ANSWER_NO_SPACE_SUBTITLE
+              : STRINGS.SPEAK_ANSWER_ERROR_SUBTITLE,
           color: 'error',
           spinner: false,
         };
@@ -120,7 +120,7 @@ const AdvancedScreen = () => {
   const handleIosRaw = useMemo(() => makeToggleHandler(setVoiceIosRawMode), [makeToggleHandler]);
   const handleDebug = useMemo(() => makeToggleHandler(setVoiceDebugEnabled), [makeToggleHandler]);
 
-  const modelRight = (
+  const modelRight = modelStatus && (
     <View style={styles.statusRight}>
       {/* Decorative: the label beside it already states the model's status, so
           a second focus stop announcing a generic "Loading…" would say less

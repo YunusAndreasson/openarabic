@@ -32,12 +32,10 @@ export default function WidgetSettings() {
     >
       <Stack.Screen options={{ title: STRINGS.SETTINGS }} />
       <ThemedText type="heading2">{STRINGS.HOME_WIDGET}</ThemedText>
-      <ThemedText>
-        {show ? STRINGS.WIDGET_SETTINGS_COPY : STRINGS.WIDGET_SETTINGS_UNAVAILABLE}
-      </ThemedText>
+      {!show && <ThemedText>{STRINGS.WIDGET_SETTINGS_UNAVAILABLE}</ThemedText>}
       {show && (
         <ThemedButton
-          title={placed ? STRINGS.WIDGET_PLACED : STRINGS.WIDGET_SHOW_GUIDE}
+          title={placed ? STRINGS.WIDGET_TITLE : STRINGS.WIDGET_SHOW_GUIDE}
           onPress={() => openWidgetGuide('guest_settings')}
         />
       )}

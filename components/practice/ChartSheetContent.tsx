@@ -9,7 +9,6 @@ import type { StudyWord } from '@/types/vocabulary.types';
 
 interface ChartSheetContentProps {
   title: string;
-  subtitle: string;
   ChartComponent: ComponentType<{ studyWords: StudyWord[] }>;
 }
 
@@ -30,7 +29,7 @@ export function ChartSheetScreen(props: ChartSheetContentProps) {
  * fits itself to them. Wrapping this in a `ScrollView` is what blanked these
  * sheets on iOS — see `SheetScreen`.
  */
-function ChartSheetContent({ title, subtitle, ChartComponent }: ChartSheetContentProps) {
+function ChartSheetContent({ title, ChartComponent }: ChartSheetContentProps) {
   const { user } = useAuth();
 
   // The `all` query on its own, not `useFSRSQueries`. That hook mounts a DUE
@@ -63,7 +62,7 @@ function ChartSheetContent({ title, subtitle, ChartComponent }: ChartSheetConten
   // has reviewed none. That distinction is the content, not a state.
   return (
     <>
-      <BottomSheetHeader title={title} subtitle={subtitle} />
+      <BottomSheetHeader title={title} />
       <BottomSheetStateHandler isLoading={isLoading} isError={isError}>
         <ChartComponent studyWords={studyWords} />
       </BottomSheetStateHandler>

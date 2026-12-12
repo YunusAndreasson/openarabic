@@ -58,14 +58,6 @@ export interface OAuthSignInResult extends Pick<SignInWithIdTokenCredentials, 'n
 export type OAuthSignInStep =
   'module_load' | 'provider_signin' | 'token_validation' | 'supabase_exchange';
 
-const STEP_MESSAGES: Record<OAuthSignInStep, (providerName: string) => string> = {
-  module_load: providerName => `${providerName} Sign In not available`,
-  provider_signin: providerName => `${providerName} sign-in failed`,
-  token_validation: providerName => `${providerName} sign-in succeeded, but no auth token received`,
-  supabase_exchange: providerName =>
-    `${providerName} sign-in succeeded, but server authentication failed`,
-};
-
 /**
  * Provider-specific configuration and implementation
  */
@@ -157,6 +149,7 @@ export function useOAuthProvider<TModule>(config: OAuthProviderConfig<TModule>) 
 
       const providerName = config.provider.charAt(0).toUpperCase() + config.provider.slice(1);
       let attempt: ReaderAuthAttempt | undefined;
+      let providerMessage: string | undefined;
       let step: OAuthSignInStep = 'module_load';
 
       try {
@@ -173,10 +166,9 @@ export function useOAuthProvider<TModule>(config: OAuthProviderConfig<TModule>) 
             { errorMessage: toError(moduleError).message },
             'error',
           );
-          throw new Error(
-            config.moduleNotAvailableMessage ??
-              `${providerName} Sign In is not available. Please rebuild the app with: npx expo prebuild`,
-          );
+          providerMessage =
+            config.moduleNotAvailableMessage ?? STRINGS.PROVIDER_UNAVAILABLE(providerName);
+          throw moduleError;
         }
         authBreadcrumb(`${providerName} Auth native module loaded successfully`);
 
@@ -190,12 +182,7 @@ export function useOAuthProvider<TModule>(config: OAuthProviderConfig<TModule>) 
           // Let provider handle specific errors
           const handledMessage = config.handleProviderError?.(signInError);
           if (handledMessage) {
-            // Create error with formatted message but preserve original error code
-            // This ensures isCancellationError can correctly identify non-cancellation errors
-            const formattedError = new Error(handledMessage);
-            const code = getErrorCode(signInError);
-            if (code !== undefined) Object.assign(formattedError, { code });
-            throw formattedError;
+            providerMessage = handledMessage;
           }
           throw signInError;
         }
@@ -336,21 +323,9 @@ export function useOAuthProvider<TModule>(config: OAuthProviderConfig<TModule>) 
           return;
         }
 
-        const detailedErrorMessage = [
-          `❌ ${providerName} Sign In Failed`,
-          ``,
-          `Step: ${STEP_MESSAGES[step](providerName)}`,
-          errorCode === undefined ? '' : `Error Code: ${errorCode}`,
-          ``,
-          `Error Message:`,
-          errorMessage,
-        ]
-          .filter(Boolean)
-          .join('\n');
-
         void handleError(error, {
-          toastMessage: detailedErrorMessage,
-          toastDuration: 15000,
+          toastMessage: providerMessage ?? STRINGS.PROVIDER_SIGN_IN_FAILED(providerName),
+          toastDuration: REFUSAL_TOAST_DURATION,
           analyticsEventName: `${providerName}_Sign_In_Error`,
           sentrySeverity: 'error',
           sentryTags: {

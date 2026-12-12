@@ -17,25 +17,17 @@ interface EmptyStateAction {
 interface EmptyStateProps {
   icon: IconName;
   title: string;
-  hint: string;
+  hint?: string;
   iconSize?: number;
-  /** Optional primary CTA shown below the hint */
   action?: EmptyStateAction;
-  /** Optional secondary CTA rendered outlined below the primary */
-  secondaryAction?: EmptyStateAction;
 }
 
-/**
- * Generic empty state component used across the app.
- * Displays an icon, title, hint message, and optional primary/secondary actions.
- */
 export function EmptyState({
   icon,
   title,
   hint,
   iconSize = LAYOUT.BUTTON.ICON_SIZE.HERO,
   action,
-  secondaryAction,
 }: EmptyStateProps) {
   const colors = useColors();
 
@@ -49,41 +41,30 @@ export function EmptyState({
         {title}
       </ThemedText>
 
-      <View style={styles.hintContainer}>
-        <ThemedText style={styles.hint} type="caption" colorName="secondaryText">
-          {hint}
-        </ThemedText>
-      </View>
+      {hint ? (
+        <View style={styles.hintContainer}>
+          <ThemedText style={styles.hint} type="caption" colorName="secondaryText">
+            {hint}
+          </ThemedText>
+        </View>
+      ) : null}
 
-      {(action || secondaryAction) && (
+      {action && (
         <View style={styles.actions}>
-          {action && <EmptyStateButton action={action} variant="filled" />}
-          {secondaryAction && <EmptyStateButton action={secondaryAction} variant="outlined" />}
+          <ThemedButton
+            title={action.label}
+            icon={action.icon}
+            onPress={action.onPress}
+            variant="filled"
+            size="medium"
+            loading={action.loading}
+            disabled={action.disabled}
+            allowTitleWrap
+            fullWidth
+          />
         </View>
       )}
     </View>
-  );
-}
-
-function EmptyStateButton({
-  action,
-  variant,
-}: {
-  action: EmptyStateAction;
-  variant: 'filled' | 'outlined';
-}) {
-  return (
-    <ThemedButton
-      title={action.label}
-      icon={action.icon}
-      onPress={action.onPress}
-      variant={variant}
-      size="medium"
-      loading={action.loading}
-      disabled={action.disabled}
-      allowTitleWrap
-      fullWidth
-    />
   );
 }
 
@@ -102,9 +83,9 @@ const styles = StyleSheet.create({
   },
   title: {
     textAlign: 'center',
-    marginBottom: LAYOUT.SPACING.LARGE, // 16px - separates title group from hint
   },
   hintContainer: {
+    marginTop: LAYOUT.SPACING.LARGE,
     maxWidth: LAYOUT.EMPTY_STATE.HINT_MAX_WIDTH,
     paddingHorizontal: LAYOUT.SPACING.LARGE,
     width: '100%',
@@ -116,7 +97,6 @@ const styles = StyleSheet.create({
   },
   actions: {
     marginTop: LAYOUT.SPACING.XLARGE,
-    gap: LAYOUT.SPACING.MEDIUM,
     width: '100%',
     maxWidth: LAYOUT.EMPTY_STATE.HINT_MAX_WIDTH,
   },

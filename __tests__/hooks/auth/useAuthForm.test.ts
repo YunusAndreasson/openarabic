@@ -226,7 +226,7 @@ describe('useAuthForm', () => {
         });
       });
 
-      test('shows success toast with welcome message', async () => {
+      test('skips the welcome toast', async () => {
         const { result } = await renderHook(() => useAuthForm());
 
         await act(() => {
@@ -238,7 +238,7 @@ describe('useAuthForm', () => {
           await result.current.signUpWithEmail();
         });
 
-        expect(mockShowSuccessToast).toHaveBeenCalledWith(STRINGS.SIGN_UP_WELCOME, 5000);
+        expect(mockShowSuccessToast).not.toHaveBeenCalled();
       });
 
       test('triggers haptic feedback', async () => {
@@ -256,7 +256,7 @@ describe('useAuthForm', () => {
         expect(mockSuccessFeedback).toHaveBeenCalledTimes(1);
       });
 
-      test('navigates to library after 1 second delay', async () => {
+      test('navigates directly to the library', async () => {
         const { result } = await renderHook(() => useAuthForm());
 
         await act(() => {
@@ -268,15 +268,6 @@ describe('useAuthForm', () => {
           await result.current.signUpWithEmail();
         });
 
-        // Navigation should not happen immediately
-        expect(mockRouterReplace).not.toHaveBeenCalled();
-
-        // Fast-forward time by 1000ms
-        await act(() => {
-          jest.advanceTimersByTime(1000);
-        });
-
-        // Now navigation should have occurred
         expect(mockRouterReplace).toHaveBeenCalledWith(ROUTE_PATHS.EXPLORE_TAB);
       });
 
@@ -484,12 +475,12 @@ describe('useAuthForm', () => {
         expect(mockHandleError).toHaveBeenCalledWith(
           expect.objectContaining({ message: errorMessage }),
           expect.objectContaining({
-            toastMessage: expect.stringContaining(STRINGS.ACCOUNT_CREATION_FAILED),
+            showToast: false,
             analyticsEventName: 'Sign_Up_Error',
             sentrySeverity: 'error',
           }),
         );
-        // The machine code, never the message
+        expect(result.current.passwordError).toBe(STRINGS.EMAIL_REGISTERED);
         expect(mockAnalyticsTrackAuthFailed).toHaveBeenCalledWith('email', 'unknown');
         expect(mockAnalyticsTrackSignUp).not.toHaveBeenCalled();
       });
@@ -681,6 +672,7 @@ describe('useAuthForm', () => {
         await result.current.signInWithEmail();
       });
 
+      expect(result.current.passwordError).toBe(STRINGS.CHECK_CREDENTIALS);
       expect(mockAnalyticsTrackAuthFailed).toHaveBeenCalledWith('email', 'invalid_credentials');
       expect(mockAnalyticsTrackSignIn).not.toHaveBeenCalled();
     });

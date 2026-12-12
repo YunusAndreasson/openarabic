@@ -57,7 +57,7 @@ const COUNT_WIDTH = 48;
 interface BreakdownRowProps {
   label: string;
   /** The band in plain words — there is no drawn axis in a sheet to read it off. */
-  hint: string;
+  hint?: string;
   count: number;
   /**
    * 0–1 against the tallest band. Omitted for rows that are not on the axis at
@@ -106,7 +106,7 @@ export function BreakdownRow({
   // `elevation1` is the sheet's own ground; the rule is `getMeterTrackColor`.
   const trackColor = getMeterTrackColor(colors.elevation1, fillColor);
 
-  const caption = tag ? `${hint} · ${tag}` : hint;
+  const caption = [hint, tag].filter(Boolean).join(' · ');
 
   return (
     <ListRow divider density="compact" onPress={onPress} accessibilityLabel={accessibilityLabel}>
@@ -115,7 +115,7 @@ export function BreakdownRow({
           <ThemedText type="body" colorName={count > 0 ? 'text' : 'textTertiary'}>
             {label}
           </ThemedText>
-          <ThemedText type="caption">{caption}</ThemedText>
+          {caption ? <ThemedText type="caption">{caption}</ThemedText> : null}
         </View>
 
         {/* A length, and only a length — the row says the count out loud beside it

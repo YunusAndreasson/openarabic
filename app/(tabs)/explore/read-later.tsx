@@ -47,7 +47,6 @@ export default function ReadLaterScreen() {
           <EmptyState
             icon="bookmark-outline"
             title={STRINGS.READ_LATER_EMPTY_TITLE}
-            hint={STRINGS.READ_LATER_EMPTY_HINT}
             action={{
               label: STRINGS.BROWSE_ARTICLES,
               onPress: () => router.dismissTo(ROUTE_PATHS.EXPLORE_TAB),

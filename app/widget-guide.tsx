@@ -88,7 +88,6 @@ export default function WidgetGuide() {
     >
       <Stack.Screen options={{ title: STRINGS.WIDGET_TITLE, presentation: 'modal' }} />
       <ThemedText type="heading2">{STRINGS.WIDGET_TITLE}</ThemedText>
-      <ThemedText>{STRINGS.WIDGET_DESCRIPTION}</ThemedText>
       <View style={[styles.preview, { backgroundColor: colors.elevation2 }]}>
         <ThemedText type="label">{face.kind}</ThemedText>
         <ThemedText type="arabic" accessibilityLanguage="ar" align="right">
@@ -96,9 +95,7 @@ export default function WidgetGuide() {
         </ThemedText>
         <ThemedText type="bodyBold">{face.due ? face.status : STRINGS.WIDGET_REVEAL}</ThemedText>
       </View>
-      <ThemedText type="heading3">
-        {placed ? STRINGS.WIDGET_PLACED : STRINGS.WIDGET_GUIDE_TITLE}
-      </ThemedText>
+      {!placed && <ThemedText type="heading3">{STRINGS.WIDGET_GUIDE_TITLE}</ThemedText>}
       {!placed &&
         (pinning ? (
           <>

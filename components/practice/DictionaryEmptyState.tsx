@@ -25,12 +25,5 @@ export function DictionaryEmptyState() {
     [handleBrowse],
   );
 
-  return (
-    <EmptyState
-      icon="book-outline"
-      title={STRINGS.STUDY_LIST_EMPTY_TITLE}
-      hint={STRINGS.STUDY_LIST_EMPTY_HINT}
-      action={action}
-    />
-  );
+  return <EmptyState icon="book-outline" title={STRINGS.STUDY_LIST_EMPTY_TITLE} action={action} />;
 }

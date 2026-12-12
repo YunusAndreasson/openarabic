@@ -71,12 +71,7 @@ export function SaveWordGate({ save, onExit }: { save: ReaderSave; onExit?: () =
         <ThemedText colorName="secondaryText" align="center">
           {save.word.gloss}
         </ThemedText>
-        {choosingAccount && (
-          <>
-            <ThemedText>{STRINGS.TRACK_WORD_BENEFIT}</ThemedText>
-            <AccountGateActions saveIntent={save.id} />
-          </>
-        )}
+        {choosingAccount && <AccountGateActions saveIntent={save.id} />}
         {unclaimed && (
           <ThemedButton
             fullWidth

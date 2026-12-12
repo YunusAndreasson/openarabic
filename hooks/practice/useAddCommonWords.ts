@@ -88,9 +88,7 @@ export function useAddCommonWords(options?: UseAddCommonWordsOptions): UseAddCom
     onSuccess: async ({ addedCount }) => {
       if (!user?.id) return;
 
-      // Show toast with haptic immediately (don't wait for cache invalidation)
       successFeedback();
-      showToast(STRINGS.WORDS_ADDED_SUCCESS, undefined, ToastType.SUCCESS);
 
       // Track analytics. The starter deck is also a way to save words, and
       // counts as one in the save funnel; Common Words Added keeps its history.

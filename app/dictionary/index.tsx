@@ -36,13 +36,7 @@ export default function DictionaryScreen() {
 
   let content;
   if (!term && !isDebouncing) {
-    content = (
-      <EmptyState
-        icon="book-outline"
-        title={STRINGS.PUBLIC_DICTIONARY_IDLE_TITLE}
-        hint={STRINGS.PUBLIC_DICTIONARY_IDLE_HINT}
-      />
-    );
+    content = <EmptyState icon="book-outline" title={STRINGS.PUBLIC_DICTIONARY_IDLE_TITLE} />;
   } else if (isDebouncing || query.isLoading) {
     content = <LoadingState />;
   } else if (query.data === undefined) {
@@ -53,13 +47,7 @@ export default function DictionaryScreen() {
       />
     );
   } else if (query.data.length === 0) {
-    content = (
-      <EmptyState
-        icon="search-outline"
-        title={STRINGS.PUBLIC_DICTIONARY_EMPTY_TITLE}
-        hint={STRINGS.PUBLIC_DICTIONARY_EMPTY_HINT}
-      />
-    );
+    content = <EmptyState icon="search-outline" title={STRINGS.PUBLIC_DICTIONARY_EMPTY_TITLE} />;
   } else {
     content = (
       <FlashList

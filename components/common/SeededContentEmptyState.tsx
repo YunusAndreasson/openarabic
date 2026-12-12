@@ -8,7 +8,6 @@ import { STRINGS } from '@/constants/strings';
 interface SeededContentEmptyStateProps {
   icon: IconName;
   title: string;
-  hint: string;
   seedLabel: string;
   onSeed: () => void;
   isSeeding: boolean;
@@ -19,7 +18,6 @@ interface SeededContentEmptyStateProps {
 export function SeededContentEmptyState({
   icon,
   title,
-  hint,
   seedLabel,
   onSeed,
   isSeeding,
@@ -31,21 +29,21 @@ export function SeededContentEmptyState({
     <EmptyState
       icon={icon}
       title={title}
-      hint={hint}
-      action={{
-        label: seedLabel,
-        onPress: onSeed,
-        icon: 'sparkles-outline',
-        loading: isSeeding,
-        disabled: !canSeed,
-      }}
-      secondaryAction={{
-        label: STRINGS.BROWSE_ARTICLES,
-        // No `from` param: Explore used to read it to toast this empty
-        // state's own hint back at the learner on arrival.
-        onPress: () => router.navigate(ROUTE_PATHS.EXPLORE_TAB),
-        icon: 'compass-outline',
-      }}
+      action={
+        canSeed || isSeeding
+          ? {
+              label: seedLabel,
+              onPress: onSeed,
+              icon: 'sparkles-outline',
+              loading: isSeeding,
+              disabled: isSeeding,
+            }
+          : {
+              label: STRINGS.BROWSE_ARTICLES,
+              onPress: () => router.navigate(ROUTE_PATHS.EXPLORE_TAB),
+              icon: 'compass-outline',
+            }
+      }
     />
   );
 }

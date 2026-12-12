@@ -13,13 +13,6 @@ import { EmailAuthOptions } from './EmailAuthOptions';
 import { LegalLinks } from './LegalLinks';
 import { SocialAuthButtons } from './SocialAuthButtons';
 
-// Hallmark features, verb-first (read / tap / listen)
-const VALUE_PROP_ROWS = [
-  { verb: STRINGS.AUTH_VALUE_READ_VERB, rest: STRINGS.AUTH_VALUE_READ },
-  { verb: STRINGS.AUTH_VALUE_TAP_VERB, rest: STRINGS.AUTH_VALUE_TAP },
-  { verb: STRINGS.AUTH_VALUE_LISTEN_VERB, rest: STRINGS.AUTH_VALUE_LISTEN },
-] as const;
-
 /**
  * Authentication Landing Component
  *
@@ -56,15 +49,6 @@ export function Auth({
         <ThemedText align="center" type="heading1">
           {STRINGS.WELCOME_TITLE}
         </ThemedText>
-
-        {/* Value proposition — three terse lines, bold leading verb */}
-        <View style={styles.valueProps}>
-          {VALUE_PROP_ROWS.map(({ verb, rest }) => (
-            <ThemedText key={verb} align="center" type="body" colorName="secondaryText">
-              <ThemedText type="bodyBold">{verb}</ThemedText> {rest}
-            </ThemedText>
-          ))}
-        </View>
       </View>
 
       {/* Content Container */}
@@ -108,10 +92,5 @@ const styles = StyleSheet.create({
     marginBottom: LAYOUT.SPACING.MEDIUM, // Tight grouping with title (proximity)
     backgroundColor: 'transparent',
     borderRadius: LAYOUT.BORDER_RADIUS.NONE,
-  },
-  valueProps: {
-    gap: LAYOUT.SPACING.SMALL,
-    marginTop: LAYOUT.SPACING.LARGE, // Subordinate to title (hierarchy)
-    paddingHorizontal: LAYOUT.SPACING.XLARGE, // Narrower width for better readability
   },
 });

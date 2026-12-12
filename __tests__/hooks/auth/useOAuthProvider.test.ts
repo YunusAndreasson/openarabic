@@ -217,7 +217,7 @@ describe('useOAuthProvider', () => {
       expect(mockHandleError).toHaveBeenCalledWith(
         expect.any(Error),
         expect.objectContaining({
-          toastMessage: expect.stringContaining('Google Sign In not available'),
+          toastMessage: STRINGS.PROVIDER_UNAVAILABLE('Google'),
           sentryTags: { location: 'google_auth', step: 'module_load', errorCode: 'unknown' },
         }),
       );
@@ -264,7 +264,7 @@ describe('useOAuthProvider', () => {
       expect(mockHandleError).toHaveBeenCalledWith(
         expect.any(Error),
         expect.objectContaining({
-          toastMessage: expect.stringContaining('Google Sign In Failed'),
+          toastMessage: STRINGS.PROVIDER_SIGN_IN_FAILED('Google'),
         }),
       );
     });
@@ -310,7 +310,7 @@ describe('useOAuthProvider', () => {
       expect(mockHandleError).toHaveBeenCalledWith(
         expect.any(Error),
         expect.objectContaining({
-          toastMessage: expect.stringContaining('Google Sign In Failed'),
+          toastMessage: STRINGS.PROVIDER_SIGN_IN_FAILED('Google'),
         }),
       );
     });
@@ -330,7 +330,7 @@ describe('useOAuthProvider', () => {
       expect(mockHandleError).toHaveBeenCalledWith(
         expect.objectContaining({ message: 'No ID token returned from Google Sign In' }),
         expect.objectContaining({
-          toastMessage: expect.stringContaining('no auth token received'),
+          toastMessage: STRINGS.PROVIDER_SIGN_IN_FAILED('Google'),
           sentryTags: expect.objectContaining({ step: 'token_validation' }),
         }),
       );
@@ -357,7 +357,7 @@ describe('useOAuthProvider', () => {
       expect(mockHandleError).toHaveBeenCalledWith(
         supabaseError,
         expect.objectContaining({
-          toastMessage: expect.stringContaining('server authentication failed'),
+          toastMessage: STRINGS.PROVIDER_SIGN_IN_FAILED('Google'),
           sentryTags: expect.objectContaining({
             location: 'google_auth',
             step: 'supabase_exchange',
@@ -421,7 +421,7 @@ describe('useOAuthProvider', () => {
       await result.current.signIn();
 
       const options = mockHandleError.mock.calls[0]?.[1];
-      expect(options?.toastMessage).toContain('Step: Apple sign-in failed');
+      expect(options?.toastMessage).toBe(STRINGS.PROVIDER_SIGN_IN_FAILED('Apple'));
       expect(options?.toastMessage).not.toContain('server authentication failed');
       expect(options?.sentryTags).toEqual({
         location: 'apple_auth',
@@ -532,7 +532,8 @@ describe('useOAuthProvider', () => {
       const options = mockHandleError.mock.calls[0]?.[1];
       expect(options?.captureSentry).toBeUndefined();
       expect(options?.sentrySeverity).toBe('error');
-      expect(options?.toastMessage).toContain('Error Code: 1004');
+      expect(options?.toastMessage).not.toContain('1004');
+      expect(options?.sentryTags).toEqual(expect.objectContaining({ errorCode: '1004' }));
     });
   });
 

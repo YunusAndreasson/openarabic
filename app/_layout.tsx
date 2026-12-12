@@ -60,7 +60,6 @@ import { GuestLibraryImport } from '@/hooks/app/useGuestLibraryImport';
 import { useAppBadge } from '@/hooks/app/useAppBadge';
 import { useAppOpenTracking } from '@/hooks/app/useAppOpenTracking';
 import { useScreenViewTracking } from '@/hooks/app/useScreenViewTracking';
-import { useUpdateReady } from '@/hooks/app/useUpdateReady';
 import { useNotificationResponseRouting } from '@/hooks/notifications/useNotificationResponseRouting';
 import { useWordWidgetSync } from '@/hooks/app/useWordWidgetSync';
 import { useSmartNotifications } from '@/hooks/notifications/useSmartNotifications';
@@ -274,7 +273,7 @@ Sentry.init({
       showName: true, // Show name field
       formTitle: 'Report an Issue',
       submitButtonLabel: 'Send Report',
-      messagePlaceholder: 'What happened? How can we help?',
+      messagePlaceholder: STRINGS.FEEDBACK_PLACEHOLDER,
       // Additional context (user email, app version, etc.) will be added via setContext() when widget opens
     }),
   ],
@@ -371,9 +370,6 @@ function AppContent() {
 
   // App badge management - monitors due words and updates app icon badge
   useAppBadge();
-
-  // Says so when an OTA bundle has downloaded and is waiting for the next launch
-  useUpdateReady();
 
   // Smart SRS reminders - keeps the scheduled notification plan in sync with FSRS state
   useWordWidgetSync(navigationRef);

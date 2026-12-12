@@ -30,18 +30,6 @@ export function AccountGateActions({ saveIntent }: { saveIntent?: string }) {
 export function PracticeGate() {
   const colors = useColors();
   const clearance = useMiniPlayerClearance();
-  const steps = [
-    {
-      icon: 'bookmark-outline',
-      title: STRINGS.PRACTICE_GATE_SAVE,
-      body: STRINGS.PRACTICE_GATE_SAVE_DESC,
-    },
-    {
-      icon: 'school-outline',
-      title: STRINGS.PRACTICE_GATE_REVIEW,
-      body: STRINGS.PRACTICE_GATE_REVIEW_DESC,
-    },
-  ] as const;
 
   return (
     <ScrollView
@@ -60,18 +48,6 @@ export function PracticeGate() {
         <ThemedText type="heading1" accessibilityRole="header">
           {STRINGS.PRACTICE_GATE_TITLE}
         </ThemedText>
-        <ThemedText colorName="secondaryText">{STRINGS.PRACTICE_GATE_DESCRIPTION}</ThemedText>
-        <View style={styles.steps}>
-          {steps.map(({ icon, title, body }) => (
-            <View key={title} style={[styles.step, { borderTopColor: colors.cardBorder }]}>
-              <Icon name={icon} color={colors.tint} size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} />
-              <View style={styles.stepText}>
-                <ThemedText type="bodyBold">{title}</ThemedText>
-                <ThemedText colorName="secondaryText">{body}</ThemedText>
-              </View>
-            </View>
-          ))}
-        </View>
         <AccountGateActions />
       </View>
       <ThemedButton
@@ -101,13 +77,5 @@ const styles = StyleSheet.create({
     padding: LAYOUT.SPACING.MEDIUM,
     borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
   },
-  steps: { marginTop: LAYOUT.SPACING.SMALL },
-  step: {
-    flexDirection: 'row',
-    gap: LAYOUT.SPACING.MEDIUM,
-    borderTopWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-    paddingVertical: LAYOUT.SPACING.MEDIUM,
-  },
-  stepText: { flex: 1, gap: LAYOUT.SPACING.TINY },
   actions: { gap: LAYOUT.SPACING.SMALL },
 });

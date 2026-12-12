@@ -16,10 +16,10 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-test('guest Practice explains the feature and allows continuing to Explore', async () => {
+test('guest Practice requires an account and allows continuing to Explore', async () => {
   await render(<PracticeGate />, renderOptions());
   expect(screen.getByText(STRINGS.PRACTICE_GATE_TITLE)).toBeTruthy();
-  expect(screen.getByText(STRINGS.PRACTICE_GATE_REVIEW_DESC)).toBeTruthy();
+  expect(screen.getByText(STRINGS.CREATE_ACCOUNT)).toBeTruthy();
   await fireEvent.press(screen.getByText(STRINGS.KEEP_READING));
   expect(router.navigate).toHaveBeenCalledWith(ROUTE_PATHS.EXPLORE_TAB);
 });

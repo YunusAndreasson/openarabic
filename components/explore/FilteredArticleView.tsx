@@ -188,11 +188,7 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
   if (listData.length === 0) {
     return (
       <ThemedView {...THEMED_VIEW_PROPS}>
-        <EmptyState
-          icon="library-outline"
-          title={STRINGS.CATEGORY_EMPTY_TITLE}
-          hint={STRINGS.CATEGORY_EMPTY_HINT}
-        />
+        <EmptyState icon="library-outline" title={STRINGS.CATEGORY_EMPTY_TITLE} />
       </ThemedView>
     );
   }

@@ -1,6 +1,6 @@
 /**
- * Review tutorial — three steps shown once before the first practice session:
- * how it works → the three grades → ready.
+ * Review tutorial — two steps shown once before the first practice session:
+ * how it works → the three grades.
  *
  * Renders through the same TutorialStepLayout as WelcomeIntro so the two
  * first-run walkthroughs look like one product. Two versions ago this was four
@@ -45,11 +45,6 @@ const STEPS: ReviewTutorialStepConfig[] = [
     title: STRINGS.TUTORIAL_GRADES_TITLE,
     body: STRINGS.TUTORIAL_GRADES_BODY,
     content: TutorialGradesStep,
-  },
-  {
-    icon: 'sparkles-outline',
-    title: STRINGS.TUTORIAL_SRS_TITLE,
-    body: STRINGS.TUTORIAL_SRS_DESCRIPTION,
   },
 ];
 

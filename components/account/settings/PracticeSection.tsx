@@ -79,10 +79,6 @@ export const PracticeSection = memo<PracticeSectionProps>(
       return fillTemplate(STRINGS.DAILY_LIMIT_WORDS_COUNT, { count: currentDailyWordLimit });
     }, [currentDailyWordLimit]);
 
-    // Every voice surface reads one resolver now. This row used to answer from
-    // the toggle alone — "Answer out loud instead of tapping" whenever voice was
-    // off — which becomes a lie the moment a download is running underneath it,
-    // and it disagreed with the Advanced screen about what "ready" meant.
     const voiceSubtitle = useMemo(() => {
       const readiness = voiceReadiness({
         voiceEnabled,
@@ -94,8 +90,6 @@ export const PracticeSection = memo<PracticeSectionProps>(
         case 'off':
           return STRINGS.SPEAK_ANSWER_IDLE_SUBTITLE;
         case 'ready':
-        // "Ready. Uses 100 MB on device" is a statement about the download, so
-        // bytes-on-disk is exactly what it should report.
         case 'model-ready':
           return STRINGS.SPEAK_ANSWER_READY_SUBTITLE;
         case 'waiting-wifi':
@@ -171,10 +165,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
     };
 
     return (
-      <SettingsSection
-        title={STRINGS.PRACTICE_SECTION}
-        subtitle={STRINGS.PRACTICE_SECTION_SUBTITLE}
-      >
+      <SettingsSection title={STRINGS.PRACTICE_SECTION}>
         <SettingsCard
           icon="book"
           label={STRINGS.DAILY_WORD_LIMIT}
@@ -216,7 +207,6 @@ export const PracticeSection = memo<PracticeSectionProps>(
           <SettingsCard
             icon="construct"
             label={STRINGS.ADVANCED_VOICE_GRADING}
-            subtitle={STRINGS.ADVANCED_VOICE_GRADING_SUBTITLE}
             rightType="chevron"
             onPress={handleAdvancedPress}
           />

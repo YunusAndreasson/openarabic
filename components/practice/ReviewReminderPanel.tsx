@@ -93,11 +93,7 @@ export function ReviewReminderPanel({
             <Icon name="notifications" size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} color={colors.tint} />
           )}
           <ThemedText accessibilityRole="header" type="heading2">
-            {state === 'on'
-              ? STRINGS.REVIEW_REMINDERS_ON
-              : off
-                ? STRINGS.REVIEW_REMINDERS_OFF
-                : STRINGS.STUDY_REMINDERS}
+            {off ? STRINGS.REVIEW_REMINDERS_OFF : STRINGS.STUDY_REMINDERS}
           </ThemedText>
         </View>
         {state === 'on' && next ? (
@@ -105,15 +101,13 @@ export function ReviewReminderPanel({
             <ThemedText colorName="secondaryText">{STRINGS.NEXT_REMINDER}</ThemedText>
             <ThemedText type="bodyBold">{nextTime(next)}</ThemedText>
           </View>
-        ) : (
+        ) : state === 'off' ? null : (
           <ThemedText colorName="secondaryText">
             {state === 'recovery' && settingsAction
               ? STRINGS.REMINDER_SETTINGS_COPY
-              : state === 'off'
-                ? STRINGS.REVIEW_REMINDERS_OFF_BODY
-                : state === 'error'
-                  ? STRINGS.REVIEW_REMINDERS_RETRY
-                  : reminderCopy(time(preferredTime))}
+              : state === 'error'
+                ? STRINGS.REVIEW_REMINDERS_RETRY
+                : reminderCopy(time(preferredTime))}
           </ThemedText>
         )}
         {state !== 'on' && state !== 'off' && (

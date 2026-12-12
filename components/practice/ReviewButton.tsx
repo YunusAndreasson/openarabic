@@ -65,7 +65,6 @@ export function ReviewButton(): JSX.Element | null {
     router.push(resumeRoot ? getSingleWordReviewRoute(resumeRoot) : ROUTE_PATHS.REVIEW);
   }, [resumeRoot]);
 
-  // Matches the empty state's secondary CTA.
   const handleBrowseArticles = useCallback(() => router.navigate(ROUTE_PATHS.EXPLORE_TAB), []);
 
   // No words saved yet — the screen is showing its empty state, which carries

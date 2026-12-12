@@ -92,7 +92,6 @@ export function PracticeDepthBreakdown({ studyWords }: { studyWords: StudyWord[]
   const rows: BreakdownBand[] = bands.map(band => ({
     key: band.key,
     label: band.label,
-    hint: DEPTH_BAND_HINTS[band.key],
     count: band.count,
     // "Not yet" is kept off the axis for the same reason the memory sheet keeps
     // "Not started" off its own: those words have no practice behind them, so a

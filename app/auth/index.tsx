@@ -43,9 +43,7 @@ export default function AuthScreen(): JSX.Element {
         }}
       />
       {form ? (
-        <AuthScreenShell
-          subtitle={form === 'sign-in' ? STRINGS.SIGN_IN_SUBTITLE : STRINGS.CREATE_ACCOUNT_SUBTITLE}
-        >
+        <AuthScreenShell>
           {form === 'sign-in' ? (
             <SignInForm
               returnToReader

@@ -54,11 +54,10 @@ export function useScreenshotAttachment({
     try {
       const canPick = await requestPhotoLibraryAccess({
         deniedKey: USER_STORAGE_KEYS.screenshotPermissionDenied(userId),
-        deniedMessage:
-          'Photo library access is needed to attach screenshots. Please enable it in Settings.',
-        disclosureTitle: 'Screenshot Upload Notice',
+        deniedMessage: 'Allow photo access in Settings to attach screenshots.',
+        disclosureTitle: 'Share screenshot?',
         disclosureMessage:
-          'OpenArabic collects screenshot images to help our team investigate and resolve reported issues. Screenshots are uploaded to our servers and attached to your feedback report.',
+          'OpenArabic uploads the screenshot with your feedback for our team to review.',
       });
       if (!canPick) return;
 
@@ -78,7 +77,7 @@ export function useScreenshotAttachment({
         showToast: false,
         analyticsEventName: 'Screenshot_Picker_Error',
       });
-      Alert.alert('Error', 'Could not open photo library. Please try again.');
+      Alert.alert('Couldn’t open photo library', 'Try again.');
     }
   }, [userId, quality]);
 

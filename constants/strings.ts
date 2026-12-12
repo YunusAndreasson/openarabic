@@ -1,20 +1,12 @@
 // Helper functions for consistent messaging
 const tryAgain = 'Try again';
 export const STRINGS = {
-  PRACTICE_GATE_TITLE: 'Make new words stick',
-  PRACTICE_GATE_DESCRIPTION:
-    'Your free account keeps the words you want to remember and your review history.',
-  PRACTICE_GATE_SAVE: 'Build your word list',
-  PRACTICE_GATE_SAVE_DESC: 'Add words to Practice as you read.',
-  PRACTICE_GATE_REVIEW: 'Review at the right time',
-  PRACTICE_GATE_REVIEW_DESC: 'Practice brings words back when you’re likely to forget them.',
-  PRACTICE_GATE_WORD: 'Save this word to practice',
+  PRACTICE_GATE_TITLE: 'Account required for Practice',
+  PRACTICE_GATE_WORD: 'Save to Practice',
   PRACTICE_GATE_BACKLOG: 'Clear some reviews first',
   PRACTICE_GATE_OPEN: 'Open Practice',
-  GUEST_ACCOUNT_PROMPT: 'Create an account to save words and use Practice.',
+  GUEST_ACCOUNT_PROMPT: 'Account required to save words',
   TRACK_THIS_WORD: 'Track this word',
-  TRACK_WORD_BENEFIT:
-    'A free account keeps your practice list and review history. We’ll bring this word back when it’s due.',
   SAVE_WORD_HINT: 'Save this word to practise its meaning.',
   TRACK_WORD_SAVED: 'Added to practice',
   TRACK_WORD_EXISTING: 'Already in practice',
@@ -30,7 +22,7 @@ export const STRINGS = {
   FIRST_PAGE_BACK: 'Back to reading',
   FIRST_PAGE_PLAY: 'Play excerpt',
   FIRST_PAGE_AUDIO_OPTIONS: 'Audio options',
-  FIRST_PAGE_NO_AUDIO: 'Audio is unavailable for this excerpt.',
+  FIRST_PAGE_NO_AUDIO: 'Audio unavailable',
   FIRST_PAGE_BROWSE_OFFLINE: 'Connect to the internet to browse more texts.',
   FIRST_PAGE_EMAIL: 'Continue with email',
   FIRST_PAGE_PASSWORD: 'Use a password instead',
@@ -53,10 +45,6 @@ export const STRINGS = {
   CONTINUE: 'Continue',
   PERMISSION_REQUIRED: 'Permission required',
 
-  // Over-the-air updates. The download is silent and the new bundle only runs on
-  // the NEXT launch, so this is the one line that admits it happened — without
-  // asking for anything, because it needs nothing.
-  UPDATE_DOWNLOADED: 'Update downloaded. It applies next time you open the app.',
   // Settings & preferences
   STUDY_REMINDERS: 'Review reminders',
   SMART_REMINDERS_SUBTITLE: 'Sent when words are due',
@@ -66,15 +54,12 @@ export const STRINGS = {
   WIDGET_TITLE: 'Word in context',
   HOME_WIDGET: 'Home Screen widget',
   WIDGET_RECEIPT: 'Add a Home Screen widget',
-  WIDGET_SETTINGS_COPY: 'Keep a word and its meaning beside your apps.',
-  WIDGET_DESCRIPTION: 'A word, its meaning and the line it came from.',
-  WIDGET_GUIDE_TITLE: 'Add OpenArabic to your Home Screen',
-  WIDGET_PIN_COPY: 'Choose Add widget, then confirm its placement in your launcher.',
+  WIDGET_GUIDE_TITLE: 'Add to Home Screen',
+  WIDGET_PIN_COPY: 'Confirm placement on your Home Screen.',
   WIDGET_ADD: 'Add widget',
-  WIDGET_PLACED: 'Widget added',
   WIDGET_MANUAL: 'Show manual steps',
-  WIDGET_SHOW_GUIDE: 'Show how to add it',
-  WIDGET_SETTINGS_UNAVAILABLE: 'The Home Screen offer isn’t available right now.',
+  WIDGET_SHOW_GUIDE: 'Setup guide',
+  WIDGET_SETTINGS_UNAVAILABLE: 'Widget unavailable',
   WIDGET_OPEN_TEXT: 'Open text',
   WIDGET_PRACTICE_WORD: 'Practice word',
   WIDGET_REVEAL: 'Reveal meaning',
@@ -94,14 +79,11 @@ export const STRINGS = {
   SET_REVIEW_REMINDER: 'Set a review reminder',
   REVIEW_REMINDER_COPY: (time: string) =>
     `Once a day, around ${time}, if you have words to review.`,
-  REVIEW_REMINDERS_ON: 'Review reminders on',
-  REVIEW_REMINDERS_OFF: 'Review reminders are off',
-  REVIEW_REMINDERS_OFF_BODY: 'Your word is saved. You can review it here whenever it is due.',
-  REVIEW_REMINDERS_RETRY: 'Your word is saved. We couldn’t confirm a reminder.',
+  REVIEW_REMINDERS_OFF: 'Reminders off',
+  REVIEW_REMINDERS_RETRY: 'Couldn’t confirm reminder.',
   NEXT_REMINDER: 'Next reminder',
   REMINDER_AROUND: (day: string, time: string) => `${day} around ${time}`,
-  REMINDER_SETTINGS_COPY:
-    'You have a word due. You can turn on reminders in your phone’s settings.',
+  REMINDER_SETTINGS_COPY: 'Allow notifications in Settings.',
   OPEN_NOTIFICATION_SETTINGS: 'Open notification settings',
   DISMISS_REMINDER: 'Dismiss',
   REMINDER_TIME: 'Time',
@@ -135,17 +117,16 @@ export const STRINGS = {
   AUDIO_SHUFFLE: 'Shuffle',
   HAPTICS: 'Haptic feedback',
   // Voice grading
-  // The subtitle already says "the English meaning"; the label need not.
   SPEAK_ANSWER: 'Speak the answer',
-  SPEAK_ANSWER_IDLE_SUBTITLE: 'Answer out loud instead of tapping',
-  SPEAK_ANSWER_DOWNLOADING_SUBTITLE: 'Downloading voice model… {pct}%',
-  SPEAK_ANSWER_READY_SUBTITLE: 'Ready. Uses 100 MB on device',
-  SPEAK_ANSWER_ERROR_SUBTITLE: "Couldn't load voice model. Try again later.",
+  SPEAK_ANSWER_IDLE_SUBTITLE: '100 MB download',
+  SPEAK_ANSWER_DOWNLOADING_SUBTITLE: 'Downloading… {pct}%',
+  SPEAK_ANSWER_READY_SUBTITLE: '100 MB',
+  SPEAK_ANSWER_ERROR_SUBTITLE: 'Voice unavailable. Try again later.',
   /** A full disk is not a transient fault, so it must not be reported as one.
    *  "Try again later" is advice that can never work — waiting frees nothing —
    *  and it was what the learner saw. Name the number they need. */
   SPEAK_ANSWER_NO_SPACE_SUBTITLE: 'Needs about 250 MB free to set up voice',
-  SPEAK_ANSWER_WAITING_WIFI_SUBTITLE: 'Waiting for Wi-Fi to download the voice model',
+  SPEAK_ANSWER_WAITING_WIFI_SUBTITLE: 'Waiting for Wi-Fi',
   // Voice control. Two rules decide every string here, and there are only four
   // of them left:
   //
@@ -167,7 +148,7 @@ export const STRINGS = {
   VOICE_SPEAK_TO_ANSWER: 'Speak to answer',
   VOICE_OPT_IN_DETAIL: '100 MB download · On device',
   VOICE_HANDS_FREE: 'Answer hands-free',
-  VOICE_HANDS_FREE_SUBTITLE: 'The mic opens by itself after the word plays. Turn off to tap first.',
+  VOICE_HANDS_FREE_SUBTITLE: 'Mic starts after playback',
   /** While the mic is live. An action, not a state: "Listening…" belongs on the
    *  card, where a meter that moves with the voice already says it. */
   VOICE_DONE_SPEAKING: 'Done',
@@ -258,14 +239,11 @@ export const STRINGS = {
   NO_TRANSLATION_AVAILABLE: 'No translation available',
   // Advanced (Account → Advanced) — voice grading diagnostics
   ADVANCED_VOICE_GRADING: 'Voice grading',
-  ADVANCED_VOICE_GRADING_SUBTITLE: 'Model status and recording options',
   ADVANCED_MODELS_SECTION: 'Models',
   ADVANCED_RECORDING_SECTION: 'Voice recording',
   ADVANCED_DEBUG_SECTION: 'Debug',
-  ADVANCED_DEBUG_FOOTER:
-    'Recording knobs apply to the next recording. Defaults are the shipped values.',
+  ADVANCED_DEBUG_FOOTER: 'Changes apply to the next recording.',
   ADVANCED_MODEL_PARAKEET: 'Speech-to-text (Parakeet)',
-  ADVANCED_MODEL_READY: 'Ready',
   ADVANCED_MODEL_NOT_LOADED: 'Not loaded',
   ADVANCED_MODEL_DOWNLOADING: 'Downloading {pct}%',
   ADVANCED_MODEL_VOICE_OFF: 'Voice grading off',
@@ -282,16 +260,14 @@ export const STRINGS = {
   ADVANCED_GAIN_NORM: 'Gain normalization',
   ADVANCED_GAIN_NORM_SUBTITLE: 'Peak-normalize audio before grading',
   ADVANCED_IOS_RAW: 'iOS raw mode',
-  ADVANCED_IOS_RAW_SUBTITLE: "'measurement' mode — no AGC / noise processing",
+  ADVANCED_IOS_RAW_SUBTITLE: 'No automatic gain or noise reduction',
   ADVANCED_DEBUG_HUD: 'Voice debug HUD',
   ADVANCED_DEBUG_HUD_SUBTITLE: 'Show what was heard + recorder stats in review',
   DAILY_WORD_LIMIT: 'New words per day',
   DAILY_LIMIT_LOW: '10 words',
   DAILY_LIMIT_LOW_SUBTITLE: 'Recommended',
   DAILY_LIMIT_MEDIUM: '20 words',
-  DAILY_LIMIT_MEDIUM_SUBTITLE: 'A faster pace',
   DAILY_LIMIT_HIGH: '30 words',
-  DAILY_LIMIT_HIGH_SUBTITLE: 'More reviews to keep up with',
   DAILY_LIMIT_UNLIMITED: 'Unlimited',
   DAILY_LIMIT_UNLIMITED_SUBTITLE: 'Reviews can pile up quickly',
   DAILY_LIMIT_REACHED: 'Daily limit reached. You can increase it in Settings.',
@@ -300,8 +276,7 @@ export const STRINGS = {
     'Daily limit of {count} words reached. You can increase it in Settings.',
   /** Summary value on the Daily-word-limit row for a finite limit. */
   DAILY_LIMIT_WORDS_COUNT: '{count} words',
-  DAILY_LIMIT_PAUSED_LOW_RECALL:
-    'New words are paused until your recall improves. Keep reviewing and they’ll resume.',
+  DAILY_LIMIT_PAUSED_LOW_RECALL: 'New words paused until recall improves.',
   // The row's right-hand value already states the limit, so the subtitle only
   // has to report today's standing, and say why it is zero when adaptive pacing
   // has paused new words — which "0 remaining" never did.
@@ -318,28 +293,25 @@ export const STRINGS = {
   // Tutorial copy
   TUTORIAL_WORD_TAP_CTA: 'Tap the highlighted word to see its meaning.',
   // Review tutorial - Intro
-  TUTORIAL_INTRO_TITLE: 'How it works',
-  TUTORIAL_INTRO_DESCRIPTION: 'Tap a card to reveal the answer, then say how well you knew it.',
+  TUTORIAL_INTRO_TITLE: 'Review cards',
+  TUTORIAL_INTRO_DESCRIPTION: 'Tap the card to reveal the answer.',
   // Review tutorial - the three grades. The LABELS are not duplicated here on
   // purpose: the step reuses GRADE_FORGOT / GRADE_GUESSED / GRADE_KNEW_IT, the
   // same strings ReviewGradeBar renders, so the tutorial cannot drift from the
   // screen it is explaining (it previously taught a binary swipe for a ternary
   // grade bar, and never mentioned "Guessed" at all).
-  TUTORIAL_GRADES_TITLE: 'Three answers',
-  TUTORIAL_GRADES_BODY: 'Once the answer is showing, tap the one that matches how it went.',
-  TUTORIAL_GRADE_FORGOT_HINT: 'Stays for another look, then comes back soon',
-  TUTORIAL_GRADE_GUESSED_HINT: 'You got it, but only just. Comes back sooner',
-  TUTORIAL_GRADE_KNEW_HINT: 'Comes back later, so you skip easy words',
-  // Review tutorial - Ready step
-  TUTORIAL_SRS_TITLE: "You're ready",
-  TUTORIAL_SRS_DESCRIPTION: 'Rate honestly. We adapt to you.',
+  TUTORIAL_GRADES_TITLE: 'Review timing',
+  TUTORIAL_GRADES_BODY: 'Your rating sets the next review.',
+  TUTORIAL_GRADE_FORGOT_HINT: 'Again this session',
+  TUTORIAL_GRADE_GUESSED_HINT: 'Sooner',
+  TUTORIAL_GRADE_KNEW_HINT: 'Later',
   TUTORIAL_SRS_CTA: 'Start',
   // Review tutorial navigation
   TUTORIAL_NEXT: 'Next',
   // Contact email - single source of truth
   CONTACT_EMAIL: 'contact@openarabic.io',
   // Feedback form
-  FEEDBACK_PLACEHOLDER: 'What happened? How can we help?',
+  FEEDBACK_PLACEHOLDER: 'What happened?',
   FEEDBACK_MESSAGE_LABEL: 'Message',
   FEEDBACK_CHARACTERS_NEEDED: '{count} more characters needed',
   FEEDBACK_CHARACTER_NEEDED: '1 more character needed',
@@ -347,13 +319,10 @@ export const STRINGS = {
   FEEDBACK_EMAIL_INCLUDED: 'Your email ({email}) will be included',
   FEEDBACK_EMAIL_UNAVAILABLE: 'No email address is available for a reply',
   FEEDBACK_EMPTY_TITLE: 'Add a message',
-  FEEDBACK_EMPTY_MESSAGE: 'Describe what happened so we can help.',
-  FEEDBACK_SHORT_TITLE: 'A bit more detail?',
-  FEEDBACK_SHORT_MESSAGE: 'Add more detail ({minCharacters}+ characters).',
-  FEEDBACK_SUCCESS_TITLE: 'Thanks!',
-  FEEDBACK_SUCCESS_MESSAGE: "We've received your feedback and will look into it.",
-  FEEDBACK_ERROR_TITLE: "Couldn't send",
-  FEEDBACK_ERROR_MESSAGE: "We couldn't send your feedback. Try again or email us directly.",
+  FEEDBACK_SHORT_TITLE: 'Message too short',
+  FEEDBACK_SHORT_MESSAGE: 'Minimum {minCharacters} characters',
+  FEEDBACK_ERROR_TITLE: 'Couldn’t send feedback',
+  FEEDBACK_ERROR_MESSAGE: 'Try again or email us directly.',
   FEEDBACK_SCREENSHOT_LABEL: 'Add screenshot (optional)',
   FEEDBACK_SCREENSHOT_REMOVE_A11Y: 'Remove screenshot',
   FEEDBACK_SENDING: 'Sending…',
@@ -377,10 +346,8 @@ export const STRINGS = {
   PRACTICE_SECTION: 'Practice',
   // Answers the question the pace settings otherwise raise: "where do I set my
   // review interval?" You don't — FSRS does.
-  PRACTICE_SECTION_SUBTITLE: 'Review scheduling is automatic',
   LISTENING_SECTION: 'Listening',
   // Carried on the section so neither row below has to spell out its scope.
-  LISTENING_SECTION_SUBTITLE: 'Applies to article audio and playlists',
   APP_SECTION: 'App',
   HELP_SECTION: 'Help',
   ABOUT_SECTION: 'About',
@@ -425,7 +392,7 @@ export const STRINGS = {
   MINI_PLAYER_RESUME_A11Y: 'Resume',
   /** A hint, not a label: the title is what is announced, this says what a tap does. */
   MINI_PLAYER_OPEN_ARTICLE_HINT: 'Opens the article',
-  AUDIO_PLAYER_UNAVAILABLE: 'Audio is unavailable right now. You can keep reading or practising.',
+  AUDIO_PLAYER_UNAVAILABLE: 'Audio unavailable',
   AUDIO_PLAY_FAILED: "Couldn't play audio. " + tryAgain,
   AUDIO_PAUSE_FAILED: "Couldn't pause audio. " + tryAgain,
   AUDIO_RESUME_FAILED: "Couldn't resume audio. " + tryAgain,
@@ -439,37 +406,18 @@ export const STRINGS = {
   SLEEP_TIMER_MINUTES: '{minutes} min',
   // Welcome & onboarding
   WELCOME_TITLE: 'OpenArabic',
-  SIGN_UP_WELCOME: 'Welcome to OpenArabic. Your account is ready.',
-  // Auth value proposition — three terse lines, bold leading verb
-  AUTH_VALUE_READ_VERB: 'Read',
-  AUTH_VALUE_READ: 'classical texts in Arabic and English',
-  AUTH_VALUE_TAP_VERB: 'Tap',
-  AUTH_VALUE_TAP: 'any word to see it, save it, learn it',
-  AUTH_VALUE_LISTEN_VERB: 'Listen',
-  AUTH_VALUE_LISTEN: 'in English first, then Arabic',
   // Onboarding — welcome intro (shown once after first sign-in).
-  // Deliberately NOT the auth screen's Read/Tap/Listen triad again — these three
-  // teach the loop the app is built on (read → save → review), which nothing else
-  // in the first run explains.
-  ONBOARDING_STEP_READ_TITLE: 'Read without decoding',
-  ONBOARDING_STEP_READ_BODY:
-    "Every text is classical Arabic with the English above each line — you're never stuck on a sentence.",
-  ONBOARDING_STEP_SAVE_TITLE: 'Keep the words you meet',
-  ONBOARDING_STEP_SAVE_BODY:
-    'Tap a word for its meaning, or long-press to save it straight to practice.',
-  ONBOARDING_STEP_REVIEW_TITLE: 'They come back on time',
-  ONBOARDING_STEP_REVIEW_BODY:
-    "Saved words return for review just before you'd forget them. A few minutes a day is enough.",
-  // Fourth slide: how to review, not what reviewing is. Names the one thing a
-  // learner cannot work out alone — that grading yourself after seeing the
-  // answer measures a feeling, and speaking measures the recall. Awareness
-  // only; the slide never asks, downloads, or flips the setting.
+  ONBOARDING_STEP_READ_TITLE: 'Bilingual texts',
+  ONBOARDING_STEP_READ_BODY: 'English appears above each Arabic line.',
+  ONBOARDING_STEP_SAVE_TITLE: 'Word meanings',
+  ONBOARDING_STEP_SAVE_BODY: 'Tap for meaning. Hold to save to Practice.',
+  ONBOARDING_STEP_REVIEW_TITLE: 'Review schedule',
+  ONBOARDING_STEP_REVIEW_BODY: 'Correct answers increase the time between reviews.',
   ONBOARDING_STEP_SPEAK_TITLE: 'Answer out loud',
-  ONBOARDING_STEP_SPEAK_BODY:
-    'Tapping "Knew it" grades a feeling. Speaking grades the recall, and that harder retrieval is what makes a word stick.',
+  ONBOARDING_STEP_SPEAK_BODY: 'Voice grading checks the English meaning.',
   ONBOARDING_NEXT: 'Next',
   ONBOARDING_SKIP: 'Skip',
-  ONBOARDING_CTA: 'Open your first text',
+  ONBOARDING_CTA: 'Open text',
   // Onboarding — Get started checklist on Explore
   CHECKLIST_TITLE: 'Get started',
   CHECKLIST_PROGRESS: '{done} of {total}',
@@ -482,10 +430,8 @@ export const STRINGS = {
   // Sign In screen
   SIGN_IN_TITLE: 'Sign in',
   AUTH_BACK_TO_OPTIONS: 'Back to sign-in options',
-  SIGN_IN_SUBTITLE: 'Welcome back',
   // Sign Up screen
   CREATE_ACCOUNT_TITLE: 'Create account',
-  CREATE_ACCOUNT_SUBTITLE: 'Start your Arabic journey',
   CATEGORY: 'Category',
   // Category display names with proper transliteration and English subtitles
   CATEGORIES: {
@@ -557,18 +503,15 @@ export const STRINGS = {
   DICTIONARY_A11Y: 'Your words',
   PUBLIC_DICTIONARY_TITLE: 'Dictionary',
   PUBLIC_DICTIONARY_SEARCH: 'Search Arabic or English',
-  PUBLIC_DICTIONARY_IDLE_TITLE: 'Look up a word',
-  PUBLIC_DICTIONARY_IDLE_HINT: 'Enter at least two letters in Arabic or English.',
+  PUBLIC_DICTIONARY_IDLE_TITLE: 'Minimum 2 letters',
   PUBLIC_DICTIONARY_EMPTY_TITLE: 'No matching words',
-  PUBLIC_DICTIONARY_EMPTY_HINT: 'Try a shorter Arabic word or a different English meaning.',
   PUBLIC_DICTIONARY_ERROR: "Couldn't load dictionary entries. " + tryAgain,
-  PUBLIC_DICTIONARY_WORD_MISSING: 'This word is no longer available.',
+  PUBLIC_DICTIONARY_WORD_MISSING: 'Word unavailable',
   PUBLIC_DICTIONARY_OPEN_WORD: 'Open in dictionary',
   PUBLIC_DICTIONARY_IN_PRACTICE: 'In practice',
   FAILED_TO_LOAD_READ_LATER: "Couldn't load Read later. " + tryAgain,
   READ_LATER_TITLE: 'Read later',
-  READ_LATER_EMPTY_TITLE: 'No saved articles yet',
-  READ_LATER_EMPTY_HINT: 'Tap the bookmark on any article to find it here and in Playlist.',
+  READ_LATER_EMPTY_TITLE: 'No saved articles',
   READ_LATER_SAVE: 'Save {title} for later',
   READ_LATER_REMOVE: 'Remove {title} from Read later',
   EDIT_MODE_START_A11Y: 'Edit list',
@@ -581,33 +524,24 @@ export const STRINGS = {
   ARTICLE_ADD_TO_READ_LATER_A11Y: 'Save for later',
   ARTICLE_REMOVE_FROM_READ_LATER_A11Y: 'Remove from Read later',
   // Playlist tab empty state - one-tap quick start
-  BOOKMARKS_EMPTY_TITLE: 'Nothing to play yet',
-  BOOKMARKS_EMPTY_HINT:
-    'Every article plays in English first, then Arabic. Tap the bookmark on an article to listen to it here.',
+  BOOKMARKS_EMPTY_TITLE: 'Empty playlist',
   PLAYLIST_EMPTY_SEED_CTA: 'Add beginner articles',
   // Practice tab empty state - one-tap quick start
   PLAY_ALL: 'Play all',
-  PLAY_ALL_NOTHING_TO_PLAY: 'No articles to play',
-  STUDY_LIST_EMPTY_TITLE: 'No words yet',
-  STUDY_LIST_EMPTY_HINT:
-    'Tap any word while reading and save it — reviews are scheduled so it sticks',
+  PLAY_ALL_NOTHING_TO_PLAY: 'Empty playlist',
+  STUDY_LIST_EMPTY_TITLE: 'No saved words',
   PRACTICE_EMPTY_SEED_CTA: 'Add common words',
   BROWSE_ARTICLES: 'Browse articles',
   // Explore category/filter empty state
-  CATEGORY_EMPTY_TITLE: 'No articles here yet',
-  CATEGORY_EMPTY_HINT: 'New articles are added regularly — check back soon',
+  CATEGORY_EMPTY_TITLE: 'No articles',
   // Searching the texts, from the Explore header
   SEARCH_TEXTS_TITLE: 'Search',
   SEARCH_TEXTS_PLACEHOLDER: 'Search texts',
   /** Names the Explore header's magnifier for screen readers. */
   SEARCH_TEXTS_A11Y: 'Search texts',
-  SEARCH_TEXTS_IDLE_TITLE: 'Search the library',
-  SEARCH_TEXTS_IDLE_HINT:
-    'Find a text by its title, book or author — or by a phrase inside it, in Arabic or English',
   SEARCH_TEXTS_NO_RESULTS_TITLE: 'No texts found',
-  SEARCH_TEXTS_NO_RESULTS_HINT: 'Try a different word, or fewer of them',
   SEARCH_TEXTS_INCOMPLETE_TITLE: 'Search is incomplete',
-  SEARCH_TEXTS_INCOMPLETE_HINT: "Couldn't search inside the texts. Retry to finish searching.",
+  SEARCH_TEXTS_INCOMPLETE_HINT: 'Couldn’t search article text.',
   /** Shown under a result whose only match is in the body, before the snippet. */
   SEARCH_TEXTS_MATCH_IN_BODY: 'In this text',
   SEARCH_TEXTS_RESULT_COUNT_ONE: '1 text',
@@ -615,9 +549,6 @@ export const STRINGS = {
   /** While the sentence corpus is still downloading; title matches show already. */
   SEARCH_TEXTS_BODY_LOADING: 'Still searching inside the texts…',
   SEARCH_TEXTS_BODY_FAILED: "Couldn't search inside the texts. " + tryAgain,
-  // Success toasts for empty state actions
-  WORDS_ADDED_SUCCESS: 'Ready for your first practice session',
-  ARTICLES_ADDED_SUCCESS: 'Ready for your first listen',
   ERROR_LOADING_DATA: "Couldn't load data. " + tryAgain,
   // Success messages - encouraging and celebration-focused
   SESSION_COMPLETE: 'Session complete',
@@ -662,7 +593,7 @@ export const STRINGS = {
     'Sign out of your account? Your guest Playlist and reading position stay on this device.',
   ENTER_VALID_EMAIL: 'Enter a valid email',
   ENTER_PASSWORD: 'Enter your password',
-  NO_INTERNET_CONNECTION: 'No internet connection. Check your connection and try again.',
+  NO_INTERNET_CONNECTION: 'Offline. Reconnect and try again.',
   PASSWORD_USE_AT_LEAST_TEMPLATE: 'Use at least {minLength} characters',
   NEW_PASSWORD_HINT_TEMPLATE: 'Enter a password with at least {minLength} characters',
   SHOW_PASSWORD: 'Show password',
@@ -672,7 +603,6 @@ export const STRINGS = {
   RESET_PASSWORD_ERROR: "Couldn't send reset email. Check your email address and try again",
   RESET_PASSWORD_VERIFYING: 'Verifying reset link…',
   RESET_PASSWORD_TITLE: 'Reset password',
-  RESET_PASSWORD_SUBTITLE: 'Enter your new password below',
   RESET_PASSWORD_NEW_PLACEHOLDER: 'New password',
   RESET_PASSWORD_CONFIRM_PLACEHOLDER: 'Confirm new password',
   RESET_PASSWORD_BUTTON: 'Reset password',
@@ -792,14 +722,12 @@ export const STRINGS = {
    * first review has no memory state, so it has no horizon either. It is counted
    * separately, under MEMORY_HORIZON_NOT_STARTED.
    */
-  MEMORY_HORIZON_SUBTITLE: 'How long each practised word holds before it needs you again',
   /**
    * The definition, stated once, in the one place with room for it. `stability`
    * IS the days until predicted recall falls to `desiredRetention` (0.90) — so
    * this sentence is the maths, not a metaphor for it.
    */
-  MEMORY_HORIZON_EXPLAINER:
-    'A horizon is how long a word holds before recall drops to 90%. Every review you get right pushes it further out.',
+  MEMORY_HORIZON_EXPLAINER: 'Estimated time until recall drops to 90%.',
   /** Tags the band the median word falls in — the hero's "typical", made locatable. */
   MEMORY_HORIZON_TYPICAL_TAG: 'typical',
   MEMORY_HORIZON_NOT_STARTED: 'Not started',
@@ -813,7 +741,7 @@ export const STRINGS = {
    * distinction it is.
    */
   MEMORY_HORIZON_NOT_STARTED_HINT: 'no horizon yet',
-  MEMORY_HORIZON_EMPTY: 'Nothing practised yet — your first review puts a word on this axis',
+  MEMORY_HORIZON_EMPTY: 'No reviews yet',
   /** Plain-language span per band, so a label never has to be decoded. */
   HORIZON_BAND_HINT_DAYS: 'under a week',
   HORIZON_BAND_HINT_WEEKS: 'a week to a month',
@@ -842,7 +770,6 @@ export const STRINGS = {
   // review, so a per-day series would be invented rather than measured. See
   // `utils/practiceDepth`.
   REVIEW_DEPTH_TITLE: 'Reviews done',
-  REVIEW_DEPTH_SUBTITLE: 'Every grade you have given, and where the effort went',
   /**
    * Two readings of one quantity, both counts of reviews. There was a third,
    * "Per study day", divided by a study-day ledger that undercounts by a
@@ -890,9 +817,8 @@ export const STRINGS = {
    * as a review too. Says nothing about a position in the list either — the
    * rows show where each word is.
    */
-  DEPTH_EXPLAINER:
-    'Every grade counts as one review, right or wrong — so a word you keep missing gathers reviews as fast as one you know.',
-  DEPTH_EMPTY: 'Nothing reviewed yet — your first session fills this in',
+  DEPTH_EXPLAINER: 'Each rating counts as one review, including missed answers.',
+  DEPTH_EMPTY: 'No reviews yet',
   /**
    * Describes the series as it is drawn: the first column is everything due
    * NOW (overdue included), every later column only what that day ADDS. The
@@ -900,7 +826,6 @@ export const STRINGS = {
    * reviewed — under this same "each day" wording, so it could only rise and
    * its "busiest day" was always the last.
    */
-  DUE_WORDS_FORECAST_SUBTITLE: 'What is due now, and how many more come due each day',
   DUE_WORDS_FORECAST: 'This week',
   /** One column, read out: "Thu, 12". */
   DUE_WORDS_DAY_A11Y: '{day}, {count}',
@@ -914,9 +839,9 @@ export const STRINGS = {
    * falls due tonight is not in it yet.
    */
   DUE_NOW_LABEL: 'Due now',
-  TODAY_ALL_CAUGHT_UP: 'All caught up',
+  TODAY_ALL_CAUGHT_UP: 'Nothing due',
   /** Holds the footer line while words are due and none has been reviewed yet. */
-  TODAY_NOTHING_REVIEWED: 'Nothing reviewed yet today',
+  TODAY_NOTHING_REVIEWED: 'No reviews today',
   /**
    * Says "words", not just "reviewed today", because the number counts unique
    * WORDS whose last review was today — re-asking the same word inside a session
@@ -941,7 +866,7 @@ export const STRINGS = {
    * Nothing reviewed yet. NOT "0" — that claims total loss where there is simply
    * no measurement.
    */
-  PRACTICE_RECALL_EMPTY: 'Nothing measured yet — your first review starts it',
+  PRACTICE_RECALL_EMPTY: 'No reviews yet',
   /**
    * The median, and the copy says so. "Typical" rather than "average" because the
    * maths is a median: stability is heavily right-skewed, and a mean sits where
@@ -1029,13 +954,12 @@ export const STRINGS = {
   STUDY_STREAK_CHART_CURRENT_RUN: 'Each bar is a day you practised; the current run is solid',
   LOADING_STREAK: 'Loading streak…',
   FAILED_TO_LOAD_STREAK: "Couldn't load streak. Try again",
-  STUDY_STREAK_EMPTY_STATE: 'Complete a review to start your streak',
+  STUDY_STREAK_EMPTY_STATE: 'No reviews yet',
   // Words to revisit (leeches)
   WORDS_TO_REVISIT: 'Words to revisit',
-  WORDS_TO_REVISIT_SUBTITLE: 'The words you forget most — give them another pass',
   LOADING_WORDS_TO_REVISIT: 'Loading words…',
   FAILED_TO_LOAD_WORDS_TO_REVISIT: "Couldn't load words. Try again",
-  WORDS_TO_REVISIT_EMPTY_STATE: 'Nothing tripping you up right now — nice work',
+  WORDS_TO_REVISIT_EMPTY_STATE: 'No missed words',
   FORGOT_N_TIMES: '{count}× forgot',
   /**
    * One card in the Explore rail, read out whole — and it reads out exactly what
@@ -1094,7 +1018,7 @@ export const STRINGS = {
   SORT_DESCENDING: 'descending',
   WORD_COUNT_ONE: '1 word',
   WORD_COUNT_OTHER: '{count} words',
-  NO_WORDS_MATCH_SEARCH: 'No words match your search',
+  NO_WORDS_MATCH_SEARCH: 'No matching words',
   /**
    * Spoken, never drawn. Age is the one value the row's meter draws that the
    * row does not otherwise say: difficulty and horizon are true of the word
@@ -1113,9 +1037,9 @@ export const STRINGS = {
   SCOPE_MASTERED: 'Mastered',
   /** Prefixes the word count while a scope is active, e.g. "Due now · 24 words". */
   SCOPE_COUNT_TEMPLATE: '{scope} · {count}',
-  SCOPE_EMPTY_DUE: 'Nothing due right now',
-  SCOPE_EMPTY_STRUGGLING: 'Nothing tripping you up right now',
-  SCOPE_EMPTY_MASTERED: 'No mastered words yet — keep reviewing',
+  SCOPE_EMPTY_DUE: 'Nothing due',
+  SCOPE_EMPTY_STRUGGLING: 'No matching words',
+  SCOPE_EMPTY_MASTERED: 'No mastered words',
   /**
    * Horizon scopes. Reachable only from the memory sheet, never from the scope
    * picker — that picker is four full-height option cards inside a
@@ -1132,8 +1056,8 @@ export const STRINGS = {
   SCOPE_HORIZON_MONTHS: 'Holds for months',
   SCOPE_HORIZON_YEAR: 'Holds for a year+',
   SCOPE_HORIZON_NONE: 'Not started',
-  SCOPE_EMPTY_HORIZON: 'No words hold for that long yet',
-  SCOPE_EMPTY_HORIZON_NONE: 'Every word has a review behind it',
+  SCOPE_EMPTY_HORIZON: 'No matching words',
+  SCOPE_EMPTY_HORIZON_NONE: 'No unreviewed words',
   /**
    * Depth scopes. Reached from the review-depth sheet, on the same terms as the
    * horizon scopes above. These spell "Reviewed" out where the sheet's row says
@@ -1145,8 +1069,8 @@ export const STRINGS = {
   SCOPE_DEPTH_FEW: 'Reviewed 2–4 times',
   SCOPE_DEPTH_ONCE: 'Reviewed once',
   SCOPE_DEPTH_NONE: 'Never reviewed',
-  SCOPE_EMPTY_DEPTH: 'No words have been reviewed that often yet',
-  SCOPE_EMPTY_DEPTH_NONE: 'Every word has at least one review',
+  SCOPE_EMPTY_DEPTH: 'No matching words',
+  SCOPE_EMPTY_DEPTH_NONE: 'No unreviewed words',
   /** The filter arrived from another screen, so it says how to leave. */
   CLEAR_FILTER_A11Y: 'Clear filter, show all words',
   SHOW_ALL_WORDS: 'Show all words',
@@ -1157,7 +1081,7 @@ export const STRINGS = {
   WORD_STAGE_LEARNING: 'Learning',
   WORD_STAGE_FAMILIAR: 'Familiar',
   WORD_STAGE_MASTERED: 'Mastered',
-  WORD_NOT_PRACTISED: "You haven't practised this word yet",
+  WORD_NOT_PRACTISED: 'No reviews yet',
   WORD_HORIZON_DAY_ONE: '1 day',
   WORD_HORIZON_DAYS: '{count} days',
   WORD_HORIZON_WEEK_ONE: '1 week',
@@ -1210,7 +1134,7 @@ export const STRINGS = {
    * already own; this states what the section is for, and the radicals directly
    * beneath it are then self-evidently the thing it refers to.
    */
-  WORD_ROOT_SECTION_TITLE: 'Where this word comes from',
+  WORD_ROOT_SECTION_TITLE: 'Root',
   /** The compact root story shown after a learner marks a review as forgotten. */
   REVIEW_ROOT_INSIGHT_TITLE: 'Root insight',
   /** Transliteration and shared sense, under the radicals. */
@@ -1221,7 +1145,7 @@ export const STRINGS = {
    * that a thesaurus also satisfies. The whole point of the section is that
    * these share a derivation.
    */
-  WORD_ROOT_FAMILY_TITLE: 'Words from this root',
+  WORD_ROOT_FAMILY_TITLE: 'Same root',
   /**
    * Prefixes the broken plural on a family row. Written as the bare
    * lexicographic abbreviation rather than "Plural:" because it sits inline
@@ -1256,7 +1180,7 @@ export const STRINGS = {
   WORD_DETAIL_TITLE: 'Word',
   /** Shown when the word list has loaded but this word is no longer in it —
    *  e.g. it was removed from another screen. Beats spinning forever. */
-  WORD_NOT_FOUND: 'This word is no longer in your practice list',
+  WORD_NOT_FOUND: 'Not in Practice',
   /**
    * The root-level word sheet (`/word-detail`), opened from the Explore rail.
    *
@@ -1293,7 +1217,7 @@ export const STRINGS = {
   REMOVE: 'Remove',
   // Chart Empty States (action + outcome, concise)
   // Word Sentences Bottom Sheet (dictionary sentence examples)
-  NO_SENTENCE_EXAMPLES: 'No sentence examples yet',
+  NO_SENTENCE_EXAMPLES: 'No sentence examples',
   PLAY_AUDIO: 'Play audio',
   // Account - Support section
   HELP_CENTER: 'Help center',
@@ -1322,26 +1246,23 @@ export const STRINGS = {
     'Notifications are off for OpenArabic. Turn them on in system settings to get review reminders.',
   OPEN_SETTINGS: 'Open settings',
   // Notification permission priming (review completion screen)
-  NOTIFICATION_PRIMING_TITLE: 'Catch words before they fade',
-  NOTIFICATION_PRIMING_BODY:
-    "Each word you just practised is now on its own forgetting curve. We'll nudge you only when a review actually matters — usually just before words start to fade.",
+  NOTIFICATION_PRIMING_TITLE: 'Review reminders',
+  NOTIFICATION_PRIMING_BODY: 'Only when words are due.',
   // The same ask in the reader, right after the first saved word
-  NOTIFICATION_PRIMING_FIRST_WORD_BODY:
-    "Your first word now has its own review schedule. We'll nudge you only when it's due, just before it starts to fade.",
+  NOTIFICATION_PRIMING_FIRST_WORD_BODY: 'Only when your word is due.',
   NOTIFICATION_PRIMING_ACCEPT: 'Turn on reminders',
   NOTIFICATION_PRIMING_DECLINE: 'Not now',
   // Speak-the-answer priming (practice screen). The download size is stated in
   // the ask on purpose — an undisclosed 100 MB download is how you lose trust.
-  VOICE_PRIMING_TITLE: 'Practice out loud',
+  VOICE_PRIMING_TITLE: 'Voice grading',
   // Says the useful thing and stops. Practice is self-graded, so the real pitch
   // is that speaking is harder to fake than tapping "Knew it"; the size and the
   // on-device fact are what a learner needs to decide. No em-dashes, no
   // "entirely", no third sentence restating the second.
   // The answer spoken is the ENGLISH meaning, so this must not promise
   // pronunciation practice — it used to, and that was never true.
-  VOICE_PRIMING_BODY:
-    'Say answers out loud instead of tapping. Harder to fool yourself. Runs on your device, 100 MB.',
-  VOICE_PRIMING_ACCEPT: 'Turn it on',
+  VOICE_PRIMING_BODY: '100 MB download. Voice stays on this device.',
+  VOICE_PRIMING_ACCEPT: 'Enable voice grading',
   VOICE_PRIMING_DECLINE: 'No thanks',
   // Smart reminder notifications (selection logic in utils/notificationCopy.ts).
   //
@@ -1410,6 +1331,15 @@ export const STRINGS = {
   // Error messages - actionable with next steps
   ERROR: 'Error',
   UNKNOWN_ERROR_OCCURRED: 'Something unexpected happened',
+  PROVIDER_SIGN_IN_FAILED: (name: string) => `${name} sign-in failed. Try again or use email.`,
+  PROVIDER_UNAVAILABLE: (name: string) => `${name} sign-in unavailable. Use email.`,
+  CHECK_CREDENTIALS: 'Check your email and password.',
+  WEAK_PASSWORD: 'Weak password. Choose a stronger one.',
+  EMAIL_REGISTERED: 'Email already registered. Sign in.',
+  AUTH_RATE_LIMIT: 'Too many attempts. Try again later.',
+  PASSWORD_RESET_FAILED: 'Password reset failed. Try again.',
+  SAME_PASSWORD: 'Choose a different password.',
+  ACTION_FAILED: 'Something went wrong. Try again.',
   SIGN_IN_FAILED: 'Sign in failed',
   ACCOUNT_CREATION_FAILED: 'Account creation failed',
   REFRESH_FAILED: 'Refresh failed',
@@ -1516,7 +1446,6 @@ export const STRINGS = {
   HELP_SEARCH_RESULTS_SINGULAR: 'result',
   HELP_SEARCH_RESULTS_PLURAL: 'results',
   HELP_NO_RESULTS_TITLE: 'No results found',
-  HELP_NO_RESULTS_DESCRIPTION: 'Try different keywords or clear your search to browse all topics',
   HELP_STILL_NEED_HELP_TITLE: 'Still need help?',
   HELP_STILL_NEED_HELP_DESCRIPTION: 'We typically respond within 24 hours',
   // Legal & Attributions

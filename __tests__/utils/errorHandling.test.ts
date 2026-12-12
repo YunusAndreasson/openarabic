@@ -107,7 +107,11 @@ describe('errorHandling utility', () => {
 
       expect(Sentry.captureException).toHaveBeenCalled();
       expect(analytics.trackError).toHaveBeenCalledWith('Error Occurred', { errorName: 'Error' });
-      expect(mockToastHandler).toHaveBeenCalledWith('Test error', undefined, ToastType.ERROR);
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
+      );
     });
 
     test('handles string error', async () => {
@@ -115,7 +119,11 @@ describe('errorHandling utility', () => {
 
       expect(Sentry.captureException).toHaveBeenCalled();
       expect(analytics.trackError).toHaveBeenCalledWith('Error Occurred', { errorName: 'Error' });
-      expect(mockToastHandler).toHaveBeenCalledWith('String error', undefined, ToastType.ERROR);
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
+      );
     });
   });
 
@@ -144,7 +152,7 @@ describe('errorHandling utility', () => {
         toastDuration: 5000,
       });
 
-      expect(mockToastHandler).toHaveBeenCalledWith('Test', 5000, ToastType.ERROR);
+      expect(mockToastHandler).toHaveBeenCalledWith(STRINGS.ACTION_FAILED, 5000, ToastType.ERROR);
     });
 
     test('uses custom toast type', async () => {
@@ -152,7 +160,11 @@ describe('errorHandling utility', () => {
         toastType: ToastType.INFO,
       });
 
-      expect(mockToastHandler).toHaveBeenCalledWith('Test', undefined, ToastType.INFO);
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.INFO,
+      );
     });
   });
 
@@ -369,7 +381,11 @@ describe('errorHandling utility', () => {
 
       await handleError(error);
 
-      expect(mockToastHandler).toHaveBeenCalledWith('', undefined, ToastType.ERROR);
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
+      );
       expect(analytics.trackError).toHaveBeenCalledWith('Error Occurred', { errorName: 'Error' });
     });
 
@@ -386,7 +402,11 @@ describe('errorHandling utility', () => {
       await handleError('');
 
       expect(Sentry.captureException).toHaveBeenCalled();
-      expect(mockToastHandler).toHaveBeenCalledWith('', undefined, ToastType.ERROR);
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
+      );
     });
 
     test('handles error when toast handler not set', async () => {
@@ -410,7 +430,11 @@ describe('errorHandling utility', () => {
       expect(Sentry.captureException).toHaveBeenCalled();
 
       // Default toast type is ERROR
-      expect(mockToastHandler).toHaveBeenCalledWith('Test', undefined, ToastType.ERROR);
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
+      );
     });
 
     test('default analytics event name is "Error Occurred"', async () => {

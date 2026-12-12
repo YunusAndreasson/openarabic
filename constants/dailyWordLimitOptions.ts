@@ -21,13 +21,11 @@ export const DAILY_WORD_LIMIT_OPTIONS: SettingsPickerOption<number>[] = [
   {
     id: 20,
     title: STRINGS.DAILY_LIMIT_MEDIUM,
-    subtitle: STRINGS.DAILY_LIMIT_MEDIUM_SUBTITLE,
     icon: 'trending-up',
   },
   {
     id: 30,
     title: STRINGS.DAILY_LIMIT_HIGH,
-    subtitle: STRINGS.DAILY_LIMIT_HIGH_SUBTITLE,
     icon: 'flash',
   },
   {

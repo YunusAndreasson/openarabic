@@ -191,11 +191,7 @@ const HelpScreen = () => {
       >
         {showEmptyState ? (
           // Empty state when no search results
-          <EmptyState
-            icon="search-outline"
-            title={STRINGS.HELP_NO_RESULTS_TITLE}
-            hint={STRINGS.HELP_NO_RESULTS_DESCRIPTION}
-          />
+          <EmptyState icon="search-outline" title={STRINGS.HELP_NO_RESULTS_TITLE} />
         ) : (
           <>
             {filteredFAQData.map((category: FAQCategoryData) => (

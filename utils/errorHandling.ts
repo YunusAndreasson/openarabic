@@ -114,7 +114,7 @@ export type ErrorSeverityLevel = Exclude<Sentry.SeverityLevel, 'log'>;
 export interface ErrorOptions {
   // Whether to show a toast message to the user
   showToast?: boolean;
-  // Custom toast message (if not provided, will use error.message). A network
+  // Custom toast message. Defaults to STRINGS.ACTION_FAILED. A network
   // failure shows STRINGS.NO_INTERNET_CONNECTION instead; see `networkFailure`.
   toastMessage?: string;
   // Toast duration in ms (default: 2500)
@@ -358,14 +358,9 @@ const captureInSentry = (
   }
 };
 
-const showToastMessage = (
-  errorObj: Error,
-  message?: string,
-  duration?: number,
-  type?: ToastType,
-): void => {
+const showToastMessage = (message?: string, duration?: number, type?: ToastType): void => {
   if (globalToastHandler) {
-    const toastMessage = message || errorObj.message;
+    const toastMessage = message || STRINGS.ACTION_FAILED;
     globalToastHandler(toastMessage, duration, type);
   }
 };
@@ -440,7 +435,7 @@ export const handleError = async (error: unknown, options: ErrorOptions = {}): P
 
     if (opts.showToast) {
       const toastMessage = isNetwork ? STRINGS.NO_INTERNET_CONNECTION : opts.toastMessage;
-      showToastMessage(errorObj, toastMessage, opts.toastDuration, opts.toastType);
+      showToastMessage(toastMessage, opts.toastDuration, opts.toastType);
     }
   } catch (errorHandlingError) {
     // Error handling failed - this is a critical meta-failure
