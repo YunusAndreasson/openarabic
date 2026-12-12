@@ -82,6 +82,7 @@ import { countDiag, mark as diagMark, span as diagSpan } from '@/utils/reviewDia
 import { matchSingleWord, suggestAfterMiss } from '@/utils/voiceMatching';
 import type { MatchMethod, VoiceSuggestion } from '@/utils/voiceMatching';
 import { voiceBreadcrumb } from '@/utils/errorHandling';
+import { toError } from '@/utils/toError';
 import { withTimeout } from '@/utils/async';
 
 /**
@@ -660,7 +661,8 @@ export function useVoiceReview({
       setPhase(current => (current === 'loading' ? 'idle' : current));
       return;
     }
-    setPhase(voice.isWarming ? 'loading' : 'idle');
+    // A pending verdict still needs its buttons if the engine reloads.
+    setPhase(current => (current === 'result' ? current : voice.isWarming ? 'loading' : 'idle'));
   }, [voiceEnabled, voice.isWarming, voice.isReady]);
 
   /**
@@ -676,9 +678,14 @@ export function useVoiceReview({
     // paying a native round-trip on every phase hop of every card, forever.
     if (!voiceEnabled || micPermission !== 'unknown') return;
     let active = true;
-    void getMicPermissionStatus().then(status => {
-      if (active && status !== 'unknown') setMicPermission(status);
-    });
+    void getMicPermissionStatus()
+      .then(status => {
+        if (active && status !== 'unknown') setMicPermission(status);
+      })
+      .catch(() => {
+        // Leave the manual permission request available if the native check fails.
+        if (active) diagMark('mic.permission-check.failed');
+      });
     return () => {
       active = false;
     };
@@ -701,59 +708,6 @@ export function useVoiceReview({
     setMicPermission(current => (current === 'denied' ? 'unknown' : current));
     setPhase(current => (current === 'denied' ? 'idle' : current));
   }, micPermission === 'denied');
-
-  /**
-   * Hands-free arming: the microphone opens itself once the Arabic has played.
-   *
-   * This is the same request `speakNow()` makes, minus the tap — it sets the
-   * trigger and bumps `attempt`, and the effect below does the actual arming, so
-   * there is exactly one path that opens a microphone.
-   *
-   * Why it waits for the prompt rather than opening with the card: the input
-   * stream is dropped for the duration of every prompt so the word plays at full
-   * volume, so there is no earlier moment at which a window could exist. That
-   * also means hands-free cannot answer OVER the prompt — for that the learner
-   * still has the button, which is why `speakNow` keeps its prompt-cutting
-   * behaviour.
-   *
-   * Every guard here is a reason NOT to take the tap away:
-   *   - no permission yet — the tap is the only honest place for the OS dialog
-   *   - a result panel is open — the mic must not record them reading the answer
-   *   - this card already had its window — one automatic open per card, so a
-   *     re-render can't reopen a mic the learner just finished with
-   *   - the budget already ran out on this card — see `handsFreeExhaustedRef`
-   */
-  useEffect(() => {
-    if (!active || !handsFree || !voiceEnabled || !micGranted) return;
-    if (currentWordKey === 'none' || promptDoneKey !== currentWordKey) return;
-    if (!voice.isReady || !ready) return;
-    if (!expected || expected.length === 0) return;
-    if (result !== null) return;
-    if (autoArmedForKeyRef.current === currentWordKey) return;
-    if (handsFreeExhaustedRef.current === currentWordKey) return;
-    if (armedForKeyRef.current === currentWordKey) return;
-    if (armRequestedRef.current || armRetryTimerRef.current !== null) return;
-
-    autoArmedForKeyRef.current = currentWordKey;
-    diagMark('mic.autoArm', { key: currentWordKey });
-    setSessionRequested(true);
-    tapAtRef.current = Date.now();
-    armTriggerRef.current = 'auto';
-    markArmTap();
-    armRequestedRef.current = true;
-    setAttempt(a => a + 1);
-  }, [
-    active,
-    handsFree,
-    voiceEnabled,
-    micGranted,
-    currentWordKey,
-    promptDoneKey,
-    voice.isReady,
-    ready,
-    expected,
-    result,
-  ]);
 
   useEffect(() => {
     // Every early return below is a card where the mic does NOT open. The user
@@ -830,7 +784,13 @@ export function useVoiceReview({
             if (!handsFreeWindowRef.current) lightFeedback();
           }
         },
-      });
+      }).catch((error: unknown) => ({
+        // A rejected audio-session handoff needs the same bounded retries as
+        // a recorder that reports an ordinary open failure.
+        ok: false as const,
+        reason: 'error' as const,
+        message: toError(error).message,
+      }));
       if (cancelled) {
         diagMark('mic.arm.cancelled', { key: currentWordKey, ok: outcome.ok });
         return;
@@ -868,6 +828,10 @@ export function useVoiceReview({
           // Still always worth a row: it ends this card's voice attempt, and
           // the rate of it is how we know whether the ask is landing.
           logArmFailure('denied');
+          // A grant in Settings can revive this same card. Its automatic
+          // request was already spent, so leave a manual way to start again.
+          handsFreeExhaustedRef.current = currentWordKey;
+          setHandsFreeExhausted(currentWordKey);
           setMicPermission('denied');
           setPhase('denied');
           return;
@@ -1147,8 +1111,7 @@ export function useVoiceReview({
       // Cancel is a no-op when nothing is in flight.
       void cancel();
     };
-    // The hook no longer takes `promptAudioDoneKey` at all. It used to gate the
-    // arm AND sit in these deps, which with a tap trigger would be actively
+    // Keep promptDoneKey in the hands-free effect alone. Adding it here is
     // harmful: tapping during the prompt makes speakNow stop the clip, the
     // watcher then reports the prompt finished, this effect re-runs — and its
     // cleanup cancels the recording the tap had just started.
@@ -1169,7 +1132,74 @@ export function useVoiceReview({
     handsFree,
   ]);
 
+  /**
+   * Hands-free arming: the microphone opens itself once the Arabic has played.
+   *
+   * This is the same request `speakNow()` makes, minus the tap — it sets the
+   * trigger and bumps `attempt`, and the effect above does the actual arming, so
+   * there is exactly one path that opens a microphone.
+   *
+   * Why it waits for the prompt rather than opening with the card: the input
+   * stream is dropped for the duration of every prompt so the word plays at full
+   * volume, so there is no earlier moment at which a window could exist. That
+   * also means hands-free cannot answer OVER the prompt — for that the learner
+   * still has the button, which is why `speakNow` keeps its prompt-cutting
+   * behaviour.
+   *
+   * Schedule this AFTER the arm effect. If readiness changes after the prompt
+   * ends, both effects run in the same commit. Consuming the request before
+   * the attempt increment commits would immediately cancel the new recording
+   * on that next render, with the automatic request already spent.
+   *
+   * Every guard here is a reason NOT to take the tap away:
+   *   - no permission yet — the tap is the only honest place for the OS dialog
+   *   - a result panel is open — the mic must not record them reading the answer
+   *   - this card already had its window — one automatic open per card, so a
+   *     re-render can't reopen a mic the learner just finished with
+   *   - the budget already ran out on this card — see `handsFreeExhaustedRef`
+   */
+  useEffect(() => {
+    if (!active || !handsFree || !voiceEnabled || !micGranted) return;
+    if (currentWordKey === 'none' || promptDoneKey !== currentWordKey) return;
+    if (!voice.isReady || !ready) return;
+    if (!expected || expected.length === 0) return;
+    if (result !== null) return;
+    if (autoArmedForKeyRef.current === currentWordKey) return;
+    if (handsFreeExhaustedRef.current === currentWordKey) return;
+    if (armedForKeyRef.current === currentWordKey) return;
+    if (armRequestedRef.current || armRetryTimerRef.current !== null) return;
+
+    autoArmedForKeyRef.current = currentWordKey;
+    diagMark('mic.autoArm', { key: currentWordKey });
+    setSessionRequested(true);
+    tapAtRef.current = Date.now();
+    armTriggerRef.current = 'auto';
+    markArmTap();
+    armRequestedRef.current = true;
+    setAttempt(a => a + 1);
+  }, [
+    active,
+    handsFree,
+    voiceEnabled,
+    micGranted,
+    currentWordKey,
+    promptDoneKey,
+    voice.isReady,
+    ready,
+    expected,
+    result,
+  ]);
+
+  // Claim the displayed result synchronously. Two presses before React commits
+  // must not both resolve it, or grade a card after a retry has already started.
+  const claimResult = useCallback(() => {
+    if (!active || !result || resultRef.current !== result) return false;
+    resultRef.current = null;
+    return true;
+  }, [active, result]);
+
   const accept = useCallback((): void => {
+    if (!claimResult()) return;
     const ctx = attemptCtxRef.current;
     if (ctx) void logVoiceAttempt({ ...ctx, resolution: 'accept' });
     // Remember the mishear so this exact quirk stops interrupting them on this
@@ -1191,19 +1221,20 @@ export function useVoiceReview({
     // panel, a stale phase) shows during the advance; the next card re-arms.
     setPhase('idle');
     onKnownAutoRef.current();
-  }, [dispatch]);
+  }, [claimResult, dispatch]);
 
   const reject = useCallback((): void => {
+    if (!claimResult()) return;
     const ctx = attemptCtxRef.current;
     if (ctx) void logVoiceAttempt({ ...ctx, resolution: 'reject' });
     attemptCtxRef.current = null;
     setResult(null);
     setPhase('idle');
     onUnknownAutoRef.current();
-  }, []);
+  }, [claimResult]);
 
-  const retry = useCallback((): void => {
-    if (!active || micHoldsAudioSession(phaseRef.current)) return;
+  const retry = (): void => {
+    if (micHoldsAudioSession(phaseRef.current) || !claimResult()) return;
     phaseRef.current = 'arming';
     const ctx = attemptCtxRef.current;
     if (ctx) void logVoiceAttempt({ ...ctx, resolution: 'retry' });
@@ -1222,7 +1253,7 @@ export function useVoiceReview({
     armRequestedRef.current = true;
     armedForKeyRef.current = null;
     setAttempt(a => a + 1);
-  }, [active, currentWordKey]);
+  };
 
   /**
    * "Open the mic, now." The escape hatch for every card whose automatic arm

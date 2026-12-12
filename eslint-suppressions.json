@@ -794,13 +794,13 @@
   },
   "hooks/review/useReview.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
+      "count": 3
     },
     "mobile/compiler-memoization": {
       "count": 18
     },
     "react-hooks/exhaustive-deps": {
-      "count": 2
+      "count": 1
     },
     "react-hooks/memo-dependencies": {
       "count": 1

@@ -486,7 +486,9 @@ function ReviewContent({
   // — which retained the engine and started the unbiased build this exists to
   // prevent. A session with no words has no card to grade either.
   const sessionGlosses =
-    isLoading || sessionWords.length === 0 ? undefined : glossesOf(sessionWords);
+    !voice.enabled || isComplete || isLoading || sessionWords.length === 0
+      ? undefined
+      : glossesOf(sessionWords);
 
   // Voice grading — the microphone opens itself once the Arabic prompt has
   // played and the learner simply answers, so the action band carries "Show
@@ -512,7 +514,7 @@ function ReviewContent({
     handsFreeActive,
     micDenied,
   } = useVoiceReview({
-    active: isFocused,
+    active: isFocused && !isComplete,
     expected: currentWord?.root?.meaning ?? null,
     currentWordKey,
     rootId: currentWord?.root_id ?? null,

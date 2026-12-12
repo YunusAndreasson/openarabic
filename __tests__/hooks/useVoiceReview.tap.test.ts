@@ -19,7 +19,9 @@ jest.mock('@/services/voiceTelemetry', () => ({
   logVoiceArmFailure: jest.fn(),
   logVoiceAttempt: jest.fn(),
 }));
-jest.mock('@/services/voiceModelStore', () => ({ getVoiceModelSnapshot: jest.fn() }));
+jest.mock('@/services/voiceModelStore', () => ({
+  getVoiceModelSnapshot: () => ({ state: 'downloading' }),
+}));
 jest.mock('@/utils/errorHandling', () => ({ voiceBreadcrumb: jest.fn() }));
 jest.mock('@/utils/haptics', () => ({ lightFeedback: jest.fn(), warningFeedback: jest.fn() }));
 jest.mock('@/utils/reviewDiagnostics', () => ({
@@ -273,6 +275,22 @@ describe('disclosure', () => {
     expect(callbacks.onMissHeard).not.toHaveBeenCalled();
   });
 
+  test('a result can only be resolved once before the next render', async () => {
+    jest.mocked(voice.transcribe).mockResolvedValueOnce('table');
+    jest.mocked(voice.arm).mockResolvedValueOnce(capturedSpeech());
+    const { result } = await renderReview();
+    await act(async () => result.current.speakNow());
+
+    await act(() => {
+      result.current.reject();
+      result.current.accept();
+      result.current.retry();
+    });
+    expect(callbacks.onUnknownAuto).toHaveBeenCalledTimes(1);
+    expect(callbacks.onKnownAuto).not.toHaveBeenCalled();
+    expect(voice.arm).toHaveBeenCalledTimes(1);
+  });
+
   test('a retry after a hearing failure can still earn "Knew it"', async () => {
     jest.mocked(voice.transcribe).mockResolvedValueOnce('').mockResolvedValueOnce('book');
     jest
@@ -516,6 +534,18 @@ describe('hands-free arming', () => {
     const { result } = await arriveAndFinishPrompt();
     expect(voice.arm).toHaveBeenCalledTimes(1);
     expect(result.current.phase).toBe('arming');
+  });
+
+  test('late engine readiness starts one recording without immediately cancelling it', async () => {
+    jest.mocked(useVoiceGrading).mockReturnValue({ ...voice, isReady: false });
+    const view = await arriveAndFinishPrompt();
+    expect(voice.arm).not.toHaveBeenCalled();
+
+    jest.mocked(useVoiceGrading).mockReturnValue(voice);
+    await view.rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
+    expect(voice.arm).toHaveBeenCalledTimes(1);
+    expect(voice.cancel).not.toHaveBeenCalled();
+    expect(view.result.current.phase).toBe('arming');
   });
 
   test('waits for the prompt rather than recording it', async () => {

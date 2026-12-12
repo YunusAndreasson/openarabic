@@ -60,7 +60,7 @@ interface ReviewActionButtonProps {
    */
   standalone?: boolean;
   disabled?: boolean;
-  /** Defaults to `label`; pass the long form when the label is abbreviated. */
+  /** Full spoken label, including any sublabel. Defaults to the visible text. */
   accessibilityLabel?: string;
   testID?: string;
   onPress: () => void;
@@ -146,7 +146,7 @@ export const ReviewActionButton = ({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityValue={sublabel ? { text: sublabel } : undefined}
+      accessibilityValue={!accessibilityLabel && sublabel ? { text: sublabel } : undefined}
       accessibilityState={{ disabled }}
       hitSlop={LAYOUT.HIT_SLOP.SMALL}
       disabled={disabled}

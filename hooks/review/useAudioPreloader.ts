@@ -45,13 +45,17 @@ class ReviewBuffers {
   private wanted = new Set<string>();
   private owned = new Map<string, string>();
 
-  update(words: StudyWord[], paths: Map<string, string>) {
+  update(currentWord: StudyWord | null, words: StudyWord[], paths: Map<string, string>) {
     const roots = new Set<number>();
     const wanted = new Set<string>();
-    for (const word of words) {
-      if (roots.has(word.root_id)) continue;
+    const include = (word: StudyWord) => {
+      if (roots.has(word.root_id)) return;
       roots.add(word.root_id);
       for (const url of audioUrlsForWord(word)) wanted.add(url);
+    };
+    if (currentWord) include(currentWord);
+    for (const word of words) {
+      include(word);
       if (roots.size === NATIVE_WINDOW_WORDS) break;
     }
     this.wanted = wanted;
@@ -148,10 +152,7 @@ export const useAudioPreloader = (
   // after a grade. Use the actual card first and deduplicate by root.
   useEffect(() => {
     if (!isSessionComplete) {
-      buffers.update(
-        currentWord ? [currentWord, ...wordQueue] : wordQueue,
-        resolvedPathsRef.current,
-      );
+      buffers.update(currentWord, wordQueue, resolvedPathsRef.current);
     }
   }, [buffers, currentWord, wordQueue, isSessionComplete]);
 
@@ -210,8 +211,10 @@ export const useAudioPreloader = (
       deadlineMs: number,
     ): Promise<{ batched: number; abandoned: boolean; deadlineHit: boolean }> => {
       let deadlineHit = false;
+      const { promise: expired, resolve: expire } = Promise.withResolvers<undefined>();
       const deadline = setTimeout(() => {
         deadlineHit = true;
+        expire(undefined);
       }, deadlineMs);
 
       let batched = 0;
@@ -223,10 +226,15 @@ export const useAudioPreloader = (
           batched += Math.min(BATCH_SIZE, urls.length - i);
 
           const batch = urls.slice(i, i + BATCH_SIZE);
-          await Promise.all(batch.map(url => cacheOne(url, isStale)));
+          // A single download (including retries) can outlast the entire
+          // budget. Let the cache finish it without holding this loop open.
+          await Promise.race([Promise.all(batch.map(url => cacheOne(url, isStale))), expired]);
+          if (deadlineHit || isStale()) {
+            return { batched, abandoned: true, deadlineHit };
+          }
 
-          if (!deadlineHit && i + BATCH_SIZE < urls.length) {
-            await delay(BATCH_DELAY);
+          if (i + BATCH_SIZE < urls.length) {
+            await Promise.race([delay(BATCH_DELAY), expired]);
           }
         }
         return { batched, abandoned: false, deadlineHit };
@@ -364,12 +372,19 @@ export const useAudioPreloader = (
   useEffect(() => {
     if (!isReady || isSessionComplete) return;
 
-    const fresh = (currentWord ? [currentWord, ...wordQueue] : wordQueue).filter(
-      word => !preloadedIdsRef.current.has(word.root_id),
-    );
+    const seen = preloadedIdsRef.current;
+    const fresh: StudyWord[] = [];
+    if (currentWord && !seen.has(currentWord.root_id)) {
+      seen.add(currentWord.root_id);
+      fresh.push(currentWord);
+    }
+    for (const word of wordQueue) {
+      if (seen.has(word.root_id)) continue;
+      seen.add(word.root_id);
+      fresh.push(word);
+    }
     if (fresh.length === 0) return;
 
-    fresh.forEach(word => preloadedIdsRef.current.add(word.root_id));
     void topUpSessionAudio(fresh).catch((error: unknown) => {
       diagMark('preload.topup-error', { message: toError(error).message });
     });

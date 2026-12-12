@@ -8,13 +8,22 @@ export interface ReviewChunkQueryInputs {
   keySignature: string;
 }
 
+// All three enrichment hooks receive the same immutable batches. On refill,
+// reuse earlier batches' sorted IDs without keeping old sessions alive.
+const inputsByBatch = new WeakMap<readonly StudyWord[], ReviewChunkQueryInputs>();
+
 /**
  * Stable query identity for data fetched once per immutable review batch.
  * Sorting also makes equivalent reconstructed batches hit the same cache key.
  */
 export function getReviewChunkQueryInputs(wordBatch: readonly StudyWord[]): ReviewChunkQueryInputs {
+  const cached = inputsByBatch.get(wordBatch);
+  if (cached) return cached;
+
   const rootIds = [...new Set(wordBatch.map(word => word.root_id))].sort((a, b) => a - b);
-  return { rootIds, keySignature: rootIds.join(',') };
+  const inputs = { rootIds, keySignature: rootIds.join(',') };
+  inputsByBatch.set(wordBatch, inputs);
+  return inputs;
 }
 
 /**

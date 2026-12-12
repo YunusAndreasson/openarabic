@@ -40,14 +40,12 @@ import { getSessionProgress } from '@/utils/review/sessionProgress';
 // Consolidated counters and tracking data
 interface FSRSCounters {
   totalWords: number;
-  processedWords: number;
   /**
    * Words that have LEFT the session (graduated to criterion or hit the drill
    * cap). Drives progress/completion — a first correct recall of a still-drilling
    * word must NOT finish it, so this is distinct from a raw "known" count.
    */
   finishedWords: number;
-  uniqueWords: Set<RootId>;
 }
 
 /** Session-lifecycle latches for the queue. Local: nothing outside this hook
@@ -80,9 +78,7 @@ export function useFSRS({
   // Consolidated counters in a single ref
   const countersRef = useRef<FSRSCounters>({
     totalWords: 0,
-    processedWords: 0,
     finishedWords: 0,
-    uniqueWords: new Set<RootId>(),
   });
 
   // Priority queue for efficient reordering — the session's WORKING SET, not
@@ -98,7 +94,7 @@ export function useFSRS({
   // deliberately not added: a session that grew as you worked through it would
   // have no defined end, and the learner agreed to review what was due when they
   // started. They are picked up by the next session.
-  const backlogRef = useRef<StudyWord[]>([]);
+  const backlogRef = useRef({ words: [] as StudyWord[], offset: 0 });
 
   // Spacing queue to enforce minimum spacing between repeats
   const spacingQueueRef = useRef<SpacingState>(createSpacingState());
@@ -167,18 +163,19 @@ export function useFSRS({
    * Returns whether anything was added.
    */
   const refillWorkingSet = useCallback((): boolean => {
-    if (backlogRef.current.length === 0) return false;
+    const backlog = backlogRef.current;
+    if (backlog.offset >= backlog.words.length) return false;
 
     // The backlog was put in priority order when the session started, so the
     // next chunk is simply its head. Re-partitioning here scored and sorted
     // every remaining word on each refill — a forgetting-curve evaluation per
     // word, on the path between a grade and the next card.
     const nowMs = Date.now();
-    const chunk = backlogRef.current.slice(0, REVIEW_SESSION_CHUNK_SIZE);
-    backlogRef.current = backlogRef.current.slice(REVIEW_SESSION_CHUNK_SIZE);
+    // Advance a cursor instead of copying the entire remaining backlog per refill.
+    const chunk = backlog.words.slice(backlog.offset, backlog.offset + REVIEW_SESSION_CHUNK_SIZE);
+    backlog.offset += chunk.length;
 
     chunk.forEach(word => {
-      countersRef.current.uniqueWords.add(word.root_id);
       queueRef.current.push(word, calculateWordPriority(word, nowMs));
     });
 
@@ -231,15 +228,13 @@ export function useFSRS({
         REVIEW_SESSION_CHUNK_SIZE,
         nowMs,
       );
-      backlogRef.current = rest;
+      backlogRef.current = { words: rest, offset: 0 };
 
       // The whole backlog, not the chunk: this is the denominator of the
       // progress bar and the definition of "everything is done" in the rescue
       // path below. When it counted only the chunk, the bar reached 100% and the
       // session declared itself complete with words still waiting.
       countersRef.current.totalWords = effectiveDueWords.length;
-      countersRef.current.uniqueWords = new Set(sessionWords.map(word => word.root_id));
-      countersRef.current.processedWords = 0;
       countersRef.current.finishedWords = 0;
 
       // Reset spacing + drill state for the new session
@@ -293,7 +288,7 @@ export function useFSRS({
       setProgress(0);
       setIsEmpty(true);
       setIsComplete(false);
-      backlogRef.current = [];
+      backlogRef.current = { words: [], offset: 0 };
     }
   }, [dueWords, isLoading, onComplete, getNextWordWithSpacing, sessionEpoch]);
 
@@ -349,12 +344,6 @@ export function useFSRS({
           });
           return { status: 'rejected', reason: 'scheduler-error' };
         }
-
-        // Phase 1.2: Use FSRS-calculated due date (trust learning_steps: ['1m', '10m'])
-        // No need to override - FSRS handles this correctly
-        // Track session counters immediately
-        countersRef.current.processedWords += 1;
-        countersRef.current.uniqueWords.add(rootId);
 
         // In-session drilling decision (successive relearning to criterion).
         // Replaces the old flat-spacing requeue: a missed word is re-asked at an
@@ -609,6 +598,7 @@ export function useFSRS({
   const resetQueue = useCallback(() => {
     stateTrackingRef.current.queueInitialized = false;
     setWordQueue([]);
+    setAllSessionWords([]);
     setCurrentWord(null);
     setEnrichmentBatches([]);
     setProgress(0);
@@ -621,14 +611,12 @@ export function useFSRS({
     stateTrackingRef.current.isProcessingUpdate = false;
     countersRef.current = {
       totalWords: 0,
-      processedWords: 0,
       finishedWords: 0,
-      uniqueWords: new Set<RootId>(),
     };
     queueRef.current = new PriorityQueue<StudyWord>();
     spacingQueueRef.current = createSpacingState();
     drillRef.current = new Map();
-    backlogRef.current = [];
+    backlogRef.current = { words: [], offset: 0 };
   }, []);
 
   // Deliberately NO unmount cleanup that resets the queue. It would reset only

@@ -199,6 +199,24 @@ describe('useReview Hook - Grading', () => {
       expect(result.current.restudying).toBe(true);
     });
 
+    test('a late grade from an earlier repetition cannot advance the current card', async () => {
+      const word = createMockWord({ fsrs_reps: 1 });
+      useFSRS.mockReturnValue(fsrsState(mocks, word));
+      const { result, rerender } = await renderHook(() => useReview(), {
+        wrapper: createWrapper(),
+      });
+      await act(() => result.current.revealAnswer());
+      const previousGrade = result.current.grade;
+
+      useFSRS.mockReturnValue(fsrsState(mocks, { ...word, fsrs_reps: 2 }));
+      await rerender(undefined);
+      await act(() => {
+        expect(previousGrade('known')).toBe(false);
+      });
+      expect(mocks.mockUpdateWord).not.toHaveBeenCalled();
+      expect(result.current.revealed).toBe(false);
+    });
+
     test('a rejected known grade restores the revealed card and permits retry', async () => {
       const word = createMockWord();
       mocks.mockUpdateWord
@@ -481,6 +499,21 @@ describe('useReview Hook - Grading', () => {
       await waitFor(() => expect(router.replace).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_TAB));
       expect(router.dismiss).not.toHaveBeenCalled();
       canDismiss.mockRestore();
+    });
+
+    test('a rejected restudy grade on unmount does not start the cooldown', async () => {
+      const { wrapper, queryClient } = createHookTestWrapper();
+      const setQueryData = jest.spyOn(queryClient, 'setQueryData');
+      mocks.mockUpdateWord.mockResolvedValueOnce({ status: 'rejected', reason: 'scheduler-error' });
+      useFSRS.mockReturnValue({ ...fsrsState(mocks, createMockWord()), flushPendingWrites });
+      const view = await renderHook(() => useReview(), { wrapper });
+      await act(() => view.result.current.revealAnswer());
+      await act(() => view.result.current.grade('unknown'));
+      await act(() => view.unmount());
+
+      await waitFor(() => expect(mocks.mockInvalidateQueries).toHaveBeenCalled());
+      expect(mocks.mockUpdateWord).toHaveBeenCalledTimes(1);
+      expect(setQueryData).not.toHaveBeenCalled();
     });
 
     test('leaving without grading does not stamp a completed session', async () => {
