@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { JSX } from 'react';
+import type { SearchBarCommands } from 'react-native-screens';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -71,11 +72,26 @@ const keyExtractor = (word: StudyWord) => String(word.root_id);
 
 export default function DictionaryScreen(): JSX.Element {
   const { user } = useAuth();
-  return user ? <SavedWords userId={user.id} /> : <Redirect href={ROUTE_PATHS.DICTIONARY} />;
+  // A sheet can reopen this route with a different filter. Reset the list
+  // only when the requested scope changes, preserving it on Back from a word.
+  const { scope } = useLocalSearchParams<{ scope?: string }>();
+  const initialScope = scope && isDictionaryScope(scope) ? scope : 'all';
+  return user ? (
+    <SavedWords key={initialScope} userId={user.id} initialScope={initialScope} />
+  ) : (
+    <Redirect href={ROUTE_PATHS.DICTIONARY} />
+  );
 }
 
-function SavedWords({ userId }: { userId: string }): JSX.Element {
+function SavedWords({
+  userId,
+  initialScope,
+}: {
+  userId: string;
+  initialScope: DictionaryScope;
+}): JSX.Element {
   const router = useRouter();
+  const searchBarRef = useRef<SearchBarCommands>(null);
   const prefetchRootEnrichment = useRootEnrichmentPrefetch();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -96,18 +112,6 @@ function SavedWords({ userId }: { userId: string }): JSX.Element {
   // No refetch callback needed - mutation's onSuccess handles invalidation
   const { handleRootPress } = useStudyWordMutations();
   const { confirmReset } = useResetWordProgress();
-
-  // The memory-horizon, review-depth and words-to-revisit sheets open this
-  // screen *at* a scope. Validated rather than cast: the value arrives from a
-  // URL, and an unrecognised one must fall back to the whole dictionary instead
-  // of filtering it down to nothing.
-  //
-  // `isDictionaryScope`, NOT `isNarrowScope`: the leech sheet hands over
-  // `struggling`, which is a picker scope. Validating with the narrow test threw
-  // it away and opened the entire vocabulary — a filter that fails open, with
-  // nothing at the call site to show for it.
-  const { scope: scopeParam } = useLocalSearchParams<{ scope?: string }>();
-  const initialScope = scopeParam && isDictionaryScope(scopeParam) ? scopeParam : undefined;
 
   const {
     words,
@@ -211,6 +215,7 @@ function SavedWords({ userId }: { userId: string }): JSX.Element {
 
   const handleWordPress = useCallback(
     (word: StudyWord) => {
+      searchBarRef.current?.blur();
       closeOpenRow();
       // Warm the root explanation before the push, not after the screen mounts:
       // it renders directly under the hero there.
@@ -354,7 +359,11 @@ function SavedWords({ userId }: { userId: string }): JSX.Element {
       safeAreaEdges={['left', 'right']}
       style={styles.container}
     >
-      <HeaderSearchBar placeholder={STRINGS.SEARCH_WORDS} onQueryChange={setSearchQuery} />
+      <HeaderSearchBar
+        ref={searchBarRef}
+        placeholder={STRINGS.SEARCH_WORDS}
+        onQueryChange={setSearchQuery}
+      />
       <ScreenStateHandler
         isLoading={query.isLoading}
         isError={!!loadError}
@@ -385,9 +394,6 @@ function SavedWords({ userId }: { userId: string }): JSX.Element {
         </View>
       </ScreenStateHandler>
 
-      {/* Inline <BottomSheet> (what SettingsPicker uses), and rendered inside
-          this screen rather than at the root: this route is itself a modal, and
-          a root-level overlay draws behind a modal screen. */}
       <SettingsPicker
         isVisible={isScopePickerVisible}
         options={scopeOptions}

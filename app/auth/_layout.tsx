@@ -37,7 +37,6 @@ export default function AuthLayout(): JSX.Element {
       title,
       headerBackVisible,
       headerRight: renderAuthCloseButton,
-      isRegularScreen: true,
     });
 
   return (

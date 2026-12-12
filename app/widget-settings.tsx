@@ -1,4 +1,4 @@
-import { router, Stack, useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,12 +25,11 @@ export default function WidgetSettings() {
     <ScrollView
       contentContainerStyle={{
         paddingHorizontal: LAYOUT.SPACING.LARGE,
-        paddingTop: insets.top + LAYOUT.SPACING.LARGE,
+        paddingTop: LAYOUT.SPACING.LARGE,
         paddingBottom: insets.bottom + LAYOUT.SPACING.LARGE,
         gap: LAYOUT.SPACING.MEDIUM,
       }}
     >
-      <Stack.Screen options={{ title: STRINGS.SETTINGS }} />
       <ThemedText type="heading2">{STRINGS.HOME_WIDGET}</ThemedText>
       {!show && <ThemedText>{STRINGS.WIDGET_SETTINGS_UNAVAILABLE}</ThemedText>}
       {show && (

@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -81,13 +81,11 @@ export default function WidgetGuide() {
       contentContainerStyle={[
         styles.page,
         {
-          paddingTop: insets.top + LAYOUT.SPACING.LARGE,
+          paddingTop: LAYOUT.SPACING.LARGE,
           paddingBottom: insets.bottom + LAYOUT.SPACING.LARGE,
         },
       ]}
     >
-      <Stack.Screen options={{ title: STRINGS.WIDGET_TITLE, presentation: 'modal' }} />
-      <ThemedText type="heading2">{STRINGS.WIDGET_TITLE}</ThemedText>
       <View style={[styles.preview, { backgroundColor: colors.elevation2 }]}>
         <ThemedText type="label">{face.kind}</ThemedText>
         <ThemedText type="arabic" accessibilityLanguage="ar" align="right">

@@ -667,7 +667,7 @@ function ReviewContent({
   // the deep-linked route with Practice directly: handleClose deliberately
   // finalizes a real session, which is exactly what must not happen here.
   useEffect(() => {
-    if (!isLoading && isEmpty) router.replace(ROUTE_PATHS.PRACTICE_TAB);
+    if (!isLoading && isEmpty) router.dismissTo(ROUTE_PATHS.PRACTICE_TAB);
   }, [isEmpty, isLoading]);
 
   if (loadError) {
@@ -682,7 +682,10 @@ function ReviewContent({
         ]}
       >
         <ErrorState message={loadError} onRetry={retryLoad} />
-        <TextLink label={STRINGS.CANCEL} onPress={() => router.replace(ROUTE_PATHS.PRACTICE_TAB)} />
+        <TextLink
+          label={STRINGS.CANCEL}
+          onPress={() => router.dismissTo(ROUTE_PATHS.PRACTICE_TAB)}
+        />
       </View>
     );
   }

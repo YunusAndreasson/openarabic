@@ -26,7 +26,7 @@ import { STRINGS } from '@/constants/strings';
  * top right is where they reach for it.
  */
 export function ExploreSearchButton(): JSX.Element {
-  const handlePressAction = useCallback(() => router.push(ROUTE_PATHS.EXPLORE_SEARCH), []);
+  const handlePressAction = useCallback(() => router.navigate(ROUTE_PATHS.EXPLORE_SEARCH), []);
 
   return (
     <TransparentHeaderButton

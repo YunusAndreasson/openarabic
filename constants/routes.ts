@@ -28,11 +28,7 @@ export const ROUTE_PATHS = {
   LEGAL: '/(tabs)/account/legal',
 
   PRACTICE_DICTIONARY: '/(tabs)/practice/dictionary',
-  /**
-   * Word detail. Lives inside the practice stack (not at the root) so it pushes
-   * within the dictionary's modal instead of presenting behind it. Open it
-   * through `getPracticeWordRoute`.
-   */
+  /** Saved word detail in the Practice stack. Open through getPracticeWordRoute. */
   PRACTICE_WORD: '/(tabs)/practice/word',
   PRACTICE_DUE_WORDS: '/due-words',
   PRACTICE_MEMORY_RETENTION: '/memory-retention',

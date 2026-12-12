@@ -52,9 +52,7 @@ export default function SearchScreen(): JSX.Element {
    * second tap.
    *
    * `transitionEnd` is the frame the screen has finished arriving on, and both
-   * problems are gone by then. It is the same event this app already leans on
-   * for the opening direction — see the `screenListeners` note in
-   * `app/_layout.tsx`, which records that `closing: false` does fire.
+   * problems are gone by then.
    *
    * Once only: returning from a text should land the learner back on their
    * results, not reopen the keyboard over them.

@@ -50,7 +50,8 @@ export function ReviewReminderPanel({
   ) : null;
   const colors = useColors();
   const exit =
-    onContinue ?? (state === 'recovery' ? () => router.push(ROUTE_PATHS.EXPLORE_TAB) : undefined);
+    onContinue ??
+    (state === 'recovery' ? () => router.navigate(ROUTE_PATHS.EXPLORE_TAB) : undefined);
   const reading = exit ? (
     <ThemedButton
       title={STRINGS.CONTINUE_READING}

@@ -22,7 +22,7 @@ export function DictionaryButton(): JSX.Element | null {
 
   const hasStudyWords = useHasStudyWords(session?.user?.id);
 
-  const handlePressAction = useCallback(() => router.push(ROUTE_PATHS.PRACTICE_DICTIONARY), []);
+  const handlePressAction = useCallback(() => router.navigate(ROUTE_PATHS.PRACTICE_DICTIONARY), []);
 
   // Nothing to look at yet — the header stays clean until there is
   if (!hasStudyWords) {

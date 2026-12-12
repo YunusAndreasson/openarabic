@@ -5,7 +5,7 @@ import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn(), dismiss: jest.fn() },
+  router: { push: jest.fn(), dismissTo: jest.fn(), dismiss: jest.fn() },
   useIsFocused: () => true,
   useLocalSearchParams: () => ({}),
 }));
@@ -152,7 +152,7 @@ jest.mock('@/utils/reviewDiagnostics', () => {
 import ReviewScreen from '@/app/review';
 import { router } from 'expo-router';
 
-const mockReplace = jest.mocked(router.replace);
+const mockDismissTo = jest.mocked(router.dismissTo);
 
 describe('empty review route', () => {
   test('returns to Practice without rendering completion UI', async () => {
@@ -165,6 +165,6 @@ describe('empty review route', () => {
     expect(queryByText(/% complete/)).toBeNull();
     expect(queryByTestId('completion-screen')).toBeNull();
     expect(mockSubscribeDiag).not.toHaveBeenCalled();
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_TAB));
+    await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_TAB));
   });
 });

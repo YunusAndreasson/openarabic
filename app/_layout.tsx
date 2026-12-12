@@ -93,9 +93,8 @@ import {
 } from '@/utils/queryPersistence';
 import { reportQueryFailure } from '@/utils/queryMeta';
 import { retryWhileOnline } from '@/utils/queryRetry';
-import { flushPendingSheetNavigation } from '@/utils/sheetNavigation';
 
-// The tabs, the auth group and the password reset all fade. Declared here
+// The tabs and password reset fade. Declared here
 // rather than from inside a page, where an animation set by <Stack.Screen
 // options> only applies after the screen has mounted. Their headers are
 // already hidden by the root screen options.
@@ -105,12 +104,7 @@ const FADE_ROUTE_OPTIONS = { animation: 'fade' } as const;
 const AUTH_ROUTE_OPTIONS: NativeStackNavigationOptions =
   Platform.OS === 'android'
     ? { presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }
-    : { animation: 'fade', presentation: 'modal' };
-const ROOT_SCREEN_LISTENERS = {
-  transitionEnd: (event: { data: { closing: boolean } }) => {
-    if (event.data.closing) flushPendingSheetNavigation();
-  },
-};
+    : { presentation: 'modal' };
 
 // The expo-font config plugin (app.json) embeds all fonts natively on both
 // platforms, so useFonts gets an empty map that resolves immediately and the
@@ -628,20 +622,6 @@ function AppContent() {
                 // A screen that throws is replaced by this on its own, instead of the
                 // root boundary replacing the whole app. The tabs carry their own.
                 unstable_screenErrorBoundary={ScreenErrorFallback}
-                // Opportunistic, not the mechanism — see `sheetNavigation`.
-                //
-                // A sheet that navigates somewhere on its way out cannot present
-                // until its own dismissal finishes, and `transitionEnd` with
-                // `closing: true` is exactly that moment. Measured on Android,
-                // though, it never arrives: the closing screen leaves JS state
-                // before the native transition ends, so its listeners are gone
-                // by the time the event would be delivered (the opening
-                // `closing: false` does fire, which is how we know this is wired
-                // and not silent). iOS may deliver it, and if it does the
-                // navigation happens on that frame instead of on the backstop
-                // timer. Flushing on ANY closing transition is safe: the queue is
-                // only ever filled immediately before a dismissal.
-                screenListeners={ROOT_SCREEN_LISTENERS}
               >
                 <Stack.Screen name="first-page" />
                 <Stack.Screen name="(tabs)" options={FADE_ROUTE_OPTIONS} />
@@ -679,27 +659,34 @@ function AppContent() {
                   })}
                 />
                 <Stack.Screen
-                  name="dictionary/index"
+                  name="dictionary"
                   options={createNavigationOptions(colors, {
-                    headerShown: true,
-                    title: STRINGS.PUBLIC_DICTIONARY_TITLE,
-                    headerRight: renderCloseButton,
-                  })}
-                />
-                <Stack.Screen
-                  name="dictionary/word"
-                  options={createNavigationOptions(colors, {
-                    headerShown: true,
-                    title: STRINGS.WORD_DETAIL_TITLE,
-                    headerRight: renderCloseButton,
                     presentation: 'fullScreenModal',
                     gestureEnabled: false,
                   })}
                 />
+                <Stack.Screen
+                  name="widget-settings"
+                  options={createNavigationOptions(colors, {
+                    headerShown: true,
+                    title: STRINGS.SETTINGS,
+                  })}
+                />
+                <Stack.Screen
+                  name="widget-guide"
+                  options={createNavigationOptions(colors, {
+                    presentation: 'modal',
+                    headerShown: true,
+                    title: STRINGS.WIDGET_TITLE,
+                    headerRight: renderCloseButton,
+                  })}
+                />
+
                 <Stack.Protected guard={isAuthenticated} redirectTo={ROUTE_PATHS.PRACTICE_TAB}>
                   <Stack.Screen
                     name="review"
                     options={createNavigationOptions(colors, {
+                      presentation: 'modal',
                       headerShown: false,
                     })}
                   />

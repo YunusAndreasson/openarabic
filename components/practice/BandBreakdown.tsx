@@ -58,9 +58,6 @@ interface BandBreakdownProps {
  * component — so the next divergence has to be deliberate rather than quiet.
  */
 export function BandBreakdown({ bands, explainer }: BandBreakdownProps): JSX.Element {
-  // Dismiss the sheet, then open the band's words once it has actually gone.
-  // The sequencing — and why it cannot be a push, a replace, or a timer — lives
-  // in `dismissSheetThenNavigate`.
   const openScope = (scope: DictionaryScope) => {
     dismissSheetThenNavigate({ pathname: ROUTE_PATHS.PRACTICE_DICTIONARY, params: { scope } });
   };

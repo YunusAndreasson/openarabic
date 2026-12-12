@@ -39,14 +39,7 @@ interface WordDetailContentProps {
  * One saved word — hero, memory panel, FSRS stats, root family. Shared
  * between the root-level `/word-detail` sheet and the inline detail view
  * `words-to-revisit` swaps in over its own list, so opening a word from that
- * list no longer needs a second navigation (dismiss the list sheet, wait for
- * iOS to finish closing it, present a new screen — see `sheetNavigation.ts`
- * for why that round trip costs the better part of a second on iOS).
- *
- * `handleOpenInDictionary` and `handleOpenFamilyMember` still go through
- * `dismissSheetThenNavigate`: their destination is the practice tab's own
- * word screen, which is a different navigation context no matter which sheet
- * this content is rendered inside, so that hop is unavoidable there.
+ * list keeps the list and its scroll position inside the same sheet.
  */
 export const WordDetailContent = ({
   rootId,
@@ -73,17 +66,10 @@ export const WordDetailContent = ({
   } = useSavedWordDetail(rootId);
 
   const handleOpenInDictionary = () => {
-    // Two navigations that iOS refuses to overlap: UIKit will not present from
-    // a controller that is still dismissing, so the push is queued until this
-    // content's own sheet has gone. This lands on the Practice tab — the row
-    // says so.
     dismissSheetThenNavigate(getPracticeWordRoute(rootId));
   };
 
   const handleOpenFamilyMember = (memberRootId: RootId) => {
-    // Same two-step as `handleOpenInDictionary`, and for the same reason: this
-    // sheet has to be gone before the practice tab's own word screen can
-    // present over it.
     dismissSheetThenNavigate(getPracticeWordRoute(memberRootId));
   };
 

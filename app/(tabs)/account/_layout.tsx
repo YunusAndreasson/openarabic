@@ -7,6 +7,8 @@ import { useColors } from '@/hooks/theme/useColors';
 import { AppTab } from '@/types/enums';
 import { createNavigationOptions, createTabHeaderOptions } from '@/utils/navigation';
 
+export const unstable_settings = { anchor: 'index' };
+
 export default function AccountLayout() {
   const colors = useColors();
   const { user } = useAuth();
@@ -23,7 +25,6 @@ export default function AccountLayout() {
     (title: string) =>
       createNavigationOptions(colors, {
         title,
-        isRegularScreen: true,
       }),
     [colors],
   );

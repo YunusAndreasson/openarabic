@@ -1402,24 +1402,10 @@ export function useReview({
       finalizeSession();
     });
 
-    // Schedule navigation with timer cleanup
-    setTimer(
-      'navigation',
-      () => {
-        if (onClose) {
-          onClose();
-        } else if (fromRemember) {
-          router.replace(ROUTE_PATHS.PRACTICE_TAB);
-        } else {
-          // Replaces instead when the session is the only screen on the stack
-          // (opened from a reminder or a link while the app was closed), where
-          // `dismiss()` left the ✕ and the completion screen's "Continue" both
-          // doing nothing.
-          dismissOrReplace(ROUTE_PATHS.PRACTICE_TAB);
-        }
-      },
-      100,
-    );
+    // The pending grade is already committed above. Start the native exit now.
+    if (onClose) onClose();
+    else if (fromRemember) router.dismissTo(ROUTE_PATHS.PRACTICE_TAB);
+    else dismissOrReplace(ROUTE_PATHS.PRACTICE_TAB);
   };
 
   // Count each root once, including a grade committed by the exit itself.

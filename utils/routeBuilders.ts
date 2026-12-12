@@ -85,19 +85,14 @@ export const getDictionaryRoute = (query: string) =>
 export const getDictionaryWordRoute = (rootId: RootId) =>
   ({ pathname: ROUTE_PATHS.DICTIONARY_WORD, params: { rootId } }) satisfies Href;
 
-/**
- * Word detail. Lives inside the practice stack (not at the root) so it pushes
- * within the dictionary's modal instead of presenting behind it.
- */
+/** Saved word detail within the Practice stack. */
 export const getPracticeWordRoute = (rootId: RootId) =>
   ({ pathname: ROUTE_PATHS.PRACTICE_WORD, params: { rootId } }) satisfies Href;
 
 /**
  * The word sheet, at the ROOT of the navigator rather than inside a tab.
  *
- * `getPracticeWordRoute` above is tab-scoped by design — it has to push inside
- * the dictionary's modal. This one is opened from the Explore tab, where that
- * path would jump tabs before the sheet ever appeared, so it is a root-level
+ * The Explore rail keeps the current tab by opening this root-level
  * `formSheet` alongside `/words-to-revisit` and presents over whichever tab the
  * learner is on.
  */

@@ -48,7 +48,6 @@ import {
 import { firstLoadError } from '@/utils/firstLoadError';
 import { useRootIdParam } from '@/utils/routeParams';
 import { getWordUsage, type WordForm } from '@/utils/wordUsage';
-import { dismissAllThenNavigate } from '@/utils/sheetNavigation';
 
 const SENTENCE_EXAMPLES_LIMIT = 5;
 
@@ -188,20 +187,8 @@ function DictionaryWordDetail({
   };
 
   const handleOpenArticle = (article: SentenceArticle, sentenceId: number) => {
-    if (publicEntry) {
-      router.push(
-        getArticleRoute(article.id, { disableAutoScroll: true, sentenceId, source: 'word' }),
-      );
-      return;
-    }
-    // `disableAutoScroll`: the reader normally resumes at the learner's
-    // last-read sentence, which is the wrong place to land when the article was
-    // opened from one word somewhere inside it.
-    //
-    // `dismissAllThenNavigate`, not `push`: this screen sits inside the
-    // dictionary's modal and the reader is itself a root-level modal, so the
-    // stack has to be emptied before the reader can present.
-    dismissAllThenNavigate(
+    // Keep the word and its search results in place underneath the reader.
+    router.push(
       getArticleRoute(article.id, { disableAutoScroll: true, sentenceId, source: 'word' }),
     );
   };
@@ -212,9 +199,6 @@ function DictionaryWordDetail({
       safeAreaEdges={['left', 'right']}
       style={styles.container}
     >
-      {/* The header said the literal word "Word" above whichever word you had
-          opened. Stack.Title sets the title alone, so the layout's CloseButton
-          and the rest of its header options stay. */}
       <Stack.Title>{englishText || STRINGS.WORD_DETAIL_TITLE}</Stack.Title>
       <ScrollView
         testID="dictionary-word-content"
