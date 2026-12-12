@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { JSX } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -67,6 +67,7 @@ const ROW_FADE_IN_STYLE = fadeInStyle(TIMING_CONFIG.MEDIUM.duration, 'backwards'
 // Search and sorting replace the visible collection. Retaining a recycled
 // item's position can jump past the header when an empty search is cleared.
 const DISABLED_SCROLL_ANCHORING = { disabled: true };
+const keyExtractor = (word: StudyWord) => String(word.root_id);
 
 export default function DictionaryScreen(): JSX.Element {
   const { user } = useAuth();
@@ -122,6 +123,10 @@ function SavedWords({ userId }: { userId: string }): JSX.Element {
   } = useDictionaryList({ studyWords: studyWords || [], initialScope });
 
   const [isScopePickerVisible, setScopePickerVisible] = useState(false);
+
+  const openRowRef = useRef<(() => void) | null>(null);
+  const closeOpenRow = useCallback(() => openRowRef.current?.(), []);
+  useEffect(closeOpenRow, [closeOpenRow, scope, searchQuery, sortDirection, sortField]);
 
   // No jump to the top on re-sort any more.
   //
@@ -206,17 +211,14 @@ function SavedWords({ userId }: { userId: string }): JSX.Element {
 
   const handleWordPress = useCallback(
     (word: StudyWord) => {
+      closeOpenRow();
       // Warm the root explanation before the push, not after the screen mounts:
       // it renders directly under the hero there.
       prefetchRootEnrichment(word.root_id);
       router.push(getPracticeWordRoute(word.root_id));
     },
-    [prefetchRootEnrichment, router],
+    [closeOpenRow, prefetchRootEnrichment, router],
   );
-
-  // Stable identity per word so recycling, deletions, and sort flips keep
-  // rows anchored (maintainVisibleContentPosition anchors by key).
-  const keyExtractor = useCallback((word: StudyWord) => String(word.root_id), []);
 
   const handleResetProgress = useCallback(
     (word: StudyWord) => {
@@ -237,6 +239,7 @@ function SavedWords({ userId }: { userId: string }): JSX.Element {
       <Animated.View style={ROW_FADE_IN_STYLE}>
         <DictionaryWordRow
           word={props.item}
+          openRowRef={openRowRef}
           sortField={sortField}
           nowMs={nowMs}
           onPress={handleWordPress}
@@ -361,6 +364,7 @@ function SavedWords({ userId }: { userId: string }): JSX.Element {
         <View style={styles.contentContainer}>
           <FlashList
             testID="dictionary-word-list"
+            onScrollBeginDrag={closeOpenRow}
             maintainVisibleContentPosition={DISABLED_SCROLL_ANCHORING}
             data={words}
             renderItem={renderItem}

@@ -443,20 +443,23 @@ export function useReview({
     micStreamOpen: isMicStreamOpen?.() ?? false,
   }));
 
-  // Monotonic token for playAudio calls. play() returning false can mean the
-  // call was superseded by a newer play (or a stop); the cache self-heal retry
-  // must only run for the LATEST call, or a stale retry would invalidate a
-  // healthy file and hijack the newer playback it lost to.
+  // Claim playback before the microphone handoff. A slow handoff must never
+  // turn a previous tap into the newest request. Advance the token BEFORE
+  // cancelling because the watcher can invoke its finish callback inline.
   const playAudioSeqRef = useRef(0);
+  const supersedeAudio = useCallback(() => {
+    const seq = ++playAudioSeqRef.current;
+    promptWatchRef.current?.cancel();
+    promptWatchRef.current = null;
+    return seq;
+  }, []);
 
-  // Utility to stop audio safely
   const stopAudioSafely = useCallback(() => {
-    // A user-initiated stop also outdates any pending self-heal retry.
-    playAudioSeqRef.current++;
+    supersedeAudio();
     simpleAudioService.stop().catch(() => {
       // Silent failure
     });
-  }, []);
+  }, [supersedeAudio]);
 
   const triggerCompletionTransition = useCallback(() => {
     if (stateRefs.current.completionTriggered) return;
@@ -497,7 +500,7 @@ export function useReview({
     isReady: isAudioReady,
     resolveCached,
     forgetCached,
-  } = useAudioPreloader(wordQueue, isComplete);
+  } = useAudioPreloader(wordQueue, isComplete, currentWord);
 
   // Derive currentSentence directly from currentWord (React 19 auto-memoizes)
   const currentSentence = { wordForm: currentWord?.root?.letters ?? '' };
@@ -525,6 +528,14 @@ export function useReview({
       ? currentWord?.root?.meaning || STRINGS.NO_TRANSLATION_AVAILABLE
       : '';
   const restudying = restudyKey !== null && restudyKey === currentWordKey;
+
+  // Invalidate pending handoffs even when the next card has no audio or
+  // the screen unmounts before its passive cleanup.
+  useLayoutEffect(() => {
+    return () => {
+      supersedeAudio();
+    };
+  }, [currentWordKey, supersedeAudio]);
 
   // Bring the card back only once the new word is committed. A layout effect,
   // not a passive one: this runs after the commit that carries the new content
@@ -696,20 +707,17 @@ export function useReview({
   // outlives. Quick mode still covers the genuine miss: a card reached before
   // the background preload got to it.
   const playAudio = useCallback(
-    async (url: string, onResolved?: (detail: PlayAudioDetail) => void) => {
-      if (!url) return false;
+    async (url: string, seq: number, onResolved?: (detail: PlayAudioDetail) => void) => {
+      if (!url || seq !== playAudioSeqRef.current || closingRef.current) return false;
 
-      // Claim this request before the first asynchronous cache lookup. If an
-      // older cold-cache request resumes after a newer card/replay has already
-      // started, it must not become "latest" merely because its lookup was
-      // slower and replace the audio the learner just asked for.
-      const seq = ++playAudioSeqRef.current;
-
-      const preloaded = resolveCached(url);
+      const preloaded = resolveCached(url, true);
       // Reported rather than inferred: a play-time cache miss and a cache
       // self-heal both cost seconds, and from the outside they look identical
       // to a player that simply refused to load.
-      const detail: PlayAudioDetail = { cacheMissed: preloaded === undefined, healed: false };
+      const detail: PlayAudioDetail = {
+        cacheMissed: !preloaded || preloaded === url,
+        healed: false,
+      };
       const report = (started: boolean): boolean => {
         onResolved?.(detail);
         return started;
@@ -739,8 +747,10 @@ export function useReview({
         // the file we just deleted.
         if (localPath !== url && !simpleAudioService.playerCreationBlocked) {
           detail.healed = true;
-          forgetCached(url);
+          await forgetCached(url);
+          if (playAudioSeqRef.current !== seq) return report(false);
           await audioCache.invalidate(url);
+          if (playAudioSeqRef.current !== seq) return report(false);
           const freshPath = await audioCache.getAudio(url, { quick: true });
           if (playAudioSeqRef.current !== seq) return report(false);
           return report(await simpleAudioService.play(makeTrack(freshPath), REVIEW_PLAY_OPTIONS));
@@ -763,26 +773,36 @@ export function useReview({
    * Racing the two lost — the answer began while the microphone was still open,
    * which is exactly what it sounded like.
    *
-   * The card check is the other half. `simpleAudioService.play()` resolves
-   * purely by call order and has no notion of which card a call belongs to, so a
-   * handoff still in flight when the card moves on (a fast restudy "Continue", a
-   * grade) would hijack whatever the next card is already playing.
-   *
-   * Three call sites pasted this guard; two carried a comment pointing back at
-   * the first. Resolves `false` when the card changed, so callers can tell "did
-   * not play" from "played".
+   * A replay that interrupts the initial prompt inherits its hands-free
+   * gate. Only the replacement clip may hand the session back to the mic.
    */
   const playAfterHandoff = useCallback(
-    (url: string): Promise<boolean> => {
-      const keyAtRequest = timeRefs.current.lastProcessedWordId;
-      return playbackPriority(true)
-        .catch(handleError)
-        .then(() => {
-          if (timeRefs.current.lastProcessedWordId !== keyAtRequest) return false;
-          return playAudio(url);
-        });
+    async (url: string, replayPrompt = false): Promise<boolean> => {
+      if (closingRef.current || stateRefs.current.completionTriggered) return false;
+      const seq = supersedeAudio();
+      const movedOn = () => seq !== playAudioSeqRef.current;
+      await playbackPriority(true).catch(handleError);
+      const started = await playAudio(url, seq);
+      if (movedOn()) return false;
+      if (replayPrompt) {
+        const finishReplay = () => {
+          if (movedOn()) return;
+          promptWatchRef.current = null;
+          void playbackPriority(false).catch(handleError);
+          setPromptAudioDoneKey(currentWordKey);
+        };
+        if (started) {
+          promptWatchRef.current = {
+            key: currentWordKey,
+            cancel: watchPromptFinish(finishReplay, movedOn),
+          };
+        } else {
+          finishReplay();
+        }
+      }
+      return started;
     },
-    [playAudio, playbackPriority],
+    [currentWordKey, playAudio, playbackPriority, supersedeAudio],
   );
 
   // Disclose the English meaning without advancing or flipping the card: set
@@ -1132,15 +1152,10 @@ export function useReview({
     // microphone opens over the Arabic.
     setPromptAudioDoneKey(null);
 
-    // Cancel a still-running watcher from a previous card before this one's.
-    if (promptWatchRef.current && promptWatchRef.current.key !== keyForRun) {
-      promptWatchRef.current.cancel();
-      promptWatchRef.current = null;
-    }
-
-    // The card advanced if lastProcessedWordId no longer points at this run.
-    const movedOn = (): boolean => timeRefs.current.lastProcessedWordId !== keyForRun;
+    const seq = supersedeAudio();
+    const movedOn = (): boolean => seq !== playAudioSeqRef.current;
     const markDone = (): void => {
+      if (movedOn()) return;
       // Give the microphone its session back the moment the word is over —
       // before the learner can tap, so the tap still lands on a live stream.
       //
@@ -1150,9 +1165,6 @@ export function useReview({
       // instead would only delay the gate that lets the learner tap at all.
       void setPlaybackPriorityEvent(false).catch(handleError);
       if (promptWatchRef.current?.key === keyForRun) promptWatchRef.current = null;
-      // A stale watcher (the card already advanced) would publish an old key,
-      // which hands-free arming harmlessly ignores — but skip the re-render.
-      if (movedOn()) return;
       diagMark('prompt.done');
       setPromptAudioDoneKey(keyForRun);
     };
@@ -1183,19 +1195,19 @@ export function useReview({
     setPlaybackPriorityEvent(true)
       .catch(handleError)
       .then(() =>
-        playAudio(audioUrl, detail => {
+        playAudio(audioUrl, seq, detail => {
           playDetail = detail;
         }),
       )
       .then(started => {
         const playMs = Date.now() - playStartedAt;
         endPromptPlay({ started, movedOn: movedOn() });
+        if (movedOn()) return;
         // Read at the moment the prompt played, not later: a prompt that ran on
         // a record-capable session — or with the input stream still open, which
         // is the same thing said by the native side — is the "I hear nothing"
         // card, and these are the only fields that say so. See PromptSnapshot.
         recordPromptPlay(keyForRun, { started, playMs, ...playDetail, ...getSessionShape() });
-        if (movedOn()) return;
         // Playback didn't start (cache miss / play failure) — don't strand the
         // voice mic waiting; let it arm now.
         if (!started) {
@@ -1234,6 +1246,7 @@ export function useReview({
       })
       .catch((err: unknown) => {
         endPromptPlay({ started: false, error: true });
+        if (movedOn()) return;
         recordPromptPlay(keyForRun, {
           started: false,
           playMs: Date.now() - playStartedAt,
@@ -1249,6 +1262,7 @@ export function useReview({
     isComplete,
     showTranslation,
     playAudio,
+    supersedeAudio,
     isAudioPreloading,
     isAudioReady,
   ]);
@@ -1268,9 +1282,10 @@ export function useReview({
       // Replaying the same word supersedes an in-flight prompt with itself:
       // the learner heard part of it, then asked for it again.
       recordPromptCut('replay');
-      playAfterHandoff(audioUrl).catch(handleError);
+      const pendingPrompt = !revealed && promptAudioDoneKey !== currentWordKey;
+      playAfterHandoff(audioUrl, pendingPrompt).catch(handleError);
     }
-  }, [currentWord, playAfterHandoff]);
+  }, [currentWord, currentWordKey, revealed, promptAudioDoneKey, playAfterHandoff]);
 
   /**
    * Play the current card's prompt again after the app comes back.
@@ -1317,15 +1332,12 @@ export function useReview({
    * making no background network calls (a warm session is `net: 0`; the debug
    * HUD turns red otherwise). A tap that has to fetch is the learner's choice.
    */
-  const playSentenceAudio = useCallback(
-    async (storagePath: string) => {
-      const audioUrl = generateStorageUrl('audio', storagePath);
-      if (audioUrl) {
-        playAudio(audioUrl).catch(handleError);
-      }
-    },
-    [playAudio],
-  );
+  const playSentenceAudio = async (storagePath: string) => {
+    const audioUrl = generateStorageUrl('audio', storagePath);
+    if (audioUrl) {
+      playAudio(audioUrl, supersedeAudio()).catch(handleError);
+    }
+  };
 
   // No haptic here. Every route into this — the header's close button, the
   // completion screen's Continue, "Review N more" — is a control that owns its
@@ -1522,11 +1534,6 @@ export function useReview({
         abortControllerRef.current.abort();
         abortControllerRef.current = null;
       }
-
-      // Cancel any in-flight prompt-finish watcher so its interval/subscription
-      // doesn't outlive the screen.
-      promptWatchRef.current?.cancel();
-      promptWatchRef.current = null;
 
       stateRefs.current.completionTriggered = true;
       stateRefs.current.progressUpdatedForCompletion = false;

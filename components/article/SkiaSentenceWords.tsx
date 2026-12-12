@@ -182,7 +182,7 @@ const SentenceWordsInternal = function SkiaSentenceWords({
     if (width > 0) {
       setAvailableWidth(width);
     }
-  }, [availableWidth]);
+  }, [availableWidth, gpuAvailable, fontManager]);
 
   const handleBlockLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
@@ -225,7 +225,33 @@ const SentenceWordsInternal = function SkiaSentenceWords({
     ),
   );
 
-  if (!gpuAvailable) {
+  // Paragraphs are built and measured together, from fresh: the ink overhang is
+  // measured on the paragraph as laid out at `PARAGRAPH_LAYOUT_WIDTH`, and the
+  // canvas lays it out again at its own width when it draws.
+  // Until the block has a width there is no canvas or hit target to draw.
+  const wordsToPaint = gpuAvailable && fontManager && availableWidth !== null ? words : [];
+  const paintedWords = wordsToPaint.map(word => {
+    const shape = (size: number) => {
+      const paragraph = buildWordParagraph({
+        word,
+        colors,
+        fontSize: size,
+        fontFamily,
+        fontManager,
+      });
+      return { word, paragraph, metrics: measureSentenceWord(paragraph, size, fontFamily) };
+    };
+    const shaped = shape(fontSize);
+    // Keep a long vocalised word intact on a narrow window at large type.
+    const inkWidth = Math.max(shaped.metrics.outerWidth, shaped.metrics.boxWidth);
+    return availableWidth !== null && inkWidth > availableWidth
+      ? shape(Math.max(1, Math.floor((fontSize * availableWidth) / inkWidth)))
+      : shaped;
+  });
+
+  // An invisible word with a working press target is worse than losing the
+  // colours for this sentence. Keep every word visible and interactive.
+  if (!gpuAvailable || !fontManager || paintedWords.some(({ paragraph }) => !paragraph)) {
     return (
       <View style={[styles.wordsContainer, styles.fallbackRow]}>
         {words.map((word, index) => {
@@ -261,30 +287,6 @@ const SentenceWordsInternal = function SkiaSentenceWords({
       </View>
     );
   }
-
-  // Paragraphs are built and measured together, from fresh: the ink overhang is
-  // measured on the paragraph as laid out at `PARAGRAPH_LAYOUT_WIDTH`, and the
-  // canvas lays it out again at its own width when it draws.
-  // Until the block has a width there is no canvas or hit target to draw.
-  const wordsToPaint = availableWidth === null ? [] : words;
-  const paintedWords = wordsToPaint.map(word => {
-    const shape = (size: number) => {
-      const paragraph = buildWordParagraph({
-        word,
-        colors,
-        fontSize: size,
-        fontFamily,
-        fontManager,
-      });
-      return { word, paragraph, metrics: measureSentenceWord(paragraph, size, fontFamily) };
-    };
-    const shaped = shape(fontSize);
-    // Keep a long vocalised word intact on a narrow window at large type.
-    const inkWidth = Math.max(shaped.metrics.outerWidth, shaped.metrics.boxWidth);
-    return availableWidth !== null && inkWidth > availableWidth
-      ? shape(Math.max(1, Math.floor((fontSize * availableWidth) / inkWidth)))
-      : shaped;
-  });
 
   const layout =
     availableWidth === null

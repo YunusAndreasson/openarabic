@@ -358,6 +358,31 @@ describe('SkiaSentenceWords', () => {
     });
   });
 
+  test('one failed paragraph leaves the whole sentence readable and interactive', async () => {
+    const build = paragraphs.buildWordParagraph;
+    jest
+      .spyOn(paragraphs, 'buildWordParagraph')
+      .mockImplementation(options =>
+        options.word.word_form === WORDS[1]!.word_form ? null : build(options),
+      );
+    const onWordLongPress = jest.fn();
+    const screen = await render(
+      <SkiaSentenceWords
+        words={WORDS}
+        onWordLongPress={onWordLongPress}
+        selectedRootIds={NO_SELECTION}
+      />,
+    );
+
+    await layOut(screen);
+    for (const word of WORDS) {
+      expect(screen.getByText(word.word_form)).toBeOnTheScreen();
+    }
+    measuring(screen, /^sentence-word-/, (cb: MeasureCallback) => cb(1, 2, 3, 4));
+    await fireEvent(screen.getByTestId('sentence-word-1'), 'longPress');
+    expect(onWordLongPress).toHaveBeenCalledWith(WORDS[1], { x: 1, y: 2, width: 3, height: 4 });
+  });
+
   describe('without a GPU', () => {
     beforeEach(() => {
       jest.mocked(useSkiaGpuAvailable).mockReturnValue(false);

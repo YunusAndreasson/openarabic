@@ -49,6 +49,9 @@ jest.mock('@/utils/layoutUtils', () => ({
   createPadding: () => ({}),
 }));
 
+const mockClose = jest.fn();
+const mockMount = jest.fn();
+
 // Render the swipeable inline: children plus the right-actions panel, so the
 // swipe action buttons are reachable without gesture simulation.
 //
@@ -66,22 +69,32 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
     (
       props: {
         children?: React.ReactNode;
+        onSwipeableOpenStartDrag: () => void;
+        onSwipeableClose: () => void;
         renderRightActions?: (
           progress: { value: number; get: () => number },
           drag: { value: number; get: () => number },
         ) => React.ReactNode;
       },
-      _ref: unknown,
-    ) =>
-      MockReact.createElement(
+      ref: unknown,
+    ) => {
+      MockReact.useImperativeHandle(ref, () => {
+        mockMount();
+        return { close: mockClose };
+      }, []);
+      return MockReact.createElement(
         View,
-        null,
+        {
+          onSwipeableOpenStartDrag: props.onSwipeableOpenStartDrag,
+          onSwipeableClose: props.onSwipeableClose,
+        },
         props.children,
         // The real signature passes shared values; the actions read `drag`.
         props.renderRightActions
           ? props.renderRightActions({ value: 0, get: () => 0 }, { value: 0, get: () => 0 })
           : null,
-      ),
+      );
+    },
   );
   return { __esModule: true, default: MockSwipeable, Pressable };
 });
@@ -163,6 +176,62 @@ describe('DictionaryWordRow', () => {
   });
 
   describe('Swipe Actions', () => {
+    const swipeRow = (word: StudyWord, openRowRef: React.RefObject<(() => void) | null>) => (
+      <DictionaryWordRow
+        word={word}
+        openRowRef={openRowRef}
+        sortField="difficulty"
+        nowMs={Date.parse('2024-01-02T00:00:00Z')}
+        onPress={mockOnPress}
+        onRemove={mockOnRemove}
+        onResetProgress={mockOnResetProgress}
+      />
+    );
+
+    test('a late close from the previous row leaves the new row in control', async () => {
+      const openRowRef = React.createRef<() => void>();
+      const { getByText } = await render(
+        <>
+          {swipeRow(createMockWord(), openRowRef)}
+          {swipeRow(
+            createMockWord({
+              root_id: rootId(43),
+              root: { ...createMockWord().root!, id: 43, letters: 'قرأ' },
+            }),
+            openRowRef,
+          )}
+        </>,
+      );
+      const first = getByText('كتب');
+      const second = getByText('قرأ');
+      await fireEvent(first, 'swipeableOpenStartDrag');
+      await fireEvent.press(first);
+      expect(mockOnPress).not.toHaveBeenCalled();
+      await fireEvent(second, 'swipeableOpenStartDrag');
+      expect(mockClose).toHaveBeenCalledTimes(1);
+      await fireEvent(first, 'swipeableClose');
+      openRowRef.current?.();
+      expect(mockClose).toHaveBeenCalledTimes(2);
+      await fireEvent(second, 'swipeableClose');
+      expect(openRowRef.current).toBeNull();
+      await fireEvent.press(second);
+      expect(mockOnPress).toHaveBeenCalledTimes(1);
+    });
+
+    test('recycling replaces only an active swipeable and the first tap opens the new word', async () => {
+      const openRowRef = React.createRef<() => void>();
+      const { getByText, rerender } = await render(swipeRow(createMockWord(), openRowRef));
+      await rerender(swipeRow(createMockWord({ root_id: rootId(43) }), openRowRef));
+      expect(mockMount).toHaveBeenCalledTimes(1);
+      await fireEvent(getByText('كتب'), 'swipeableOpenStartDrag');
+      const next = createMockWord({ root_id: rootId(44) });
+      await rerender(swipeRow(next, openRowRef));
+      expect(mockMount).toHaveBeenCalledTimes(2);
+      expect(openRowRef.current).toBeNull();
+      await fireEvent.press(getByText('كتب'));
+      expect(mockOnPress).toHaveBeenCalledWith(next);
+    });
+
     test('calls onResetProgress with word when reset action is pressed', async () => {
       const word = createMockWord();
       const { getByLabelText } = await renderRow(word);

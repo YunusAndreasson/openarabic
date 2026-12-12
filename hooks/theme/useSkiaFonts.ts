@@ -32,61 +32,43 @@ const FONT_SOURCES: Record<SkiaFontFamily, number> = {
   'Noto Nastaliq Urdu': nastaliqFont,
 };
 
-/**
- * App-wide singleton TypefaceFontProvider.
- *
- * Skia's own useFonts() loads and parses every font file per component
- * instance — with one Skia word component per Arabic word that meant
- * hundreds of redundant ~4MB font loads per article. The typefaces are
- * loaded exactly once here and shared by every ParagraphBuilder.
- */
-const sharedFontManager = createExternalStore<SkTypefaceFontProvider | null>(null);
-let fontLoadPromise: Promise<void> | null = null;
+// Each face gets its own immutable provider. Switching while an earlier load is
+// pending never exposes the wrong face or wakes subscribers to another family.
+function createFontStore(family: string, source: number) {
+  const store = createExternalStore<SkTypefaceFontProvider | null>(null);
+  let loading = false;
 
-const loadSharedFontManager = (): Promise<void> => {
-  if (!fontLoadPromise) {
-    fontLoadPromise = Promise.all(
-      Object.entries(FONT_SOURCES).map(async ([familyName, source]) => {
-        const asset = Image.resolveAssetSource(source);
-        if (!asset) {
-          throw new Error(`Couldn't resolve the font asset for ${familyName}`);
-        }
-        const data = await Skia.Data.fromURI(asset.uri);
-        try {
-          // Throws a SkiaDecodeError on bytes that are not a font Skia can read.
-          return [familyName, Skia.Typeface.MakeFromData(data)] as const;
-        } catch (error) {
-          throw new Error(`Couldn't create typeface for ${familyName}`, { cause: error });
-        }
-      }),
-    )
-      .then(entries => {
-        const manager = Skia.TypefaceFontProvider.Make();
-        for (const [familyName, typeface] of entries) {
-          manager.registerFont(typeface, familyName);
-        }
-        sharedFontManager.set(manager);
-      })
-      .catch((error: unknown) => {
-        // Allow a retry on the next subscriber if loading failed (e.g. dev server hiccup)
-        fontLoadPromise = null;
-        if (__DEV__) {
-          console.warn('[useSkiaFonts] Failed to load Arabic fonts', error);
-        }
-      });
+  async function load() {
+    loading = true;
+    try {
+      const asset = Image.resolveAssetSource(source);
+      if (!asset) throw new Error(`Couldn't resolve the font asset for ${family}`);
+      const data = await Skia.Data.fromURI(asset.uri);
+      const typeface = Skia.Typeface.MakeFromData(data);
+      const manager = Skia.TypefaceFontProvider.Make();
+      manager.registerFont(typeface, family);
+      store.set(manager);
+    } catch (error) {
+      if (__DEV__) console.warn(`[useSkiaFonts] Failed to load ${family}`, error);
+    } finally {
+      loading = false;
+    }
   }
-  return fontLoadPromise;
-};
 
-// Every subscribe asks for the load, not only the first: a failed load clears
-// its promise, and the next component to mount retries it.
-const subscribeToFontManager = (callback: () => void) => {
-  const unsubscribe = sharedFontManager.subscribe(callback);
-  void loadSharedFontManager();
-  return unsubscribe;
-};
+  return {
+    get: () => store.get(),
+    subscribe: (listener: () => void) => {
+      const unsubscribe = store.subscribe(listener);
+      // A new subscriber retries a failed load, even if other readers remain.
+      if (!loading && !store.get()) void load();
+      return unsubscribe;
+    },
+  };
+}
 
-const getFontManagerSnapshot = () => sharedFontManager.get();
+const fontStores = Object.fromEntries(
+  Object.entries(FONT_SOURCES).map(([family, source]) => [family, createFontStore(family, source)]),
+) as Record<SkiaFontFamily, ReturnType<typeof createFontStore>>;
 
 export interface UseSkiaFontsResult {
   /** Whether fonts are ready to use */
@@ -95,7 +77,7 @@ export interface UseSkiaFontsResult {
   fontSize: number;
   /** Current font family name for Skia rendering */
   fontFamily: SkiaFontFamily;
-  /** Shared Skia font manager for ParagraphBuilder (null until loaded once per app session) */
+  /** Shared provider for the selected face, null until loading succeeds */
   fontManager: SkTypefaceFontProvider | null;
 }
 
@@ -112,13 +94,13 @@ export const useSkiaFonts = (): UseSkiaFontsResult => {
   // older build's, or a corrupted one — was painted at face value.
   const fontSize = useAppSelector(selectArabicFontSize);
 
-  const fontManager = useSyncExternalStore(subscribeToFontManager, getFontManagerSnapshot);
-
   // No `|| 'Noto Sans Arabic'` fallback: `selectArabicFont` has already
   // narrowed the persisted name to an ArabicFontName, and the map is total over
   // those, so the lookup cannot miss. The fallback could only fire for a key the
   // type system no longer admits.
   const fontFamily = SKIA_FONT_FAMILY_MAP[selectedFontName];
+  const store = fontStores[fontFamily];
+  const fontManager = useSyncExternalStore(store.subscribe, store.get);
 
   return {
     isReady: fontManager !== null,

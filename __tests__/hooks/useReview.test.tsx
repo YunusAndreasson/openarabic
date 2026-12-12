@@ -236,6 +236,78 @@ describe('useReview Hook', () => {
       },
     );
 
+    test('a late prompt handoff cannot replace the English answer', async () => {
+      const handoff = Promise.withResolvers<void>();
+      const setPlaybackPriority = jest
+        .fn((_playbackOnly: boolean) => Promise.resolve())
+        .mockReturnValueOnce(handoff.promise);
+      useFSRS.mockReturnValue(fsrsState(mocks, createMockWord()));
+      const { result } = await renderHook(() => useReview({ setPlaybackPriority }), {
+        wrapper: createWrapper(),
+      });
+      expect(setPlaybackPriority).toHaveBeenCalledWith(true);
+
+      await act(() => result.current.revealAnswer());
+      await waitFor(() => {
+        expect(mocks.mockAudioPlayer.play).toHaveBeenCalledWith(
+          expect.objectContaining({ audioUrl: expect.stringContaining('/book.mp3') }),
+          expect.anything(),
+        );
+      });
+      await act(async () => {
+        handoff.resolve();
+        await handoff.promise;
+      });
+
+      expect(mocks.mockAudioPlayer.play).toHaveBeenCalledTimes(1);
+      expect(setPlaybackPriority).not.toHaveBeenCalledWith(false);
+      expect(result.current.promptAudioDoneKey).toBeNull();
+    });
+
+    test('closing during a prompt handoff invalidates playback before unmount', async () => {
+      const handoff = Promise.withResolvers<void>();
+      const setPlaybackPriority = jest.fn((_playbackOnly: boolean) => handoff.promise);
+      useFSRS.mockReturnValue(fsrsState(mocks, createMockWord()));
+      const { result } = await renderHook(
+        () => useReview({ setPlaybackPriority, onClose: jest.fn() }),
+        {
+          wrapper: createWrapper(),
+        },
+      );
+      expect(setPlaybackPriority).toHaveBeenCalledWith(true);
+
+      await act(() => result.current.handleClose());
+      await act(async () => {
+        handoff.resolve();
+        await handoff.promise;
+      });
+      expect(mocks.mockAudioPlayer.play).not.toHaveBeenCalled();
+      expect(setPlaybackPriority).not.toHaveBeenCalledWith(false);
+    });
+
+    test('replay inherits the hands-free gate without reopening the mic under playback', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { simpleAudioService } = require('@/services/audioPlayer');
+      const setPlaybackPriority = jest.fn((_playbackOnly: boolean) => Promise.resolve());
+      useFSRS.mockReturnValue(fsrsState(mocks, createMockWord()));
+      const { result } = await renderHook(() => useReview({ setPlaybackPriority }), {
+        wrapper: createWrapper(),
+      });
+      await waitFor(() => expect(simpleAudioService.subscribe).toHaveBeenCalledTimes(1));
+
+      await act(async () => {
+        await result.current.handleReplayAudio();
+      });
+      await waitFor(() => expect(simpleAudioService.subscribe).toHaveBeenCalledTimes(2));
+      expect(setPlaybackPriority).not.toHaveBeenCalledWith(false);
+      expect(result.current.promptAudioDoneKey).toBeNull();
+
+      simpleAudioService.getStatus.mockReturnValue({ didJustFinish: true });
+      await act(() => jest.advanceTimersByTime(500));
+      expect(setPlaybackPriority).toHaveBeenLastCalledWith(false);
+      expect(result.current.promptAudioDoneKey).toBe(result.current.currentWordKey);
+    });
+
     test('a slow cache lookup cannot replace a newer replay', async () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { audioCache } = require('@/services/audioCache');
@@ -264,6 +336,10 @@ describe('useReview Hook', () => {
 
       await act(() => {
         void result.current.handleReplayAudio();
+      });
+      // Reach the first cache lookup before superseding its handoff.
+      await waitFor(() => expect(audioCache.getAudio).toHaveBeenCalledTimes(1));
+      await act(() => {
         void result.current.handleReplayAudio();
       });
       await waitFor(() => {

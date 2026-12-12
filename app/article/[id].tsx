@@ -11,7 +11,7 @@ import type { ArticleId } from '@/types/branded.types';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ComponentRef, JSX } from 'react';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LayoutRectangle } from 'react-native';
 import { AccessibilityInfo, View } from 'react-native';
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
@@ -204,10 +204,17 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     [showWordTapTutorial, completeTutorial, handleWordPress],
   );
 
+  // Keep the handler stable when a root changes. Otherwise every recycled
+  // sentence sees a new callback before it can compare its own saved roots.
+  const selectedRootsRef = useRef(selectedWordIds);
+  useLayoutEffect(() => {
+    selectedRootsRef.current = selectedWordIds;
+  }, [selectedWordIds]);
+
   // Long-press quick save also counts as discovering the word interaction
   const handleWordLongPressWithTutorial = useCallback(
     (word: SentenceWord, layout?: LayoutRectangle) => {
-      if (guideSave && word.root_id && !selectedWordIds.has(word.root_id))
+      if (guideSave && word.root_id && !selectedRootsRef.current.has(word.root_id))
         saveArticleWord(
           word,
           'long_press',
@@ -229,7 +236,6 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
       sentenceWordsMap,
       handleWordLongPress,
       guideSave,
-      selectedWordIds,
       id,
     ],
   );

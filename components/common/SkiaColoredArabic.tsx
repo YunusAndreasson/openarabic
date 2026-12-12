@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 
 import { Canvas, Group, Paragraph as SkiaParagraph } from 'react-native-skia';
 
@@ -101,10 +101,10 @@ const SkiaColoredArabicInternal = function SkiaColoredArabic({
     [canvas.width, canvas.height, canvas.inkLeft, canvas.inkRight, scale, reserveInk],
   );
 
-  // No GPU, so a canvas would stay blank. One Text in one colour: a single
+  // While the font loads or if shaping or the GPU fails, a single
   // span is a single shaping run, so the word still joins. It loses the
   // grammar colours, not the Arabic. Text applies the OS font scale itself.
-  if (!gpuAvailable || (wordMaxWidth !== undefined && !paragraph)) {
+  if (!gpuAvailable || !paragraph) {
     const fallbackStyle = fontSizeOverride
       ? {
           color: baseColor,
@@ -121,14 +121,6 @@ const SkiaColoredArabicInternal = function SkiaColoredArabic({
       >
         {text}
       </ThemedText>
-    );
-  }
-
-  // Nothing to paint yet: hold the height so the surrounding layout does not
-  // jump when the fonts land a frame later.
-  if (!paragraph) {
-    return (
-      <View style={canvasStyle} accessible accessibilityRole="text" accessibilityLabel={text} />
     );
   }
 

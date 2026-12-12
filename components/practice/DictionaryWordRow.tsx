@@ -1,5 +1,13 @@
 import { Icon } from '@/components/ui';
-import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  memo,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { type AccessibilityActionEvent, StyleSheet } from 'react-native';
 // Gesture-handler's Pressable, NOT react-native's, for the action panels — see
 // the note in WordListRow for the swipe/press negotiation this depends on.
@@ -105,6 +113,8 @@ function RowActions({ drag, onReset, onRemove }: RowActionsProps) {
 
 interface DictionaryWordRowProps {
   word: StudyWord;
+  /** Shared by this list's rows. Closing a panel never invalidates the list. */
+  openRowRef?: RefObject<(() => void) | null>;
   /** Which magnitude the trailing meter draws — always the list's active sort. */
   sortField: DictionarySortField;
   /** One instant for the whole list, so every row's age meter shares a clock. */
@@ -137,27 +147,42 @@ interface DictionaryWordRowProps {
  * competing magnitudes where only one is labelled is worse than one that is.
  */
 export const DictionaryWordRow = memo<DictionaryWordRowProps>(
-  ({ word, sortField, nowMs, onPress, onRemove, onResetProgress }) => {
+  ({ word, openRowRef, sortField, nowMs, onPress, onRemove, onResetProgress }) => {
     const swipeableRef = useRef<SwipeableMethods>(null);
+    const [swipeKey, setSwipeKey] = useState(0);
     // Set the moment a drag starts revealing the actions. Belt and braces behind
     // the gesture negotiation: whatever the handlers decide between them, a row
     // the learner is swiping must not also navigate away.
     const draggingRef = useRef(false);
 
-    // FlashList recycles row instances onto new words — snap any open action
-    // panel shut instantly so it can't carry over to the recycled row.
-    useEffect(() => {
-      swipeableRef.current?.reset();
-      draggingRef.current = false;
-    }, [word.root_id]);
+    const closeRow = useCallback(() => swipeableRef.current?.close(), []);
+    const releaseRow = useCallback(() => {
+      if (openRowRef?.current === closeRow) openRowRef.current = null;
+    }, [closeRow, openRowRef]);
 
-    const handleOpenStartDrag = useCallback(() => {
+    // RNGH 3.3 reset() leaves right-action progress and the tap recognizer
+    // enabled. Replace a still-active swipeable before the recycled word paints.
+    // Ordinary scrolling keeps the native views and gestures intact.
+    useLayoutEffect(() => {
+      if (draggingRef.current) {
+        draggingRef.current = false;
+        setSwipeKey(key => key + 1);
+      }
+      return releaseRow;
+    }, [word.root_id, releaseRow]);
+
+    const handleOpenStartDrag = () => {
       draggingRef.current = true;
-    }, []);
+      if (openRowRef && openRowRef.current !== closeRow) {
+        openRowRef.current?.();
+        openRowRef.current = closeRow;
+      }
+    };
 
-    const handleClose = useCallback(() => {
+    const handleClose = () => {
       draggingRef.current = false;
-    }, []);
+      releaseRow();
+    };
 
     const handlePress = useCallback(() => {
       if (draggingRef.current) return;
@@ -207,6 +232,7 @@ export const DictionaryWordRow = memo<DictionaryWordRowProps>(
 
     return (
       <ReanimatedSwipeable
+        key={swipeKey}
         ref={swipeableRef}
         // 1:1 with the finger. At friction 2 the row moved half as far as the
         // drag, so opening the 128px panel took 256px of travel and the whole
@@ -218,6 +244,7 @@ export const DictionaryWordRow = memo<DictionaryWordRowProps>(
         // A left swipe travels in the negative direction, so Gesture Handler 3
         // takes this offset signed (its default is -10).
         dragOffsetFromRight={-SWIPE_ACTIVATION_DISTANCE}
+        dragOffsetFromLeft={SWIPE_ACTIVATION_DISTANCE}
         onSwipeableOpenStartDrag={handleOpenStartDrag}
         onSwipeableClose={handleClose}
         renderRightActions={renderRightActions}
@@ -258,6 +285,7 @@ export const DictionaryWordRow = memo<DictionaryWordRowProps>(
     // meter at its previous length.
     return (
       prevProps.sortField === nextProps.sortField &&
+      prevProps.openRowRef === nextProps.openRowRef &&
       prevProps.nowMs === nextProps.nowMs &&
       prevProps.word.root_id === nextProps.word.root_id &&
       prevProps.word.fsrs_difficulty === nextProps.word.fsrs_difficulty &&

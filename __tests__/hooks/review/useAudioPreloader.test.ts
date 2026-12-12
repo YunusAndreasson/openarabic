@@ -166,12 +166,13 @@ describe('useAudioPreloader', () => {
       expect(result.current.resolveCached(remoteUrl)).toBe('/cache/audio1.mp3');
 
       await act(() => result.current.forgetCached(remoteUrl));
+      expect(mockClearPreloadedSource).toHaveBeenCalledWith('/cache/audio1.mp3');
       expect(result.current.resolveCached(remoteUrl)).toBeUndefined();
     });
   });
 
   describe('Render isolation', () => {
-    test('the session waits for every one of the first card blocking files', async () => {
+    test('the Arabic prompt releases the first card while English is still downloading', async () => {
       const arabic = deferred<string>();
       const english = deferred<string>();
       mockAudioCache.getAudio.mockImplementation(url => {
@@ -186,9 +187,14 @@ describe('useAudioPreloader', () => {
       await waitFor(() => expect(mockAudioCache.getAudio).toHaveBeenCalledTimes(2));
       expect(result.current.isPreloading).toBe(true);
 
+      expect(mockAudioCache.getAudio).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining('/audio1.mp3'),
+        { quick: true },
+      );
       await act(async () => arabic.resolve('/cache/audio1.mp3'));
-      expect(result.current.isPreloading).toBe(true);
-      expect(result.current.isReady).toBe(false);
+      expect(result.current.isPreloading).toBe(false);
+      expect(result.current.isReady).toBe(true);
 
       await act(async () => english.resolve('/cache/audio1-en.mp3'));
       await waitFor(() => expect(result.current.isReady).toBe(true));
@@ -234,7 +240,10 @@ describe('useAudioPreloader', () => {
 
       try {
         expect(result.current.isPreloading).toBe(true);
-        await act(async () => jest.advanceTimersByTimeAsync(10_000));
+        await act(async () => jest.advanceTimersByTimeAsync(1200));
+        const url = 'https://storage.example.com/audio/audio1.mp3';
+        expect(result.current.resolveCached(url, true)).toBe(url);
+        expect(result.current.resolveCached(url, true)).toBeUndefined();
         expect(result.current.isReady).toBe(true);
         const rendersAfterDeadline = renderCount;
 
@@ -245,6 +254,52 @@ describe('useAudioPreloader', () => {
         jest.useRealTimers();
       }
     });
+  });
+
+  test('keeps disk hits but rotates native buffers with the actual current card', async () => {
+    const words = [1, 2, 3, 4].map(id => createMockWord(id, id + '.mp3', id + '-en.mp3'));
+    mockAudioCache.getAudio.mockImplementation(async url => '/cache/' + url.split('/').pop());
+    const { result, rerender } = await renderHook(
+      (index: number) => useAudioPreloader(words, false, words[index]),
+      { initialProps: 3 },
+    );
+    await waitFor(() => expect(mockAudioCache.getAudio).toHaveBeenCalledTimes(8));
+    await waitFor(() => expect(mockPreload).toHaveBeenCalledTimes(6));
+    expect(mockPreload).toHaveBeenCalledWith('/cache/4.mp3');
+    expect(mockPreload).not.toHaveBeenCalledWith('/cache/3.mp3');
+    await rerender(0);
+    await waitFor(() => expect(mockClearPreloadedSource).toHaveBeenCalledTimes(2));
+    expect(mockClearPreloadedSource).toHaveBeenCalledWith('/cache/4-en.mp3');
+    expect(mockPreload).toHaveBeenCalledWith('/cache/3.mp3');
+    expect(result.current.resolveCached('https://storage.example.com/audio/4.mp3')).toBe(
+      '/cache/4.mp3',
+    );
+    await rerender(3);
+    await waitFor(() => expect(mockPreload).toHaveBeenCalledTimes(10));
+    expect(mockAudioCache.getAudio).toHaveBeenCalledTimes(8);
+  });
+
+  test('an English-only card never blocks on a stalled answer', async () => {
+    const answer = deferred<string>();
+    mockAudioCache.getAudio.mockReturnValue(answer.promise);
+    const { result } = await renderHook(() =>
+      useAudioPreloader([createMockWord(1, '', 'en.mp3')], false),
+    );
+    expect(result.current.isReady).toBe(true);
+    await act(async () => answer.resolve('/cache/en.mp3'));
+  });
+
+  test('clears an in-flight native preload after exit without holding the card', async () => {
+    const pending = deferred<void>();
+    mockPreload.mockReturnValueOnce(pending.promise);
+    const { result, unmount } = await renderHook(() =>
+      useAudioPreloader([createMockWord(1, 'ar.mp3')], false),
+    );
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    await unmount();
+    expect(mockClearPreloadedSource).not.toHaveBeenCalled();
+    await act(async () => pending.resolve());
+    await waitFor(() => expect(mockClearPreloadedSource).toHaveBeenCalledWith('cached-path'));
   });
 
   describe('Cancellation', () => {
