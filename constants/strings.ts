@@ -2,7 +2,10 @@
 const tryAgain = 'Try again';
 export const STRINGS = {
   PRACTICE_GATE_TITLE: 'Remember what you read',
-  PRACTICE_GATE_HINT: 'Sign in to save Arabic words as you read and review them here.',
+  PRACTICE_GATE_HINT:
+    'Sign in to save Arabic words. In Practice, say the English meaning out loud or check the answer yourself.',
+  PRACTICE_GATE_VOICE_HINT:
+    'Sign in to review this word later. You can say the English meaning out loud in Practice.',
   PRACTICE_GATE_WORD: 'Save to Practice',
   PRACTICE_GATE_BACKLOG: 'Clear some reviews first',
   PRACTICE_GATE_OPEN: 'Open Practice',
@@ -119,14 +122,14 @@ export const STRINGS = {
   HAPTICS: 'Haptic feedback',
   // Voice grading
   SPEAK_ANSWER: 'Speak the answer',
-  SPEAK_ANSWER_IDLE_SUBTITLE: '100 MB download',
+  SPEAK_ANSWER_IDLE_SUBTITLE: 'Downloads on Wi-Fi',
   SPEAK_ANSWER_DOWNLOADING_SUBTITLE: 'Downloading… {pct}%',
-  SPEAK_ANSWER_READY_SUBTITLE: '100 MB',
+  SPEAK_ANSWER_READY_SUBTITLE: 'Available offline',
   SPEAK_ANSWER_ERROR_SUBTITLE: 'Voice unavailable. Try again later.',
   /** A full disk is not a transient fault, so it must not be reported as one.
    *  "Try again later" is advice that can never work — waiting frees nothing —
-   *  and it was what the learner saw. Name the number they need. */
-  SPEAK_ANSWER_NO_SPACE_SUBTITLE: 'Needs about 250 MB free to set up voice',
+   *  and it was what the learner saw. */
+  SPEAK_ANSWER_NO_SPACE_SUBTITLE: 'Free up storage to set up voice',
   SPEAK_ANSWER_WAITING_WIFI_SUBTITLE: 'Waiting for Wi-Fi',
   // Voice control. Two rules decide every string here, and there are only four
   // of them left:
@@ -147,7 +150,8 @@ export const STRINGS = {
    *  this screen is tapped, so saying so here is the one thing this label
    *  does NOT need to say; what it needs to say is what happens next. */
   VOICE_SPEAK_TO_ANSWER: 'Speak to answer',
-  VOICE_OPT_IN_DETAIL: '100 MB download · On device',
+  VOICE_SETUP: 'Set up voice',
+  VOICE_OPT_IN_DETAIL: 'Wi-Fi · Several hundred MB',
   VOICE_HANDS_FREE: 'Answer hands-free',
   VOICE_HANDS_FREE_SUBTITLE: 'Mic starts after playback',
   /** While the mic is live. An action, not a state: "Listening…" belongs on the
@@ -164,21 +168,17 @@ export const STRINGS = {
    *  the button was hidden outright, so a learner who had just switched voice
    *  on saw no trace of it and no reason why. A download is temporary and
    *  explainable, which is exactly the case where saying so beats hiding. */
-  /** VISIBLE label, and it has to fit HALF a row beside "Show answer" — the
-   *  fuller "Preparing voice… 62%" clipped to "Preparing voice… 6.." on a Pixel.
-   *  The word "voice" is carried by the accessibility label below instead,
-   *  where there is no width budget to blow. */
-  VOICE_PREPARING_TEMPLATE: (pct: number) => `Preparing… ${pct}%`,
-  /** Same wait, no number: once the bytes are down and only the recognizer is
-   *  still building there is no percentage worth quoting, and "100%" next to a
-   *  disabled button reads as a stall rather than as progress. */
-  VOICE_PREPARING: 'Preparing…',
-  /** Spoken form — says what is being prepared, which the short label cannot. */
+  // Keep the label short enough to share a row with Show answer.
+  VOICE_PREPARING_TEMPLATE: (pct: number) => `Voice setup ${pct}%`,
+  VOICE_PREPARING: 'Voice setup…',
   VOICE_PREPARING_A11Y: 'Preparing voice answer',
-  /** Wi-Fi-gated by design: 100 MB on someone's cellular plan without asking is
+  /** Wi-Fi-gated by design: A large download on someone's cellular plan without asking is
    *  not a trade we make for them. Naming the size makes the offer honest. */
   VOICE_WAITING_WIFI: 'Voice needs Wi-Fi',
-  VOICE_DOWNLOAD_ON_CELLULAR: 'Download over cellular (100 MB)',
+  VOICE_DOWNLOAD_ON_CELLULAR: 'Use cellular data?',
+  VOICE_CELLULAR_DETAIL:
+    'The voice model can use several hundred MB. You can wait for Wi-Fi instead.',
+  VOICE_CELLULAR_ACCEPT: 'Download now',
   VOICE_MODEL_RETRY: 'Retry voice setup',
   /** Shown once the OS has refused the mic. Distinct from the download states
    *  on purpose: waiting fixes one of these and cannot fix the other. */
@@ -244,18 +244,16 @@ export const STRINGS = {
   ADVANCED_RECORDING_SECTION: 'Voice recording',
   ADVANCED_DEBUG_SECTION: 'Debug',
   ADVANCED_DEBUG_FOOTER: 'Changes apply to the next recording.',
+  ADVANCED_MODEL_QWEN: 'Speech-to-text (Qwen3-ASR 0.6B)',
   ADVANCED_MODEL_PARAKEET: 'Speech-to-text (Parakeet)',
   ADVANCED_MODEL_NOT_LOADED: 'Not loaded',
   ADVANCED_MODEL_DOWNLOADING: 'Downloading {pct}%',
   ADVANCED_MODEL_VOICE_OFF: 'Voice grading off',
   ADVANCED_MODEL_WAITING_WIFI: 'Waiting for Wi-Fi',
-  /** Nothing in the app deleted the ~100 MB before this, and there was no UI to
-   *  reclaim it. Tolerable while voice was opt-in and four people had it; not
-   *  once it ships on by default. */
   ADVANCED_MODEL_REMOVE: 'Remove voice model',
   ADVANCED_MODEL_REMOVE_CONFIRM_TITLE: 'Remove voice model?',
   ADVANCED_MODEL_REMOVE_CONFIRM_BODY:
-    'Frees about 100 MB and turns off speaking answers. Turn it back on in Practice settings to download it again.',
+    'Removes downloaded speech recognition models and turns off speaking answers. Turn it back on in Practice settings to download it again.',
   ADVANCED_ENERGY_GATE: 'Energy gate',
   ADVANCED_ENERGY_GATE_SUBTITLE: 'Auto-stop on trailing silence',
   ADVANCED_GAIN_NORM: 'Gain normalization',
@@ -296,6 +294,10 @@ export const STRINGS = {
   // Review tutorial - Intro
   TUTORIAL_INTRO_TITLE: 'Review cards',
   TUTORIAL_INTRO_DESCRIPTION: 'Tap the card to reveal the answer.',
+  TUTORIAL_VOICE_DESCRIPTION:
+    'When voice is ready, tap “Speak to answer” and say the English meaning. You can always tap “Show answer” instead.',
+  TUTORIAL_HANDS_FREE_DESCRIPTION:
+    'Say the English meaning when you see “Listening…”. Tap “Speak to answer” if prompted, or “Show answer” to check it yourself.',
   // Review tutorial - the three grades. The LABELS are not duplicated here on
   // purpose: the step reuses GRADE_FORGOT / GRADE_GUESSED / GRADE_KNEW_IT, the
   // same strings ReviewGradeBar renders, so the tutorial cannot drift from the
@@ -415,7 +417,9 @@ export const STRINGS = {
   ONBOARDING_STEP_REVIEW_TITLE: 'Review schedule',
   ONBOARDING_STEP_REVIEW_BODY: 'Correct answers increase the time between reviews.',
   ONBOARDING_STEP_SPEAK_TITLE: 'Answer out loud',
-  ONBOARDING_STEP_SPEAK_BODY: 'Voice grading checks the English meaning.',
+  ONBOARDING_STEP_SPEAK_BODY:
+    'In Practice, say the English meaning of an Arabic word. The app checks your answer on this device.',
+  ONBOARDING_VOICE_DOWNLOAD: 'Downloads several hundred MB on Wi-Fi.',
   ONBOARDING_NEXT: 'Next',
   ONBOARDING_SKIP: 'Skip',
   ONBOARDING_CTA: 'Open text',
@@ -1254,7 +1258,7 @@ export const STRINGS = {
   NOTIFICATION_PRIMING_ACCEPT: 'Turn on reminders',
   NOTIFICATION_PRIMING_DECLINE: 'Not now',
   // Speak-the-answer priming (practice screen). The download size is stated in
-  // the ask on purpose — an undisclosed 100 MB download is how you lose trust.
+  // the ask on purpose — an undisclosed download is how you lose trust.
   VOICE_PRIMING_TITLE: 'Voice grading',
   // Says the useful thing and stops. Practice is self-graded, so the real pitch
   // is that speaking is harder to fake than tapping "Knew it"; the size and the
@@ -1262,7 +1266,7 @@ export const STRINGS = {
   // "entirely", no third sentence restating the second.
   // The answer spoken is the ENGLISH meaning, so this must not promise
   // pronunciation practice — it used to, and that was never true.
-  VOICE_PRIMING_BODY: '100 MB download. Voice stays on this device.',
+  VOICE_PRIMING_BODY: 'Downloads several hundred MB on Wi-Fi. Your voice stays on this device.',
   VOICE_PRIMING_ACCEPT: 'Enable voice grading',
   VOICE_PRIMING_DECLINE: 'No thanks',
   // Smart reminder notifications (selection logic in utils/notificationCopy.ts).

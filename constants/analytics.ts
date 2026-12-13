@@ -136,8 +136,15 @@ export const ANALYTICS_EVENTS = {
   REMINDER_SCHEDULING_ERROR: 'Reminder_Scheduling_Error',
   BACKGROUND_TASK_ERROR: 'Background_Task_Error',
 
-  // Voice grading (Parakeet ASR) events. The model's load and prefetch steps
-  // are Sentry breadcrumbs (voiceBreadcrumb), not events: only the failure is.
+  // Voice discovery, setup and actual use. Keep speech and word data out.
+  VOICE_GUEST_PREVIEW: 'Voice Guest Preview',
+  VOICE_GUEST_ACTION: 'Voice Guest Action',
+  VOICE_PREFERENCE_CHANGED: 'Voice Preference Changed',
+  VOICE_DOWNLOAD_STARTED: 'Voice Download Started',
+  VOICE_DOWNLOAD_FINISHED: 'Voice Download Finished',
+  VOICE_DOWNLOAD_DEFERRED: 'Voice Download Deferred',
+  VOICE_REVIEW_OPENED: 'Voice Review Opened',
+  VOICE_ANSWER_AVAILABLE: 'Voice Answer Available',
   VOICE_MODEL_FAILED: 'Voice Model Failed',
   /** The headline metric for whether the prefetch works: a review session that
    *  opened with no usable recognizer. Ideally this trends to zero. */
@@ -174,6 +181,10 @@ export const FIRST_TIME_EVENTS: ReadonlySet<string> = new Set<AnalyticsEventName
   ANALYTICS_EVENTS.AUDIO_PLAYBACK_STARTED,
   ANALYTICS_EVENTS.REVIEW_SESSION_STARTED,
   ANALYTICS_EVENTS.PRACTICE_SESSION_COMPLETE,
+  ANALYTICS_EVENTS.VOICE_GUEST_PREVIEW,
+  ANALYTICS_EVENTS.VOICE_REVIEW_OPENED,
+  ANALYTICS_EVENTS.VOICE_ANSWER_AVAILABLE,
+  ANALYTICS_EVENTS.VOICE_MATCH,
 ]);
 
 /**

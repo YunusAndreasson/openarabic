@@ -9,6 +9,8 @@
 
 import { Platform } from 'react-native';
 
+export const QWEN_MODEL_ID = 'executorch-qwen3-asr-0.6b-xnnpack-8da4w';
+
 /**
  * NVIDIA Parakeet TDT transducer 110M (English, int8) — ~103 MB.
  *

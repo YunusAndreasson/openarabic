@@ -25,7 +25,7 @@ import { PERSISTED_SLICES, type RootStateShape } from '@/store/rootReducer';
  * `_persist.version: 1`, and `createMigrate` only runs migrations keyed above
  * the stored version. Every other install stored no version, which reads -1.
  */
-export const PERSIST_VERSION = 3;
+export const PERSIST_VERSION = 4;
 
 /** Narrowed by hand: a corrupt blob is not a reason to throw away the whole store. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -37,7 +37,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * Voice answers shipped on 2026-05-29, default OFF, and were switched to
  * default ON on 2026-08-22. Under level 1 an install persisted before the field
  * existed read it as `undefined`, which every reader treated as off, so those
- * learners never had voice or the ~103 MB model prefetch switched on for them.
+ * learners never had voice or the model prefetch switched on for them.
  * Under level 2 the missing field would take the new install default, `true`.
  * This writes down the value those learners have been living with.
  *
@@ -62,6 +62,13 @@ export const PERSIST_MIGRATIONS: MigrationManifest = {
     if (!state || 'firstPage' in state) return state;
     const migrated = { ...state, firstPage: { returningInstall: true, shown: false } };
     return migrated;
+  },
+  // Keep the previous defaults for missing keys on upgrades. Only a fresh
+  // store starts with voice on and hands-free off.
+  4: state => {
+    if (!state) return state;
+    const saved = 'settings' in state && isRecord(state.settings) ? state.settings : {};
+    return { ...state, settings: { voiceEnabled: false, voiceHandsFree: true, ...saved } };
   },
 };
 

@@ -22,7 +22,7 @@
  * only thing that will show the OS microphone dialog. Every gate below is
  * unchanged; hands-free simply supplies the request the tap used to.
  *
- * On stop it transcribes via Parakeet and runs `matchSingleWord` against the
+ * On stop it transcribes locally and runs `matchSingleWord` against the
  * card's English meaning.
  *
  * A correct answer just proceeds — `onKnownAuto()` fires and the card advances,
@@ -64,6 +64,7 @@ import {
   type VoiceArmTrigger,
   type VoiceAttemptLog,
 } from '@/services/voiceTelemetry';
+import { QWEN_MODEL_ID, PARAKEET_MODEL_ID } from '@/constants/voiceModel';
 import { getVoiceModelSnapshot } from '@/services/voiceModelStore';
 import { useAppDispatch, useAppSelectorShallow } from '@/store/hooks';
 import {
@@ -160,7 +161,7 @@ type VoiceRecorderStats = Omit<RecordingResult, 'waveform' | 'sampleRate' | 'lev
 
 /** Last-recording diagnostics surfaced to the on-screen voice HUD. */
 export interface VoiceDebug {
-  /** Trimmed Parakeet output for the most recent recording, '' if none. */
+  /** Trimmed recognizer output for the most recent recording, '' if none. */
   transcript: string;
   /** Outcome of matchSingleWord on the most recent recording. */
   match: {
@@ -586,7 +587,8 @@ export function useVoiceReview({
   // from the outside. Ideally this trends to zero.
   const sessionReadinessLoggedRef = useRef(false);
   useEffect(() => {
-    if (!voiceEnabled || sessionReadinessLoggedRef.current) return;
+    if (!active || currentWordKey === 'none' || !voiceEnabled || sessionReadinessLoggedRef.current)
+      return;
     // Latched on the first look either way. The recogniser is rebuilt when the
     // session's hotwords arrive, and that later not-ready pass is not a session
     // that opened without a model.
@@ -597,7 +599,7 @@ export function useVoiceReview({
       // this is a one-shot report, not something that should re-render.
       modelState: getVoiceModelSnapshot().state,
     });
-  }, [voiceEnabled, voice.isReady]);
+  }, [active, currentWordKey, voiceEnabled, voice.isReady]);
 
   // The microphone permission is NOT asked for here any more.
   //
@@ -755,7 +757,7 @@ export function useVoiceReview({
       // every card, so without it this event is a card counter rather than a
       // measure of anyone reaching for the microphone.
       void analytics.track(ANALYTICS_EVENTS.VOICE_ARM, {
-        wordKey: currentWordKey,
+        modelId: getVoiceModelSnapshot().qwen ? QWEN_MODEL_ID : PARAKEET_MODEL_ID,
         trigger: armTriggerRef.current ?? 'unknown',
       });
       voiceBreadcrumb('voice.arm', { wordKey: currentWordKey });
@@ -932,9 +934,12 @@ export function useVoiceReview({
         return;
       }
 
+      const modelId = getVoiceModelSnapshot().qwen ? QWEN_MODEL_ID : PARAKEET_MODEL_ID;
+      const hotwordCount = readHotwordCount();
       const endTranscribe = diagSpan('stt.transcribe', {
         samples: outcome.result.waveform.length,
       });
+      const transcribeStarted = Date.now();
       const { transcript, timedOut } = noSpeech
         ? { transcript: '', timedOut: false }
         : await transcribeWithTimeout(transcribe(outcome.result.waveform));
@@ -949,6 +954,9 @@ export function useVoiceReview({
       }
 
       void analytics.track(ANALYTICS_EVENTS.VOICE_TRANSCRIPT, {
+        modelId,
+        timedOut,
+        transcribeMs: Date.now() - transcribeStarted,
         transcriptLength: transcript.length,
         durationMs: outcome.result.durationMs,
         heardSpeech: outcome.result.heardSpeech,
@@ -961,6 +969,10 @@ export function useVoiceReview({
       // The words themselves stay out of both of these. Mixpanel and Sentry are third
       // parties, and what someone says and studies belongs in voice_grading_attempts.
       void analytics.track(ANALYTICS_EVENTS.VOICE_MATCH, {
+        modelId,
+        timedOut,
+        heardSpeech: outcome.result.heardSpeech,
+        handsFree: handsFreeWindowRef.current,
         matched: match.matched,
         method: match.method,
       });
@@ -1002,7 +1014,8 @@ export function useVoiceReview({
           armStages: getArmStages(),
           prompt: getPromptSnapshot(currentWordKey),
           settings: readSettings(),
-          hotwordCount: readHotwordCount(),
+          hotwordCount,
+          modelId,
         });
 
       if (match.matched) {

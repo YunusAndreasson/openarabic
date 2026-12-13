@@ -1,5 +1,5 @@
 /**
- * Voice model availability — the ~103 MB Parakeet archive on disk.
+ * Voice model availability — Qwen3-ASR with a Parakeet fallback.
  *
  * This module owns ONE question: are the model's bytes present, and if not, are
  * they on their way? It knows nothing about `voiceEnabled`, nothing about the
@@ -16,11 +16,8 @@
  * away up to 103 MB with no way to resume it. Module state has no cleanup, which
  * is precisely the property wanted here.
  *
- * **There is no AbortController anywhere in this file, and adding one would
- * reintroduce that bug.** `__tests__/services/voiceModelStore.test.ts` asserts
- * structurally that no `signal` reaches the library. If a "stop downloading"
- * control is ever wanted, it must be a separate export named for what it does —
- * it destroys progress, it does not pause it.
+ * Never pass a lifecycle signal to Sherpa. Qwen's downloader supports a
+ * resumable pause on network change and is owned by this store.
  *
  * The transfer itself is an OS background task (the sherpa SDK downloads through
  * `@kesha-antonov/react-native-background-downloader`), so it survives the app
@@ -49,7 +46,15 @@ import {
 } from 'react-native-sherpa-onnx/download';
 
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
-import { PARAKEET_ARTIFACTS, PARAKEET_MODEL_ID } from '@/constants/voiceModel';
+import { PARAKEET_ARTIFACTS, PARAKEET_MODEL_ID, QWEN_MODEL_ID } from '@/constants/voiceModel';
+import {
+  cachedQwen,
+  canLoadQwen,
+  downloadQwen,
+  qwenSource,
+  removeQwen,
+  type LocalQwen,
+} from '@/services/qwenVoice';
 import { analytics } from '@/services/analytics';
 import { createExternalStore } from '@/utils/createExternalStore';
 import { voiceBreadcrumb } from '@/utils/errorHandling';
@@ -83,6 +88,7 @@ export interface VoiceModelSnapshot {
   readonly progress: number;
   /** Non-null iff `state === 'ready'`. */
   readonly localPath: string | null;
+  readonly qwen?: LocalQwen | null;
   readonly error: string | null;
   readonly errorKind: VoiceModelErrorKind | null;
 }
@@ -106,6 +112,7 @@ const PROGRESS_BANDS = {
 } as const;
 
 const INITIAL_SNAPSHOT: VoiceModelSnapshot = {
+  qwen: null,
   state: 'unknown',
   progress: 0,
   localPath: null,
@@ -135,6 +142,58 @@ let netInfoUnsubscribe: (() => void) | null = null;
 
 /** Set once a `disk-space` failure is seen, so the Wi-Fi listener cannot retry into it. */
 let blockedUntilExplicitRetry = false;
+
+// Keep the verified legacy model available during a background upgrade.
+let held = false;
+let staged: LocalQwen | null = null;
+let skipQwen = false;
+let transfer: AbortController | null = null;
+let removing = false;
+let prefetchPaused = false;
+
+// An explicit opt-out can pause a resumable Qwen transfer. Screen unmounts
+// never call this and Sherpa's destructive cancel API is never used.
+export function pauseVoicePrefetch() {
+  prefetchPaused = true;
+  meteredAllowed = false;
+  stopWaitingForWifi();
+  transfer?.abort();
+}
+
+// A deletion can begin while a network or filesystem operation awaits.
+function isRemoving() {
+  return removing;
+}
+
+function publishQwen(model: LocalQwen) {
+  if (skipQwen || removing) return;
+  if (held && store.get().state === 'ready' && !store.get().qwen) {
+    staged = model;
+    return;
+  }
+  staged = null;
+  emit({
+    ...INITIAL_SNAPSHOT,
+    state: 'ready',
+    progress: 1,
+    localPath: model.modelPath,
+    qwen: model,
+  });
+}
+
+export function holdVoiceModel(value: boolean) {
+  held = value;
+  if (!held && staged) publishQwen(staged);
+}
+
+export async function fallbackToParakeet(model: LocalQwen) {
+  if (store.get().qwen !== model || removing) return;
+  skipQwen = true;
+  staged = null;
+  emit({ ...INITIAL_SNAPSHOT, state: 'unknown' });
+  await inFlight;
+  if (!isRemoving() && !prefetchPaused) await requestVoiceModel({ reason: 'session' });
+}
 
 async function hasIntactArtifacts(localPath: string): Promise<boolean> {
   try {
@@ -182,7 +241,7 @@ function isUnmetered(state: NetInfoState): boolean {
 
 function classifyError(error: unknown): VoiceModelErrorKind {
   const { message } = toError(error);
-  if (/insufficient disk space/i.test(message)) return 'disk-space';
+  if (/insufficient disk space|enospc|no space left/i.test(message)) return 'disk-space';
   if (/unknown model id/i.test(message)) return 'unknown-model';
   if (/network|timeout|econn|fetch|socket/i.test(message)) return 'network';
   return 'unknown';
@@ -222,7 +281,7 @@ function stopWaitingForWifi(): void {
  * listener at all.
  */
 function waitForWifi(reason: VoiceModelRequestReason): void {
-  if (netInfoUnsubscribe) return;
+  if (netInfoUnsubscribe || prefetchPaused) return;
   netInfoUnsubscribe = NetInfo.addEventListener((state: NetInfoState) => {
     if (!isUnmetered(state)) return;
     if (blockedUntilExplicitRetry) return;
@@ -247,6 +306,24 @@ export function probeVoiceModel(): Promise<VoiceModelSnapshot> {
 async function inspectModelOnDisk(): Promise<VoiceModelSnapshot> {
   const before = store.get();
   if (before.state === 'downloading' || before.state === 'extracting') return before;
+  if (before.qwen || staged || removing || transfer) return before;
+  if (!skipQwen) {
+    const source = qwenSource();
+    if (source) {
+      try {
+        if (await canLoadQwen(source)) {
+          const cached = await cachedQwen(source);
+          if (store.get() !== before || isRemoving()) return store.get();
+          if (cached) {
+            publishQwen(cached);
+            return store.get();
+          }
+        } else skipQwen = true;
+      } catch {
+        skipQwen = true;
+      }
+    }
+  }
   try {
     const localPath = await getModelPath(ModelCategory.Stt, PARAKEET_MODEL_ID);
     const intact = localPath ? await hasIntactArtifacts(localPath) : false;
@@ -276,6 +353,44 @@ async function inspectModelOnDisk(): Promise<VoiceModelSnapshot> {
   return store.get();
 }
 
+async function fetchParakeet(onProgress?: (progress: Progress) => void) {
+  await excludeModelDirFromBackup();
+  let model;
+  try {
+    model = await ensureModel(ModelCategory.Stt, PARAKEET_MODEL_ID, {
+      deleteArchiveAfterExtract: true,
+      onProgress,
+    });
+  } catch (first) {
+    // The registry is read from an on-disk cache that is never populated on
+    // a fresh install, so the FIRST ever fetch always reads a valid id as
+    // "Unknown model id". Refresh from the GitHub release listing and retry
+    // once. This is also the app's one hard external dependency.
+    if (classifyError(first) !== 'unknown-model') throw first;
+    await refreshModels(ModelCategory.Stt);
+    model = await ensureModel(ModelCategory.Stt, PARAKEET_MODEL_ID, {
+      deleteArchiveAfterExtract: true,
+      onProgress,
+    });
+  }
+
+  if (!(await hasIntactArtifacts(model.localPath))) {
+    await removeCorruptModel();
+    throw new Error('Downloaded voice model failed integrity validation');
+  }
+  return model;
+}
+
+// The development comparison needs Parakeet even when the primary is Qwen.
+// Never publish its path as the active model or pass a .pte file to Sherpa.
+export async function parakeetForBenchmark() {
+  await inFlight;
+  const path = await getModelPath(ModelCategory.Stt, PARAKEET_MODEL_ID);
+  if (path && (await hasIntactArtifacts(path))) return path;
+  if (!isUnmetered(await NetInfo.fetch())) throw new Error('Download Parakeet on Wi-Fi first.');
+  return (await fetchParakeet()).localPath;
+}
+
 /**
  * Make the model present. Idempotent, deduped, and safe to call from anywhere.
  *
@@ -286,19 +401,43 @@ async function inspectModelOnDisk(): Promise<VoiceModelSnapshot> {
 export function requestVoiceModel(opts: {
   reason: VoiceModelRequestReason;
 }): Promise<VoiceModelSnapshot> {
+  if (prefetchPaused) {
+    prefetchPaused = false;
+    if (inFlight)
+      return inFlight.then(() => (prefetchPaused ? store.get() : requestVoiceModel(opts)));
+  }
   if (inFlight) return inFlight;
   const current = store.get();
-  if (current.state === 'ready') return Promise.resolve(current);
+  if (
+    removing ||
+    staged ||
+    current.qwen ||
+    (current.state === 'ready' && (skipQwen || !qwenSource()))
+  )
+    return Promise.resolve(current);
 
   const run = async (): Promise<VoiceModelSnapshot> => {
     const already = await probeVoiceModel();
-    if (already.state === 'ready') return already;
+    const upgrading = already.state === 'ready';
+    const source = skipQwen ? null : qwenSource();
+    if (removing || staged || already.qwen || (upgrading && !source)) return already;
 
     const net = await NetInfo.fetch();
+    if (isRemoving() || prefetchPaused) return store.get();
+    if (!netInfoUnsubscribe && (upgrading || !meteredAllowed) && !isUnmetered(net)) {
+      void analytics.track(ANALYTICS_EVENTS.VOICE_DOWNLOAD_DEFERRED, {
+        modelId: source ? QWEN_MODEL_ID : PARAKEET_MODEL_ID,
+        upgrading,
+        reason: net.isConnected ? 'metered' : 'offline',
+        trigger: opts.reason,
+      });
+    }
+    if (upgrading && !isUnmetered(net)) {
+      waitForWifi(opts.reason);
+      return store.get();
+    }
     if (!meteredAllowed && !isUnmetered(net)) {
       emit({ state: 'waiting-wifi', error: null, errorKind: null });
-      // Says "never tried" apart from "tried and failed". A breadcrumb, like the
-      // start below: only the failure is a Mixpanel event.
       voiceBreadcrumb('voice.model.fetch.deferred', {
         reason: net.isConnected ? 'metered' : 'offline',
         networkType: net.type,
@@ -310,8 +449,74 @@ export function requestVoiceModel(opts: {
 
     stopWaitingForWifi();
     blockedUntilExplicitRetry = false;
-    await excludeModelDirFromBackup();
-
+    function startDownload(modelId: string) {
+      const start = Date.now();
+      const details = { modelId, upgrading, trigger: opts.reason, metered: !isUnmetered(net) };
+      void analytics.track(ANALYTICS_EVENTS.VOICE_DOWNLOAD_STARTED, details);
+      return (outcome: 'completed' | 'paused' | 'failed') => {
+        void analytics.track(ANALYTICS_EVENTS.VOICE_DOWNLOAD_FINISHED, {
+          ...details,
+          outcome,
+          durationMs: Date.now() - start,
+        });
+      };
+    }
+    if (source) {
+      const controller = new AbortController();
+      transfer = controller;
+      if (!upgrading) emit({ ...INITIAL_SNAPSHOT, state: 'downloading' });
+      // A Wi-Fi handover must not silently spend cellular data. ExecuTorch
+      // pauses its native task on abort, preserving partial bytes for resume.
+      const monitor =
+        upgrading || !meteredAllowed
+          ? NetInfo.addEventListener(state => {
+              if (!isUnmetered(state)) controller.abort();
+            })
+          : null;
+      const finish = startDownload(QWEN_MODEL_ID);
+      try {
+        const model = await downloadQwen(source, controller.signal, fraction => {
+          if (upgrading || controller.signal.aborted) return;
+          const progress = Math.min(0.99, Math.round(fraction * 100) / 100);
+          if (progress > store.get().progress) emit({ progress });
+        });
+        finish('completed');
+        publishQwen(model);
+        return store.get();
+      } catch (error) {
+        finish(controller.signal.aborted ? 'paused' : 'failed');
+        if (isRemoving()) return store.get();
+        if (controller.signal.aborted) {
+          if (!upgrading) emit({ ...INITIAL_SNAPSHOT, state: 'waiting-wifi' });
+          waitForWifi(opts.reason);
+          return store.get();
+        }
+        // Stop any sibling file still transferring after a failed download.
+        controller.abort();
+        const errorKind = classifyError(error);
+        void analytics.track(ANALYTICS_EVENTS.VOICE_MODEL_FAILED, {
+          modelId: QWEN_MODEL_ID,
+          errorKind,
+          trigger: opts.reason,
+          upgrading,
+        });
+        voiceBreadcrumb(
+          'voice.qwen.fetch.failed',
+          { errorKind, modelId: QWEN_MODEL_ID },
+          'warning',
+        );
+        skipQwen = true;
+        if (!upgrading && !meteredAllowed && !isUnmetered(await NetInfo.fetch())) {
+          emit({ ...INITIAL_SNAPSHOT, state: 'waiting-wifi' });
+          waitForWifi(opts.reason);
+          return store.get();
+        }
+        if (upgrading) return store.get();
+      } finally {
+        monitor?.();
+        transfer = null;
+      }
+    }
     emit({ state: 'downloading', progress: 0, error: null, errorKind: null });
     voiceBreadcrumb('voice.model.fetch.start', {
       trigger: opts.reason,
@@ -346,26 +551,10 @@ export function requestVoiceModel(opts: {
 
     // NOTE: no `signal`. See the file header — passing one makes an unmount
     // destroy the download and its resume state.
-    const ensureOpts = { deleteArchiveAfterExtract: true, onProgress };
-
+    const finish = startDownload(PARAKEET_MODEL_ID);
     try {
-      let model;
-      try {
-        model = await ensureModel(ModelCategory.Stt, PARAKEET_MODEL_ID, ensureOpts);
-      } catch (first) {
-        // The registry is read from an on-disk cache that is never populated on
-        // a fresh install, so the FIRST ever fetch always reads a valid id as
-        // "Unknown model id". Refresh from the GitHub release listing and retry
-        // once. This is also the app's one hard external dependency.
-        if (classifyError(first) !== 'unknown-model') throw first;
-        await refreshModels(ModelCategory.Stt);
-        model = await ensureModel(ModelCategory.Stt, PARAKEET_MODEL_ID, ensureOpts);
-      }
-
-      if (!(await hasIntactArtifacts(model.localPath))) {
-        await removeCorruptModel();
-        throw new Error('Downloaded voice model failed integrity validation');
-      }
+      const model = await fetchParakeet(onProgress);
+      finish('completed');
       emit({
         state: 'ready',
         progress: 1,
@@ -376,6 +565,7 @@ export function requestVoiceModel(opts: {
       voiceBreadcrumb('voice.model.fetch.ready', { durationMs: Date.now() - startedAt });
       return store.get();
     } catch (error) {
+      finish('failed');
       const errorKind = classifyError(error);
       const { message } = toError(error);
       // A full disk is not a transient fault. Auto-retrying it burns battery
@@ -394,9 +584,21 @@ export function requestVoiceModel(opts: {
     }
   };
 
-  inFlight = run().finally(() => {
-    inFlight = null;
-  });
+  inFlight = run()
+    .catch((error: unknown) => {
+      if (store.get().state !== 'ready' && !isRemoving()) {
+        emit({
+          ...INITIAL_SNAPSHOT,
+          state: 'failed',
+          error: toError(error).message,
+          errorKind: classifyError(error),
+        });
+      }
+      return store.get();
+    })
+    .finally(() => {
+      inFlight = null;
+    });
   return inFlight;
 }
 
@@ -421,19 +623,41 @@ export function retryVoiceModel(): Promise<VoiceModelSnapshot> {
   return requestVoiceModel({ reason: 'user' });
 }
 
-/**
- * Reclaim the ~100 MB. Nothing else in the app deletes it, and with voice on by
- * default that would otherwise be permanent for every learner.
- */
+// Explicit removal also cancels a staged upgrade. Never delete the shared FSMN.
 export async function deleteVoiceModel(): Promise<void> {
   stopWaitingForWifi();
-  await deleteModel(ModelCategory.Stt, PARAKEET_MODEL_ID);
-  emit({ state: 'absent', progress: 0, localPath: null, error: null, errorKind: null });
+  removing = true;
+  staged = null;
+  transfer?.abort();
+  try {
+    await inFlight;
+    await removeQwen();
+    await deleteModel(ModelCategory.Stt, PARAKEET_MODEL_ID);
+    skipQwen = false;
+    meteredAllowed = false;
+    emit({ ...INITIAL_SNAPSHOT, state: 'absent' });
+  } catch (error) {
+    emit({
+      ...INITIAL_SNAPSHOT,
+      state: 'failed',
+      error: toError(error).message,
+      errorKind: classifyError(error),
+    });
+    voiceBreadcrumb('voice.model.remove.failed', undefined, 'warning');
+  } finally {
+    removing = false;
+  }
 }
 
 /** Test seam — module state is deliberately process-wide, so suites must reset it. */
 export function __resetVoiceModelStoreForTests(): void {
   stopWaitingForWifi();
+  prefetchPaused = false;
+  held = false;
+  staged = null;
+  skipQwen = false;
+  transfer = null;
+  removing = false;
   store = createExternalStore(INITIAL_SNAPSHOT);
   inFlight = null;
   diskProbe = null;

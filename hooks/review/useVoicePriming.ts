@@ -45,31 +45,9 @@ export function useVoiceOfferEligible(): boolean {
 }
 
 /**
- * The speak-the-answer offer.
- *
- * Guided installs choose speaking on a later review card. On legacy installs
- * the offer keeps standing rather than
- * snoozing itself: it stays available until the learner either turns it on or
- * explicitly says no. There is deliberately no session gate, no impression cap
- * and no persisted funnel state — the two booleans it needs (is it on, was it
- * refused) already live in persisted settings, so the whole policy is
- * `!on && !refused`.
- *
- * One surface carries it: **the completion screen**, which has room to make the
- * case and catches the learner just after practising, when an offer about HOW
- * they practise costs no attention. A second surface — a dormant mic in the
- * review header, opening the offer as a sheet — was removed with the rest of
- * that header slot; awareness now comes from the last `WelcomeIntro` slide and
- * from Account → Practice, neither of which interrupts a recall.
- *
- * `VOICE_FIRST_SESSION_GRACE` in `useNotificationPriming` is what keeps this
- * surface reachable early: without it the notification ask would take the
- * shared slot on the first completion and the offer would wait for the second.
- *
- * `accept()` only flips the setting, which is what starts the ~103 MB model
- * download. The microphone permission is NOT requested here — `startRecording`
- * asks the first time the learner actually speaks, so each ask lands at the
- * moment it makes sense instead of being bundled into one big yes/no.
+ * Completion offer for older installs with voice off. Guided learners have
+ * the setup action directly on their recall cards. Accepting prepares the
+ * model, leaving the microphone permission request for Practice.
  *
  * @param source which surface is making the offer, recorded on every event
  * @param rendered whether this surface is actually putting the offer on screen.

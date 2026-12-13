@@ -29,7 +29,7 @@ HEAR EVERY LINE READ ALOUD
 ANSWER OUT LOUD
 • Hear the Arabic, then say what it means in English. The app grades your answer
 • You answer out loud before the app shows the meaning
-• Speech recognition runs on your device, after a 100 MB download, and your voice is never uploaded
+• Speech recognition runs on your device, after a one-time model download, and your voice is never uploaded
 
 WORDS RETURN WHEN YOUR PREDICTED RECALL FALLS TO 90%
 • FSRS scheduling adapts to how well you knew each word

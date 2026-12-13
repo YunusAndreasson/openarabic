@@ -267,9 +267,10 @@ describe('settingsSlice reducers', () => {
   describe('speak-the-answer offer', () => {
     const defaults = () => reducer(undefined, { type: '@@INIT' });
 
-    it('waits for an explicit voice choice on a new install', () => {
+    it('prepares voice and waits for a tap before listening on a new install', () => {
       const state = defaults();
-      expect(state.voiceEnabled).toBe(false);
+      expect(state.voiceEnabled).toBe(true);
+      expect(state.voiceHandsFree).toBe(false);
       expect(state.voiceOfferDismissed).toBe(false);
     });
 
@@ -279,7 +280,7 @@ describe('settingsSlice reducers', () => {
       // silently disable voice for anyone who dismissed a card.
       const state = reducer(defaults(), setVoiceOfferDismissed(true));
       expect(state.voiceOfferDismissed).toBe(true);
-      expect(state.voiceEnabled).toBe(false);
+      expect(state.voiceEnabled).toBe(true);
     });
 
     it('an existing install that turned voice off stays off', () => {
@@ -287,6 +288,7 @@ describe('settingsSlice reducers', () => {
       // persistConfig.test.ts, which runs the real reconciler).
       const off = reducer(defaults(), setVoiceEnabled(false));
       expect(off.voiceEnabled).toBe(false);
+      expect(off.voiceOfferDismissed).toBe(true);
       expect(reducer(off, { type: '@@OTHER' }).voiceEnabled).toBe(false);
     });
 

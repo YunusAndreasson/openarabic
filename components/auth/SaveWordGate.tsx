@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AccountGateActions } from '@/components/auth/PracticeGate';
+import { AccountGateActions, trackGuestVoiceAction } from '@/components/auth/PracticeGate';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { BrandedBottomSheet } from '@/components/ui';
@@ -71,7 +71,14 @@ export function SaveWordGate({ save, onExit }: { save: ReaderSave; onExit?: () =
         <ThemedText colorName="secondaryText" align="center">
           {save.word.gloss}
         </ThemedText>
-        {choosingAccount && <AccountGateActions saveIntent={save.id} />}
+        {choosingAccount && (
+          <>
+            <ThemedText align="center" colorName="secondaryText">
+              {STRINGS.PRACTICE_GATE_VOICE_HINT}
+            </ThemedText>
+            <AccountGateActions preview="save_word" saveIntent={save.id} />
+          </>
+        )}
         {unclaimed && (
           <ThemedButton
             fullWidth
@@ -113,7 +120,10 @@ export function SaveWordGate({ save, onExit }: { save: ReaderSave; onExit?: () =
           allowTitleWrap
           variant="ghost"
           title={STRINGS.KEEP_READING}
-          onPress={dismiss}
+          onPress={() => {
+            if (choosingAccount) trackGuestVoiceAction('save_word', 'keep_reading');
+            dismiss();
+          }}
         />
       </BottomSheetScrollView>
     </BrandedBottomSheet>

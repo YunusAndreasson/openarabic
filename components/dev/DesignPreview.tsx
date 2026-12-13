@@ -26,6 +26,8 @@ import { useAppDispatch } from '@/store/hooks';
 import settings from '@/store/settingsSlice';
 import theme, { setTheme } from '@/store/themeSlice';
 
+import { VoiceBenchmarkPanel } from './VoiceBenchmarkPanel';
+
 const title = 'Design preview';
 const passage = loadFirstPage();
 const themes = Object.values(Theme).map(value => ({ value, label: THEME_MODE_LABELS[value] }));
@@ -34,14 +36,17 @@ type Section = (typeof sections)[number];
 
 export function DesignPreview() {
   const [visible, setVisible] = useState(false);
+  const [benchmark, setBenchmark] = useState(false);
   useEffect(() => {
     void registerDevMenuItems([
       { name: title, shouldCollapse: true, callback: () => setVisible(true) },
+      { name: 'Voice benchmark', shouldCollapse: true, callback: () => setBenchmark(true) },
     ]);
     return () => {
       void registerDevMenuItems([]);
     };
   }, []);
+  if (benchmark) return <VoiceBenchmarkPanel close={() => setBenchmark(false)} />;
   if (!visible) return null;
   const close = () => setVisible(false);
   return (

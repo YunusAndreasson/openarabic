@@ -10,6 +10,31 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { describe, expect, jest, test } from '@jest/globals';
 import type React from 'react';
 
+const mockDispatch = jest.fn();
+jest.mock('@/store/hooks', () => ({
+  useAppDispatch: () => mockDispatch,
+  useAppSelectorShallow: (select: (state: unknown) => unknown) =>
+    select({ settings: { voiceEnabled: true } }),
+}));
+jest.mock('@/components/account/SettingsCard', () => {
+  const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    SettingsCard: ({
+      toggleValue,
+      onToggleChange,
+    }: {
+      toggleValue: boolean;
+      onToggleChange: (value: boolean) => void;
+    }) => (
+      <Pressable
+        testID="voice"
+        accessibilityState={{ checked: toggleValue }}
+        onPress={() => onToggleChange(!toggleValue)}
+      />
+    ),
+  };
+});
+
 jest.mock('@/services/analytics', () => ({ analytics: { track: jest.fn() } }));
 jest.mock('@/services/metaEvents', () => ({ metaEvents: { logTutorialComplete: jest.fn() } }));
 
@@ -36,9 +61,18 @@ jest.mock('@/components/tutorials/TutorialOverlay', () => {
 jest.mock('@/components/tutorials/TutorialCard', () => {
   const { Pressable, View } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    TutorialCard: ({ children, onSkip }: { children: React.ReactNode; onSkip?: () => void }) => (
+    TutorialCard: ({
+      children,
+      onSkip,
+      onDismiss,
+    }: {
+      children: React.ReactNode;
+      onSkip?: () => void;
+      onDismiss: () => void;
+    }) => (
       <View>
         {onSkip ? <Pressable testID="skip" onPress={onSkip} /> : null}
+        <Pressable testID="next" onPress={onDismiss} />
         {children}
       </View>
     ),
@@ -46,9 +80,10 @@ jest.mock('@/components/tutorials/TutorialCard', () => {
 });
 
 jest.mock('@/components/tutorials/TutorialStepLayout', () => ({
-  TutorialStepLayout: () => null,
+  TutorialStepLayout: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+import { setVoiceEnabled } from '@/store/settingsSlice';
 import { WelcomeIntro } from '@/components/tutorials/WelcomeIntro';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { analytics } from '@/services/analytics';
@@ -62,6 +97,17 @@ const renderIntro = async () => {
 };
 
 describe('WelcomeIntro', () => {
+  test('the speaking slide lets a learner turn off voice without leaving onboarding', async () => {
+    const view = await renderIntro();
+    expect(view.queryByTestId('voice')).toBeNull();
+    for (let step = 0; step < 3; step++) await fireEvent.press(view.getByTestId('next'));
+    const toggle = view.getByTestId('voice');
+    expect(toggle.props.accessibilityState.checked).toBe(true);
+    await fireEvent.press(toggle);
+    expect(mockDispatch).toHaveBeenCalledWith(setVoiceEnabled(false));
+    expect(view.onDismiss).not.toHaveBeenCalled();
+  });
+
   test('the Skip button is a skip by button', async () => {
     const { getByTestId, onDismiss } = await renderIntro();
 

@@ -209,6 +209,7 @@ export interface VoiceAttemptInput {
   };
   /** Phrases the engine that produced this transcript was biased toward. */
   hotwordCount: number;
+  modelId?: string;
 }
 
 /**
@@ -237,7 +238,7 @@ export function buildVoiceAttemptLog(
     bufferCount: recording.bufferCount,
     firstBufferMs: recording.firstBufferMs,
     stopDecidedAtMs: recording.stopDecidedAtMs,
-    modelId: PARAKEET_MODEL_ID,
+    modelId: input.modelId ?? PARAKEET_MODEL_ID,
     meta: {
       // Free: this row is written anyway, one per resolved attempt. Adds no
       // volume and gives the latency distribution the HUD can only show one

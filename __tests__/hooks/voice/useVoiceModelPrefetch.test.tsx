@@ -1,8 +1,7 @@
 /**
  * The prefetch policy hook.
  *
- * Its whole job is deciding when to START, and — just as importantly — never
- * stopping anything. The unmount test below is the guard on that second half.
+ * An opt-out pauses prefetch. A screen unmount must leave it running.
  */
 import { renderHook } from '@testing-library/react-native';
 import { AppState } from 'react-native';
@@ -12,6 +11,7 @@ import * as voiceModelStore from '@/services/voiceModelStore';
 
 jest.mock('@/services/voiceModelStore', () => ({
   requestVoiceModel: jest.fn(),
+  pauseVoicePrefetch: jest.fn(),
   probeVoiceModel: jest.fn(),
 }));
 
@@ -27,6 +27,7 @@ describe('useVoiceModelPrefetch', () => {
   it('does not fetch while inactive', async () => {
     await renderHook(() => useVoiceModelPrefetch({ active: false }));
     expect(requestVoiceModel).not.toHaveBeenCalled();
+    expect(voiceModelStore.pauseVoicePrefetch).toHaveBeenCalledTimes(1);
   });
 
   it('fetches once when it becomes active', async () => {
@@ -56,6 +57,7 @@ describe('useVoiceModelPrefetch', () => {
 
     await unmount();
 
+    expect(voiceModelStore.pauseVoicePrefetch).not.toHaveBeenCalled();
     expect(voiceModelStore).not.toHaveProperty('cancelVoiceModelDownload');
     expect(requestVoiceModel).not.toHaveBeenCalled();
   });

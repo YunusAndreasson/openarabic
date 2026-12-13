@@ -12,7 +12,15 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Alert,
+  AppState,
+  Linking,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
@@ -36,6 +44,9 @@ import {
   VoiceResultPanel,
 } from '@/components/review';
 import { useTutorialContext, useVoiceGrading } from '@/components/providers';
+import { ANALYTICS_EVENTS } from '@/constants/analytics';
+import { QWEN_MODEL_ID, PARAKEET_MODEL_ID } from '@/constants/voiceModel';
+import { analytics } from '@/services/analytics';
 import { useVoiceModel } from '@/hooks/voice/useVoiceModel';
 import { allowMeteredVoiceModelDownload } from '@/services/voiceModelStore';
 import { voiceReadiness } from '@/utils/voiceReadiness';
@@ -611,11 +622,64 @@ function ReviewContent({
   // what re-deriving it cost.
   const voiceMode = voiceActive ? voiceButtonMode(voicePhase, readiness, handsFreeActive) : null;
 
-  // The escape hatch for a learner who wants voice now and is not on Wi-Fi. The
-  // size is in the button's own label, so this is a deliberate, informed spend
-  // of their data rather than something we decided for them.
+  // Count actual recall opportunities, including silent sessions. Ignore
+  // loading screens, empty queues and models that finish after a reveal.
+  const openedAt = useRef<number | null>(null);
+  const offered = useRef(false);
+  const showingRecall =
+    isFocused &&
+    !!currentWord &&
+    !isComplete &&
+    !isUpdating &&
+    !isLoading &&
+    !revealed &&
+    !voiceShowResult;
+  const modelId =
+    voiceModel.state === 'ready' ? (voiceModel.qwen ? QWEN_MODEL_ID : PARAKEET_MODEL_ID) : null;
+  useEffect(() => {
+    if (!showingRecall) return;
+    if (openedAt.current === null) {
+      openedAt.current = Date.now();
+      void analytics.track(ANALYTICS_EVENTS.VOICE_REVIEW_OPENED, {
+        readiness: readiness.kind,
+        modelState: voiceModel.state,
+        modelId,
+        handsFree: voiceHandsFree,
+      });
+    }
+    if (
+      offered.current ||
+      readiness.kind !== 'ready' ||
+      (!handsFreeActive && voiceMode !== 'ready')
+    )
+      return;
+    offered.current = true;
+    void analytics.track(ANALYTICS_EVENTS.VOICE_ANSWER_AVAILABLE, {
+      modelId,
+      handsFree: handsFreeActive,
+      elapsedMs: Date.now() - openedAt.current,
+    });
+  }, [
+    showingRecall,
+    readiness.kind,
+    voiceModel.state,
+    modelId,
+    voiceHandsFree,
+    handsFreeActive,
+    voiceMode,
+  ]);
+
+  // The Wi-Fi status doubles as a button. Confirm the data cost before starting.
   const handleDownloadOverCellular = useCallback(() => {
-    void allowMeteredVoiceModelDownload();
+    Alert.alert(STRINGS.VOICE_DOWNLOAD_ON_CELLULAR, STRINGS.VOICE_CELLULAR_DETAIL, [
+      { text: STRINGS.CANCEL, style: 'cancel' },
+      {
+        text: STRINGS.VOICE_CELLULAR_ACCEPT,
+        onPress: () => {
+          void allowMeteredVoiceModelDownload();
+        },
+      },
+    ]);
   }, []);
 
   // A refused microphone no longer turns the feature off, so it needs somewhere

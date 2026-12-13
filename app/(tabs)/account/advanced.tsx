@@ -1,5 +1,5 @@
 /**
- * Advanced (voice grading) developer settings. Surfaces the Parakeet model
+ * Advanced (voice grading) developer settings. Surfaces the current voice model
  * load state and the recording knobs that otherwise only live in
  * DEFAULT_RECORDING_CONFIG, so quiet-capture issues (notably iOS raw mode) can
  * be A/B tested on-device without a rebuild. No sliders — toggles only.
@@ -139,7 +139,7 @@ const AdvancedScreen = () => {
       <SettingsSection title={STRINGS.ADVANCED_MODELS_SECTION}>
         <SettingsCard
           icon="mic"
-          label={STRINGS.ADVANCED_MODEL_PARAKEET}
+          label={model.qwen ? STRINGS.ADVANCED_MODEL_QWEN : STRINGS.ADVANCED_MODEL_PARAKEET}
           rightType="custom"
           rightComponent={modelRight}
         />

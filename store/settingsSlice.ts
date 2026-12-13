@@ -31,23 +31,9 @@ export interface SettingsState {
   wordTapShowsTooltip: boolean;
   hapticsEnabled: boolean; // Vibration for button presses and interactions
   voiceEnabled: boolean; // Speak the English answer in Practice.
-  /**
-   * The learner explicitly refused the speak-the-answer offer on the practice
-   * screen. Until then the offer is shown every visit — it's a flagship
-   * feature, so it keeps asking rather than snoozing itself. Only an explicit
-   * "No thanks" retires it; Settings remains the way to turn the feature on
-   * later.
-   */
+  /** Declining the offer or turning voice off retires in-session suggestions. */
   voiceOfferDismissed: boolean;
-  /**
-   * The microphone opens itself once the Arabic prompt has finished, and the
-   * learner just answers.
-   *
-   * Off restores the explicit "Speak to answer" button, which is what a learner
-   * in a shared room or on a bus wants: an unattended microphone is the right
-   * default only where speaking aloud is already the plan. Nothing else about
-   * grading changes — the same detector, the same window, only who opens it.
-   */
+  /** Automatically listen after the Arabic prompt once permission is granted. */
   voiceHandsFree: boolean;
   // Advanced voice-grading knobs (Account → Advanced). Defaults mirror
   // DEFAULT_RECORDING_CONFIG; surfaced so quiet-capture issues can be tuned /
@@ -73,10 +59,10 @@ const initialState: SettingsState = {
   adaptiveNewWordPacingEnabled: true, // Default on; eases new words when recall dips
   wordTapShowsTooltip: false, // Default: tap a word to open its card directly (discoverable)
   hapticsEnabled: true, // Default to enabled for haptic feedback
-  // New readers choose voice explicitly. Existing persisted preferences take precedence.
-  voiceEnabled: false,
+  // Prepare voice on Wi-Fi. Opening the microphone takes a tap by default.
+  voiceEnabled: true,
   voiceOfferDismissed: false,
-  voiceHandsFree: true,
+  voiceHandsFree: false,
   voiceEnergyGateEnabled: true,
   voiceGainNormalizeEnabled: true,
   voiceIosRawMode: false,
@@ -93,6 +79,8 @@ export function deviceSettings(state: SettingsState = initialState): SettingsSta
     audioShuffleEnabled,
     wordTapShowsTooltip,
     hapticsEnabled,
+    voiceEnabled,
+    voiceOfferDismissed,
   } = state;
   return {
     ...initialState,
@@ -103,6 +91,10 @@ export function deviceSettings(state: SettingsState = initialState): SettingsSta
     audioShuffleEnabled,
     wordTapShowsTooltip,
     hapticsEnabled,
+    // Keep the device download choice across sign-out. A different learner
+    // must enable hands-free themselves, even if mic access is already granted.
+    voiceEnabled,
+    voiceOfferDismissed,
   };
 }
 
@@ -153,6 +145,7 @@ const settingsSlice = createSlice({
     },
     setVoiceEnabled: (state, action: PayloadAction<boolean>) => {
       state.voiceEnabled = action.payload;
+      if (!action.payload) state.voiceOfferDismissed = true;
     },
     setVoiceOfferDismissed: (state, action: PayloadAction<boolean>) => {
       state.voiceOfferDismissed = action.payload;
@@ -271,13 +264,7 @@ export const selectVoiceIosRawMode = (state: DeveloperVoiceSettingsState): boole
 export const selectVoiceDebugEnabled = (state: DeveloperVoiceSettingsState): boolean =>
   __DEV__ ? state.settings.voiceDebugEnabled === true : initialState.voiceDebugEnabled;
 
-/**
- * And once more for hands-free, which ships on. Before the reconciler change,
- * every install that predated it rehydrated the key as `undefined`; read raw,
- * that would have landed the existing user base — the people who have already
- * learned to speak their answers — on the tap-to-answer path the feature exists
- * to remove, with the toggle showing off to match.
- */
+// Missing keys on older installs used to mean hands-free was on.
 export const selectVoiceHandsFree = selectDefaultTrueSetting('voiceHandsFree');
 
 /**

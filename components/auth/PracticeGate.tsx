@@ -1,31 +1,62 @@
-import { router } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import { router, useIsFocused } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { CenteredTabState } from '@/components/common/CenteredTabState';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { Icon } from '@/components/ui';
+import { ANALYTICS_EVENTS } from '@/constants/analytics';
+import { analytics } from '@/services/analytics';
 import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import { getAccountRoute } from '@/utils/routeBuilders';
 
-export function AccountGateActions({ saveIntent }: { saveIntent?: string }) {
+type PreviewSource = 'practice' | 'save_word';
+
+export function trackGuestVoiceAction(
+  source: PreviewSource,
+  action: 'sign-up' | 'sign-in' | 'keep_reading',
+) {
+  void analytics.track(ANALYTICS_EVENTS.VOICE_GUEST_ACTION, { source, action });
+}
+
+export function AccountGateActions({
+  saveIntent,
+  preview,
+}: {
+  saveIntent?: string;
+  preview?: PreviewSource;
+}) {
+  const focused = useIsFocused();
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!focused || !preview || shown.current) return;
+    shown.current = true;
+    void analytics.track(ANALYTICS_EVENTS.VOICE_GUEST_PREVIEW, { source: preview });
+  }, [focused, preview]);
+
+  function enter(mode: 'sign-in' | 'sign-up') {
+    if (preview) trackGuestVoiceAction(preview, mode);
+    router.navigate(getAccountRoute(saveIntent, mode === 'sign-up' ? mode : undefined));
+  }
+
   return (
     <View style={styles.actions}>
       <ThemedButton
         fullWidth
         allowTitleWrap
         title={STRINGS.CREATE_ACCOUNT}
-        onPress={() => router.navigate(getAccountRoute(saveIntent, 'sign-up'))}
+        onPress={() => enter('sign-up')}
       />
       <ThemedButton
         fullWidth
         allowTitleWrap
         variant="outlined"
         title={STRINGS.SIGN_IN}
-        onPress={() => router.navigate(getAccountRoute(saveIntent))}
+        onPress={() => enter('sign-in')}
       />
     </View>
   );
@@ -46,12 +77,15 @@ export function PracticeGate() {
         <ThemedText align="center" colorName="secondaryText" style={styles.hint}>
           {STRINGS.PRACTICE_GATE_HINT}
         </ThemedText>
-        <AccountGateActions />
+        <AccountGateActions preview="practice" />
         <ThemedButton
           allowTitleWrap
           variant="ghost"
           title={STRINGS.KEEP_READING}
-          onPress={() => router.navigate(ROUTE_PATHS.EXPLORE_TAB)}
+          onPress={() => {
+            trackGuestVoiceAction('practice', 'keep_reading');
+            router.navigate(ROUTE_PATHS.EXPLORE_TAB);
+          }}
         />
       </View>
     </CenteredTabState>

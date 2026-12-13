@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 
 import { SettingsCard, SettingsSection } from '@/components/account';
 import { useVoiceGrading } from '@/components/providers';
+import { ANALYTICS_EVENTS } from '@/constants/analytics';
+import { analytics } from '@/services/analytics';
 import { DAILY_WORD_LIMIT_UNLIMITED } from '@/constants/dailyWordLimitOptions';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
@@ -119,11 +121,14 @@ export const PracticeSection = memo<PracticeSectionProps>(
       [dispatch],
     );
 
-    // Voice grading toggle — flipping ON triggers the Parakeet model download
-    // and the OS mic prompt the next time the user enters a Practice card.
+    // The toggle controls model preparation. Practice asks for mic access on tap.
     const handleVoiceToggle = useCallback(
       (enabled: boolean) => {
         dispatch(setVoiceEnabled(enabled));
+        void analytics.track(ANALYTICS_EVENTS.VOICE_PREFERENCE_CHANGED, {
+          source: 'settings',
+          enabled,
+        });
       },
       [dispatch],
     );
@@ -139,8 +144,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
       router.push(ROUTE_PATHS.ACCOUNT_ADVANCED);
     }, []);
 
-    // Nothing else in the app reclaims the ~100 MB, and with voice on by default
-    // that would otherwise be permanent for every learner.
+    // Remove the active model and any cached fallback together.
     //
     // Removing also turns voice OFF, and that is the whole reason it works: the
     // prefetch is gated on `voiceEnabled`, so leaving it on would download the
@@ -157,6 +161,10 @@ export const PracticeSection = memo<PracticeSectionProps>(
             style: 'destructive',
             onPress: () => {
               dispatch(setVoiceEnabled(false));
+              void analytics.track(ANALYTICS_EVENTS.VOICE_PREFERENCE_CHANGED, {
+                source: 'remove_model',
+                enabled: false,
+              });
               void deleteVoiceModel();
             },
           },
@@ -212,7 +220,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
           />
         )}
         {/* The one voice control a learner needs beyond the toggle: getting the
-            ~100 MB back. Only while the model is actually on disk. */}
+            storage back. Only while the model is actually on disk. */}
         {model.state === 'ready' && (
           <SettingsCard
             icon="trash"

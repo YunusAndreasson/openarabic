@@ -38,7 +38,7 @@ HEAR EVERY LINE READ ALOUD
 ANSWER OUT LOUD
 • Hear the Arabic, then say what it means in English. The app grades your answer
 • You answer out loud before the app shows the meaning
-• Speech recognition runs on your device, after a 100 MB download
+• Speech recognition runs on your device, after a one-time model download
 • Your voice is transcribed on your device and the audio is never uploaded. The text of your answer is saved
 
 WORDS RETURN WHEN YOUR PREDICTED RECALL FALLS TO 90%

@@ -1,7 +1,7 @@
 /**
- * App-wide voice grading: owns the Parakeet model lifecycle and a shared
- * VoiceCaptureSession. The model only downloads/loads while the user's
- * `voiceEnabled` setting is true, so users who never opt in pay nothing.
+ * App-wide voice grading: owns the speech recognizer lifecycle and a shared
+ * VoiceCaptureSession. The model only downloads/loads while the learner
+ * is signed in and voice answers are enabled.
  * Provider sits inside AppContent so the Settings progress row and the Practice
  * review screen share the same loaded model.
  *
@@ -28,6 +28,8 @@ import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { VOICE_HOTWORDS_ENABLED } from '@/constants/voiceModel';
+import { holdVoiceModel } from '@/services/voiceModelStore';
+import { useQwenStt } from '@/hooks/voice/useQwenStt';
 import { useParakeetStt } from '@/hooks/voice/useSherpaStt';
 import { useVoiceModel } from '@/hooks/voice/useVoiceModel';
 import { useVoiceModelPrefetch } from '@/hooks/voice/useVoiceModelPrefetch';
@@ -87,7 +89,7 @@ interface VoiceGradingContextValue {
    * Retain the recognizer in RAM; the returned function releases it.
    *
    * Mirrors `acquireSession` below, and for the same reason: the resource is
-   * expensive and shared. A ~110M-parameter int8 ONNX model is not something to
+   * expensive and shared. A speech model is not something to
    * hold for the whole app run — a learner
    * reading articles on a 3 GB Android device should not be carrying a
    * recognizer, and an app that does becomes a prime low-memory-killer target
@@ -367,6 +369,7 @@ export const VoiceGradingProvider = ({
         // Only the first holder can find a linger pending, or the engine
         // released: both happen only once the count has reached zero.
         onFirst: () => {
+          holdVoiceModel(true);
           if (engineLingerRef.current) {
             clearTimeout(engineLingerRef.current);
             engineLingerRef.current = null;
@@ -374,6 +377,7 @@ export const VoiceGradingProvider = ({
           setEngineRetained(true);
         },
         onLast: () => {
+          holdVoiceModel(false);
           if (engineLingerRef.current) clearTimeout(engineLingerRef.current);
           engineLingerRef.current = setTimeout(() => {
             engineLingerRef.current = null;
@@ -397,19 +401,21 @@ export const VoiceGradingProvider = ({
     setHotwords(current => mergeHotwords(current, glosses));
   }, []);
 
-  const stt = useParakeetStt({
+  const qwen = useQwenStt(enabled && engineRetained ? (model.qwen ?? null) : null);
+  const parakeet = useParakeetStt({
     retained: enabled && engineRetained,
-    modelPath: model.state === 'ready' ? model.localPath : null,
+    modelPath: model.state === 'ready' && !model.qwen ? model.localPath : null,
     hotwords,
   });
+  const stt = model.qwen ? qwen : parakeet;
   const { transcribe: rawTranscribe, isReady, isWarming, hotwordCount, error } = stt;
 
   /**
    * The voice-activity detector, loaded next to the recogniser so one setting
    * still gates every voice download.
    *
-   * Gated on `enabled` rather than on `engineRetained`: at ~1.8 MB it is under
-   * two per cent of Parakeet's ~103 MB, and holding it in memory for the app's
+   * Gated on `enabled` rather than on `engineRetained`. The detector is about
+   * 1.8 MB and holding it in memory for the app's
    * lifetime costs far less than re-loading it at the top of every session —
    * which is the moment a card is already waiting on a microphone. Its readiness
    * is never a gate on anything: a window that opens before it lands simply runs

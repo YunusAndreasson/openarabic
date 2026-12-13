@@ -48,9 +48,11 @@ subscription, and an account is needed to use it.
 - **Practice.** Saved words come back when your predicted recall falls to 90%,
   scheduled with FSRS. You recall the meaning before the app shows it.
 - **Speak to answer.** Hear the Arabic, then say what it means in English, and
-  the app grades the answer. A 100 MB model transcribes your voice on the
-  phone and the audio is never uploaded; the text of your answer is saved. It
-  listens for English, so your Arabic pronunciation isn't graded.
+  the app grades the answer. On new installs, the app downloads several hundred
+  MB on Wi-Fi after sign-in. Tap “Speak to answer” to use the microphone or
+  “Show answer” to review silently. Audio stays on the phone and the text
+  of your answer is saved. You can turn voice off during onboarding or in
+  Account → Practice.
 - **Playlist.** Arabic audio on every word and every line, from AI voices. A
   queued text plays English first, then Arabic, or Arabic only.
 
@@ -124,10 +126,10 @@ The website is its own repository,
   [TanStack Query](https://tanstack.com/query) for state
 - [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) for review
   scheduling
-- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) running NVIDIA's
-  Parakeet TDT 110M for speech recognition, and
-  [ExecuTorch](https://github.com/software-mansion/react-native-executorch) for
-  voice activity detection
+- [ExecuTorch](https://github.com/software-mansion/react-native-executorch) running
+  Qwen3-ASR 0.6B for speech recognition and FSMN for voice activity detection,
+  with Parakeet TDT 110M via [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+  as the offline fallback for existing installations
 - [Skia](https://shopify.github.io/react-native-skia/),
   [Reanimated](https://docs.swmansion.com/react-native-reanimated/) and
   [FlashList](https://shopify.github.io/flash-list/) for drawing and lists

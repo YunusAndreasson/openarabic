@@ -12,6 +12,8 @@
 import type { IconName } from '@/components/ui';
 import { useCallback, type ComponentType } from 'react';
 
+import { useAppSelectorShallow } from '@/store/hooks';
+import { selectVoiceEnabled, selectVoiceHandsFree } from '@/store/settingsSlice';
 import { STRINGS } from '@/constants/strings';
 import { ReviewTutorialStep } from '@/constants/tutorials';
 import { useTutorialSteps } from '@/hooks/tutorials/useTutorialSteps';
@@ -49,6 +51,8 @@ const STEPS: ReviewTutorialStepConfig[] = [
 ];
 
 export function ReviewGradesTutorial({ visible, onDismiss }: ReviewGradesTutorialProps) {
+  const voiceEnabled = useAppSelectorShallow(selectVoiceEnabled);
+  const handsFree = useAppSelectorShallow(selectVoiceHandsFree);
   // `next` clamps at the last step; see useTutorialSteps for why it must.
   const {
     step: currentStep,
@@ -70,6 +74,10 @@ export function ReviewGradesTutorial({ visible, onDismiss }: ReviewGradesTutoria
   if (!step) return null;
 
   const StepContent = step.content;
+  const teachVoice = currentStep === ReviewTutorialStep.INTRO && voiceEnabled;
+  const voiceBody = handsFree
+    ? STRINGS.TUTORIAL_HANDS_FREE_DESCRIPTION
+    : STRINGS.TUTORIAL_VOICE_DESCRIPTION;
 
   return (
     <TutorialOverlay visible={visible} onDismiss={onDismiss}>
@@ -80,9 +88,9 @@ export function ReviewGradesTutorial({ visible, onDismiss }: ReviewGradesTutoria
         onSkip={isLastStep ? undefined : onDismiss}
       >
         <TutorialStepLayout
-          icon={step.icon}
+          icon={teachVoice ? 'mic-outline' : step.icon}
           title={step.title}
-          body={step.body}
+          body={teachVoice ? voiceBody : step.body}
           stepCount={STEPS.length}
           currentStep={currentStep}
         >

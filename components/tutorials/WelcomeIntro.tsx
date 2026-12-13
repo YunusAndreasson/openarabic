@@ -8,13 +8,6 @@
  * the first run explains, so it keeps its slide; speaking follows it because it
  * is about HOW you review, which only makes sense once review does.
  *
- * The speak slide is awareness only. It never asks, never downloads and never
- * flips `voiceEnabled` — the offer itself lives on the completion screen (and
- * the toggle in Account → Practice), where a yes costs a 103 MB download the
- * learner has to agree to. It used to have a second home, a dormant mic in the
- * review header; that whole header slot is gone, which makes this slide the
- * earliest a learner hears of the feature at all.
- *
  * The final CTA stays "Open your first text" regardless of which slide is
  * last: the intro always ends by sending you off to read.
  *
@@ -24,6 +17,11 @@
 import type { IconName } from '@/components/ui';
 import { useCallback, useEffect } from 'react';
 
+import { StyleSheet, View } from 'react-native';
+import { SettingsCard } from '@/components/account/SettingsCard';
+import { LAYOUT } from '@/constants/layout';
+import { useAppDispatch, useAppSelectorShallow } from '@/store/hooks';
+import { selectVoiceEnabled, setVoiceEnabled } from '@/store/settingsSlice';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { STRINGS } from '@/constants/strings';
 import { useTutorialSteps } from '@/hooks/tutorials/useTutorialSteps';
@@ -75,6 +73,33 @@ const INTRO_STEPS: IntroStep[] = [
     body: STRINGS.ONBOARDING_STEP_SPEAK_BODY,
   },
 ];
+
+const styles = StyleSheet.create({
+  voiceChoice: { width: '100%', marginTop: LAYOUT.SPACING.LARGE },
+});
+
+function VoiceChoice() {
+  const enabled = useAppSelectorShallow(selectVoiceEnabled);
+  const dispatch = useAppDispatch();
+  return (
+    <View style={styles.voiceChoice}>
+      <SettingsCard
+        icon="mic"
+        label={STRINGS.SPEAK_ANSWER}
+        subtitle={STRINGS.ONBOARDING_VOICE_DOWNLOAD}
+        rightType="toggle"
+        toggleValue={enabled}
+        onToggleChange={value => {
+          dispatch(setVoiceEnabled(value));
+          void analytics.track(ANALYTICS_EVENTS.VOICE_PREFERENCE_CHANGED, {
+            source: 'welcome',
+            enabled: value,
+          });
+        }}
+      />
+    </View>
+  );
+}
 
 export function WelcomeIntro({ visible, onDismiss, onOpenFirstText }: WelcomeIntroProps) {
   const {
@@ -145,7 +170,9 @@ export function WelcomeIntro({ visible, onDismiss, onOpenFirstText }: WelcomeInt
           body={step.body}
           stepCount={INTRO_STEPS.length}
           currentStep={currentStep}
-        />
+        >
+          {step.key === 'speak' && <VoiceChoice />}
+        </TutorialStepLayout>
       </TutorialCard>
     </TutorialOverlay>
   );

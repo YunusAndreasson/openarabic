@@ -138,9 +138,22 @@ describe('persisted store rehydration', () => {
     expect(state.settings.hapticsEnabled).toBe(true);
   });
 
+  test.each([
+    [{}, false, true],
+    [{ voiceEnabled: false, voiceHandsFree: false }, false, false],
+    [{ voiceEnabled: true }, true, true],
+    [{ voiceEnabled: true, voiceHandsFree: false }, true, false],
+  ] as const)(
+    'preserves version 3 preferences %j',
+    async (settings, voiceEnabled, voiceHandsFree) => {
+      const state = await rehydrate({ settings, _persist: { version: 3, rehydrated: true } });
+      expect(state.settings).toMatchObject({ voiceEnabled, voiceHandsFree });
+    },
+  );
+
   test('a store already at the current version is not migrated again', async () => {
     const state = await rehydrate({
-      settings: preVoiceSettings,
+      settings: { ...preVoiceSettings, voiceEnabled: false },
       _persist: { version: PERSIST_VERSION, rehydrated: true },
     });
 
@@ -169,7 +182,7 @@ describe('persisted store rehydration', () => {
       persistStore(store, null, resolve);
     });
 
-    expect(store.getState().settings.voiceEnabled).toBe(false);
+    expect(store.getState().settings).toMatchObject({ voiceEnabled: true, voiceHandsFree: false });
   });
 });
 
