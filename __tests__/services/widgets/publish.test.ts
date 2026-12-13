@@ -105,6 +105,18 @@ test('a pending full query cannot overwrite an account change; sign-out purges t
   expect(widgetPreview()?.generation).toBe('');
 });
 
+test('foreground sync shares the app refresh instead of issuing a second full deck read', async () => {
+  const sub = jest.spyOn(AppState, 'addEventListener');
+  const { wrapper, queryClient } = createHookTestWrapper();
+  const view = await renderHook(() => useWordWidgetSync(navigationAt('practice')), { wrapper });
+  await waitFor(() => expect(widgetPreview()?.generation).toBe('leaving-generation'));
+  const listener = sub.mock.calls.filter(([event]) => event === 'change').at(-1)![1];
+  await act(async () => listener('active'));
+  expect(studyWordsFSRSService.getFSRSWords).toHaveBeenCalledTimes(1);
+  await view.unmount();
+  queryClient.clear();
+});
+
 test('foreground sync during pending sign-out cannot reacquire the private generation', async () => {
   const sub = jest.spyOn(AppState, 'addEventListener');
   const { wrapper } = createHookTestWrapper();

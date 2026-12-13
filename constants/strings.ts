@@ -59,6 +59,13 @@ export const STRINGS = {
   DONE: 'Done',
   WIDGET_TITLE: 'Word in context',
   HOME_WIDGET: 'Home Screen widget',
+  HOME_WIDGETS: 'Home Screen widgets',
+  WIDGET_SETTINGS_HINT: 'Preview your streak or a word in context.',
+  WIDGET_GUEST_HINT: 'Preview a word in context.',
+  HIDE_WIDGET_SUGGESTIONS: 'Hide widget suggestions',
+  HIDE_WIDGET_CONFIRM:
+    'Hide this shortcut and future suggestions on this device? Your Home Screen widgets will stay in place.',
+  HIDE_WIDGET_ERROR: 'Couldn’t hide widget suggestions. Try again.',
   WIDGET_RECEIPT: 'Add a study streak widget',
   WIDGET_STREAK: 'Study streak',
   WIDGET_ADDED: 'Added to Home Screen',

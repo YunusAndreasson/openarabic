@@ -1,15 +1,14 @@
-import { HStack, RoundedRectangle, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Capsule, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
-  background,
+  accessibilityElement,
   containerBackground,
-  cornerRadius,
   font,
   foregroundStyle,
   frame,
   lineLimit,
   minimumScaleFactor,
-  padding,
+  monospacedDigit,
   privacySensitive,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
@@ -34,8 +33,9 @@ function layout(
         count: 4,
         done: true,
         unit: 'days',
-        status: '✓ Done for today',
-        shortStatus: '✓ Done',
+        best: 'Best 12 days',
+        status: 'Done today',
+        shortStatus: 'Done',
         week: ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, i) => ({
           date: 'preview-' + i,
           label,
@@ -49,14 +49,14 @@ function layout(
   const accent = dark ? colors.lightAccent : colors.forest;
   const ink = dark ? colors.lightInk : colors.darkInk;
   const muted = dark ? colors.lightCaption : colors.darkCaption;
-  const well = dark ? colors.darkWell : colors.lightWell;
+  const flame = dark ? colors.lightFlame : colors.darkFlame;
   const full = !env.widgetRenderingMode || env.widgetRenderingMode === 'fullColor';
   const tint = (color: string) => (full ? [foregroundStyle(color)] : []);
   const fit = [lineLimit(1), minimumScaleFactor(0.55)];
   const chrome = [
     containerBackground(paper, 'widget'),
     privacySensitive(!!props.generation),
-    ...(props.summary ? [accessibilityLabel(props.summary)] : []),
+    ...(props.summary ? [accessibilityElement('ignore'), accessibilityLabel(props.summary)] : []),
     widgetURL('open-arabic:///widget/streak?v=' + encodeURIComponent(props.generation)),
   ];
   if (!props.date)
@@ -66,91 +66,84 @@ function layout(
         <Text modifiers={[font({ size: 14 }), ...tint(accent)]}>{props.status}</Text>
       </VStack>
     );
-  const summary = (
-    <HStack alignment="firstTextBaseline" spacing={5}>
-      <Text
-        modifiers={[
-          font({ size: wide ? 60 : 46, weight: 'bold', design: 'rounded' }),
-          ...tint(ink),
-          ...fit,
-        ]}
-      >
-        {String(props.count)}
-      </Text>
-      <Text modifiers={[font({ size: 15, weight: 'semibold' }), ...tint(muted), ...fit]}>
-        {props.unit}
-      </Text>
-    </HStack>
-  );
-  const status = (
-    <Text
-      modifiers={[
-        font({ size: wide ? 15 : 13, weight: 'semibold' }),
-        ...fit,
-        ...tint(props.done ? paper : accent),
-        ...(props.done && full
-          ? [padding({ horizontal: 8, vertical: 4 }), background(accent), cornerRadius(12)]
-          : []),
-      ]}
-    >
-      {env.accessibilityText ? props.shortStatus : props.status}
-    </Text>
-  );
   const chart = (
-    <HStack alignment="bottom" spacing={4}>
-      {props.week.map((day, i) => (
-        <VStack key={day.date} spacing={5} modifiers={[frame({ maxWidth: Infinity })]}>
-          <RoundedRectangle
-            cornerRadius={5}
-            modifiers={[
-              frame({ height: day.active ? (wide ? 40 : 20) : 5 }),
-              foregroundStyle(day.active ? accent : i === 6 ? muted : well),
-              accessibilityLabel(day.label + (day.active ? ', studied' : ', no study')),
-            ]}
-          />
-          {wide ? (
+    <HStack spacing={wide ? 8 : 4}>
+      {props.week.map((day, i) => {
+        const diameter = day.active ? (wide ? 15 : 10) : 3;
+        const slot = wide ? 15 : 11;
+        return (
+          <VStack key={day.date} spacing={4}>
+            <Capsule
+              modifiers={[
+                frame({ width: diameter, height: diameter }),
+                foregroundStyle(
+                  full
+                    ? day.active
+                      ? accent
+                      : muted
+                    : { type: 'hierarchical', style: day.active ? 'primary' : 'secondary' },
+                ),
+                frame({ width: slot, height: slot }),
+              ]}
+            />
             <Text
               modifiers={[
-                font({ size: 12, weight: i === 6 ? 'bold' : 'medium' }),
+                font({ size: 10, weight: i === 6 ? 'bold' : 'regular' }),
                 ...tint(i === 6 ? ink : muted),
+                ...fit,
               ]}
             >
               {day.label}
             </Text>
-          ) : null}
-          <RoundedRectangle
-            cornerRadius={2}
-            modifiers={[
-              frame({ width: 4, height: 4 }),
-              foregroundStyle(i === 6 ? accent : 'transparent'),
-            ]}
+          </VStack>
+        );
+      })}
+    </HStack>
+  );
+  return (
+    <HStack spacing={wide ? 8 : 0} modifiers={chrome}>
+      <VStack alignment="leading" spacing={2}>
+        <HStack spacing={5}>
+          <Image
+            systemName={props.count ? 'flame.fill' : 'flame'}
+            modifiers={[font({ size: 15 }), ...tint(props.count ? flame : muted)]}
           />
-        </VStack>
-      ))}
-    </HStack>
-  );
-  const title = (
-    <Text modifiers={[font({ size: 13, weight: 'semibold' }), ...tint(muted), ...fit]}>
-      Study streak
-    </Text>
-  );
-  return wide ? (
-    <HStack spacing={20} modifiers={chrome}>
-      <VStack alignment="leading" spacing={3} modifiers={[frame({ maxWidth: Infinity })]}>
-        {title}
-        {summary}
-        {status}
+          <Text
+            modifiers={[
+              font({ size: 12, weight: 'medium' }),
+              ...tint(props.done ? accent : muted),
+              ...fit,
+            ]}
+          >
+            {env.accessibilityText ? props.shortStatus : props.status}
+          </Text>
+        </HStack>
+        <Spacer minLength={0} />
+        <Text
+          modifiers={[
+            font({ size: wide ? 48 : 34, weight: 'semibold' }),
+            monospacedDigit(),
+            ...tint(ink),
+            ...fit,
+          ]}
+        >
+          {String(props.count)}
+        </Text>
+        <Text modifiers={[font({ size: 15, weight: 'semibold' }), ...tint(ink), ...fit]}>
+          Day streak
+        </Text>
+        {!wide ? chart : null}
       </VStack>
-      <VStack modifiers={[frame({ maxWidth: Infinity })]}>{chart}</VStack>
+      <Spacer minLength={0} />
+      {wide ? (
+        <VStack alignment="leading" spacing={12}>
+          <Text modifiers={[font({ size: 12, weight: 'medium' }), ...tint(muted), ...fit]}>
+            {props.best || 'Last 7 days'}
+          </Text>
+          {chart}
+        </VStack>
+      ) : null}
     </HStack>
-  ) : (
-    <VStack alignment="leading" spacing={2} modifiers={chrome}>
-      {title}
-      {summary}
-      {status}
-      <Spacer minLength={2} />
-      {chart}
-    </VStack>
   );
 }
 export const streakWidget = createWidget<StudyStreakFace>('StudyStreak', layout, streakSeed);

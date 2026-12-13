@@ -13,6 +13,7 @@ describe('Study streak Home Screen widget', () => {
       status: 'Start your streak',
     });
     const previous = streakFace(new Set(['2026-12-11']), 'g', now);
+    expect(previous.best).toBe('Best 1 day');
     expect(previous.status).toBe('Start again today');
     expect(previous.week.map(day => day.active)).toEqual([
       false,
@@ -32,12 +33,20 @@ describe('Study streak Home Screen widget', () => {
     expect(face).toMatchObject({ count: 2, unit: 'days', done: true, generation: 'g' });
     expect(face.week.at(-1)).toEqual({ date: '2026-12-13', label: 'S', active: true });
   });
+  test('keeps a personal best outside the visible week when restarting', () => {
+    const days = new Set(['2026-11-01', '2026-11-02', '2026-12-13']);
+    const face = streakFace(days, 'g', now);
+    expect(face).toMatchObject({ count: 1, best: 'Best 2 days', status: 'Done today' });
+    expect(face.summary).toContain('Best 2 days');
+    expect(streakFace(new Set(), 'g', now).best).toBe('');
+  });
   test('the seven marks never cap a longer streak', () => {
     const days = new Set(
       Array.from({ length: 365 }, (_, i) => toLocalDateString(new Date(2026, 11, 13 - i))),
     );
     const face = streakFace(days, 'g', now);
     expect(face.count).toBe(365);
+    expect(face.best).toBe('Best 365 days');
     expect(face.week).toHaveLength(7);
     expect(face.week.every(day => day.active)).toBe(true);
   });

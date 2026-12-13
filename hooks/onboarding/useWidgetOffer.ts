@@ -25,8 +25,7 @@ export function useWidgetOffer(surface: WidgetSurface, eligible = true) {
       const next = await widgetOfferState(surface, session);
       if (!live) return;
       setValue(next);
-      if (next.show && session && surface !== 'guest_settings')
-        void widgetOfferVisible(surface, session).catch(() => undefined);
+      if (next.show && session) void widgetOfferVisible(surface, session).catch(() => undefined);
     }
     const refresh = () => {
       void read().catch(() => undefined);

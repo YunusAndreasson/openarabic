@@ -31,6 +31,8 @@ const widgetColors = {
   lightWell: '#e1ebe4',
   darkWell: '#2b3c35',
   lightAccent: '#9ab5a4',
+  lightFlame: '#FFB458',
+  darkFlame: '#BC520C',
 };
 
 // The embedded registry stubs React Native, so widget geometry lives here.

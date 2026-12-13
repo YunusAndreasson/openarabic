@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { gated, studyStreakQueries } from '@/constants/queries';
 import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
 import { useAuth } from '@/hooks/auth/useAuth';
+import { useSavedStudyDays } from '@/hooks/practice/useSavedStudyDays';
+import { buildStudyHistory } from '@/services/studyStreak';
 import type { StreakHistoryData } from '@/services/studyStreak';
 
 interface UseStudyStreakHistoryResult {
@@ -27,11 +29,15 @@ export function useStudyStreakHistory(): UseStudyStreakHistoryResult {
   const { user } = useAuth();
   const now = useFocusedLocalClock();
 
-  const {
-    data: streakHistory = null,
-    isLoading,
-    isError,
-  } = useQuery(gated(id => studyStreakQueries.history(id, 40, now), user?.id));
+  const { data, isLoading, isError } = useQuery(
+    gated(id => studyStreakQueries.history(id, 40, now), user?.id),
+  );
+  const days = useSavedStudyDays(user?.id, data === undefined);
+  const streakHistory = data ?? (days ? buildStudyHistory(days, 40, new Date(now)) : null);
 
-  return { streakHistory, isLoading, isError };
+  return {
+    streakHistory,
+    isLoading: !streakHistory && isLoading,
+    isError: !streakHistory && isError,
+  };
 }

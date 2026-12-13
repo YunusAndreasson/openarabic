@@ -4,6 +4,7 @@ import { ANALYTICS_EVENTS as E } from '@/constants/analytics';
 import { analytics } from '@/services/analytics';
 import { widgetBridge } from '@/services/widgets/native';
 import {
+  hideWidgetOffers,
   observePlacement,
   recordWidgetChoice,
   widgetFirstForeground,
@@ -66,4 +67,16 @@ test('removal before foreground preserves the first confirmed Android pin withou
   expect(calls).toHaveLength(1);
   expect(calls[0]?.[1]).toMatchObject({ families: 'compact', observed_at: now });
   expect((await widgetOfferState('receipt', 's')).placed).toBe(false);
+});
+
+test('hiding suggestions survives foreground changes and placement updates', async () => {
+  await widgetFirstForeground('first', Date.now() - 86400000);
+  expect((await widgetOfferState('settings', 'second')).show).toBe(true);
+  await hideWidgetOffers();
+  await widgetFirstForeground('third');
+  jest.mocked(widgetBridge!.placement).mockResolvedValue({ families: [], canPin: true });
+  await observePlacement('third');
+  for (const surface of ['settings', 'guest_settings', 'receipt'] as const) {
+    expect((await widgetOfferState(surface, 'third')).show).toBe(false);
+  }
 });

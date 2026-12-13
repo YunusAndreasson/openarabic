@@ -1,5 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
-import { useEffect } from 'react';
+import { router } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
@@ -8,19 +7,11 @@ import { openWidgetGuide } from '@/components/widget/WidgetOffer';
 import { STRINGS } from '@/constants/strings';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { LAYOUT } from '@/constants/layout';
-import { currentReminderSession } from '@/services/reviewReminderJourney';
-import { widgetOfferVisible } from '@/services/widgets/placement';
 import { useWidgetOffer } from '@/hooks/onboarding/useWidgetOffer';
 
 export default function WidgetSettings() {
   const { show, placed } = useWidgetOffer('guest_settings');
-  const focused = useIsFocused();
   const insets = useSafeAreaInsets();
-  useEffect(() => {
-    const session = currentReminderSession();
-    if (focused && show && session)
-      void widgetOfferVisible('guest_settings', session).catch(() => undefined);
-  }, [focused, show]);
   return (
     <ScrollView
       contentContainerStyle={{

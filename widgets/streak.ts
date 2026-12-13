@@ -6,6 +6,7 @@ export interface StudyStreakFace {
   preview?: boolean;
   date: string;
   count: number;
+  best?: string;
   done: boolean;
   status: string;
   shortStatus: string;

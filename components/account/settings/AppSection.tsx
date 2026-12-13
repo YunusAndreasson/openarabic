@@ -1,5 +1,7 @@
 import { memo, useCallback } from 'react';
 
+import { WidgetSettingsEntry } from '@/components/widget/WidgetOffer';
+import { useWidgetOffer } from '@/hooks/onboarding/useWidgetOffer';
 import { SettingsCard, SettingsSection } from '@/components/account';
 import { THEME_MODE_LABELS } from '@/constants/themeOptions';
 import { STRINGS } from '@/constants/strings';
@@ -8,6 +10,7 @@ import { useAppDispatch, useAppSelectorShallow } from '@/store/hooks';
 import { selectHapticsEnabled, setHapticsEnabled } from '@/store/settingsSlice';
 
 interface AppSectionProps {
+  guest: boolean;
   /** Open the theme picker */
   onThemePress: () => void;
   /**
@@ -24,8 +27,10 @@ interface AppSectionProps {
  * listening in particular.
  */
 export const AppSection = memo<AppSectionProps>(
-  ({ onThemePress, onClearCachePress, cacheSizeText }) => {
+  ({ guest, onThemePress, onClearCachePress, cacheSizeText }) => {
     const dispatch = useAppDispatch();
+    const surface = guest ? 'guest_settings' : 'settings';
+    const widget = useWidgetOffer(surface);
     const currentTheme = useCurrentTheme();
     // Through the selector, not the raw field: the flag is absent from state
     // persisted before it existed, and reading it directly rendered this toggle
@@ -57,6 +62,7 @@ export const AppSection = memo<AppSectionProps>(
           toggleValue={hapticsEnabled}
           onToggleChange={handleHapticsToggle}
         />
+        {widget.show && <WidgetSettingsEntry surface={surface} placed={widget.placed} />}
         <SettingsCard
           icon="trash-outline"
           label={STRINGS.CLEAR_CACHE}

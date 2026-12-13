@@ -4,6 +4,8 @@ import { useCallback } from 'react';
 import { gated, studyStreakQueries } from '@/constants/queries';
 import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
 import { useAuth } from '@/hooks/auth/useAuth';
+import { useSavedStudyDays } from '@/hooks/practice/useSavedStudyDays';
+import { calculateStreakFromDayKeys } from '@/services/studyStreak';
 import type { StudyStreak } from '@/services/studyStreak';
 
 interface UseStudyStreakResult {
@@ -27,12 +29,11 @@ export function useStudyStreak(): UseStudyStreakResult {
   const { user } = useAuth();
   const now = useFocusedLocalClock();
 
-  const {
-    data: streak = null,
-    isLoading,
-    error,
-    refetch,
-  } = useQuery(gated(id => studyStreakQueries.streak(id, now), user?.id));
+  const { data, isLoading, error, refetch } = useQuery(
+    gated(id => studyStreakQueries.streak(id, now), user?.id),
+  );
+  const days = useSavedStudyDays(user?.id, data === undefined);
+  const streak = data ?? (days ? calculateStreakFromDayKeys(days, new Date(now)) : null);
 
   // The result type promises `() => void`, and every caller uses it that way.
   // TanStack's refetch returns a promise, so hand back a voided wrapper rather
@@ -42,5 +43,5 @@ export function useStudyStreak(): UseStudyStreakResult {
     void refetch();
   }, [refetch]);
 
-  return { streak, isLoading, error: error, refetch: refetchStreak };
+  return { streak, isLoading: !streak && isLoading, error, refetch: refetchStreak };
 }

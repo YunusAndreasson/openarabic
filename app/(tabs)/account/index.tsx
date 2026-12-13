@@ -1,6 +1,5 @@
 import { AccountGateActions } from '@/components/auth/PracticeGate';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { WidgetSettingsEntry } from '@/components/widget/WidgetOffer';
 // External Libraries
 import { SettingsPicker, TimePicker } from '@/components/ui';
 import { useCallback, useMemo, useState } from 'react';
@@ -191,7 +190,6 @@ const AccountScreen = () => {
         )}
 
         <ReadingSection onReset={user ? undefined : handleResetReadingProgress} />
-        <WidgetSettingsEntry guest={!user} />
 
         {user && (
           <PracticeSection
@@ -210,6 +208,7 @@ const AccountScreen = () => {
         />
 
         <AppSection
+          guest={!user}
           onThemePress={handleThemePress}
           // With nothing cached the row is a statement, not a button.
           onClearCachePress={cacheSize > 0 ? () => void handleClearCache() : undefined}

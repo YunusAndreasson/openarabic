@@ -1,25 +1,77 @@
 import { router } from 'expo-router';
-import { ThemedButton } from '@/components/primitives/ThemedButton';
+import { Alert, StyleSheet, View } from 'react-native';
+import { SettingsCard } from '@/components/account/SettingsCard';
+import { GlyphButton } from '@/components/ui/GlyphButton';
+import { MIN_TOUCH_TARGET } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
-import { useWidgetOffer } from '@/hooks/onboarding/useWidgetOffer';
 import { currentReminderSession } from '@/services/reviewReminderJourney';
-import { recordWidgetChoice, type WidgetSurface } from '@/services/widgets/placement';
+import {
+  hideWidgetOffers,
+  recordWidgetChoice,
+  type WidgetSurface,
+} from '@/services/widgets/placement';
 
 export function openWidgetGuide(surface: WidgetSurface) {
   const session = currentReminderSession();
   if (session) void recordWidgetChoice(session, 'widget', surface).catch(() => undefined);
   router.push({ pathname: ROUTE_PATHS.WIDGET_GUIDE, params: { surface } });
 }
-export function WidgetSettingsEntry({ guest = false }: { guest?: boolean }) {
-  const surface = guest ? 'guest_settings' : 'settings';
-  const { show } = useWidgetOffer(surface);
-  if (!show) return null;
+
+function confirmHide() {
+  Alert.alert(STRINGS.HIDE_WIDGET_SUGGESTIONS, STRINGS.HIDE_WIDGET_CONFIRM, [
+    { text: STRINGS.CANCEL, style: 'cancel' },
+    {
+      text: STRINGS.HIDE_WIDGET_SUGGESTIONS,
+      onPress: () => {
+        void hideWidgetOffers().catch(() => Alert.alert(STRINGS.HIDE_WIDGET_ERROR));
+      },
+    },
+  ]);
+}
+
+export function WidgetSettingsEntry({
+  surface,
+  placed,
+}: {
+  surface: 'settings' | 'guest_settings';
+  placed: boolean;
+}) {
   return (
-    <ThemedButton
-      title={STRINGS.HOME_WIDGET}
-      variant="outlined"
-      onPress={() => (guest ? router.push(ROUTE_PATHS.WIDGET_SETTINGS) : openWidgetGuide(surface))}
-    />
+    <View style={styles.row}>
+      <View style={styles.main}>
+        <SettingsCard
+          icon="layers-outline"
+          label={STRINGS.HOME_WIDGETS}
+          subtitle={
+            placed
+              ? undefined
+              : surface === 'settings'
+                ? STRINGS.WIDGET_SETTINGS_HINT
+                : STRINGS.WIDGET_GUEST_HINT
+          }
+          rightType="none"
+          onPress={() => openWidgetGuide(surface)}
+        />
+      </View>
+      <GlyphButton
+        icon="close"
+        accessibilityLabel={STRINGS.HIDE_WIDGET_SUGGESTIONS}
+        hitSlop={0}
+        style={styles.hide}
+        onPress={confirmHide}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  main: { flex: 1 },
+  hide: {
+    width: MIN_TOUCH_TARGET.MEDIUM,
+    height: MIN_TOUCH_TARGET.MEDIUM,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

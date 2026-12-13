@@ -114,11 +114,12 @@ export function useWordWidgetSync(navigation: WidgetNavigation) {
       if (state !== 'active') return;
       void observePlacement(currentReminderSession()).catch(() => undefined);
       void widgetInstallTime()
-        .then(async first => {
+        .then(first => {
           if (!active()) return;
           widgetOwner(owner, first);
           streak?.refresh();
-          if (owner) await cache.query({ ...fsrsQueries.all(owner), staleTime: 0 });
+          // useSmartDueWordsCalculator owns the foreground deck refresh.
+          // Its successful read reaches the same subscription as a grade flush.
         })
         .catch(() => undefined);
     });

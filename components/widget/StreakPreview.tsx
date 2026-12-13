@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { Icon } from '@/components/ui/Icon';
 import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
 import { gated, studyStreakQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
 import { widgetDesign } from '@/constants/widgetEdition';
 import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
 import { useAuth } from '@/hooks/auth/useAuth';
+import { useSavedStudyDays } from '@/hooks/practice/useSavedStudyDays';
 import { useCurrentTheme } from '@/hooks/theme/useThemeDetection';
 import { streakFace } from '@/services/widgets/streak';
 
@@ -14,47 +16,54 @@ export function StreakPreview() {
   const { user } = useAuth();
   const now = useFocusedLocalClock();
   const { data, isLoading } = useQuery(gated(studyStreakQueries.studyDays, user?.id));
+  const saved = useSavedStudyDays(user?.id, !data);
+  const days = data ?? saved;
   const dark = useCurrentTheme() === 'dark';
   const { colors } = widgetDesign;
   const paper = dark ? colors.darkPaper : colors.lightPaper;
   const accent = dark ? colors.lightAccent : colors.forest;
-  const muted = dark ? colors.darkWell : colors.lightWell;
-  const face = data && streakFace(data, '', new Date(now));
+  const muted = dark ? colors.lightCaption : colors.darkCaption;
+  const flame = dark ? colors.lightFlame : colors.darkFlame;
+  const face = days && streakFace(days, '', new Date(now));
   return (
     <>
       <View style={[styles.preview, { backgroundColor: paper }]}>
-        <ThemedText type="label">{STRINGS.WIDGET_STREAK}</ThemedText>
         {face ? (
           <>
             <View style={styles.summary}>
+              <Icon
+                name={face.count ? 'flame' : 'flame-outline'}
+                color={face.count ? flame : muted}
+                size={16}
+              />
+              <ThemedText type="label" style={{ color: face.done ? accent : muted }}>
+                {face.status}
+              </ThemedText>
+            </View>
+            <View>
               <ThemedText type="heading1" style={styles.number}>
                 {face.count}
               </ThemedText>
-              <ThemedText type="bodyBold">{face.unit}</ThemedText>
+              <ThemedText type="bodyBold">{STRINGS.STREAK_LABEL}</ThemedText>
             </View>
-            <ThemedText
-              type="label"
-              style={[
-                styles.status,
-                face.done ? { backgroundColor: accent, color: paper } : { color: accent },
-              ]}
-            >
-              {face.status}
-            </ThemedText>
-            <View
-              style={styles.chart}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
+            <View style={styles.chart} accessible accessibilityLabel={face.summary}>
               {face.week.map((day, i) => (
                 <View key={day.date} style={styles.day}>
-                  <View
-                    style={[
-                      styles.bar,
-                      { height: day.active ? 24 : 5, backgroundColor: day.active ? accent : muted },
-                    ]}
-                  />
-                  <View style={[styles.dot, { backgroundColor: i === 6 ? accent : paper }]} />
+                  <View style={styles.slot}>
+                    <View
+                      style={[
+                        styles.dot,
+                        day.active ? { backgroundColor: accent } : styles.inactive,
+                        !day.active && { backgroundColor: muted },
+                      ]}
+                    />
+                  </View>
+                  <ThemedText
+                    type="label"
+                    style={[styles.weekday, i === 6 ? styles.today : { color: muted }]}
+                  >
+                    {day.label}
+                  </ThemedText>
                 </View>
               ))}
             </View>
@@ -82,19 +91,21 @@ const styles = StyleSheet.create({
     gap: LAYOUT.SPACING.TINY,
     justifyContent: 'space-between',
   },
-  summary: { flexDirection: 'row', alignItems: 'baseline', gap: LAYOUT.SPACING.SMALL },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: LAYOUT.SPACING.SMALL },
   number: {
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.MASSIVE,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MASSIVE * LINE_HEIGHT_MULTIPLIERS.TIGHT,
     fontVariant: ['tabular-nums'],
   },
-  status: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: LAYOUT.SPACING.TINY,
-    borderRadius: LAYOUT.BORDER_RADIUS.PILL,
+  chart: { flexDirection: 'row', justifyContent: 'space-between' },
+  day: { alignItems: 'center', gap: LAYOUT.SPACING.TINY },
+  slot: { height: 12, width: 12, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 11, height: 11, borderRadius: LAYOUT.BORDER_RADIUS.PILL },
+  inactive: { width: 3, height: 3 },
+  weekday: {
+    fontSize: LAYOUT.TYPOGRAPHY.SCALE.TINY,
+    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.TINY * LINE_HEIGHT_MULTIPLIERS.TIGHT,
+    fontWeight: '400',
   },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: LAYOUT.SPACING.TINY },
-  day: { flex: 1, alignItems: 'center', gap: LAYOUT.SPACING.TINY },
-  bar: { width: '100%', borderRadius: LAYOUT.BORDER_RADIUS.PILL },
-  dot: { width: 4, height: 4, borderRadius: LAYOUT.BORDER_RADIUS.PILL },
+  today: { fontWeight: '700' },
 });

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="study_streak_example">4 days</string>
-    <string name="study_streak_done">✓ Done for today</string>
+    <string name="study_streak_example">4</string>
+    <string name="study_streak_done">Done today</string>
+    <string name="study_streak_label">Day streak</string>
     <string name="study_streak_title">Study streak</string>
     <string name="study_streak_open">Open Arabic to refresh</string>
     <string name="word_widget_edition">Open text</string>

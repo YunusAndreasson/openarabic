@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="24dp"
-    android:viewportWidth="108" android:viewportHeight="24">
-    <path android:strokeColor="@color/word_widget_caption" android:strokeWidth="9"
-        android:strokeLineCap="round" android:pathData="M6,5V15 M54,5V15 M70,5V15 M86,5V15 M102,5V15" />
-    <path android:strokeColor="@color/word_widget_caption" android:strokeWidth="4"
-        android:strokeLineCap="round" android:strokeAlpha="0.35" android:pathData="M19,17H25 M35,17H41" />
+    android:width="108dp" android:height="12dp"
+    android:viewportWidth="108" android:viewportHeight="12">
+    <path android:strokeColor="@color/word_widget_caption" android:strokeWidth="10"
+        android:strokeLineCap="round" android:pathData="M6,6h0.1 M54,6h0.1 M70,6h0.1 M86,6h0.1 M102,6h0.1" />
     <path android:strokeColor="@color/word_widget_caption" android:strokeWidth="3"
-        android:strokeLineCap="round" android:pathData="M102,22H102.1" />
+        android:strokeLineCap="round" android:pathData="M22,6h0.1 M38,6h0.1" />
 </vector>

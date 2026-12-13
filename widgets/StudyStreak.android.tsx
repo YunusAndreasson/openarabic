@@ -1,4 +1,4 @@
-import { Box, Column, Row, Text } from '@expo/ui/jetpack-compose';
+import { Box, Column, Image, Row, Text } from '@expo/ui/jetpack-compose';
 import {
   background,
   cornerRadius,
@@ -38,7 +38,7 @@ function layout(
   const accent = dark ? colors.lightAccent : colors.forest;
   const ink = dark ? colors.lightInk : colors.darkInk;
   const muted = dark ? colors.lightCaption : colors.darkCaption;
-  const well = dark ? colors.darkWell : colors.lightWell;
+  const flame = dark ? colors.lightFlame : colors.darkFlame;
   const surface = [fillMaxSize(), background(paper), paddingAll(inset)];
   const label = Math.min(14, (tight && h < 115 ? 12 : 16) / scale);
   if (!face.date)
@@ -53,78 +53,92 @@ function layout(
       </Column>
     );
   const left = wide ? Math.floor(w * 0.46) : w;
-  const pitch = Math.floor((wide ? w - left - 12 : w) / 7);
-  const barHeight = wide ? Math.min(46, h - 40) : tight ? 14 : 22;
+  const pitch = Math.min(wide ? 22 : 17, Math.floor((wide ? w - left - 12 : w) / 7));
+  const slot = Math.min(pitch - 2, wide ? 15 : 10);
+  const chartHeight = slot + 18;
   const chart = (
-    <Row verticalAlignment="bottom">
-      {face.week.map((day, i) => (
-        <Column
-          key={day.date}
-          horizontalAlignment="center"
-          modifiers={[size(pitch, barHeight + (wide ? 30 : 8))]}
-          verticalAlignment="bottom"
-        >
-          <Box
-            modifiers={[
-              size(pitch - 4, day.active ? barHeight : 4),
-              background(day.active ? accent : i === 6 ? muted : well),
-              cornerRadius(5),
-            ]}
-          />
-          {wide ? (
+    <Row>
+      {face.week.map((day, i) => {
+        const diameter = day.active ? slot : 3;
+        return (
+          <Column
+            key={day.date}
+            horizontalAlignment="center"
+            modifiers={[size(pitch, chartHeight)]}
+          >
+            <Box contentAlignment="center" modifiers={[size(pitch, slot)]}>
+              <Box
+                modifiers={[
+                  size(diameter, diameter),
+                  background(day.active ? accent : muted),
+                  cornerRadius(8),
+                ]}
+              />
+            </Box>
+            <Box modifiers={[size(2, 3)]} />
             <Text
+              maxLines={1}
               color={i === 6 ? ink : muted}
-              style={{ fontSize: 12 / scale, fontWeight: i === 6 ? '700' : '500' }}
+              style={{
+                fontSize: Math.min(10, pitch - 2) / scale,
+                fontWeight: i === 6 ? '700' : '400',
+              }}
             >
               {day.label}
             </Text>
-          ) : null}
-          <Box modifiers={[size(4, 4)]} />
-          <Box modifiers={[size(4, 4), background(i === 6 ? accent : paper), cornerRadius(2)]} />
-        </Column>
-      ))}
+          </Column>
+        );
+      })}
     </Row>
   );
+  const copyHeight = wide ? h : h - chartHeight;
   const hero = Math.min(
-    wide ? 52 : tight ? 32 : 42,
-    (left - 34) / Math.max(1, String(face.count).length * 0.68),
-    (h - (wide ? 0 : barHeight + 8) - 42) / 1.35,
+    wide ? 48 : 34,
+    left / Math.max(1, String(face.count).length * 0.68),
+    (copyHeight - 36) / 1.4,
   );
+  const compact = left < 116 || scale > 1.2;
   const copy = (
-    <Column modifiers={[size(left, wide ? h : h - barHeight - 8)]} verticalAlignment="center">
-      <Text color={muted} maxLines={1} style={{ fontSize: label, fontWeight: '600' }}>
-        Study streak
-      </Text>
+    <Column modifiers={[size(left, copyHeight)]} verticalAlignment="center">
       <Row verticalAlignment="center">
-        <Text color={ink} maxLines={1} style={{ fontSize: hero / scale, fontWeight: '700' }}>
-          {String(face.count)}
-        </Text>
+        <Image
+          source={{ uri: 'study_streak_flame' }}
+          tint={face.count ? flame : muted}
+          contentDescription={null}
+          modifiers={[size(14, 14)]}
+        />
         <Box modifiers={[size(4, 4)]} />
-        <Text color={muted} maxLines={1} style={{ fontSize: label, fontWeight: '600' }}>
-          {face.unit}
+        <Text
+          color={face.done ? accent : muted}
+          maxLines={1}
+          style={{ fontSize: (compact ? 11 : 12) / scale, fontWeight: '500' }}
+        >
+          {compact ? face.shortStatus : face.status}
         </Text>
       </Row>
-      <Box
-        modifiers={
-          face.done ? [size(left, tight ? 19 : 23), background(accent), cornerRadius(12)] : []
-        }
-        contentAlignment="center"
+      <Text color={ink} maxLines={1} style={{ fontSize: hero / scale, fontWeight: '700' }}>
+        {String(face.count)}
+      </Text>
+      <Text
+        color={ink}
+        maxLines={1}
+        style={{ fontSize: (tight ? 12 : 14) / scale, fontWeight: '600' }}
       >
-        <Text
-          color={face.done ? paper : accent}
-          maxLines={1}
-          style={{ fontSize: label, fontWeight: '600' }}
-        >
-          {left < 120 || scale > 1.2 ? face.shortStatus : face.status}
-        </Text>
-      </Box>
+        Day streak
+      </Text>
     </Column>
   );
   return wide ? (
     <Row modifiers={surface} verticalAlignment="center">
       {copy}
       <Box modifiers={[size(12, 4)]} />
-      {chart}
+      <Column>
+        <Text color={muted} maxLines={1} style={{ fontSize: 12 / scale, fontWeight: '500' }}>
+          {face.best || 'Last 7 days'}
+        </Text>
+        <Box modifiers={[size(4, 10)]} />
+        {chart}
+      </Column>
     </Row>
   ) : (
     <Column modifiers={surface}>

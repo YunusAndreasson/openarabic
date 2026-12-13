@@ -9,6 +9,8 @@ export function streakFace(keys: Set<string>, generation: string, now: Date): St
   const today = dailyActivity.at(-1);
   if (!today) return streakSeed;
   const count = metrics.currentStreak;
+  const longest = metrics.longestStreak;
+  const best = longest ? 'Best ' + longest + (longest === 1 ? ' day' : ' days') : '';
   const done = today.hasActivity;
   const restart = !count && metrics.totalReadingDays > 0;
   const studied = dailyActivity.filter(day => day.hasActivity).length;
@@ -17,20 +19,24 @@ export function streakFace(keys: Set<string>, generation: string, now: Date): St
       count + '-day streak',
       done ? 'Studied today' : 'Not yet studied today',
       studied + ' of the last seven days',
-    ].join('. '),
+      best,
+    ]
+      .filter(Boolean)
+      .join('. '),
+    best,
     generation,
     date: today.date,
     count,
     done,
     unit: count === 1 ? 'day' : 'days',
     status: done
-      ? '✓ Done for today'
+      ? 'Done today'
       : count
-        ? 'Keep it going'
+        ? 'Practise today'
         : restart
           ? 'Start again today'
           : 'Start your streak',
-    shortStatus: done ? '✓ Done' : count ? 'Practise' : restart ? 'Start again' : 'Start today',
+    shortStatus: done ? 'Done' : count ? 'Practise' : restart ? 'Start again' : 'Start today',
     week: dailyActivity.map(({ date, hasActivity }, i) => ({
       date,
       label: weekdays[(now.getDay() + i + 1) % 7] ?? '',
