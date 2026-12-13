@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Open Arabic · Cover review · Round 3</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #111412;
+      color: #f6f1e7;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+      color-scheme: dark;
+    }
+    main {
+      max-width: 1390px;
+      margin: auto;
+      padding: 0 4vw 28px;
+    }
+    header,
+    .row,
+    .actions,
+    nav,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 18px 0;
+      border-bottom: 1px solid #343933;
+    }
+    strong {
+      font:
+        24px Georgia,
+        serif;
+    }
+    small,
+    .tag {
+      font: bold 11px/1.5 system-ui;
+      text-transform: uppercase;
+      letter-spacing: 1.7px;
+      color: #c5b590;
+    }
+    .spacer {
+      flex: 1;
+    }
+    button {
+      background: #202420;
+      color: inherit;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 550;
+      cursor: pointer;
+      border: 1px solid #393e38;
+      border-radius: 9px;
+      padding: 10px 15px;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: #e4c695;
+      outline-offset: 3px;
+    }
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    h1 {
+      font:
+        normal clamp(27px, 3vw, 46px)/1.07 Georgia,
+        serif;
+      margin: 8px 0 0;
+      letter-spacing: -0.02em;
+    }
+    .row {
+      margin: 24px 0 15px;
+      justify-content: space-between;
+    }
+    #summary {
+      max-width: 93ch;
+      color: #b8bdb5;
+      margin: 0 0 19px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .photo {
+      position: relative;
+      width: 100%;
+      padding: 0;
+      display: block;
+      aspect-ratio: 1.618;
+      overflow: hidden;
+      background: black;
+      border: 0;
+      border-radius: 12px;
+    }
+    .photo img,
+    nav img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo:hover {
+      outline: 1px solid #c5b590;
+    }
+    .photo b {
+      position: absolute;
+      inset: auto 0 0;
+      display: none;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+      height: 60%;
+      padding: 5%;
+      text-align: left;
+      align-items: flex-end;
+      font-size: clamp(20px, 2vw, 30px);
+      line-height: 1.12;
+      color: white;
+    }
+    .preview b {
+      display: flex;
+    }
+    .caption {
+      display: flex;
+      justify-content: space-between;
+      margin: 0 0 7px;
+      color: #adb4ad;
+      font-size: 12px;
+    }
+    .caption small {
+      color: #d5d9d3;
+    }
+    .caption.gold small {
+      color: #edce95;
+    }
+    aside {
+      margin: 19px 0 20px;
+      align-items: center;
+    }
+    #note {
+      margin: 0;
+      color: #e0e0d6;
+      max-width: 70ch;
+      border-left: 2px solid #91784e;
+      padding-left: 14px;
+    }
+    .actions {
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    #approve {
+      background: #e8d1a7;
+      color: #201c15;
+      border-color: #e8d1a7;
+    }
+    #approve[aria-pressed='true'] {
+      background: #98d7af;
+      border-color: #98d7af;
+    }
+    #reject[aria-pressed='true'] {
+      background: #78382e;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      gap: 7px;
+      border-top: 1px solid #343933;
+      padding-top: 20px;
+    }
+    nav button {
+      padding: 2px;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid transparent;
+      background: none;
+      aspect-ratio: 1.36;
+    }
+    nav img {
+      border-radius: 4px;
+    }
+    nav button[aria-current='true'] {
+      border-color: #edce95;
+    }
+    nav i {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      background: #151713e6;
+      color: #f9f5eb;
+      font: 600 11px/20px system-ui;
+      min-width: 20px;
+      border-radius: 50%;
+    }
+    nav .approved {
+      background: #98d7af;
+      color: black;
+    }
+    nav .rejected {
+      background: #8c392b;
+    }
+    footer,
+    #tally {
+      color: #aab1a9;
+      font-size: 13px;
+    }
+    footer {
+      margin-top: 14px;
+    }
+    dialog {
+      background: #101210;
+      color: inherit;
+      max-width: 100vw;
+      max-height: 100dvh;
+      border: 0;
+      padding: 12px;
+    }
+    dialog::backdrop {
+      background: #050605f5;
+    }
+    dialog img {
+      display: block;
+      max-height: 82dvh;
+      max-width: 94vw;
+      margin: auto;
+      cursor: zoom-in;
+    }
+    dialog.zoom img {
+      max-width: none;
+      max-height: none;
+      cursor: zoom-out;
+    }
+    dialog .row {
+      margin: 0 0 8px;
+      position: sticky;
+      top: 0;
+      left: 0;
+      background: #101210;
+      width: min(90vw, 100%);
+    }
+    label {
+      cursor: pointer;
+      color: #c6cbc4;
+      font-size: 14px;
+    }
+    input {
+      accent-color: #ecd2a2;
+    }
+    @media (max-width: 950px) {
+      nav {
+        grid-template-columns: repeat(7, 1fr);
+      }
+      aside.grid {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .actions {
+        justify-content: center;
+      }
+    }
+    @media (max-width: 690px) {
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 13px;
+      }
+      header {
+        gap: 7px;
+      }
+      header .tag {
+        display: none;
+      }
+      #tally {
+        order: 5;
+        width: 100%;
+      }
+      .row {
+        margin: 15px 0 10px;
+      }
+      button {
+        padding: 9px 10px;
+      }
+      .actions {
+        gap: 6px;
+      }
+      #summary,
+      #note {
+        font-size: 14px;
+      }
+      .photo b {
+        font-size: 22px;
+      }
+      nav {
+        gap: 2px;
+      }
+      footer {
+        gap: 4px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <strong>Open Arabic</strong><span class="tag">Cover review · Round 3</span
+      ><span class="spacer"></span><span id="tally" aria-live="polite"></span
+      ><button id="save">Export decisions ↓</button>
+    </header>
+    <div class="row">
+      <div>
+        <small id="position"></small>
+        <h1></h1>
+      </div>
+      <label><input id="overlay" type="checkbox" /> Preview title on card</label>
+    </div>
+    <p id="summary"></p>
+    <div class="grid" id="photos">
+      <div>
+        <div class="caption"><small>Current</small>↗ Full image</div>
+        <button class="photo" id="before"><img alt="Current cover" /><b></b></button>
+      </div>
+      <div>
+        <div class="caption gold"><small>Proposed</small>↗ Full image</div>
+        <button class="photo" id="after"><img alt="Proposed cover" /><b></b></button>
+      </div>
+    </div>
+    <aside class="grid">
+      <p id="note"></p>
+      <div class="actions">
+        <button id="prev" aria-label="Previous article">←</button><button id="reject">Reject</button
+        ><button id="approve">Approve</button><button id="next" aria-label="Next article">→</button>
+      </div>
+    </aside>
+    <nav aria-label="Proposed covers"></nav>
+    <footer>
+      <span id="storage">Decisions stay in this browser. Nothing is published.</span
+      ><span class="spacer"></span>Choose again to undo · Use ← → to browse
+    </footer>
+  </main>
+  <dialog>
+    <div class="row"><span id="detail"></span><button id="closeImage">Close ×</button></div>
+    <img alt="Full cover" />
+  </dialog>
+  <script>
+    const items = [
+      {
+        id: 546,
+        title: 'The Joy of Repentance',
+        summary:
+          "A hadith illustrates God's immense joy and forgiveness for sincere repentance, comparing it to a man's relief at finding his lost camel in a desolate land.",
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/pexels-9899098.webp',
+        proposed: 'proposals/546.png',
+        note: 'The rainbow suggests hope. The traveler leaning into his recovered camel shows the moment of relief at the heart of the parable.',
+      },
+      {
+        id: 325,
+        title: 'The Night of the Migration',
+        summary:
+          "During the Prophet's ﷺ migration, Allah shielded him and Abu Bakr with miracles—a tree, a spider's web—and the reassurance: He was with them.",
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/pexels-19808868.webp',
+        proposed: 'proposals/325.png',
+        note: 'Three articles share the starry sky. The fine web at the cave entrance picks out a detail unique to this telling of the migration.',
+      },
+      {
+        id: 398,
+        title: 'Prayer and Charity',
+        summary:
+          'The passage explains that true salvation depends on establishing prayer and feeding the needy, and that neglecting these two fundamentals marks one among the doomed as warned by the Quran.',
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/shutterstock_1012989061.webp',
+        proposed: 'proposals/398.png',
+        note: 'The current cover shows prayer. Serving a hot meal in the mosque courtyard brings both obligations into the same frame.',
+      },
+      {
+        id: 456,
+        title: "Rain and God's Decree",
+        summary:
+          'A poetic meditation praising God for sending rain and describing how divine governance sorts people by faith and conduct, preserving the pious through trials while the heedless perish.',
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/3b7ec3cc.webp',
+        proposed: 'proposals/456.png',
+        note: 'The misty valley also appears on a story about three companions. A curtain of rain passing behind the minaret gives the poem its own landscape.',
+      },
+      {
+        id: 345,
+        title: 'Brotherhood in Islam',
+        summary:
+          "The Prophet ﷺ teaches that Muslims must abandon envy and enmity, treat one another as brothers, and hold every Muslim's life, property, and honor as sacred.",
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/shutterstock_605981810.webp',
+        proposed: 'proposals/345.png',
+        note: 'The overhead congregation also illustrates “Those Who Enter Without Account.” A close embrace makes reconciliation personal.',
+      },
+      {
+        id: 429,
+        title: 'Justice in the Field',
+        summary:
+          'Two anecdotes highlight misinterpretation of scripture and a judicial settlement where a governor resolves a crop damage dispute by ordering compensation.',
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/pexels-1574843.webp',
+        proposed: 'proposals/429.png',
+        note: 'The alpine pasture puts the flock in view. Two people examining flattened crops draw attention to the damage behind the dispute.',
+      },
+      {
+        id: 577,
+        title: 'Public Preaching',
+        summary:
+          "A traveler witnesses a jurist's weekly sermon: skillful Quranic recitation, soaring oratory, and admonition so stirring it moves the assembly to tears.",
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/shutterstock_545453182.webp',
+        proposed: 'proposals/577.png',
+        note: 'Three articles share the gathering on the carpet. A listener’s expression shows why the traveler remembered this sermon.',
+      },
+      {
+        id: 514,
+        title: 'A Son Protecting His Father',
+        summary:
+          "A narrated incident illustrating exemplary filial piety, where a son preserves his father's ritual purification and warmth while imprisoned.",
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/25.webp',
+        proposed: 'proposals/514.png',
+        note: 'The current silhouette stands alone. A son drawing a cloak around his father gives their relationship and the cold room a place in the picture.',
+      },
+      {
+        id: 559,
+        title: 'A Life of Reading and Writing',
+        summary:
+          'A medieval Islamic scholar recounts intense reading, disciplined time management, and prolific writing, arguing that written works preserve and extend scholarly benefit.',
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/pexels-akoonie-5801003.webp',
+        proposed: 'proposals/559.png',
+        note: 'A single open book emphasizes reading. The worn manuscripts and inkwell suggest the years of work that went into writing them.',
+      },
+      {
+        id: 414,
+        title: 'Restraining Anger',
+        summary:
+          'Anger clouds reason, causing regrettable words and deeds. Strength, as the Prophet ﷺ taught, is self-control in anger—restraining your tongue and hands.',
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/be733250.webp',
+        proposed: 'proposals/414.png',
+        note: 'The approaching figure suggests confrontation. A tense jaw and closed eyes capture the pause before a person chooses how to respond.',
+      },
+      {
+        id: 355,
+        title: 'Purification Without Water',
+        summary:
+          'Dry ablution rules are clarified: one instance covers one obligatory prayer but can include multiple funeral prayers. It is invalid if done before the prayer time.',
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/shutterstock_1981671665.webp',
+        proposed: 'proposals/355.png',
+        note: 'The tap makes water the first thing we see. A traveler on dry ground at dusk brings the absence of water and the time of prayer into focus.',
+      },
+      {
+        id: 281,
+        title: 'Seeds and Streams of Deeds',
+        summary:
+          'A vivid parable shows how obedience multiplies like a planted seed while sins compound, urging the thoughtful to reflect on the consequences of each deed.',
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/67.webp',
+        proposed: 'proposals/281.png',
+        note: 'The portrait suggests reflection. A heavy ear of grain shows the passage’s image of a single seed multiplying.',
+      },
+      {
+        id: 447,
+        title: 'Health as a Blessing',
+        summary:
+          "Health is a divine blessing second only to faith, essential for worship and right conduct. The Prophet's ﷺ sayings reveal its immense value and the duty of gratitude.",
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/40.webp',
+        proposed: 'proposals/447.png',
+        note: 'The rain portrait also appears on “Intellect and Faith.” An older man enjoying a morning walk shows the everyday freedom that health gives him.',
+      },
+      {
+        id: 288,
+        title: 'Small Daily Habits',
+        summary:
+          'Tiny moments of awareness and steady daily practices transform habits, sharpen inner vigilance, and draw you nearer to God.',
+        original:
+          'https://kkmnzbeugdoajtzfjkxg.supabase.co/storage/v1/object/public/images/shutterstock_521516479.webp',
+        proposed: 'proposals/288.png',
+        note: 'The cottage sets a quiet mood. Worn prayer beads in the first light of day suggest a practice repeated over many mornings.',
+      },
+    ];
+    const $ = s => document.querySelector(s),
+      key = 'oa-cover-review-v3';
+    let index = 0,
+      choices = {};
+    function warn() {
+      $('#storage').textContent =
+        'Storage unavailable. Export before closing. Nothing is published.';
+    }
+    try {
+      choices = JSON.parse(localStorage.getItem(key)) || {};
+    } catch {
+      warn();
+    }
+    const buttons = items.map((item, i) => {
+      const b = document.createElement('button');
+      b.innerHTML = '<img alt=""><i></i>';
+      b.querySelector('img').src = item.proposed;
+      b.onclick = () => show(i);
+      $('nav').append(b);
+      return b;
+    });
+    function show(i) {
+      index = i;
+      const t = items[i];
+      $('h1').textContent = t.title;
+      $('#summary').textContent = t.summary;
+      $('#note').textContent = t.note;
+      $('#position').textContent =
+        'Article ' + t.id + '   /   ' + String(i + 1).padStart(2, '0') + ' of ' + items.length;
+      $('#before img').src = 'current/' + t.id + '.webp';
+      $('#after img').src = t.proposed;
+      document.querySelectorAll('.photo b').forEach(b => (b.textContent = t.title));
+      $('#prev').disabled = !i;
+      $('#next').disabled = i === items.length - 1;
+      buttons.forEach((b, j) => {
+        const v = choices[items[j].id],
+          s = b.querySelector('i');
+        b.setAttribute('aria-current', i === j);
+        b.title = items[j].title + ' · ' + (v || 'pending');
+        b.setAttribute('aria-label', b.title);
+        s.textContent = v === 'approved' ? '✓' : v === 'rejected' ? '×' : j + 1;
+        s.className = v || '';
+      });
+      $('#approve').setAttribute('aria-pressed', choices[t.id] === 'approved');
+      $('#reject').setAttribute('aria-pressed', choices[t.id] === 'rejected');
+      $('#approve').textContent = choices[t.id] === 'approved' ? '✓ Approved' : 'Approve';
+      $('#reject').textContent = choices[t.id] === 'rejected' ? '× Rejected' : 'Reject';
+      $('#tally').textContent = ['approved', 'rejected', 'pending']
+        .map(v => items.filter(x => (choices[x.id] || 'pending') === v).length + ' ' + v)
+        .join('  ·  ');
+    }
+    function decide(v) {
+      const id = items[index].id;
+      if (choices[id] === v) delete choices[id];
+      else choices[id] = v;
+      try {
+        localStorage.setItem(key, JSON.stringify(choices));
+      } catch {
+        warn();
+      }
+      show(index);
+    }
+    $('#approve').onclick = () => decide('approved');
+    $('#reject').onclick = () => decide('rejected');
+    $('#prev').onclick = () => show(index - 1);
+    $('#next').onclick = () => show(index + 1);
+    $('#overlay').onchange = e => $('#photos').classList.toggle('preview', e.target.checked);
+    const dialog = $('dialog');
+    document.querySelectorAll('.photo').forEach(
+      b =>
+        (b.onclick = () => {
+          dialog.className = '';
+          $('dialog img').src = b.querySelector('img').src;
+          $('#detail').textContent =
+            (b.id === 'before' ? 'Current' : 'Proposed') + ' · ' + items[index].title;
+          dialog.showModal();
+        }),
+    );
+    $('#closeImage').onclick = () => dialog.close();
+    $('dialog img').onclick = () => dialog.classList.toggle('zoom');
+    document.onkeydown = e => {
+      if (dialog.open) return;
+      if (e.key === 'ArrowRight') $('#next').click();
+      if (e.key === 'ArrowLeft') $('#prev').click();
+    };
+    $('#save').onclick = () => {
+      const rows = items.map(({ id, title, original, proposed }) => ({
+        id,
+        title,
+        original,
+        proposed,
+        decision: choices[id] || 'pending',
+      }));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' }),
+      );
+      a.download = 'open-arabic-cover-decisions-round-3.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    };
+    show(0);
+  </script>
+</html>
