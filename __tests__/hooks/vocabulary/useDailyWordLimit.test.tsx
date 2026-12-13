@@ -147,6 +147,19 @@ describe('useDailyWordLimit', () => {
       expect(success).toBeTruthy();
     });
 
+    test('caps a bulk add in one write and preserves a pending reader reservation', async () => {
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
+      await result.current.incrementDailyWordCount('reader');
+      mockSetItem.mockClear();
+
+      await result.current.incrementDailyWordCount({ addedCount: 10 });
+
+      expect(mockSetItem).toHaveBeenCalledTimes(1);
+      expect(await result.current.getDailyWordCount()).toBe(10);
+      await result.current.decrementDailyWordCount('reader');
+      expect(await result.current.getDailyWordCount()).toBe(9);
+    });
+
     test('serializes concurrent reservations at the configured ceiling', async () => {
       const { result: first } = await renderHook(() => useDailyWordLimit(), { wrapper });
       const { result: second } = await renderHook(() => useDailyWordLimit(), { wrapper });

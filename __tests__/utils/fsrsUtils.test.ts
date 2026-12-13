@@ -64,6 +64,24 @@ describe('fsrsUtils', () => {
   });
 
   describe('calculateRetrievabilityForecast', () => {
+    test('summary samples match the first and last daily forecasts', () => {
+      const now = new Date('2026-03-26T14:00:00Z');
+      const words = [
+        createStudyWord({
+          fsrs_state: 2,
+          fsrs_reps: 3,
+          fsrs_stability: 2,
+          fsrs_last_review: '2026-03-25T10:00:00Z',
+        }),
+      ];
+      const daily = calculateRetrievabilityForecast(words, 7, now);
+      expect(calculateRetrievabilityForecast(words, 7, now, 'endpoints')).toEqual([
+        daily[0],
+        daily[6],
+      ]);
+      expect(calculateRetrievabilityForecast(words, 1, now, 'endpoints')).toEqual([daily[0]]);
+    });
+
     test('should calculate forecast for reviewed words', () => {
       const now = new Date().toISOString();
       const words = [

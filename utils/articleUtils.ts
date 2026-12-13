@@ -155,14 +155,16 @@ export function pickStarterArticles(
 
   const unread = articles.filter(article => (progressCache.get(article.id) ?? 0) === 0);
 
-  const tiers: Article[][] = [
-    unread.filter(article => article.difficulty_level <= 2),
-    unread.filter(article => article.difficulty_level <= 3),
-    [...unread].sort((a, b) => a.article_sentences.length - b.article_sentences.length),
-    [...articles].sort((a, b) => (progressCache.get(a.id) ?? 0) - (progressCache.get(b.id) ?? 0)),
-  ];
-
-  const picked = tiers.find(tier => tier.length > 0) ?? [];
+  // Only sort a fallback when the easier tiers are empty.
+  let picked = unread.filter(article => article.difficulty_level <= 2);
+  if (!picked.length) picked = unread.filter(article => article.difficulty_level <= 3);
+  if (!picked.length) {
+    picked = unread.length
+      ? unread.sort((a, b) => a.article_sentences.length - b.article_sentences.length)
+      : [...articles].sort(
+          (a, b) => (progressCache.get(a.id) ?? 0) - (progressCache.get(b.id) ?? 0),
+        );
+  }
   return picked.slice(0, max).map(article => ({
     article,
     progress: progressCache.get(article.id) ?? 0,

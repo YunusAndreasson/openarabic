@@ -132,12 +132,14 @@ function PracticeDashboard(): JSX.Element {
   // and the warm engine is rebuilt during card 1 after all — so past the cap
   // this reads the due words out of the full list instead.
   const dueWordsCapped = isDueCountCapped(dueWords?.length ?? 0);
-  const vocabularyWords = dueWordsCapped ? (allWords ?? []).filter(isDueWord) : (dueWords ?? []);
-  const dueGlossKey = vocabularyWords
-    .map(word => word.root?.meaning)
-    .filter((meaning): meaning is string => Boolean(meaning))
-    .sort()
-    .join('\n');
+  const dueGlossKey =
+    voiceEnabled && !isLoading
+      ? (dueWordsCapped ? (allWords ?? []).filter(isDueWord) : (dueWords ?? []))
+          .map(word => word.root?.meaning)
+          .filter((meaning): meaning is string => Boolean(meaning))
+          .sort()
+          .join('\n')
+      : '';
   useFocusEffect(
     useCallback(() => {
       if (!voiceEnabled || isLoading) return;
@@ -151,9 +153,7 @@ function PracticeDashboard(): JSX.Element {
 
   const now = usePracticeClock(userId, allWords);
 
-  // Only the current recall snapshot is needed here. The full seven-day
-  // forgetting forecast belongs to the due-words sheet and is intentionally
-  // not computed on the tab's reveal path.
+  // Only the due-words sheet also needs the end-of-week forecast.
   const memory = useRecallableMemory(studyWords, now);
 
   // Don't show error if user is not authenticated yet - this is expected during auth flow

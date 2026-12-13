@@ -98,7 +98,15 @@ export function calculateRetrievabilityForecast(
   studyWords: StudyWord[],
   days: number = 7,
   now: Date = new Date(),
+  sampling: 'daily' | 'endpoints' = 'daily',
 ): RetrievabilityForecast[] {
+  // Keep the same local day boundaries for summaries and daily forecasts.
+  const dates = generateForecastDates(days, now);
+  const buckets = dates
+    .filter((_, i) => sampling === 'daily' || i === 0 || i === dates.length - 1)
+    .map(date => ({ date, total: 0, criticalWords: 0, urgentWords: 0 }));
+  let wordCount = 0;
+
   // Filter to only include words that have actually been reviewed.
   //
   // `hasBeenPractised` is the app-wide gate (state !== New && reps > 0) and the
@@ -107,39 +115,27 @@ export function calculateRetrievabilityForecast(
   // just their save timestamp. Every number derived from this forecast — the
   // memory gauge and the practice hero among them — inherits this filter, so
   // it has to be the same rule the rest of the app uses.
-  const validWords = studyWords.reduce<(StudyWord & { lastReviewDate: Date })[]>((acc, w) => {
-    if (hasBeenPractised(w) && w.fsrs_last_review) {
-      const lastReviewDate = parseSupabaseTimestamp(w.fsrs_last_review);
-      if (lastReviewDate) acc.push({ ...w, lastReviewDate });
+  for (const word of studyWords) {
+    if (!hasBeenPractised(word) || !word.fsrs_last_review) continue;
+    const lastReviewDate = parseSupabaseTimestamp(word.fsrs_last_review);
+    if (!lastReviewDate) continue;
+    wordCount++;
+
+    for (const bucket of buckets) {
+      const recall = calculateRetrievability(word, bucket.date, lastReviewDate);
+      bucket.total += recall;
+      if (recall < CRITICAL_RETRIEVABILITY_THRESHOLD) bucket.criticalWords++;
+      if (recall < URGENT_RETRIEVABILITY_THRESHOLD) bucket.urgentWords++;
     }
-    return acc;
-  }, []);
+  }
 
-  // Generate future dates for forecasting
-  const dates = generateForecastDates(days, now);
-
-  return dates.map(date => {
-    let totalRetrievability = 0;
-    let wordCount = 0;
-    let criticalWords = 0;
-    let urgentWords = 0;
-
-    validWords.forEach(word => {
-      const retrievability = calculateRetrievability(word, date, word.lastReviewDate);
-      totalRetrievability += retrievability;
-      wordCount++;
-
-      if (retrievability < CRITICAL_RETRIEVABILITY_THRESHOLD) {
-        criticalWords++;
-      }
-      if (retrievability < URGENT_RETRIEVABILITY_THRESHOLD) {
-        urgentWords++;
-      }
-    });
-
-    const averageRetrievability = wordCount > 0 ? (totalRetrievability / wordCount) * 100 : 0;
-    return { date, averageRetrievability, wordCount, criticalWords, urgentWords };
-  });
+  return buckets.map(({ date, total, criticalWords, urgentWords }) => ({
+    date,
+    averageRetrievability: wordCount > 0 ? (total / wordCount) * 100 : 0,
+    wordCount,
+    criticalWords,
+    urgentWords,
+  }));
 }
 
 // `calculateRetrievabilityTrend` used to live here and was deleted, not moved.

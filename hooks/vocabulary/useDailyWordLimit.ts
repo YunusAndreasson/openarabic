@@ -115,8 +115,14 @@ export const useDailyWordLimit = () => {
     });
   }, [dailyWordLimit, adaptivePacingEnabled]);
 
+  // A reader reservation owns one slot. A completed bulk add consumes up to
+  // the remaining allowance in one queued update, preserving any reader slot.
   const incrementDailyWordCount = useCallback(
-    async (reservation?: string): Promise<boolean> => {
+    async (request?: string | { addedCount: number }): Promise<boolean> => {
+      const reservation = typeof request === 'string' ? request : undefined;
+      const amount = typeof request === 'object' ? request.addedCount : 1;
+      if (!Number.isSafeInteger(amount) || amount <= 0) return false;
+
       try {
         const { effective } = await getEffectiveLimitInfo();
 
@@ -133,7 +139,10 @@ export const useDailyWordLimit = () => {
           // `effective === 0` (paused) naturally blocks here.
           if (quota.count >= effective) return false;
 
-          await writeQuota(quota.count + 1, reservation ?? quota.reservation);
+          await writeQuota(
+            Math.min(effective, quota.count + amount),
+            reservation ?? quota.reservation,
+          );
           return true;
         });
       } catch {

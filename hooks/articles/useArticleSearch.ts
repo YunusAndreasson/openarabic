@@ -121,11 +121,14 @@ function buildMetadataIndex(articles: Article[]): ArticleSearchEntry[] {
   });
 }
 
-/**
- * Folds the sentence corpus into per-article buckets, both languages per row so
- * a query in either script can hit the same sentence.
- */
+// TanStack's select cache belongs to one observer. Reuse the folded sentences
+// across search screen mounts until the query releases its immutable corpus.
+const bodyIndexes = new WeakMap<SearchCorpusSentence[], BodyIndex>();
+
 function buildBodyIndex(sentences: SearchCorpusSentence[]): BodyIndex {
+  const cached = bodyIndexes.get(sentences);
+  if (cached) return cached;
+
   const index: BodyIndex = new Map();
 
   for (const sentence of sentences) {
@@ -142,6 +145,7 @@ function buildBodyIndex(sentences: SearchCorpusSentence[]): BodyIndex {
     });
   }
 
+  bodyIndexes.set(sentences, index);
   return index;
 }
 

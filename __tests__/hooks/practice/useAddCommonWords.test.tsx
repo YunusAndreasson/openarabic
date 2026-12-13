@@ -81,7 +81,7 @@ describe('useAddCommonWords', () => {
     mockIncrementDailyWordCount.mockResolvedValue(true);
   });
 
-  test('reserves the daily quota once per word actually added', async () => {
+  test('reserves quota for the words actually added in one batch', async () => {
     mockAddMultipleRoots.mockResolvedValue(4);
 
     const { result } = await renderHook(() => useAddCommonWords(), { wrapper });
@@ -94,7 +94,8 @@ describe('useAddCommonWords', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(mockIncrementDailyWordCount).toHaveBeenCalledTimes(4);
+    expect(mockIncrementDailyWordCount).toHaveBeenCalledTimes(1);
+    expect(mockIncrementDailyWordCount).toHaveBeenCalledWith({ addedCount: 4 });
   });
 
   // The starter deck is a way of saving words too, so the save funnel's one
@@ -151,7 +152,8 @@ describe('useAddCommonWords', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(mockIncrementDailyWordCount).toHaveBeenCalledTimes(10);
+    expect(mockIncrementDailyWordCount).toHaveBeenCalledTimes(1);
+    expect(mockIncrementDailyWordCount).toHaveBeenCalledWith({ addedCount: 10 });
   });
 
   test('does not reserve quota when the mutation fails', async () => {

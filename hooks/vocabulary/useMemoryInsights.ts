@@ -88,15 +88,14 @@ const EMPTY_INSIGHTS: MemoryInsights = Object.freeze({
  */
 export function useMemoryInsights(studyWords: StudyWord[]): MemoryInsights {
   const retrievabilityData = useMemo(
-    () => calculateRetrievabilityForecast(studyWords, DAYS_7),
+    () => calculateRetrievabilityForecast(studyWords, DAYS_7, undefined, 'endpoints'),
     [studyWords],
   );
 
   return useMemo<MemoryInsights>(() => {
     if (retrievabilityData.length === 0) return EMPTY_INSIGHTS;
 
-    // Today (leftmost, in UTC) and the far end of the forecast window — where
-    // memory lands if nothing is reviewed.
+    // Now and the end of the forecast window if nothing is reviewed.
     const todayData = retrievabilityData[0];
     const weekData = retrievabilityData.at(-1);
 
@@ -122,9 +121,8 @@ export function useMemoryInsights(studyWords: StudyWord[]): MemoryInsights {
 }
 
 /**
- * The Practice hero needs only the current instant, not the due sheet's full
- * seven-day decay forecast. Keeping this as a separate hook avoids six extra
- * full-vocabulary FSRS passes whenever the Review tab's word data changes.
+ * The Practice hero needs only the current instant. Skip the end-of-week
+ * calculation when the tab's word data or clock changes.
  */
 export function useRecallableMemory(studyWords: StudyWord[], now: number): RecallableMemory {
   return useMemo(
