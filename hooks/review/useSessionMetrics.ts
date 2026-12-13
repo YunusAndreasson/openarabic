@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 
-import { MASTERY_MIN_STABILITY, RECALLED_CONFIDENCE } from '@/constants/fsrs';
+import { RECALLED_CONFIDENCE } from '@/constants/fsrs';
 import type { RootId } from '@/types/branded.types';
 import type { SessionMetrics, WordConfidence } from '@/types/review.types';
 
@@ -13,6 +13,7 @@ function createSessionMetrics(startTime: number): SessionMetrics {
     longestStreak: 0,
     currentStreak: 0,
     masteredWords: 0,
+    strengthenedWords: 0,
     firstAttemptKnown: 0,
     firstAttemptUnknown: 0,
     startTime,
@@ -34,7 +35,9 @@ export const useSessionMetrics = () => {
   const metricsRef = useRef<SessionMetrics>(createSessionMetrics(sessionStart));
 
   // Track unique words reviewed in this session
-  const reviewedWordsSet = useRef<Set<RootId>>(new Set());
+  const starts = useRef(new Map<RootId, { horizon?: number; mastered: boolean }>());
+  const mastered = useRef(new Set<RootId>());
+  const strengthened = useRef(new Set<RootId>());
   // Stability samples are per grade, while wordsReviewed is intentionally per
   // unique word. A separate denominator keeps repeats from corrupting the
   // running average.
@@ -48,7 +51,13 @@ export const useSessionMetrics = () => {
   const updateMetrics = useCallback(
     (
       confidence: WordConfidence,
-      wordData?: { rootId: RootId; oldStability?: number; newStability?: number },
+      wordData?: {
+        rootId: RootId;
+        oldStability?: number;
+        newStability?: number;
+        wasMastered?: boolean;
+        isMastered?: boolean;
+      },
     ) => {
       const metrics = metricsRef.current;
       // "Knew it" and "Guessed" both count as a recall (Guessed is a Hard PASS);
@@ -60,9 +69,13 @@ export const useSessionMetrics = () => {
       // Without a rootId every grade counts as a word's first — the session
       // always passes one; the fallback is for callers that cannot.
       const rootId = wordData?.rootId;
-      const isFirstGrade = !rootId || !reviewedWordsSet.current.has(rootId);
+      const isFirstGrade = rootId === undefined || !starts.current.has(rootId);
       if (isFirstGrade) {
-        if (rootId) reviewedWordsSet.current.add(rootId);
+        if (rootId !== undefined)
+          starts.current.set(rootId, {
+            horizon: wordData?.oldStability,
+            mastered: wordData?.wasMastered === true,
+          });
         metrics.wordsReviewed++;
         // First-attempt-per-word recall signal for adaptive pacing. Recorded
         // only on a word's first grade this session, so in-session re-asks
@@ -87,18 +100,20 @@ export const useSessionMetrics = () => {
       const oldStability = wordData?.oldStability;
       const newStability = wordData?.newStability;
 
-      // Did the word become mastered during THIS session? Counted when it was
-      // recalled (Knew it / Guessed — a Hard pass can cross the bar) and its
-      // stability crossed MASTERY_MIN_STABILITY, the same bar `isMasteredWord`
-      // uses everywhere else. This used to hold a private copy of that number,
-      // so the congratulation and the badge could disagree about one word.
-      if (recalled && oldStability !== undefined && newStability !== undefined) {
-        const wasNotMastered = oldStability < MASTERY_MIN_STABILITY;
-        const isNowMastered = newStability >= MASTERY_MIN_STABILITY;
-
-        if (wasNotMastered && isNowMastered) {
-          metrics.masteredWords++;
-        }
+      // Compare the latest result to the first observation, even across a drill.
+      if (rootId !== undefined) {
+        const start = starts.current.get(rootId);
+        if (recalled && !start?.mastered && wordData?.isMastered) mastered.current.add(rootId);
+        else mastered.current.delete(rootId);
+        if (
+          start?.horizon !== undefined &&
+          newStability !== undefined &&
+          newStability > start.horizon
+        )
+          strengthened.current.add(rootId);
+        else strengthened.current.delete(rootId);
+        metrics.masteredWords = mastered.current.size;
+        metrics.strengthenedWords = strengthened.current.size;
       }
 
       // Calculate actual stability increase (for all confidence levels)

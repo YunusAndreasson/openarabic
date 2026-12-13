@@ -10,10 +10,36 @@
 import { describe, expect, it } from '@jest/globals';
 import { act, renderHook } from '@testing-library/react-native';
 
+import { Rating, State } from 'ts-fsrs';
+import { createTestWord } from '@/__tests__/helpers/fsrsTestHelpers';
+import { gradeWord } from '@/utils/fsrsScheduler';
+import { gradeMetrics } from '@/utils/review/gradeMetrics';
 import { useSessionMetrics } from '@/hooks/review/useSessionMetrics';
 import { rootId } from '@/__tests__/helpers/ids';
 
 describe('useSessionMetrics', () => {
+  test('actual FSRS learning steps cannot earn mastery or fake a stability gain', async () => {
+    const now = new Date('2026-01-01T10:00:00Z');
+    const fresh = createTestWord({ fsrs_state: State.New, fsrs_reps: 0, fsrs_stability: 0.4 });
+    const hard = { ...fresh, ...gradeWord(fresh, Rating.Hard, now) };
+    const late = { ...hard, ...gradeWord(hard, Rating.Good, new Date('2026-01-08T10:00:00Z')) };
+    expect(late.fsrs_stability).toBeGreaterThan(5);
+    expect(late.fsrs_state).toBe(State.Learning);
+    const { result } = await renderHook(() => useSessionMetrics());
+    await act(() => result.current.updateMetrics('known', gradeMetrics(hard, late)));
+    expect(result.current.metrics.masteredWords).toBe(0);
+    expect(result.current.metrics.strengthenedWords).toBe(1);
+    const good = { ...fresh, ...gradeWord(fresh, Rating.Good, now) };
+    const flat = { ...good, ...gradeWord(good, Rating.Hard, new Date('2026-01-01T10:10:00Z')) };
+    expect(flat.fsrs_stability).toBe(good.fsrs_stability);
+    await act(() =>
+      result.current.updateMetrics('vague', { ...gradeMetrics(good, flat), rootId: rootId(2) }),
+    );
+    expect(result.current.metrics.strengthenedWords).toBe(1);
+    const missed = { ...fresh, ...gradeWord(fresh, Rating.Again, now) };
+    expect(gradeMetrics(fresh, missed).oldStability).toBeUndefined();
+  });
+
   describe('Unique word counting (CRITICAL)', () => {
     test('should count 2 unique words when reviewing 2 different words', async () => {
       const { result } = await renderHook(() => useSessionMetrics());
@@ -120,6 +146,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(100),
           oldStability: 4.5,
           newStability: 5.5,
+          wasMastered: false,
+          isMastered: true,
         });
       });
 
@@ -135,6 +163,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(100),
           oldStability: 6.0,
           newStability: 7.0,
+          wasMastered: true,
+          isMastered: true,
         });
       });
 
@@ -165,6 +195,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(100),
           oldStability: 4.8,
           newStability: 5.0,
+          wasMastered: false,
+          isMastered: true,
         });
       });
 
@@ -180,6 +212,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(100),
           oldStability: 4.2,
           newStability: 5.3,
+          wasMastered: false,
+          isMastered: true,
         });
 
         // Word 2: already mastered (doesn't count)
@@ -187,6 +221,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(200),
           oldStability: 6.0,
           newStability: 7.0,
+          wasMastered: true,
+          isMastered: true,
         });
 
         // Word 3: crosses threshold
@@ -194,6 +230,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(300),
           oldStability: 4.9,
           newStability: 5.1,
+          wasMastered: false,
+          isMastered: true,
         });
 
         // Word 4: stays below threshold (doesn't count)
@@ -216,6 +254,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(100),
           oldStability: 4.5,
           newStability: 5.5,
+          wasMastered: false,
+          isMastered: true,
         });
 
         // Another unknown - crosses threshold but not "known"
@@ -223,6 +263,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(200),
           oldStability: 4.5,
           newStability: 5.5,
+          wasMastered: false,
+          isMastered: true,
         });
       });
 
@@ -322,6 +364,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(100),
           oldStability: 4,
           newStability: 7,
+          wasMastered: false,
+          isMastered: true,
         });
       });
 
@@ -412,6 +456,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(200),
           oldStability: 4.6,
           newStability: 5.2,
+          wasMastered: false,
+          isMastered: true,
         });
 
         // Word 1 again: Known -> crosses threshold this time
@@ -419,6 +465,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(100),
           oldStability: 3.8,
           newStability: 5.1,
+          wasMastered: false,
+          isMastered: true,
         });
 
         // Word 3: Unknown -> doesn't cross threshold
@@ -486,6 +534,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(100),
           oldStability: 4.5,
           newStability: 5.5,
+          wasMastered: false,
+          isMastered: true,
         });
       });
 
@@ -500,6 +550,8 @@ describe('useSessionMetrics', () => {
           rootId: rootId(100),
           oldStability: 4.5,
           newStability: 5.5,
+          wasMastered: false,
+          isMastered: true,
         });
       });
 

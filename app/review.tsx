@@ -292,6 +292,7 @@ function ReviewContent({
     isEmpty,
     progress,
     maxProgress,
+    saveStatus,
     gradeRecoveryEpoch,
     currentWordKey,
     promptAudioDoneKey,
@@ -762,6 +763,16 @@ function ReviewContent({
   // `isComplete` now means every word the session started with is done — the
   // queue refills itself from the backlog rather than stopping at the first
   // chunk, so reaching here is the real end and there is nothing left to offer.
+  if (showingCompletion && (saveStatus === 'saving' || saveStatus === 'failed')) {
+    return (
+      <View style={[baseStyles.containerCentered, { backgroundColor: colors.background }]}>
+        <ThemedText align="center">
+          {saveStatus === 'saving' ? STRINGS.REVIEW_SAVING : STRINGS.REVIEW_UNSAVED}
+        </ThemedText>
+        <TextLink label={STRINGS.DONE} onPress={handleClose} />
+      </View>
+    );
+  }
   if (showingCompletion) {
     return (
       <CompletionScreen

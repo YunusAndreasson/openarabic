@@ -1,3 +1,4 @@
+import { savePracticeGrade } from '@/services/gradeRpc';
 import { State } from 'ts-fsrs';
 
 import { COOLDOWN_EXEMPT_STATES } from '@/constants/fsrs';
@@ -207,6 +208,9 @@ export const studyWordsFSRSService = {
     request: RequestOptions = {},
     expected?: GradePrecondition,
   ): Promise<void> {
+    if (expected?.attempt) {
+      return savePracticeGrade(userId, rootId, expected, expected.attempt, update, request);
+    }
     const rows = await executeAuthenticatedQuery(
       userId,
       () => {
@@ -241,8 +245,32 @@ export const studyWordsFSRSService = {
       { ...errorConfig.update, analyticsProperties: { rootId } },
       request,
     );
-    if (expected && (!Array.isArray(rows) || !rows.length))
-      throw Object.assign(new Error(STRINGS.FIRST_REVIEW_CONFLICT), { code: '40001' });
+    if (!expected || (Array.isArray(rows) && rows.length)) return;
+    // A pre-upgrade paused grade has no receipt. A retry of a successful
+    // conditional write is safe only when the exact schedule is still current.
+    if (update.fsrs_reps === (expected.reps ?? 0) + 1) {
+      const match = await executeAuthenticatedQuery(
+        userId,
+        () => {
+          let query = supabase
+            .from('study_words')
+            .select('root_id')
+            .eq('user_id', userId)
+            .eq('root_id', rootId);
+          query = expected.created
+            ? query.eq('created_at', expected.created)
+            : query.is('created_at', null);
+          for (const [column, value] of Object.entries(update)) {
+            query = value === null ? query.is(column, null) : query.eq(column, value);
+          }
+          return query.maybeSingle();
+        },
+        errorConfig.update,
+        request,
+      );
+      if (match) return;
+    }
+    throw Object.assign(new Error(STRINGS.FIRST_REVIEW_CONFLICT), { code: '40001' });
   },
 
   // Toggle FSRS study for roots

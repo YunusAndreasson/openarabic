@@ -1,30 +1,9 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database, Json } from '@/types/database.types';
+import { gradeDb as db, isObject } from '@/services/gradeRpc';
 import type { SaveWord } from '@/services/readerSave';
 import { loadFirstPage } from '@/services/firstPage';
 import type { FirstReview, GradeAttempt, ReviewCard } from '@/services/firstReview';
 import { checkAuthentication, supabase } from '@/services/supabase';
 import { mapToStudyWord } from '@/utils/typeMappers';
-
-// Local migration contract until the coordinator applies it and regenerates DB types.
-type GradeDatabase = Omit<Database, 'public'> & {
-  public: Omit<Database['public'], 'Functions'> & {
-    Functions: Database['public']['Functions'] & {
-      grade_first_review: {
-        Args: {
-          p_root: number;
-          p_attempt: string;
-          p_expected?: Json;
-          p_grade?: string;
-          p_update?: Json;
-          p_previous?: string;
-        };
-        Returns: Json;
-      };
-    };
-  };
-};
-const db = supabase as unknown as SupabaseClient<GradeDatabase>;
 
 async function sentenceFor(word: SaveWord) {
   if (word.source === 'first_run_reader') {
@@ -136,7 +115,4 @@ export async function sendFirstReview(
       };
   }
   throw new Error('Unconfirmed review response');
-}
-function isObject(data: Json): data is Record<string, Json | undefined> {
-  return typeof data === 'object' && data !== null && !Array.isArray(data);
 }

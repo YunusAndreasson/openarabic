@@ -3,6 +3,8 @@ import type { JSX } from 'react';
 import { SheetExplainer } from '@/components/common';
 import { ChartSheetScreen } from '@/components/practice/ChartSheetContent';
 import { DueWordsPrognosisChart } from '@/components/practice/charts/DueWordsPrognosisChart';
+import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
+import { dueTimestampMs } from '@/utils/wordClassification';
 import { STRINGS } from '@/constants/strings';
 import { useMemoryInsights, type MemoryInsights } from '@/hooks/vocabulary/useMemoryInsights';
 import type { StudyWord } from '@/types/vocabulary.types';
@@ -45,12 +47,21 @@ export function buildSlippingSummary(insights: MemoryInsights): string | null {
  * Module-level so `ChartSheetContent` gets a stable component reference.
  */
 function DueWordsContent({ studyWords }: { studyWords: StudyWord[] }): JSX.Element {
-  const insights = useMemoryInsights(studyWords);
+  // Refresh at each due boundary and sample the continuous decay once a minute.
+  const nowMs = useFocusedLocalClock(after => {
+    let next = after - (after % 60_000) + 60_000;
+    for (const word of studyWords) {
+      const due = dueTimestampMs(word);
+      if (due > after && due < next) next = due;
+    }
+    return next;
+  });
+  const insights = useMemoryInsights(studyWords, nowMs);
   const slipping = buildSlippingSummary(insights);
 
   return (
     <>
-      <DueWordsPrognosisChart studyWords={studyWords} />
+      <DueWordsPrognosisChart studyWords={studyWords} nowMs={nowMs} />
       {/* The same closing caption the breakdown sheets use. It used to be
           centred — the only centred body text in the tab — so the one sheet
           whose closing line carries urgency was also the one that did not look

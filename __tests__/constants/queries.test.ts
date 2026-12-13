@@ -131,6 +131,19 @@ describe('query factories', () => {
       );
     });
 
+    test('the same day keys expire at local midnight without a refetch', async () => {
+      jest
+        .mocked(StudySessionStreakService.fetchStudyDayKeys)
+        .mockResolvedValue(new Set(['2026-01-01']));
+      const before = new Date(2026, 0, 2, 23, 59).getTime();
+      const after = new Date(2026, 0, 3).getTime();
+      expect((await client.query(studyStreakQueries.streak(USER, before))).currentStreak).toBe(1);
+      expect((await client.query(studyStreakQueries.streak(USER, after))).currentStreak).toBe(0);
+      const history = await client.query(studyStreakQueries.history(USER, 40, after));
+      expect(history.dailyActivity[0]?.date).toBe('2025-11-25');
+      expect(history.dailyActivity.at(-1)?.date).toBe('2026-01-03');
+    });
+
     test('one invalidation refreshes both', async () => {
       jest.mocked(StudySessionStreakService.fetchStudyDayKeys).mockResolvedValue(new Set());
       const observer = new QueryObserver(client, studyStreakQueries.streak(USER));

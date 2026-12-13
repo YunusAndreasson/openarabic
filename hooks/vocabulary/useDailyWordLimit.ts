@@ -126,11 +126,7 @@ export const useDailyWordLimit = () => {
       try {
         const { effective } = await getEffectiveLimitInfo();
 
-        // Unlimited → always allow.
-        if (effective === Infinity) {
-          return true;
-        }
-
+        // Unlimited still records usage in case today's limit changes.
         return await enqueueDailyCountOperation(async () => {
           const quota = await getDailyQuotaUnlocked(getCurrentDateString());
           if (reservation && quota.reservation === reservation) return true;
@@ -156,10 +152,6 @@ export const useDailyWordLimit = () => {
   const decrementDailyWordCount = useCallback(
     async (reservation?: string): Promise<void> => {
       try {
-        const { effective } = await getEffectiveLimitInfo();
-        // Unlimited mode never persists a reservation.
-        if (effective === Infinity) return;
-
         await enqueueDailyCountOperation(async () => {
           const quota = await getDailyQuotaUnlocked(getCurrentDateString());
           if (reservation && reservation !== quota.reservation) return;
@@ -172,7 +164,7 @@ export const useDailyWordLimit = () => {
         // A failed cleanup must not hide the original mutation error.
       }
     },
-    [getEffectiveLimitInfo, getCurrentDateString],
+    [getCurrentDateString],
   );
 
   /**

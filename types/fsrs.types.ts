@@ -72,7 +72,7 @@ export interface UseFSRSOptions {
 }
 
 export type FSRSUpdateResult =
-  | { status: 'committed'; horizonDays: number }
+  | { status: 'committed'; horizonDays: number; scheduled: StudyWord; confirmed: Promise<boolean> }
   | {
       status: 'rejected';
       reason: 'unavailable' | 'busy' | 'mismatched-root' | 'scheduler-error';
@@ -129,6 +129,7 @@ export interface UseFSRSResult {
 
 /** An optimistic drill successor has a prior schedule but no server-stamped UUID yet. */
 export interface GradePrecondition {
+  attempt?: { id: string; grade: WordConfidence; previous?: string };
   revision?: string | null;
   created: string | null;
   reps: number | null;

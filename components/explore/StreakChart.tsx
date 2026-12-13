@@ -143,7 +143,7 @@ export const StreakChart = memo<StreakChartProps>(({ dailyActivity, streakPeriod
           </Canvas>
           <View style={[styles.axisRow, { width: chartData.chartWidth }]}>
             <ThemedText type="caption" colorName="subtleLabelText" style={styles.axisLabel}>
-              {STRINGS.STREAK_CHART_START_LABEL}
+              {STRINGS.STREAK_CHART_START_LABEL(dailyActivity.length - 1)}
             </ThemedText>
             <ThemedText type="caption" colorName="subtleLabelText" style={styles.axisLabel}>
               {STRINGS.STREAK_CHART_TODAY_LABEL}

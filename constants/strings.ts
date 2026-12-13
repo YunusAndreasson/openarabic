@@ -17,6 +17,8 @@ export const STRINGS = {
   REVIEW_THIS_WORD: 'Review this word',
   KEEP_READING: 'Keep reading',
   TRACK_WORD_FAILED: 'Couldn’t save this word',
+  REVIEW_SAVING: 'Saving reviews… You can close this screen while they sync.',
+  REVIEW_UNSAVED: 'Some reviews could not be saved. Return to Practice to check what’s due.',
   TRACK_WORD_SAVING: 'Saving to practice…',
   READER_SIGN_IN_BENEFIT: 'Open your practice words and reviews.',
   READER_NOT_NOW: 'Not now',
@@ -275,6 +277,7 @@ export const STRINGS = {
   DAILY_LIMIT_UNLIMITED_SUBTITLE: 'Reviews can pile up quickly',
   DAILY_LIMIT_REACHED: 'Daily limit reached. You can increase it in Settings.',
   /** Same message when a finite limit is set, so the number can be named. */
+  DAILY_LIMIT_REDUCED: "Adaptive pacing reduced today's limit to {count} words.",
   DAILY_LIMIT_REACHED_COUNT:
     'Daily limit of {count} words reached. You can increase it in Settings.',
   /** Summary value on the Daily-word-limit row for a finite limit. */
@@ -887,7 +890,7 @@ export const STRINGS = {
   PRACTICE_SLIPPING_WEEK: '{count} more slip this week',
   PRACTICE_NOTHING_SLIPPING_WEEK: 'Nothing else slips this week',
   /** Shown only when a dot stops being one word, so the scale is never silent. */
-  PRACTICE_DOT_SCALE: '{count} words per dot',
+  PRACTICE_DOT_SCALE: 'Up to {count} words per dot',
   // Memory horizon bands — deliberately the units formatHorizon rounds to, so a
   // band label can never contradict a word's own detail screen.
   HORIZON_BAND_DAYS: 'Days',
@@ -933,7 +936,7 @@ export const STRINGS = {
   // that this is a navigation-bar action.
   REVIEW_CTA: 'Start',
   // Streak chart axis captions
-  STREAK_CHART_START_LABEL: '40 days ago',
+  STREAK_CHART_START_LABEL: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} ago`,
   STREAK_CHART_TODAY_LABEL: 'Today',
   // Study Streak
   STREAK_LABEL: 'Day streak',

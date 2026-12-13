@@ -31,7 +31,7 @@ import { useAudioPreloader } from './useAudioPreloader';
 import { watchPromptFinish } from './promptFinishWatcher';
 import { useSessionMetrics } from './useSessionMetrics';
 import { useTimerCleanup } from '@/hooks/utils';
-import { wordHoldDays } from '@/utils/fsrsScheduler';
+import { gradeMetrics } from '@/utils/review/gradeMetrics';
 import { runWhenIdle } from '@/utils/runWhenIdle';
 import { useFSRS } from '@/hooks/vocabulary';
 import { audioCache } from '@/services/audioCache';
@@ -104,6 +104,7 @@ interface UseReviewReturn {
   /** Whether the current card's answer has been revealed (flipped). */
   revealed: boolean;
   isComplete: boolean;
+  saveStatus: 'saving' | 'failed' | 'saved';
   /** True when the due query resolved with no cards; not a completed session. */
   isEmpty: boolean;
   isUpdating: boolean;
@@ -361,6 +362,8 @@ export function useReview({
   const sessionStartTime = useRef<number | null>(null);
   const sessionStarted = useRef(false);
   const hasCommittedGrade = useRef(false);
+  const [unconfirmed, setUnconfirmed] = useState(0);
+  const [saveFailed, setSaveFailed] = useState(false);
   const lastFeedback = useRef<Promise<void> | null>(null);
   const totalWordsInSessionRef = useRef(0);
 
@@ -585,7 +588,6 @@ export function useReview({
       }
 
       try {
-        const oldStability = wordHoldDays(currentWord);
         const reps = currentWord.fsrs_reps ?? 0;
         const rootId = currentWord.root_id;
 
@@ -612,32 +614,29 @@ export function useReview({
           recoverRejectedGrade(updateResult.reason);
           return;
         }
-        hasCommittedGrade.current = true;
-        const newStability = updateResult.horizonDays;
-
-        // Onboarding is a success signal, so a rejected scheduler transition
-        // must not mark the practice step complete.
-        void markOnboardingStep(OnboardingStep.PRACTICE_WORD);
-
-        // Per-grade telemetry — the Forgot/Guessed/Knew-it distribution the
-        // reveal-first flow is about (the old binary analytics couldn't express it).
-        // NOTE: this deliberately does not record which INPUT graded the card —
-        // tap and voice are indistinguishable here.
-        void analytics.track(ANALYTICS_EVENTS.REVIEW_WORD_GRADED, {
-          confidence,
-          ...(source === 'widget' && { source }),
-          root_id: rootId,
-          old_stability: oldStability,
-          new_stability: newStability,
-          reps,
-        });
-
-        // Update session metrics with old and new stability for accurate tracking
-        updateMetrics(confidence, {
-          rootId,
-          oldStability,
-          newStability,
-        });
+        // The next prompt can play immediately. Only acknowledged grades
+        // enter the session totals, onboarding and adaptive recall signal.
+        setUnconfirmed(count => count + 1);
+        const change = gradeMetrics(currentWord, updateResult.scheduled);
+        void updateResult.confirmed
+          .then(saved => {
+            if (!saved) {
+              setSaveFailed(true);
+              return;
+            }
+            hasCommittedGrade.current = true;
+            updateMetrics(confidence, change);
+            void markOnboardingStep(OnboardingStep.PRACTICE_WORD);
+            void analytics.track(ANALYTICS_EVENTS.REVIEW_WORD_GRADED, {
+              confidence,
+              ...(source === 'widget' && { source }),
+              root_id: rootId,
+              ...(change.oldStability !== undefined && { old_stability: change.oldStability }),
+              new_stability: change.newStability,
+              reps,
+            });
+          })
+          .finally(() => setUnconfirmed(count => count - 1));
       } catch (error) {
         void handleError(error);
         if (!stateRefs.current.isUpdatingWord) return;
@@ -1410,7 +1409,7 @@ export function useReview({
 
   // Count each root once, including a grade committed by the exit itself.
   const trackAbandonment = useEffectEvent((duration: number, total: number) => {
-    void Promise.resolve(lastFeedback.current)
+    void Promise.all([lastFeedback.current, flushPendingWrites()])
       .then(() =>
         analytics.track(ANALYTICS_EVENTS.REVIEW_SESSION_ABANDONED, {
           words_reviewed: sessionMetrics.wordsReviewed,
@@ -1480,6 +1479,7 @@ export function useReview({
     revealed,
     isComplete,
     isEmpty,
+    saveStatus: unconfirmed > 0 ? 'saving' : saveFailed ? 'failed' : 'saved',
     isUpdating: isUpdatingUI,
     isLoading,
     loadError,

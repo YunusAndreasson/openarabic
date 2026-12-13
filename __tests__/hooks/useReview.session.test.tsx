@@ -369,6 +369,8 @@ describe('useReview Hook - Session Management', () => {
           rootId: 101,
           oldStability: 7,
           newStability: 7.5,
+          wasMastered: true,
+          isMastered: true,
         });
       });
     });

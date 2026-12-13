@@ -55,6 +55,8 @@ export interface SessionMetrics {
   currentStreak: number;
   /** Number of words mastered during the session */
   masteredWords: number;
+  /** Unique measured words that ended above their starting horizon. */
+  strengthenedWords?: number;
   /**
    * Words recalled (Knew it OR Guessed) on their FIRST attempt this session.
    * Feeds the adaptive-pacing recall signal — first-attempt-only so in-session

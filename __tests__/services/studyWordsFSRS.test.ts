@@ -179,6 +179,47 @@ describe('updateWordAndReview', () => {
     fsrs_last_review: '2024-01-01T00:00:00.000Z',
   };
 
+  test('a retry requests the same grade receipt even after the initial revision changed', async () => {
+    checkAuthentication.mockResolvedValue({ session: { access_token: 'test' } });
+    const attempt = { id: 'attempt-id', grade: 'known' as const };
+    const expected = {
+      attempt,
+      created: update.fsrs_last_review,
+      revision: null,
+      reps: 0,
+      last: null,
+    };
+    const receipt = {
+      status: 'confirmed',
+      attempt: attempt.id,
+      grade: attempt.grade,
+      root: 5,
+      revision: 'new',
+    };
+    const setHeader = jest.fn().mockResolvedValue({ data: receipt, error: null, status: 200 });
+    supabase.rpc.mockReturnValue({ setHeader });
+    const save = () =>
+      studyWordsFSRSService.updateWordAndReview(
+        'u1',
+        rootId(5),
+        { ...update, fsrs_reps: 1 },
+        {},
+        expected,
+      );
+    await save();
+    await save();
+    expect(supabase.rpc).toHaveBeenCalledTimes(2);
+    expect(supabase.rpc.mock.calls[0]).toEqual(supabase.rpc.mock.calls[1]);
+    expect(supabase.rpc).toHaveBeenCalledWith(
+      'grade_first_review',
+      expect.objectContaining({
+        p_attempt: attempt.id,
+        p_expected: { owner: 'u1', created: expected.created, revision: null },
+      }),
+    );
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
   test('a competing revision rejects the ordinary grade without retrying an unconditional update', async () => {
     const query = {
       update: jest.fn().mockReturnThis(),

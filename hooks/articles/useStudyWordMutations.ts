@@ -11,11 +11,12 @@ import { useDailyWordLimit } from '@/hooks/vocabulary';
 import { analytics } from '@/services/analytics';
 import type { StudyWordMutationResult } from '@/services/studyWordsFSRS';
 import { checkAuthentication } from '@/services/supabase';
-import type { RootId } from '@/types/branded.types';
+import type { RootId, UserId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import type { StudyWord, StudyWordIntent } from '@/types/vocabulary.types';
 import { OnboardingStep } from '@/constants/onboarding';
 import { handleError } from '@/utils/errorHandling';
+import { createResetFSRSUpdate } from '@/utils/fsrsInitializers';
 import { fillTemplate } from '@/utils/fillTemplate';
 import { warningFeedback } from '@/utils/haptics';
 import { studyWordToggleMutation, type StudyWordToggleVariables } from '@/utils/mutationDefaults';
@@ -107,7 +108,6 @@ export const useStudyWordMutations = (
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const {
-    dailyWordLimit,
     canAddWord,
     incrementDailyWordCount,
     decrementDailyWordCount,
@@ -118,14 +118,17 @@ export const useStudyWordMutations = (
   // Pick the right "can't add" message: a recall-driven pause reads differently
   // from simply hitting the configured daily ceiling.
   const getLimitReachedMessage = useCallback(async (): Promise<string> => {
-    const { status } = await getEffectiveLimitInfo();
+    const { status, effective } = await getEffectiveLimitInfo();
     if (status === 'paused') {
       return STRINGS.DAILY_LIMIT_PAUSED_LOW_RECALL;
     }
-    return dailyWordLimit === 0
+    if (status === 'reduced') {
+      return fillTemplate(STRINGS.DAILY_LIMIT_REDUCED, { count: effective });
+    }
+    return effective === Infinity
       ? STRINGS.DAILY_LIMIT_REACHED
-      : fillTemplate(STRINGS.DAILY_LIMIT_REACHED_COUNT, { count: dailyWordLimit });
-  }, [getEffectiveLimitInfo, dailyWordLimit]);
+      : fillTemplate(STRINGS.DAILY_LIMIT_REACHED_COUNT, { count: effective });
+  }, [getEffectiveLimitInfo]);
 
   // Due-backlog gate: block NEW saves while the review backlog is high. The
   // due key encodes cooldown/limit variants, so read every cached variant and
@@ -246,7 +249,16 @@ export const useStudyWordMutations = (
         // stamped now because a remove that lands before that refetch reads it
         // from here: without it the same-day refund below could not tell the
         // word was added today, and the daily slot stayed spent.
-        return [...old, { root_id: rootId, created_at: new Date().toISOString() } as StudyWord];
+        const now = new Date();
+        return [
+          ...old,
+          {
+            root_id: rootId,
+            user_id: userId as UserId,
+            created_at: now.toISOString(),
+            ...createResetFSRSUpdate(now),
+          },
+        ];
       });
 
       return { previousStudyWords };

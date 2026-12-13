@@ -58,6 +58,7 @@ import type { ArticleId, RootId } from '@/types/branded.types';
 import type { AudioLanguage } from '@/types/enums';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { MILLISECONDS_PER_DAY, MILLISECONDS_PER_HOUR } from '@/utils/dateTimeUtils';
+import { withPendingGrades } from '@/utils/pendingGrades';
 import { filterDueWords } from '@/utils/newWordPacing';
 import { retryWhileOnline } from '@/utils/queryRetry';
 import { managedRequest } from '@/utils/supabaseHelpers';
@@ -185,8 +186,16 @@ export const fsrsQueries = {
   all: (userId: string) =>
     queryOptions({
       queryKey: [FSRS_BASE_KEY, userId] as const,
-      queryFn: ({ signal }) =>
-        studyWordsFSRSService.getFSRSWords(userId, { forStats: false }, managedRequest(signal)),
+      queryFn: async ({ client, signal }) =>
+        withPendingGrades(
+          client,
+          userId,
+          await studyWordsFSRSService.getFSRSWords(
+            userId,
+            { forStats: false },
+            managedRequest(signal),
+          ),
+        ),
       enabled: !!userId,
       ...CACHE_TIMES.MEDIUM,
       retry: retryWhileOnline(3),
@@ -253,7 +262,8 @@ export const fsrsQueries = {
             },
             managedRequest(signal),
           )
-          .then(words => {
+          .then(rows => {
+            const words = withPendingGrades(client, userId, rows, true);
             if (!rootId) return words;
             const preferred = words.find(word => word.root_id === rootId);
             return preferred ? [preferred] : words;
@@ -589,20 +599,22 @@ export const studyStreakQueries = {
    * Current study streak metrics
    * Used for displaying streak count and motivation
    */
-  streak: (userId: string) =>
+  streak: (userId: string, nowMs?: number) =>
     queryOptions({
       ...studyDays(userId),
-      select: calculateStreakFromDayKeys,
+      select: (keys: Set<string>) =>
+        calculateStreakFromDayKeys(keys, nowMs === undefined ? undefined : new Date(nowMs)),
     }),
 
   /**
    * Study streak history with daily activity data
    * Used for visualization charts and detailed metrics
    */
-  history: (userId: string, days: number = 40) =>
+  history: (userId: string, days: number = 40, nowMs?: number) =>
     queryOptions({
       ...studyDays(userId),
-      select: (dayKeys: Set<string>) => buildStudyHistory(dayKeys, days),
+      select: (dayKeys: Set<string>) =>
+        buildStudyHistory(dayKeys, days, nowMs === undefined ? undefined : new Date(nowMs)),
       refetchOnMount: 'always', // Always refetch when chart opens to show fresh data
     }),
 

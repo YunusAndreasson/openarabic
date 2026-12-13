@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { fsrsQueries } from '@/constants/queries';
+import { fsrsQueries, studyStreakQueries } from '@/constants/queries';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { useAndroidBackHandler } from '@/hooks/ui/useAndroidBackHandler';
 import {
@@ -48,8 +48,10 @@ export function useFirstReview(owner: string, root: RootId) {
             cache.getQueryData<number>(fsrsQueries.lastCompletedAtKey(owner)) ?? 0,
           ),
         );
-      if (next.step === 'conflict' || (next.previous && next.previous !== review?.previous))
+      if (next.step === 'conflict' || (next.previous && next.previous !== review?.previous)) {
         void fsrsQueries.invalidateAll(cache, owner);
+        void studyStreakQueries.invalidateAll(cache, owner);
+      }
       if (mounted.current) setReview(next);
     } catch {
       // A rejected device write or late duplicate acknowledgement may leave

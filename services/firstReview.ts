@@ -197,7 +197,11 @@ export async function confirmFirstGrade(review: FirstReview) {
     outcome: result.replayed ? 'reconciled' : 'confirmed',
     $insert_id: attempt.id + '-confirmed',
   });
-  void recordStudyDay(new Date(result.reviewed));
+  try {
+    await recordStudyDay(new Date(result.reviewed));
+  } catch {
+    // The grade is already confirmed. The next streak read can recover the day.
+  }
   if (result.complete) {
     await recordFirstReminderReview(next.id, next.owner).catch(() => undefined);
     event(next, EVENTS.PRACTICE_SESSION_COMPLETE, {

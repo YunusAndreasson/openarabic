@@ -1,7 +1,7 @@
 import { writeReaderIntent } from '@/services/readerSaveRpc';
 import { mutationOptions, type QueryClient } from '@tanstack/react-query';
 
-import { FSRS_BASE_KEY } from '@/constants/fsrs';
+import { GRADE_KEY, projectGrades } from '@/utils/pendingGrades';
 import { QUERY_DEFAULTS, fsrsQueries, readingProgressQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
 import { bookmarkService } from '@/services/bookmark';
@@ -12,9 +12,9 @@ import {
 import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
 import type { ArticleId, RootId } from '@/types/branded.types';
 import type { FSRSWordUpdate, GradePrecondition } from '@/types/fsrs.types';
-import type { StudyWordIntent } from '@/types/vocabulary.types';
+import type { StudyWord, StudyWordIntent } from '@/types/vocabulary.types';
 import { isNetworkFailure } from '@/utils/networkErrors';
-import { isRetryableError, retryWhileOnline } from '@/utils/queryRetry';
+import { isRetryableError } from '@/utils/queryRetry';
 import { managedRequest } from '@/utils/supabaseHelpers';
 
 /** One review grade: the card's whole new FSRS state. */
@@ -103,13 +103,30 @@ export function isPracticeGradeConflict(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === '40001';
 }
 
+function applyGrade(client: QueryClient, grade: FSRSGradeVariables) {
+  if (!grade.expected) return;
+  const project = (words: StudyWord[] | undefined, dueOnly = false) => {
+    if (!words) return undefined;
+    const updated = projectGrades(words, [grade], dueOnly);
+    // Avoid bumping dataUpdatedAt for an unchanged due list.
+    return updated === words ? undefined : updated;
+  };
+  client.setQueryData(fsrsQueries.all(grade.userId).queryKey, words => project(words));
+  client.setQueriesData<StudyWord[]>({ queryKey: fsrsQueries.duePrefix(grade.userId) }, words =>
+    project(words, true),
+  );
+}
+
 /** A stale grade must never retry its frozen schedule, including after process death. */
 export const fsrsGradeMutation = mutationOptions({
-  mutationKey: [FSRS_BASE_KEY, 'grade'] as const,
+  mutationKey: GRADE_KEY,
+  meta: { persistPending: true },
+  onMutate: (grade: FSRSGradeVariables, { client }) => applyGrade(client, grade),
+  onError: (_error, { userId }, _context, { client }) => {
+    void fsrsQueries.invalidateAll(client, userId);
+  },
   scope: { id: 'fsrs-grade' },
-  retry: (count, error) =>
-    !isPracticeGradeConflict(error) &&
-    retryWhileOnline(QUERY_DEFAULTS.MUTATION_MAX_RETRIES)(count, error),
+  retry: (count, error) => !isPracticeGradeConflict(error) && durableWriteRetry(count, error),
   mutationFn: async ({ userId, rootId, update, expected }: FSRSGradeVariables, { client }) => {
     try {
       await studyWordsFSRSService.updateWordAndReview(
@@ -121,25 +138,12 @@ export const fsrsGradeMutation = mutationOptions({
       );
     } catch (error) {
       if (!isPracticeGradeConflict(error)) throw error;
-      void fsrsQueries.invalidateAll(client, userId);
       throw Object.assign(new Error(STRINGS.FIRST_REVIEW_CONFLICT), { code: '40001' });
     }
 
-    // A large vocabulary takes several pages to refresh. Show a confirmed
-    // grade immediately, without replacing a newer or re-added word. The
-    // session's final refetch supplies the server's new revision.
-    if (!expected) return;
-    const key = fsrsQueries.all(userId).queryKey;
-    client.setQueryData(key, words => {
-      if (!words) return undefined;
-      const index = words.findIndex(word => word.root_id === rootId);
-      const word = words[index];
-      if (word?.created_at !== expected.created || word.fsrs_reps !== expected.reps)
-        return undefined;
-      const next = words.slice();
-      next[index] = { ...word, ...update, review_revision: undefined };
-      return next;
-    });
+    // Restored mutations skip onMutate. Apply the same projection if the
+    // vocabulary arrived before the server acknowledged the replay.
+    applyGrade(client, { userId, rootId, update, expected });
   },
 });
 

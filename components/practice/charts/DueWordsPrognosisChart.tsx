@@ -21,6 +21,7 @@ const COLUMN_GAP = LAYOUT.SPACING.SMALL;
 
 interface DueWordsPrognosisChartProps {
   studyWords: StudyWord[];
+  nowMs?: number;
 }
 
 /**
@@ -43,10 +44,17 @@ interface DueWordsPrognosisChartProps {
  * rather than the window's less an assumed inset; the label rows stretch to the
  * same width on their own, so a column and its labels share one edge.
  */
-export function DueWordsPrognosisChart({ studyWords }: DueWordsPrognosisChartProps): JSX.Element {
+export function DueWordsPrognosisChart({
+  studyWords,
+  nowMs,
+}: DueWordsPrognosisChartProps): JSX.Element {
   const { ref, onLayout, width } = useMeasuredWidth();
 
-  const days = calculateDueWordsForecast(studyWords, DAYS_7).map((day, index) => ({
+  const days = calculateDueWordsForecast(
+    studyWords,
+    DAYS_7,
+    nowMs === undefined ? undefined : new Date(nowMs),
+  ).map((day, index) => ({
     key: day.date.toISOString(),
     label: index === 0 ? STRINGS.DUE_WORDS_NOW_COLUMN : formatWeekday(day.date),
     count: day.newlyDue,

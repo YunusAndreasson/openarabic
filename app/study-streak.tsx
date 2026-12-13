@@ -43,7 +43,7 @@ export default function StudyStreakScreen(): JSX.Element {
 
         {/* One header per sheet. This was the only practice sheet with two, and
             the second one said "Last 40 days" directly above a chart whose own
-            axis already reads "40 days ago … Today" — a title restating the
+            axis already reads "39 days ago … Today" — a title restating the
             drawing under it. What was worth keeping is the sentence that says
             what a bar IS, and that is a closing caption, in the same place and
             the same ink as every other sheet's. */}

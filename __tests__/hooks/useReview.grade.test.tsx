@@ -135,6 +135,8 @@ describe('useReview Hook - Grading', () => {
           rootId: 101,
           oldStability: expectedStability,
           newStability: 7.5,
+          wasMastered: true,
+          isMastered: true,
         });
       });
     });
@@ -217,11 +219,35 @@ describe('useReview Hook - Grading', () => {
       expect(result.current.revealed).toBe(false);
     });
 
+    test('a failed write cannot contribute to completion or recall', async () => {
+      const word = createMockWord();
+      const confirmation = Promise.withResolvers<boolean>();
+      mocks.mockUpdateWord.mockResolvedValueOnce({
+        status: 'committed',
+        scheduled: word,
+        confirmed: confirmation.promise,
+      });
+      useFSRS.mockReturnValue(fsrsState(mocks, word));
+      const { result } = await renderHook(() => useReview(), { wrapper: createWrapper() });
+      await act(() => result.current.revealAnswer());
+      await act(() => result.current.grade('known'));
+      await waitFor(() => expect(result.current.saveStatus).toBe('saving'));
+      expect(mocks.mockUpdateMetrics).not.toHaveBeenCalled();
+      await act(() => confirmation.resolve(false));
+      await waitFor(() => expect(result.current.saveStatus).toBe('failed'));
+      expect(mocks.mockUpdateMetrics).not.toHaveBeenCalled();
+    });
+
     test('a rejected known grade restores the revealed card and permits retry', async () => {
       const word = createMockWord();
       mocks.mockUpdateWord
         .mockResolvedValueOnce({ status: 'rejected', reason: 'scheduler-error' })
-        .mockResolvedValueOnce({ status: 'committed', horizonDays: 7.5 });
+        .mockResolvedValueOnce({
+          status: 'committed',
+          horizonDays: 7.5,
+          scheduled: word,
+          confirmed: Promise.resolve(true),
+        });
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();

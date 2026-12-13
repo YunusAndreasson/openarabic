@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { gated, studyStreakQueries } from '@/constants/queries';
+import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
 import { useAuth } from '@/hooks/auth/useAuth';
 import type { StreakHistoryData } from '@/services/studyStreak';
 
@@ -24,12 +25,13 @@ interface UseStudyStreakHistoryResult {
  */
 export function useStudyStreakHistory(): UseStudyStreakHistoryResult {
   const { user } = useAuth();
+  const now = useFocusedLocalClock();
 
   const {
     data: streakHistory = null,
     isLoading,
     isError,
-  } = useQuery(gated(id => studyStreakQueries.history(id, 40), user?.id));
+  } = useQuery(gated(id => studyStreakQueries.history(id, 40, now), user?.id));
 
   return { streakHistory, isLoading, isError };
 }

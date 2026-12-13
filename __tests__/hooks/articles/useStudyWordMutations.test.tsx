@@ -137,6 +137,32 @@ describe('useStudyWordMutations', () => {
   });
 
   describe('handleRootPress', () => {
+    test('a reduced limit names the actual allowance', async () => {
+      mockCanAddWord.mockResolvedValue(false);
+      mockGetEffectiveLimitInfo.mockResolvedValue({ effective: 5, ceiling: 10, status: 'reduced' });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
+      await act(async () => {
+        await result.current.handleRootPress(1 as RootId, 'add');
+      });
+      expect(mockShowToast).toHaveBeenCalledWith(
+        expect.stringContaining('5 words'),
+        REFUSAL_TOAST_DURATION,
+        ToastType.IMPORTANT,
+      );
+    });
+
+    test('a pending add is immediately due', async () => {
+      const key = ['fsrs-words', 'test-user-id'];
+      queryClient.setQueryData(key, []);
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
+      await act(async () => {
+        await result.current.handleRootPress(1 as RootId, 'add');
+      });
+      expect(queryClient.getQueryData(key)).toMatchObject([
+        { fsrs_state: 0, fsrs_reps: 0, fsrs_due: expect.any(String) },
+      ]);
+    });
+
     test('checks authentication first', async () => {
       const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 

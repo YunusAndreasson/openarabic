@@ -142,9 +142,11 @@ describe('useDailyWordLimit', () => {
       );
       const { result } = await renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
       expect(result.current.dailyWordLimit).toBe(0);
-
-      const success = await result.current.incrementDailyWordCount();
+      const success = await result.current.incrementDailyWordCount('reader');
       expect(success).toBeTruthy();
+      expect(await result.current.getDailyWordCount()).toBe(1);
+      await result.current.decrementDailyWordCount('reader');
+      expect(await result.current.getDailyWordCount()).toBe(0);
     });
 
     test('caps a bulk add in one write and preserves a pending reader reservation', async () => {

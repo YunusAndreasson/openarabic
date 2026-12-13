@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { onlineManager, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { useEffect } from 'react';
 import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
@@ -38,6 +38,17 @@ export function usePracticeClock(userId: string | undefined, words?: StudyWord[]
     ).queryKey;
     const updated = client.getQueryState(key)?.dataUpdatedAt;
     if (updated && nextDueAfter(words, updated) <= now) {
+      // A paused refetch cannot bring a newly due learning step back offline.
+      if (!onlineManager.isOnline()) {
+        const due = estimateDueWordsFromCache(client, userId, now);
+        if (due) {
+          client.setQueryData(key, due.slice(0, PRACTICE_DUE_WORDS_LIMIT));
+          client.setQueryData(
+            fsrsQueries.due(userId, DEFAULT_SESSION_COOLDOWN_HOURS).queryKey,
+            due,
+          );
+        }
+      }
       void client.invalidateQueries(
         { queryKey: fsrsQueries.duePrefix(userId) },
         { cancelRefetch: false },

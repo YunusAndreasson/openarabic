@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { formatPreviewInterval } from '@/utils/review/formatPreviewInterval';
 import { firstLoadError } from '@/utils/firstLoadError';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -32,7 +33,7 @@ import {
   updateSpacingCounters as updateSpacingState,
   type SpacingState,
 } from '@/utils/fsrsSpacing';
-import { fsrsGradeMutation, isPracticeGradeConflict } from '@/utils/mutationDefaults';
+import { fsrsGradeMutation } from '@/utils/mutationDefaults';
 import { PriorityQueue } from '@/utils/priorityQueue';
 import { decideDrill, type DrillProgress } from '@/utils/review/drillPolicy';
 import { getSessionProgress } from '@/utils/review/sessionProgress';
@@ -359,6 +360,16 @@ export function useFSRS({
         // expanding lag until recalled correctly twice, capped at DRILL_MAX_REASKS.
         // Only an outright "Forgot" (unknown) re-drills — "Guessed" (vague→Hard) is
         // a PASS and graduates like "Knew it", penalized only at the FSRS interval scale.
+        const attempt =
+          currentWord.review_revision !== undefined || currentWord.pendingAttempt
+            ? { id: randomUUID(), grade: confidence, previous: currentWord.pendingAttempt }
+            : undefined;
+        const scheduled: StudyWord = {
+          ...currentWord,
+          ...wordUpdateData,
+          review_revision: undefined,
+          pendingAttempt: attempt?.id,
+        };
         const missed = MISS_CONFIDENCE.has(confidence);
         const priorDrill = drillRef.current.get(rootId) ?? null;
         const decision = decideDrill(priorDrill, missed);
@@ -372,13 +383,8 @@ export function useFSRS({
           // Re-ask within this session. The FSRS-advanced copy continues from the
           // new (Relearning/Review) state; `decision.lag` is counted down by
           // the spacing counters and the word is served the card it reaches 0.
-          const updatedWord: StudyWord = {
-            ...currentWord,
-            ...wordUpdateData,
-            review_revision: undefined,
-          };
           spacingQueueRef.current.spacedWords.push({
-            word: updatedWord,
+            word: scheduled,
             remainingSpacing: decision.lag,
           });
           drillRef.current.set(rootId, decision.next ?? { correctStreak: 0, reasks: 0 });
@@ -523,19 +529,20 @@ export function useFSRS({
             rootId,
             update: wordUpdateData,
             expected: {
+              attempt,
               revision: currentWord.review_revision,
               created: currentWord.created_at,
               reps: currentWord.fsrs_reps,
               last: currentWord.fsrs_last_review,
             },
           })
+          .then(() => true)
           .catch((error: unknown) => {
             // handleError normalises via toError — never JSON.stringify a thrown
             // value into the message, that is how a whole payload ends up as a
             // Sentry issue title.
-            if (!isPracticeGradeConflict(error))
-              void fsrsQueries.invalidateAll(queryClient, userId);
             void handleError(error, { toastType: ToastType.IMPORTANT });
+            return false;
           })
           .finally(() => {
             pendingWritesRef.current.delete(write);
@@ -544,7 +551,9 @@ export function useFSRS({
 
         return {
           status: 'committed',
-          horizonDays: wordHoldDays({ ...currentWord, ...wordUpdateData }),
+          horizonDays: wordHoldDays(scheduled),
+          scheduled,
+          confirmed: write,
         };
       } catch (error) {
         void handleError(error, {
@@ -567,7 +576,6 @@ export function useFSRS({
       updateSpacingCounters,
       refillWorkingSet,
       gradeMutation,
-      queryClient,
     ],
   );
 

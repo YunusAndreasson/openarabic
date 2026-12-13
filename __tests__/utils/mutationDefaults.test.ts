@@ -224,3 +224,41 @@ test('a restored ordinary grade receiving SQLSTATE 40001 refetches the account o
   stop();
   client.clear();
 });
+
+test('grades update both cached lists while offline and serialize before confirmation', async () => {
+  const client = createClient();
+  const key = ['fsrs-words', 'user-1'];
+  const due = [...key, 'due', 2, null];
+  const word = { root_id: 7, created_at: 'first', fsrs_reps: 4, review_revision: 'old' };
+  client.setQueryData(key, [word]);
+  client.setQueryData(due, [word]);
+  onlineManager.setOnline(false);
+  const observer = new MutationObserver(client, fsrsGradeMutation);
+  const grade = {
+    userId: 'user-1',
+    rootId: 7 as RootId,
+    expected: {
+      created: 'first',
+      reps: 4,
+      last: null,
+      revision: 'old',
+      attempt: { id: 'unique', grade: 'known' as const },
+    },
+    update: { ...gradeWithReps(5), fsrs_due: '2099-01-01T00:00:00Z' },
+  };
+  const write = observer.mutate(grade);
+  try {
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(client.getQueryData(due)).toEqual([]);
+    expect(client.getQueryData(key)).toMatchObject([{ fsrs_reps: 5, pendingAttempt: 'unique' }]);
+    expect(dehydrate(client).mutations[0]).toMatchObject({
+      meta: { persistPending: true },
+      state: { variables: grade },
+    });
+  } finally {
+    onlineManager.setOnline(true);
+    await client.resumePausedMutations();
+    await write;
+    client.clear();
+  }
+});

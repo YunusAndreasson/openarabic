@@ -86,10 +86,16 @@ const EMPTY_INSIGHTS: MemoryInsights = Object.freeze({
  * path build ran on every Practice render, and the zones pulled in a theme
  * subscription that re-ran the whole forecast on a light/dark switch.
  */
-export function useMemoryInsights(studyWords: StudyWord[]): MemoryInsights {
+export function useMemoryInsights(studyWords: StudyWord[], nowMs?: number): MemoryInsights {
   const retrievabilityData = useMemo(
-    () => calculateRetrievabilityForecast(studyWords, DAYS_7, undefined, 'endpoints'),
-    [studyWords],
+    () =>
+      calculateRetrievabilityForecast(
+        studyWords,
+        DAYS_7,
+        nowMs === undefined ? undefined : new Date(nowMs),
+        'endpoints',
+      ),
+    [studyWords, nowMs],
   );
 
   return useMemo<MemoryInsights>(() => {

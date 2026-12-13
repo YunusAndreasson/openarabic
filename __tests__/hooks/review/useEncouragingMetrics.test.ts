@@ -158,7 +158,11 @@ describe('useEncouragingMetrics', () => {
     // attempt — not every word the session touched. baseMetrics is 4 clean of 5
     // reviewed, so the miss must not be counted as strengthened.
     test('should show cleanly recalled words strengthened when no words are mastered', async () => {
-      const noMasteryMetrics: SessionMetrics = { ...baseMetrics, masteredWords: 0 };
+      const noMasteryMetrics: SessionMetrics = {
+        ...baseMetrics,
+        masteredWords: 0,
+        strengthenedWords: 4,
+      };
       const { result } = await renderHook(() => useEncouragingMetrics(noMasteryMetrics, 0));
 
       expect(result.current?.[2]?.text).toBe('4 words strengthened');

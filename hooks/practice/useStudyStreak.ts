@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { gated, studyStreakQueries } from '@/constants/queries';
+import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
 import { useAuth } from '@/hooks/auth/useAuth';
 import type { StudyStreak } from '@/services/studyStreak';
 
@@ -24,13 +25,14 @@ interface UseStudyStreakResult {
  */
 export function useStudyStreak(): UseStudyStreakResult {
   const { user } = useAuth();
+  const now = useFocusedLocalClock();
 
   const {
     data: streak = null,
     isLoading,
     error,
     refetch,
-  } = useQuery(gated(studyStreakQueries.streak, user?.id));
+  } = useQuery(gated(id => studyStreakQueries.streak(id, now), user?.id));
 
   // The result type promises `() => void`, and every caller uses it that way.
   // TanStack's refetch returns a promise, so hand back a voided wrapper rather
