@@ -20,6 +20,16 @@ module.exports = config =>
             'android:previewLayout="@layout/word_widget_public"\n  android:initialLayout="@layout/word_widget_public"',
           ),
         );
+        const streak = path.join(path.dirname(provider), 'study_streak_info.xml');
+        fs.writeFileSync(
+          streak,
+          fs
+            .readFileSync(streak, 'utf8')
+            .replace(
+              'android:initialLayout="@layout/expo_widgets_initial_layout"',
+              'android:previewLayout="@layout/study_streak_preview"\n  android:initialLayout="@layout/study_streak_public"',
+            ),
+        );
         return mod;
       },
     ]),

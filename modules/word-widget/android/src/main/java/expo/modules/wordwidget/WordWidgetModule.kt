@@ -11,8 +11,8 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.UUID
 
-private fun provider(context: Context) =
-  ComponentName(context.packageName, "${context.packageName}.WordInContextProvider")
+private fun provider(context: Context, kind: String) =
+  ComponentName(context.packageName, "${context.packageName}.${kind}Provider")
 
 private fun family(manager: AppWidgetManager, id: Int) =
   when (manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)) {
@@ -27,21 +27,22 @@ class PinResultReceiver : BroadcastReceiver() {
     // Android sends this private success callback only after accepting the pin.
     // The launcher can remove the instance before this receiver runs.
     val manager = AppWidgetManager.getInstance(context)
-    val ids = manager.getAppWidgetIds(provider(context))
+    val kind = if (intent.action == "StudyStreak") "StudyStreak" else "WordInContext"
+    val ids = manager.getAppWidgetIds(provider(context, kind))
     val id = ids.firstOrNull { it == intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) }
     val prefs = context.getSharedPreferences("word_widget", Context.MODE_PRIVATE)
     if (!prefs.contains("pinObservedAt")) {
       prefs.edit().putLong("pinObservedAt", System.currentTimeMillis())
-        .putString("pinFamily", id?.let { family(manager, it) } ?: "home").commit()
+        .putString("pinFamily", kind + "/" + (id?.let { family(manager, it) } ?: "home")).commit()
     }
   }
 }
 
 // The launcher fills EXTRA_APPWIDGET_ID on success. Limit the mutable token
 // to a single delivery to our explicit, non-exported receiver.
-fun pinCallback(context: Context): PendingIntent {
+fun pinCallback(context: Context, kind: String): PendingIntent {
   val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-  return PendingIntent.getBroadcast(context, 0, Intent(context, PinResultReceiver::class.java),
+  return PendingIntent.getBroadcast(context, 0, Intent(context, PinResultReceiver::class.java).setAction(kind),
     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_ONE_SHOT or mutable)
 }
 
@@ -69,6 +70,19 @@ class WordWidgetModule : Module() {
           }
           check(edit.putString("owner", owner)
             .putString("generation", if (owner.isEmpty()) "" else UUID.randomUUID().toString()).commit())
+          check(context.getSharedPreferences("expo.modules.widgets", Context.MODE_PRIVATE)
+            .edit().remove("__expo_widgets_StudyStreak_props").commit())
+          val streak = provider(context, "StudyStreak")
+          val manager = AppWidgetManager.getInstance(context)
+          val ids = manager.getAppWidgetIds(streak)
+          if (ids.isNotEmpty()) {
+            // Replace cached launcher views before the teardown can finish, even
+            // if the process dies before the asynchronous redraw is delivered.
+            val layout = context.resources.getIdentifier("study_streak_public", "layout", context.packageName)
+            manager.updateAppWidget(ids, android.widget.RemoteViews(context.packageName, layout))
+            context.sendBroadcast(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+              .setComponent(streak).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
+          }
         }
         if (owner.isEmpty()) {
           check(context.getSharedPreferences("expo.modules.widgets", Context.MODE_PRIVATE)
@@ -80,8 +94,8 @@ class WordWidgetModule : Module() {
     AsyncFunction("placement") {
       val prefs = context.getSharedPreferences("word_widget", Context.MODE_PRIVATE)
       val manager = AppWidgetManager.getInstance(context)
-      val families = manager.getAppWidgetIds(provider(context)).map { id ->
-        family(manager, id)
+      val families = listOf("StudyStreak", "WordInContext").flatMap { kind ->
+        manager.getAppWidgetIds(provider(context, kind)).map { id -> "$kind/${family(manager, id)}" }
       }.distinct()
       mapOf("families" to families,
         "accountState" to (if (prefs.getString("owner", "").isNullOrEmpty()) "guest" else "signed_in"),
@@ -89,12 +103,13 @@ class WordWidgetModule : Module() {
         "pinFamily" to prefs.getString("pinFamily", "home"),
         "pinObservedAt" to prefs.getLong("pinObservedAt", 0))
     }
-    AsyncFunction("pin") {
+    AsyncFunction("pin") { kind: String ->
+      require(kind == "StudyStreak" || kind == "WordInContext")
       val manager = AppWidgetManager.getInstance(context)
       if (Build.VERSION.SDK_INT < 26 || !manager.isRequestPinAppWidgetSupported) false
       else {
-        val callback = pinCallback(context)
-        manager.requestPinAppWidget(provider(context), null, callback)
+        val callback = pinCallback(context, kind)
+        manager.requestPinAppWidget(provider(context, kind), null, callback)
       }
     }
   }

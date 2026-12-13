@@ -7886,7 +7886,7 @@ __metadata:
 
 "expo-widgets@patch:expo-widgets@npm%3A58.0.31#~/.yarn/patches/expo-widgets-npm-58.0.31.patch":
   version: 58.0.31
-  resolution: "expo-widgets@patch:expo-widgets@npm%3A58.0.31#~/.yarn/patches/expo-widgets-npm-58.0.31.patch::version=58.0.31&hash=4b50a9"
+  resolution: "expo-widgets@patch:expo-widgets@npm%3A58.0.31#~/.yarn/patches/expo-widgets-npm-58.0.31.patch::version=58.0.31&hash=0b9de8"
   dependencies:
     "@expo/plist": "npm:^0.10.2"
     "@expo/ui": "npm:~58.1.0"
@@ -7894,7 +7894,7 @@ __metadata:
     expo: "*"
     react: "*"
     react-native: "*"
-  checksum: 10c0/c32fbecf526c04773a12010576605cf30b2e1cbae92331af861b616a6b27b541a14abf64b7b059c5a73aa64f937d02630602e6c75090ad6b1275165fdbd8ce91
+  checksum: 10c0/6e7c3a713d018a24df522a7c643aedadc6f9d0a957a90b3cd8f9286c7ac44db6d094e3ee1dc1d409f561994678f57d95974754b7bfeed3af5312282c3a1596a4
   languageName: node
   linkType: hard
 

@@ -9,6 +9,7 @@ import { currentReminderSession } from '@/services/reviewReminderJourney';
 import { widgetBridge } from '@/services/widgets/native';
 import { observePlacement, widgetInstallTime } from '@/services/widgets/placement';
 import { invalidateWordWidget, publishDeck, widgetOwner } from '@/services/widgets/publish';
+import { observeStreak } from '@/services/widgets/publishStreak';
 import { isKnownOffline } from '@/utils/network';
 
 interface WidgetNavigation {
@@ -30,6 +31,7 @@ export function useWordWidgetSync(navigation: WidgetNavigation) {
     const active = () => !lifetime.signal.aborted;
     let stop: (() => void) | undefined;
     let seq = 0;
+    let streak: ReturnType<typeof observeStreak> | undefined;
     let detachMutations: (() => void) | undefined;
     let detachNavigation: (() => void) | undefined;
     let flushDeck: (() => void) | undefined;
@@ -41,8 +43,9 @@ export function useWordWidgetSync(navigation: WidgetNavigation) {
     async function setup() {
       const installed = await widgetInstallTime();
       if (!active()) return;
-      widgetOwner(owner, installed);
+      const generation = widgetOwner(owner, installed);
       if (!owner) return;
+      if (generation) streak = observeStreak(cache, owner, generation);
       const options = fsrsQueries.all(owner);
       const same = (keys: readonly unknown[]) =>
         keys.length === options.queryKey.length && keys.every((k, i) => k === options.queryKey[i]);
@@ -114,6 +117,7 @@ export function useWordWidgetSync(navigation: WidgetNavigation) {
         .then(async first => {
           if (!active()) return;
           widgetOwner(owner, first);
+          streak?.refresh();
           if (owner) await cache.query({ ...fsrsQueries.all(owner), staleTime: 0 });
         })
         .catch(() => undefined);
@@ -123,6 +127,7 @@ export function useWordWidgetSync(navigation: WidgetNavigation) {
     return () => {
       lifetime.abort();
       stop?.();
+      streak?.stop();
       detachMutations?.();
       detachNavigation?.();
       sub.remove();

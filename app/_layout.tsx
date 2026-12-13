@@ -651,7 +651,7 @@ function AppContent() {
                   options={createNavigationOptions(colors, {
                     presentation: 'modal',
                     headerShown: true,
-                    title: STRINGS.WIDGET_TITLE,
+                    title: STRINGS.HOME_WIDGET,
                     headerRight: renderCloseButton,
                   })}
                 />

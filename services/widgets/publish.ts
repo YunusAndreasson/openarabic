@@ -72,6 +72,7 @@ function write(entries: WordEntry[], open: WordEntry[], installed: number) {
 }
 export function widgetOwner(next: string, installed: number) {
   setWidgetOwner(next, installed, 'sync');
+  return owner === next ? generation : '';
 }
 
 function setWidgetOwner(next: string, installed: number, stage: 'sync' | 'revoke' | 'publish') {

@@ -34,7 +34,7 @@ export default function WidgetSettings() {
       {!show && <ThemedText>{STRINGS.WIDGET_SETTINGS_UNAVAILABLE}</ThemedText>}
       {show && (
         <ThemedButton
-          title={placed ? STRINGS.WIDGET_TITLE : STRINGS.WIDGET_SHOW_GUIDE}
+          title={placed ? STRINGS.HOME_WIDGET : STRINGS.WIDGET_SHOW_GUIDE}
           onPress={() => openWidgetGuide('guest_settings')}
         />
       )}

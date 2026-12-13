@@ -55,6 +55,10 @@ public final class WordWidgetModule: Module {
       }
       let file = directory.appendingPathComponent("word-widget-generation")
       let defaults = UserDefaults.standard
+      if owner.isEmpty || defaults.string(forKey: "wordWidgetOwner") != owner {
+        UserDefaults(suiteName: "group.openarabic")?.removeObject(forKey: "__expo_widgets_StudyStreak_timeline")
+        WidgetCenter.shared.reloadTimelines(ofKind: "StudyStreak")
+      }
       if owner.isEmpty {
         if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
         defaults.removeObject(forKey: "wordWidgetOwner")
@@ -74,7 +78,7 @@ public final class WordWidgetModule: Module {
       WidgetCenter.shared.getCurrentConfigurations { result in
         switch result {
         case .success(let widgets):
-          let families = widgets.filter { ["WordInContext", "OpenText"].contains($0.kind) }
+          let families = widgets.filter { ["StudyStreak", "WordInContext", "OpenText"].contains($0.kind) }
             .map { "\($0.kind)/\($0.family)" }
           let signedIn = UserDefaults.standard.string(forKey: "wordWidgetOwner") != nil
           promise.resolve(["families": Array(Set(families)), "canPin": false,

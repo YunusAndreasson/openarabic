@@ -362,6 +362,23 @@
           "groupIdentifier": "group.openarabic",
           "widgets": [
             {
+              "name": "StudyStreak",
+              "displayName": "Study streak",
+              "description": "See your last seven days and keep your daily Arabic practice going.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "widgets/StudyStreak.ios.tsx"
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "horizontal",
+                "initialLayout": "widgets/StudyStreak.android.tsx"
+              }
+            },
+            {
               "name": "WordInContext",
               "displayName": "Word in context",
               "description": "A word, its meaning and the line it came from.",
@@ -407,7 +424,7 @@
       }
     },
     "owner": "edenmind",
-    "runtimeVersion": "1448.6.34",
+    "runtimeVersion": "1448.6.35",
     "updates": {
       "url": "https://u.expo.dev/644480e0-3ac0-4ce6-b6ca-b950f62ca438",
       "enableBsdiffPatchSupport": true,

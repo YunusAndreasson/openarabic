@@ -60,6 +60,12 @@ export function readStudyDays(): Promise<Set<string>> {
   return ledgerStore.read();
 }
 
+const listeners = new Set<() => void>();
+export function observeStudyDay(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 /** Add `date`'s local day to the ledger. Idempotent within a day. */
 export async function recordStudyDay(date: Date = new Date()): Promise<void> {
   const key = toLocalDateString(date);
@@ -69,6 +75,7 @@ export async function recordStudyDay(date: Date = new Date()): Promise<void> {
 
   days.add(key);
   await ledgerStore.write(days);
+  listeners.forEach(listener => listener());
 }
 
 /**

@@ -15,6 +15,6 @@ interface Bridge {
   matchesOwner(owner: string, generation: string): boolean;
   setOwner(owner: string): string;
   placement(): Promise<Placement>;
-  pin(): Promise<boolean>;
+  pin(kind: 'StudyStreak' | 'WordInContext'): Promise<boolean>;
 }
 export const widgetBridge = requireOptionalNativeModule<Bridge>('WordWidget');

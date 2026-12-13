@@ -24,19 +24,19 @@ class Pin extends Context implements SharedPreferences, SharedPreferences.Editor
         receiver.onReceive(context, new Intent()); // Callback for instance 6.
         Object time = context.saved.get("pinObservedAt");
         if (!(time instanceof Long) || (long) time <= 0
-                || !expectedFamily.equals(context.saved.get("pinFamily"))) {
+                || !("WordInContext/" + expectedFamily).equals(context.saved.get("pinFamily"))) {
             throw new AssertionError(context.saved);
         }
         AppWidgetManager.ids = new int[0];
         receiver.onReceive(context, new Intent());
         if (!time.equals(context.saved.get("pinObservedAt"))
-                || !expectedFamily.equals(context.saved.get("pinFamily"))) {
+                || !("WordInContext/" + expectedFamily).equals(context.saved.get("pinFamily"))) {
             throw new AssertionError("Duplicate callback changed the first observation");
         }
     }
 
     public static void main(String[] args) {
-        int flags = expo.modules.wordwidget.WordWidgetModuleKt.pinCallback(new Pin()).flags;
+        int flags = expo.modules.wordwidget.WordWidgetModuleKt.pinCallback(new Pin(), "WordInContext").flags;
         Intent.PinCallbackState.mutable = (flags & 0x02000000) != 0 && (flags & 0x04000000) == 0;
         assertPin(new int[]{6}, "compact");
         assertPin(new int[0], "home");

@@ -2,6 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { StreakPreview } from '@/components/widget/StreakPreview';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { ANALYTICS_EVENTS as E } from '@/constants/analytics';
@@ -18,13 +20,31 @@ import { observePlacement } from '@/services/widgets/placement';
 import { widgetPreview } from '@/services/widgets/publish';
 import { initialFace } from '@/widgets/edition';
 
+const titles = {
+  StudyStreak: STRINGS.WIDGET_STREAK,
+  WordInContext: STRINGS.WIDGET_TITLE,
+  OpenText: STRINGS.WIDGET_OPEN_TEXT,
+};
+type Kind = keyof typeof titles;
+
 export default function WidgetGuide() {
   const { surface: entry } = useLocalSearchParams<{ surface?: string }>();
   const surface = entry === 'receipt' || entry === 'guest_settings' ? entry : 'settings';
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const candidate = widgetPreview();
+  const [selected, setSelected] = useState<Kind>();
+  const kind =
+    !user && selected === 'StudyStreak'
+      ? 'WordInContext'
+      : (selected ?? (user ? 'StudyStreak' : 'WordInContext'));
+  const choices = (Object.keys(titles) as Kind[])
+    .filter(
+      value =>
+        (value !== 'OpenText' || Platform.OS === 'ios') && (value !== 'StudyStreak' || !!user),
+    )
+    .map(value => ({ value, label: titles[value] }));
+  const candidate = kind === 'OpenText' ? initialFace : widgetPreview();
   const face =
     candidate &&
     (!candidate.generation ||
@@ -38,17 +58,23 @@ export default function WidgetGuide() {
   const live = useRef(false);
   const viewed = useRef(false);
   const exit = useRef('back');
-  const edition = face.generation ? 'personal' : 'public';
+  const edition = kind === 'StudyStreak' || face.generation ? 'personal' : 'public';
   async function check() {
     const result = await observePlacement(currentReminderSession()).catch(() => undefined);
     if (live.current) setPlacement(result);
   }
+  const [initial] = useState({ kind, edition });
   useEffect(() => {
     live.current = true;
     void check().then(() => {
       if (live.current && !viewed.current) {
         viewed.current = true;
-        void analytics.track(E.WIDGET_GUIDE_VIEWED, { surface, edition, platform: Platform.OS });
+        void analytics.track(E.WIDGET_GUIDE_VIEWED, {
+          surface,
+          edition: initial.edition,
+          widget_type: initial.kind,
+          platform: Platform.OS,
+        });
       }
     });
     return () => {
@@ -56,18 +82,23 @@ export default function WidgetGuide() {
       if (viewed.current)
         void analytics.track(E.WIDGET_OFFER_DISMISSED, { surface, exit_method: exit.current });
     };
-  }, [surface, edition]);
+  }, [surface, initial]);
   useResumeFromBackground(() => {
     void check();
     lock.current = false;
     setPending(false);
   });
   async function pin() {
-    if (lock.current || !widgetBridge) return;
+    if (lock.current || !widgetBridge || kind === 'OpenText') return;
     lock.current = true;
     setPending(true);
-    const accepted = await widgetBridge.pin().catch(() => false);
-    void analytics.track(E.WIDGET_PIN_REQUESTED, { surface, accepted, platform: Platform.OS });
+    const accepted = await widgetBridge.pin(kind).catch(() => false);
+    void analytics.track(E.WIDGET_PIN_REQUESTED, {
+      surface,
+      accepted,
+      widget_type: kind,
+      platform: Platform.OS,
+    });
     if (!live.current) return;
     if (!accepted) setManual(true);
     lock.current = false;
@@ -75,7 +106,7 @@ export default function WidgetGuide() {
     await check();
   }
   const pinning = Platform.OS === 'android' && placement?.canPin && !manual;
-  const placed = !!placement?.families.length;
+  const placed = placement?.families.some(family => family.startsWith(kind + '/'));
   return (
     <ScrollView
       contentContainerStyle={[
@@ -86,13 +117,37 @@ export default function WidgetGuide() {
         },
       ]}
     >
-      <View style={[styles.preview, { backgroundColor: colors.elevation2 }]}>
-        <ThemedText type="label">{face.kind}</ThemedText>
-        <ThemedText type="arabic" accessibilityLanguage="ar" align="right">
-          {face.arabic}
-        </ThemedText>
-        <ThemedText type="bodyBold">{face.due ? face.status : STRINGS.WIDGET_REVEAL}</ThemedText>
-      </View>
+      {choices.length > 1 && (
+        <SegmentedControl
+          options={choices}
+          value={kind}
+          accessibilityLabel={STRINGS.HOME_WIDGET}
+          onChange={value => {
+            if (!lock.current) {
+              setSelected(value);
+              setManual(false);
+            }
+          }}
+        />
+      )}
+      {kind === 'StudyStreak' ? (
+        <StreakPreview />
+      ) : (
+        <View style={[styles.preview, { backgroundColor: colors.elevation2 }]}>
+          <ThemedText type="label">{face.kind}</ThemedText>
+          <ThemedText type="arabic" accessibilityLanguage="ar" align="right">
+            {face.arabic}
+          </ThemedText>
+          <ThemedText type="bodyBold">
+            {kind === 'OpenText'
+              ? STRINGS.WIDGET_READ_LINE
+              : face.due
+                ? face.status
+                : STRINGS.WIDGET_REVEAL}
+          </ThemedText>
+        </View>
+      )}
+      {placed && <ThemedText align="center">{STRINGS.WIDGET_ADDED}</ThemedText>}
       {!placed && <ThemedText type="heading3">{STRINGS.WIDGET_GUIDE_TITLE}</ThemedText>}
       {!placed &&
         (pinning ? (
@@ -113,12 +168,13 @@ export default function WidgetGuide() {
           (Platform.OS === 'ios' ? STRINGS.WIDGET_IOS_STEPS : STRINGS.WIDGET_ANDROID_STEPS).map(
             (step, i) => (
               <ThemedText key={step}>
-                {i + 1}. {step}
+                {i + 1}. {step.replace('{widget}', titles[kind])}
               </ThemedText>
             ),
           )
         ))}
       <ThemedButton
+        variant={pinning && !placed ? 'ghost' : 'filled'}
         title={STRINGS.DONE}
         onPress={() => {
           exit.current = 'done';

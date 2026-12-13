@@ -4,7 +4,9 @@ import { Platform } from 'react-native';
 import { currentReminderSession } from '@/services/reviewReminderJourney';
 import { useEffect, useRef, useState } from 'react';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
-import { fsrsQueries } from '@/constants/queries';
+import { readStudyDays } from '@/utils/studyDayLedger';
+import { toLocalDateString } from '@/utils/dateTimeUtils';
+import { fsrsQueries, studyStreakQueries } from '@/constants/queries';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { widgetBridge } from '@/services/widgets/native';
 import { useAuth } from '@/hooks/auth/useAuth';
@@ -33,19 +35,28 @@ export default function WordWidgetLink() {
     generation?: string;
     due: boolean;
     stale?: boolean;
+    studied?: boolean;
   }>();
   const logged = useRef(false);
-  const privateRoute = !!owner && (action === 'practice' || !!v);
+  const streak = action === 'streak';
+  const practice = streak || action === 'practice';
+  const privateRoute = !!owner && (practice || !!v);
   const word = action === 'word';
   const passage = action === 'passage';
   const targeted = word || passage;
   const verified = !!(targeted && owner && v && widgetBridge?.matchesOwner(owner, v));
   useEffect(() => {
-    if (isLoading || action !== 'practice' || !privateRoute || !owner) return;
+    if (isLoading || !practice || !privateRoute || !owner) return;
     let live = true;
     async function resolve(account: string) {
       if (!v || !widgetBridge?.matchesOwner(account, v))
         return { owner: account, due: false, stale: true };
+      if (streak) {
+        const today = toLocalDateString(new Date());
+        const keys = cache.getQueryData(studyStreakQueries.studyDays(account).queryKey);
+        if (keys?.has(today) || (await readStudyDays()).has(today))
+          return { owner: account, due: false, studied: true };
+      }
       const [words, prefs] = await Promise.all([
         cache.query({
           ...fsrsQueries.all(account),
@@ -68,7 +79,12 @@ export default function WordWidgetLink() {
     }
     void resolve(owner)
       .then(result => {
-        if (live) setResolved({ ...result, generation: v });
+        if (live)
+          setResolved(
+            v && widgetBridge?.matchesOwner(owner, v)
+              ? { ...result, generation: v }
+              : { owner, due: false, stale: true, generation: v },
+          );
       })
       .catch(() => {
         if (live) setResolved({ owner, due: false, generation: v });
@@ -76,20 +92,20 @@ export default function WordWidgetLink() {
     return () => {
       live = false;
     };
-  }, [action, isLoading, privateRoute, owner, cache, v]);
+  }, [practice, streak, isLoading, privateRoute, owner, cache, v]);
   const destination =
     targeted || !privateRoute || resolved?.stale
-      ? action === 'practice'
+      ? practice
         ? ROUTE_PATHS.PRACTICE_TAB
         : ROUTE_PATHS.EXPLORE_TAB
-      : resolved?.due
-        ? ROUTE_PATHS.REVIEW
-        : ROUTE_PATHS.PRACTICE_TAB;
+      : resolved?.studied
+        ? ROUTE_PATHS.PRACTICE_STUDY_STREAK
+        : resolved?.due
+          ? ROUTE_PATHS.REVIEW
+          : ROUTE_PATHS.PRACTICE_TAB;
   const ready =
     !isLoading &&
-    (action !== 'practice' ||
-      !privateRoute ||
-      (resolved?.owner === owner && resolved.generation === v));
+    (!practice || !privateRoute || (resolved?.owner === owner && resolved.generation === v));
   const rootId = verified ? parsePositiveIntParam<RootId>(r) : undefined;
   const articleId = verified ? parsePositiveIntParam<ArticleId>(a) : undefined;
   const target =
@@ -105,19 +121,28 @@ export default function WordWidgetLink() {
           ? getPublicWidgetArticleRoute(p, word)
           : undefined;
   useEffect(() => {
-    if (ready && (targeted || action === 'read' || action === 'practice') && !logged.current) {
+    if (ready && (targeted || action === 'read' || practice) && !logged.current) {
       logged.current = true;
       void analytics.track(ANALYTICS_EVENTS.WIDGET_OPENED, {
         destination: target?.pathname ?? destination,
+        ...(streak ? { widget_type: 'StudyStreak' } : {}),
         platform: Platform.OS,
-        edition:
-          verified || (action === 'practice' && privateRoute && !resolved?.stale)
-            ? 'personal'
-            : 'public',
+        edition: verified || (practice && privateRoute && !resolved?.stale) ? 'personal' : 'public',
         foreground_session_id: currentReminderSession(),
       });
     }
-  }, [action, ready, destination, targeted, target, verified, privateRoute, resolved?.stale]);
+  }, [
+    action,
+    practice,
+    streak,
+    ready,
+    destination,
+    targeted,
+    target,
+    verified,
+    privateRoute,
+    resolved?.stale,
+  ]);
   return ready ? (
     <Redirect
       href={

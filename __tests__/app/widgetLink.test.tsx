@@ -1,4 +1,6 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
+import { readStudyDays } from '@/utils/studyDayLedger';
+import { toLocalDateString } from '@/utils/dateTimeUtils';
 import { render, waitFor } from '@testing-library/react-native';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import WordWidgetLink from '@/app/widget/[action]';
@@ -9,6 +11,7 @@ import { analytics } from '@/services/analytics';
 import { widgetBridge } from '@/services/widgets/native';
 import type { StudyWord } from '@/types/vocabulary.types';
 
+jest.mock('@/utils/studyDayLedger', () => ({ readStudyDays: jest.fn() }));
 const mockQuery = jest.fn<() => Promise<StudyWord[]>>();
 const mockClient = { query: mockQuery, getQueryData: () => undefined };
 jest.mock('@tanstack/react-query', () => ({
@@ -90,4 +93,28 @@ test('a verified article passage link opens the source sentence', async () => {
     pathname: ROUTE_PATHS.ARTICLE,
     params: { id: 559, sentenceId: 7106, disableAutoScroll: 'true', source: 'word' },
   });
+});
+
+test('a completed streak tap opens history without loading the deck', async () => {
+  jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'streak', v: 'token' });
+  jest.mocked(readStudyDays).mockResolvedValueOnce(new Set([toLocalDateString(new Date())]));
+  await render(<WordWidgetLink />);
+  await waitFor(() => expect(destination()).toBe(ROUTE_PATHS.PRACTICE_STUDY_STREAK));
+  expect(mockQuery).not.toHaveBeenCalled();
+});
+test('a pending streak tap opens a due review', async () => {
+  jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'streak', v: 'token' });
+  jest.mocked(readStudyDays).mockResolvedValueOnce(new Set());
+  mockQuery.mockResolvedValue([createTestWord({ fsrs_state: 0 })]);
+  await render(<WordWidgetLink />);
+  await waitFor(() =>
+    expect(destination()).toEqual({ pathname: ROUTE_PATHS.REVIEW, params: { source: 'widget' } }),
+  );
+});
+test('a revoked streak tap cannot open another account’s history', async () => {
+  jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'streak', v: 'old' });
+  jest.mocked(widgetBridge!.matchesOwner).mockReturnValue(false);
+  await render(<WordWidgetLink />);
+  await waitFor(() => expect(destination()).toBe(ROUTE_PATHS.PRACTICE_TAB));
+  expect(mockQuery).not.toHaveBeenCalled();
 });
