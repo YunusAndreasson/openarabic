@@ -99,8 +99,15 @@ export const readingProgressMutation = mutationOptions({
   },
 });
 
-export function isPracticeGradeConflict(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === '40001';
+function isPracticeGradeConflict(error: unknown): boolean {
+  // Older servers and local revision checks use 40001. The database guard
+  // returns PT409 so PostgREST can send the conflict back without retrying.
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error.code === 'PT409' || error.code === '40001')
+  );
 }
 
 function applyGrade(client: QueryClient, grade: FSRSGradeVariables) {

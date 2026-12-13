@@ -13,8 +13,16 @@ begin
  begin
   update public.study_words set fsrs_due=now()+interval '5 days',fsrs_reps=1 where root_id=92 and user_id=owner;
   raise exception 'stale Practice write overwrote a confirmed grade';
- exception when serialization_failure then null;
+ exception when sqlstate 'PT409' then
+  assert sqlerrm = 'Study word changed before this grade';
  end;
+ select * into strict base from public.study_words where root_id=92 and user_id=owner;
+ assert base.fsrs_reps = 1 and base.fsrs_due = (schedule->>'fsrs_due')::timestamptz;
+ -- A lost acknowledgement and a legitimate next grade must still succeed.
+ update public.study_words set fsrs_reps=1 where root_id=92 and user_id=owner;
+ update public.study_words set fsrs_reps=2 where root_id=92 and user_id=owner;
+ assert (select fsrs_reps=2 from public.study_words where root_id=92 and user_id=owner);
  update public.study_words set fsrs_state=0, fsrs_reps=0, fsrs_lapses=0, fsrs_learning_steps=0,fsrs_scheduled_days=0 where root_id=92 and user_id=owner;
+ assert (select fsrs_reps=0 from public.study_words where root_id=92 and user_id=owner);
 end;
 $$;
