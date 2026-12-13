@@ -8,15 +8,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "open-arabic",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#040D07",
+    "backgroundColor": "#070B09",
     "primaryColor": "#568066",
     "platforms": ["ios", "android"],
     "ios": {
-      "icon": {
-        "light": "./assets/images/icon.png",
-        "dark": "./assets/images/icon-dark.png",
-        "tinted": "./assets/images/icon-tinted.png"
-      },
+      "icon": "./assets/images/OpenArabic.icon",
       "supportsTablet": false,
       "bundleIdentifier": "openarabic",
       "buildNumber": "288",
@@ -121,7 +117,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#040D07",
+        "backgroundImage": "./assets/images/adaptive-background.png",
         "foregroundImage": "./assets/images/adaptive-foreground.png",
         "monochromeImage": "./assets/images/adaptive-monochrome.png"
       },
@@ -143,14 +139,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F2F7F4",
-          "resizeMode": "contain",
-          "image": "./assets/images/splash.png",
-          "imageWidth": 300,
-          "dark": {
-            "backgroundColor": "#040D07",
-            "image": "./assets/images/splash-dark.png"
-          }
+          "ios": {
+            "image": "./assets/images/launch-transparent.png",
+            "imageWidth": 1
+          },
+          "backgroundColor": "#070B09"
         }
       ],
       [
@@ -414,7 +407,7 @@
       }
     },
     "owner": "edenmind",
-    "runtimeVersion": "1448.6.32",
+    "runtimeVersion": "1448.6.34",
     "updates": {
       "url": "https://u.expo.dev/644480e0-3ac0-4ce6-b6ca-b950f62ca438",
       "enableBsdiffPatchSupport": true,

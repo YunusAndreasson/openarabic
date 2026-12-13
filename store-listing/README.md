@@ -7,10 +7,12 @@ and holds the store copy. Regenerating is a re-run, not a redesign.
 node store-listing/build.mjs             # both screenshot sets
 node store-listing/build.mjs app-store   # one set
 node store-listing/feature-graphic.mjs   # 1024x500 Play feature graphic
+python3 brand/build.py --mobile          # Expo assets and dist/play/icon.png
 node store-listing/verify.mjs            # assert store constraints (exits 1 on failure)
 ```
 
-Requires only the system `chromium` and `magick` (ImageMagick 7) — no npm dependencies.
+Screenshots use `chromium` and `magick` (ImageMagick 7). The icon export also uses
+`rsvg-convert` from librsvg.
 Override the browser with `CHROMIUM_BIN`.
 
 ## Layout
@@ -31,10 +33,9 @@ Override the browser with `CHROMIUM_BIN`.
   smaller device. iPad is not needed while `supportsTablet: false`.
 - **Play caps aspect ratio at 2:1.** The App Store canvas is 1:2.17, so it can _not_ be
   rescaled for Play. The two sets are laid out independently; `verify.mjs` asserts the cap.
-- **Both stores reject alpha.** Apple made this explicit on 8 Jul 2026 and it is the most
-  likely automated-rejection cause, so every export is flattened and `verify.mjs` fails on
-  any alpha channel. (The Play _icon_ is the one asset that requires alpha — it is not
-  produced here.)
+- Screenshots are flattened. The separate [Play icon](https://developer.android.com/distribute/google-play/resources/icon-design-specifications)
+  uses a full 512×512 square in 32-bit sRGB PNG format. Google supplies the mask and shadow.
+  The App Store gets the icon from the iOS build.
 - Play metadata policy bans ranking claims, award icons and price/promo text.
 
 ## Replacing a capture

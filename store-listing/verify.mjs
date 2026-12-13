@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Asserts the store-side constraints that cause automated rejection. */
 import { execFileSync } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TARGETS } from './slides.mjs';
 
@@ -39,7 +39,7 @@ for (const [name, t] of Object.entries(TARGETS)) {
       .map(s => s.trim());
 
     if (+w !== t.width || +h !== t.height) bad(`${f} is ${w}x${h}, want ${t.width}x${t.height}`);
-    // Both stores reject alpha. srgba/rgba here means guaranteed rejection.
+    // Screenshots are flattened. Check the separate RGBA Play icon below.
     if (/a\b/.test(channels)) bad(`${f} has an alpha channel (${channels})`);
     if (depth !== '8') bad(`${f} is ${depth}-bit, want 8`);
     const ratio = Math.max(w, h) / Math.min(w, h);
@@ -49,6 +49,18 @@ for (const [name, t] of Object.entries(TARGETS)) {
       `  ok  ${f}  ${w}x${h} ${channels} ${depth}-bit  ${(statSync(p).size / 1024).toFixed(0)}KB  ratio ${ratio.toFixed(3)}`,
     );
   }
+}
+const icon = resolve(ROOT, 'dist/play/icon.png');
+if (existsSync(icon)) {
+  const info = execFileSync('magick', [
+    'identify',
+    '-format',
+    '%m %wx%h %z %[colorspace] %[png:IHDR.color-type-orig] %[opaque]',
+    icon,
+  ]).toString();
+  console.log(`\nPlay icon  ${info}`);
+  if (info !== 'PNG 512x512 8 sRGB 6 True') bad('Expected an opaque 512×512 sRGB RGBA PNG');
+  if (statSync(icon).size > 1024 * 1024) bad('Play icon exceeds 1024 KB');
 }
 console.log(fail ? `\n${fail} failure(s)` : '\nAll checks passed');
 process.exit(fail ? 1 : 0);
