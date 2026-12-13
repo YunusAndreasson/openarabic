@@ -816,6 +816,11 @@ global.fetch = mockStable(async (url, _options = {}) => {
 // No Intl stand-in: the real one is there, and `toLocaleDateString` and
 // friends never read the global binding anyway.
 
+// The native screens entry point loads Fabric components unavailable in Jest.
+jest.mock('react-native-screens/experimental', () => ({
+  SafeAreaView: 'SafeAreaView',
+}));
+
 // Enhanced safe area context mock
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: 'SafeAreaView',

@@ -214,6 +214,9 @@ function PracticeDashboard(): JSX.Element {
   // - allWords may lag if mutations only invalidate 'due' keys
   // - dueWords reflects immediate availability for study
   const hasAnyStudyWords = (allWords?.length ?? 0) > 0 || dueWordsCount > 0;
+  // The tab badge can have due words before the full list arrives. Both
+  // charts need that list, or they first draw an empty week and memory band.
+  const loadingDashboard = isLoading && (!allWords || !hasAnyStudyWords);
 
   // What the cards are actually given. This tab stays mounted under the review
   // screen and refetches there, so left to themselves the figures above have
@@ -233,7 +236,7 @@ function PracticeDashboard(): JSX.Element {
       habit: { currentStreak, hasStreak, totalReviews },
     },
     !isFetching,
-    hasAnyStudyWords && !shouldShowError,
+    hasAnyStudyWords && !loadingDashboard && !shouldShowError,
   );
   const scrollContentStyle = useMemo(
     () => [styles.contentContainer, { paddingBottom: miniPlayerClearance }],
@@ -254,7 +257,7 @@ function PracticeDashboard(): JSX.Element {
       // flash the empty state (with its live "Add common words" CTA). Gate on v5
       // isLoading (= isPending && isFetching) — NOT bare isPending, which stays
       // true forever for restore-gated/enabled-gated queries that never fetch.
-      isLoading={isLoading && !hasAnyStudyWords}
+      isLoading={loadingDashboard}
       // Empty state — no ScrollView needed, just center in full screen
       isEmpty={!hasAnyStudyWords}
       empty={PRACTICE_EMPTY_STATE}

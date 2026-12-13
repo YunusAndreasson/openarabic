@@ -2,9 +2,7 @@ import { useCallback, type JSX } from 'react';
 
 import { HeaderTextButton } from '@/components/ui';
 import { STRINGS } from '@/constants/strings';
-import { useAuth } from '@/hooks/auth';
 import { usePlaylistHeaderActions } from '@/hooks/playlist/usePlaylistHeaderActions';
-import { useReadingListCount } from '@/hooks/playlist/useReadingListCount';
 
 /**
  * The Playlist tab's `headerRight` — starts the whole queue.
@@ -22,19 +20,12 @@ import { useReadingListCount } from '@/hooks/playlist/useReadingListCount';
  * Lives here rather than in `components/ui` because it reads playlist data and
  * the audio service; a `components/ui` component should be driveable by props.
  */
-export function PlayAllButton(): JSX.Element | null {
-  const { user } = useAuth();
-  const readingListCount = useReadingListCount(user?.id);
+export function PlayAllButton(): JSX.Element {
   const { handlePlayAll, isLoading } = usePlaylistHeaderActions();
 
   const handlePress = useCallback(() => {
     void handlePlayAll();
   }, [handlePlayAll]);
-
-  // Nothing queued yet — the empty state carries its own call to action.
-  if (readingListCount <= 0) {
-    return null;
-  }
 
   return <HeaderTextButton title={STRINGS.PLAY_ALL} loading={isLoading} onPress={handlePress} />;
 }

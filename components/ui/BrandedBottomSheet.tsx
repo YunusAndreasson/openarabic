@@ -17,10 +17,14 @@ export interface BrandedBottomSheetMethods {
   close: () => void;
 }
 
+const LARGE_SNAP_POINTS = [`${SHEET_MAX_HEIGHT_RATIO * 100}%`];
+
 interface BrandedBottomSheetProps {
   ref?: Ref<BrandedBottomSheetMethods>;
   isVisible: boolean;
   dismissible?: boolean;
+  /** Use a stable height when asynchronously loaded content can change during entry. */
+  sizing?: 'content' | 'large';
   onClose: () => void;
   children: ReactNode;
 }
@@ -32,6 +36,7 @@ export function BrandedBottomSheet({
   onClose,
   children,
   dismissible = true,
+  sizing = 'content',
 }: BrandedBottomSheetProps) {
   const [hasOpened, setHasOpened] = useState(isVisible);
   const bottomSheetRef = useBottomSheetVisibility(isVisible, dismissible);
@@ -64,7 +69,8 @@ export function BrandedBottomSheet({
       // ONE VoiceOver element, so nothing inside it — "Add to practice", every
       // picker option, the time picker — could be focused or activated.
       accessible={false}
-      enableDynamicSizing
+      snapPoints={sizing === 'large' ? LARGE_SNAP_POINTS : undefined}
+      enableDynamicSizing={sizing === 'content'}
       animationConfigs={animationConfigs}
       onClose={onClose}
       backgroundStyle={dynamicStyles.bottomSheet}

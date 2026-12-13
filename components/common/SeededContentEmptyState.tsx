@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 
+import { CenteredTabState } from '@/components/common/CenteredTabState';
 import { EmptyState } from '@/components/common/EmptyState';
 import type { IconName } from '@/components/ui/Icon';
 import { ROUTE_PATHS } from '@/constants/routes';
@@ -26,24 +27,27 @@ export function SeededContentEmptyState({
   const router = useRouter();
 
   return (
-    <EmptyState
-      icon={icon}
-      title={title}
-      action={
-        canSeed || isSeeding
-          ? {
-              label: seedLabel,
-              onPress: onSeed,
-              icon: 'sparkles-outline',
-              loading: isSeeding,
-              disabled: isSeeding,
-            }
-          : {
-              label: STRINGS.BROWSE_ARTICLES,
-              onPress: () => router.navigate(ROUTE_PATHS.EXPLORE_TAB),
-              icon: 'compass-outline',
-            }
-      }
-    />
+    <CenteredTabState>
+      <EmptyState
+        inline
+        icon={icon}
+        title={title}
+        action={
+          canSeed || isSeeding
+            ? {
+                label: seedLabel,
+                onPress: onSeed,
+                icon: 'sparkles-outline',
+                loading: isSeeding,
+                disabled: isSeeding,
+              }
+            : {
+                label: STRINGS.BROWSE_ARTICLES,
+                onPress: () => router.navigate(ROUTE_PATHS.EXPLORE_TAB),
+                icon: 'compass-outline',
+              }
+        }
+      />
+    </CenteredTabState>
   );
 }

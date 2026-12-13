@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { ErrorState, LoadingState } from '@/components/common';
+import { CenteredTabState } from '@/components/common/CenteredTabState';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
@@ -56,13 +57,31 @@ export function ArticleList({
 }: ArticleListProps) {
   const colors = useColors();
 
-  const hasStatus = isLoading || isError;
+  const refreshControl = (
+    <RefreshControl
+      colors={[colors.tint]}
+      progressBackgroundColor={colors.background}
+      refreshing={isRefreshing}
+      tintColor={colors.tint}
+      progressViewOffset={progressViewOffset}
+      // Called directly. It was wrapped in startTransition, which demoted
+      // the refresh's first update — the spinner — to a transition, while
+      // the heavy work after its await ran outside it anyway.
+      onRefresh={onRefresh}
+    />
+  );
 
-  const renderContent = () => {
-    if (isLoading) return <LoadingState />;
-    if (isError) return <ErrorState message={STRINGS.FAILED_TO_LOAD_ARTICLES} onRetry={onRetry} />;
-    return ListHeaderComponent;
-  };
+  if (isLoading || isError) {
+    return (
+      <CenteredTabState testID="explore-feed" refreshControl={refreshControl}>
+        {isLoading ? (
+          <LoadingState />
+        ) : (
+          <ErrorState message={STRINGS.FAILED_TO_LOAD_ARTICLES} onRetry={onRetry} />
+        )}
+      </CenteredTabState>
+    );
+  }
 
   return (
     <ScrollView
@@ -74,27 +93,14 @@ export function ArticleList({
       // large-title collapse on scroll. Background is set so we don't see the
       // route's underlying chrome through any gaps.
       style={[styles.flex, { backgroundColor: colors.background }]}
-      // `flexGrow` gives a status state the full height to centre in
-      contentContainerStyle={[contentContainerStyle, hasStatus && styles.fill]}
+      contentContainerStyle={contentContainerStyle}
       showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl
-          colors={[colors.tint]}
-          progressBackgroundColor={colors.background}
-          refreshing={isRefreshing}
-          tintColor={colors.tint}
-          progressViewOffset={progressViewOffset}
-          // Called directly. It was wrapped in startTransition, which demoted
-          // the refresh's first update — the spinner — to a transition, while
-          // the heavy work after its await ran outside it anyway.
-          onRefresh={onRefresh}
-        />
-      }
+      refreshControl={refreshControl}
       keyboardShouldPersistTaps="handled"
       // Required for iOS native large title collapse on scroll
       contentInsetAdjustmentBehavior="automatic"
     >
-      {renderContent()}
+      {ListHeaderComponent}
     </ScrollView>
   );
 }
@@ -103,5 +109,4 @@ ArticleList.displayName = 'ArticleList';
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  fill: { flexGrow: 1 },
 });

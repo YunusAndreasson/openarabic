@@ -15,6 +15,8 @@ interface EmptyStateAction {
 }
 
 interface EmptyStateProps {
+  /** The parent handles vertical placement, including insets and scrolling. */
+  inline?: boolean;
   icon: IconName;
   title: string;
   hint?: string;
@@ -23,6 +25,7 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({
+  inline = false,
   icon,
   title,
   hint,
@@ -32,7 +35,7 @@ export function EmptyState({
   const colors = useColors();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, !inline && styles.standalone]}>
       <View style={[styles.iconContainer, { backgroundColor: colors.tintBackground }]}>
         <Icon name={icon} size={iconSize} color={colors.tint} />
       </View>
@@ -71,10 +74,12 @@ export function EmptyState({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
+    paddingHorizontal: LAYOUT.SPACING.XLARGE,
+  },
+  standalone: {
     flex: 1,
     justifyContent: 'center',
-    paddingBottom: '15%', // Optical center — compensates for tab bar and status bar
-    paddingHorizontal: LAYOUT.SPACING.XLARGE,
+    paddingBottom: '15%',
   },
   iconContainer: {
     alignItems: 'center',

@@ -3,6 +3,8 @@ import type { JSX } from 'react';
 
 import { EditModeButton } from '@/components/playlist/EditModeButton';
 import { PlayAllButton } from '@/components/playlist/PlayAllButton';
+import { useAuth } from '@/hooks/auth/useAuth';
+import { useReadingListCount } from '@/hooks/playlist/useReadingListCount';
 import { AppTab } from '@/types/enums';
 import { createTabHeaderOptions } from '@/utils/navigation';
 
@@ -10,6 +12,11 @@ const renderEditModeButton = () => <EditModeButton type="playlist" />;
 const renderPlayAllButton = () => <PlayAllButton />;
 
 export default function BookmarksLayout(): JSX.Element {
+  const { user } = useAuth();
+  // Only install native header items when they have content. A renderer
+  // returning null still reserves a glass button on iOS.
+  const hasItems = useReadingListCount(user?.id) > 0;
+
   return (
     <Stack>
       <Stack.Screen
@@ -18,8 +25,8 @@ export default function BookmarksLayout(): JSX.Element {
         // action the tab exists for, in words rather than a glyph.
         options={createTabHeaderOptions({
           title: AppTab.PLAYLIST,
-          leftComponent: renderEditModeButton,
-          rightComponent: renderPlayAllButton,
+          leftComponent: hasItems ? renderEditModeButton : undefined,
+          rightComponent: hasItems ? renderPlayAllButton : undefined,
         })}
       />
     </Stack>

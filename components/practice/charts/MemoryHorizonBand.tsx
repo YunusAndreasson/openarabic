@@ -332,7 +332,8 @@ function HorizonBandCanvasComponent({
 
   useEffect(() => {
     if (travels === 0) return;
-    travel.set(travels - 1);
+    // The sweep already starts at the preceding integer. Rewinding it here
+    // would repeat the last review when the tab's effects reconnect.
     travel.set(withTiming(travels, HORIZON_TRAVEL.SWEEP));
   }, [travel, travels]);
 
@@ -384,12 +385,6 @@ function HorizonBandCanvasComponent({
   const medianX = medianFraction * BAND_WIDTH;
   const medianPosition = useSharedValue(medianX);
 
-  // The median rule annotates the shape, so it lands after the shape does.
-  useEffect(() => {
-    settle.set(0);
-    settle.set(withDelay(TIMING_CONFIG.PROGRESS.duration, withTiming(1, TIMING_CONFIG.ENTRANCE)));
-  }, [settle, redraws]);
-
   // The rule slides with the dots: the typical word moved because they did. A
   // redrawn field is the exception — its rule fades in where it belongs, having
   // come from nowhere, so it is placed rather than slid.
@@ -397,11 +392,17 @@ function HorizonBandCanvasComponent({
   useEffect(() => {
     if (placedForRedraw.current !== redraws) {
       placedForRedraw.current = redraws;
+      settle.set(0);
       medianPosition.set(medianX);
       return;
     }
     medianPosition.set(withTiming(medianX, HORIZON_TRAVEL.MEDIAN));
-  }, [medianPosition, medianX, redraws]);
+  }, [medianPosition, medianX, redraws, settle]);
+
+  // Fade after growth, keeping an already visible rule visible on tab return.
+  useEffect(() => {
+    settle.set(withDelay(TIMING_CONFIG.PROGRESS.duration, withTiming(1, TIMING_CONFIG.ENTRANCE)));
+  }, [settle, redraws]);
 
   const medianTransform = useDerivedValue(() => {
     'worklet';

@@ -25,7 +25,7 @@ jest.mock('@/hooks/articles/useReadingProgress', () => ({
 }));
 
 jest.mock('@/hooks/articles/useMultipleFeaturedArticles', () => ({
-  MAX_FEATURED_ARTICLES: 7,
+  MAX_FEATURED_ARTICLES: 10,
   useMultipleFeaturedArticles: () => ({ articles: mockFeaturedPick }),
 }));
 
