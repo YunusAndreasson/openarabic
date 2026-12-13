@@ -87,7 +87,7 @@ export function PracticeCanvas({
 
   return (
     <View pointerEvents="none">
-      <Canvas style={[style, ready && styles.hidden]}>{children}</Canvas>
+      <Canvas style={ready ? [style, styles.hidden] : style}>{children}</Canvas>
       {current && (
         <Image
           key={revision}
