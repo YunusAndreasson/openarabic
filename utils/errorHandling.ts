@@ -15,7 +15,19 @@ export { toError };
 /** The Android bridge can start native ANR reporting independently of the JS client. */
 export function sentryReportingOptions(dsn: string | undefined, development: boolean) {
   const enabled = Boolean(dsn) && !development;
-  return { enabled, enableNative: enabled };
+  return {
+    enabled,
+    enableNative: enabled,
+    enableMemoryIntrospection: false,
+    enableNetworkBreadcrumbs: false,
+    enableCaptureFailedRequests: false,
+    tracePropagationTargets: [],
+    // A request URL can identify a lesson even when its response is redacted.
+    beforeSendTransaction(event) {
+      event.spans = event.spans?.filter(span => !span.op?.startsWith('http'));
+      return event;
+    },
+  } satisfies Sentry.ReactNativeOptions;
 }
 
 /**
@@ -298,6 +310,12 @@ const diagnosticStringKeys = new Set([
 ]);
 
 export function sanitizeSentryEvent(event: Sentry.Event): void {
+  delete event.request;
+  if (event.breadcrumbs) {
+    event.breadcrumbs = event.breadcrumbs.filter(
+      crumb => crumb.category !== 'http' && crumb.category !== 'console',
+    );
+  }
   if (event.logentry) {
     event.logentry = { message: safeErrorMessage(event.logentry.message ?? '') };
   }

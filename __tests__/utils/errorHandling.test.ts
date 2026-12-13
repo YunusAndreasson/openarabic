@@ -505,6 +505,12 @@ describe('errorHandling utility', () => {
     test('beforeSend sanitizes direct events, nested exceptions, bogus frames and SDK extras', () => {
       const body = JSON.stringify([{ article: 'private row' }]);
       const event = {
+        request: { url: '/private row' },
+        breadcrumbs: [
+          { category: 'http', data: { url: '/private row' } },
+          { category: 'console', message: body },
+          { category: 'voice', message: 'ready' },
+        ],
         message: 'x'.repeat(500),
         logentry: { message: body, params: [body] },
         exception: {
@@ -518,6 +524,7 @@ describe('errorHandling utility', () => {
         extra: { __serialized__: { rows: [body] }, response: body, attemptCount: 2 },
       };
       sanitizeSentryEvent(event);
+      expect(event.breadcrumbs).toEqual([{ category: 'voice', message: 'ready' }]);
       expect(event.message).toHaveLength(200);
       expect(JSON.stringify(event)).not.toContain('private row');
       expect(event.extra).toEqual({ attemptCount: 2 });
@@ -696,9 +703,23 @@ describe('errorHandling utility', () => {
   ])(
     'gates both Sentry clients for $dsn in development=$development',
     ({ dsn, development, enabled }) => {
-      expect(sentryReportingOptions(dsn, development)).toEqual({ enabled, enableNative: enabled });
+      expect(sentryReportingOptions(dsn, development)).toMatchObject({
+        enabled,
+        enableNative: enabled,
+        enableNetworkBreadcrumbs: false,
+        tracePropagationTargets: [],
+      });
     },
   );
+
+  test('removes HTTP spans while retaining navigation timings', () => {
+    const options = sentryReportingOptions('configured', false);
+    const transaction = options.beforeSendTransaction({
+      type: 'transaction',
+      spans: [{ op: 'http.client', description: 'GET /private' }, { op: 'navigation' }],
+    } as never);
+    expect(transaction.spans).toEqual([{ op: 'navigation' }]);
+  });
 
   describe("isDroppedSentryEvent (beforeSend's gate)", () => {
     const abort = Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' });
