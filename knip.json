@@ -28,7 +28,7 @@
     "type": true
   },
   "includeEntryExports": false,
-  "ignoreBinaries": ["supabase"],
+  "ignoreBinaries": ["adb", "espeak-ng", "ffmpeg", "supabase"],
   "exclude": ["duplicates"],
   "tags": ["-internal"]
 }
