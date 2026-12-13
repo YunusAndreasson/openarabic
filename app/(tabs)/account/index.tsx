@@ -181,6 +181,15 @@ const AccountScreen = () => {
         showsVerticalScrollIndicator
         contentContainerStyle={scrollContentStyle}
       >
+        {!user && (
+          <View style={styles.guestAccount}>
+            <AccountGateActions />
+            <ThemedText align="center" colorName="secondaryText">
+              {STRINGS.GUEST_ACCOUNT_PROMPT}
+            </ThemedText>
+          </View>
+        )}
+
         <ReadingSection onReset={user ? undefined : handleResetReadingProgress} />
         <WidgetSettingsEntry guest={!user} />
 
@@ -212,17 +221,12 @@ const AccountScreen = () => {
         {/* About + Follow OpenArabic */}
         <AboutSection />
 
-        {user ? (
+        {user && (
           <AccountSection
             email={user.email || STRINGS.NO_EMAIL}
             onSignOut={handleSignOut}
             onResetReadingProgress={handleResetReadingProgress}
           />
-        ) : (
-          <View style={{ gap: LAYOUT.SPACING.MEDIUM }}>
-            <ThemedText colorName="secondaryText">{STRINGS.GUEST_ACCOUNT_PROMPT}</ThemedText>
-            <AccountGateActions />
-          </View>
         )}
 
         <BrandFooter showDetails />
@@ -255,6 +259,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
+  guestAccount: {
+    paddingTop: LAYOUT.SCREEN_TOP_PADDING,
+    gap: LAYOUT.SPACING.MEDIUM,
+  },
 });
 
 AccountScreen.displayName = 'AccountScreen';

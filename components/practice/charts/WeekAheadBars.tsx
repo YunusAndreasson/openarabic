@@ -116,6 +116,7 @@ function buildPaths(
 function morphBars([previous, next]: PathPair, progress: number): SkPath {
   'worklet';
   if (progress >= 1 || previous === next) return next;
+  if (progress <= 0) return previous;
   return next.interpolate(previous, progress) ?? next;
 }
 
@@ -156,34 +157,35 @@ export function WeekAheadBars({
     const paths = buildPaths(counts, geometry);
     return {
       signature,
+      revision: 0,
       week: [paths.week, paths.week] as PathPair,
       today: [paths.today, paths.today] as PathPair,
     };
   });
-  const morph = useSharedValue(1);
+  const morph = useSharedValue(0);
 
   if (pathState.signature !== signature) {
     const paths = buildPaths(counts, geometry);
     setPathState({
       signature,
+      revision: pathState.revision + 1,
       week: [pathState.week[1], paths.week],
       today: [pathState.today[1], paths.today],
     });
   }
 
-  // The count's own duration, so the numeral beside these bars and the bar that
-  // IS that numeral finish together.
+  // Each new forecast advances one step. Reconnecting a retained tab can
+  // finish an interrupted morph without replaying the previous forecast.
+  const { week, today, revision } = pathState;
   useEffect(() => {
-    morph.set(0);
-    morph.set(withTiming(1, TIMING_CONFIG.COUNT));
-  }, [signature, morph]);
+    if (revision > 0) morph.set(withTiming(revision, TIMING_CONFIG.COUNT));
+  }, [revision, morph]);
 
-  const { week, today } = pathState;
-  const morphedPath = useDerivedValue(() => morphBars(week, morph.get()));
+  const morphedPath = useDerivedValue(() => morphBars(week, morph.get() - (revision - 1)));
   // Today's column morphs with the rest. It used to be rebuilt from the current
   // counts on every render, so the solid bar — the due count itself, drawn —
   // snapped to its new height while the week around it eased there.
-  const todayPath = useDerivedValue(() => morphBars(today, morph.get()));
+  const todayPath = useDerivedValue(() => morphBars(today, morph.get() - (revision - 1)));
 
   // Entrance grows the row off the baseline as one transform, once, offset
   // from the recall chart so the two never start animating on the same frame.

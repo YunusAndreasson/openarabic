@@ -1058,6 +1058,27 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         />,
       );
 
+    test('keeps the same opening height when the root explanation arrives', async () => {
+      mockEnrichment.mockReturnValue(undefined);
+      const { rerender } = await renderSheet();
+      const sheet = () => screen.getByTestId('native-word-sheet');
+      expect(sheet()).toHaveProp('enableDynamicSizing', false);
+      expect(sheet()).toHaveProp('snapPoints', ['85%']);
+
+      mockEnrichment.mockReturnValue(enrichment());
+      await rerender(
+        <WordDetailsBottomSheet
+          isVisible
+          word={mockWord}
+          onClose={mockOnClose}
+          onAddToStudy={mockOnAddToStudy}
+        />,
+      );
+      expect(screen.getByText('ك ت ب')).toBeTruthy();
+      expect(sheet()).toHaveProp('enableDynamicSizing', false);
+      expect(sheet()).toHaveProp('snapPoints', ['85%']);
+    });
+
     test('renders nothing at all for a word with no entry', async () => {
       mockEnrichment.mockReturnValue(undefined);
 

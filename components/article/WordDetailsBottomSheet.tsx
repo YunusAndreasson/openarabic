@@ -269,6 +269,7 @@ export function WordDetailsBottomSheet({
   return (
     <BrandedBottomSheet
       ref={sheetRef}
+      sizing="large"
       isVisible={isVisible && !!selectedWord}
       onClose={() => {
         const target = dictionaryTarget.current;
@@ -277,13 +278,8 @@ export function WordDetailsBottomSheet({
         if (target) onOpenDictionary?.(target);
       }}
     >
-      {/* BottomSheetScrollView, not BottomSheetView: expanding the family list
-          or the sentence note can push the content past `maxDynamicContentSize`
-          (85% of screen height), and a non-scrolling container simply clips the
-          overflow — measured on a Pixel emulator, it put "Add to practice"
-          below the fold with no way to reach it. Dynamic sizing still shrinks
-          the sheet to the content while everything is collapsed, so the common
-          case is unchanged; only the overflowing case gains a scroll. */}
+      {/* Keep the opening target fixed as the previous word is replaced and
+          the root explanation loads. Only the scrollable content grows. */}
       <BottomSheetScrollView
         testID="reader-word-details-content"
         /* iOS hands a pageSheet's interactive dismissal to any scroll view it

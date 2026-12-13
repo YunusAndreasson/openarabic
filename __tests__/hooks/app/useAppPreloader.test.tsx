@@ -35,7 +35,7 @@ jest.mock('@/hooks/auth/useAuth', () => ({
   useAuth: () => ({ user: mockUser }),
 }));
 jest.mock('@/hooks/articles/useMultipleFeaturedArticles', () => ({
-  MAX_FEATURED_ARTICLES: 7,
+  MAX_FEATURED_ARTICLES: 10,
 }));
 jest.mock('@/utils/runWhenIdle', () => ({ runWhenIdle: jest.fn() }));
 

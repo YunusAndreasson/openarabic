@@ -71,7 +71,10 @@ jest.mock('@/components/ui', () => ({
   ...jest.requireActual<typeof import('@/components/ui')>('@/components/ui'),
   BrandedBottomSheet: ({ children }: { children: ReactNode }) => children,
 }));
-jest.mock('@/hooks/audio/useMiniPlayerClearance', () => ({ useMiniPlayerClearance: () => 0 }));
+jest.mock('@/hooks/audio/useMiniPlayerClearance', () => ({
+  useMiniPlayerClearance: () => 0,
+  useMiniPlayerOverlap: () => 0,
+}));
 jest.mock('@/hooks/auth/useAuth', () => ({ useAuth: () => ({ user: null }) }));
 jest.mock('@/hooks/auth/useAppleAuth', () => ({
   useAppleAuth: () => ({ signInWithApple: jest.fn(), loading: false }),
