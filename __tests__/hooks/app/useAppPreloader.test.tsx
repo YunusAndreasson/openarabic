@@ -1,11 +1,4 @@
-/**
- * useAppPreloader — the splash gate.
- *
- * `isLoaded` is what hides the splash, so every query the preload awaits has
- * to SETTLE — resolve or reject — even with no connection. A query that pauses
- * instead (a bare retry count, or networkMode 'online') used to hold the splash
- * until the network came back.
- */
+// Background preloading must settle offline so its lock can be released.
 
 import { act, renderHook } from '@testing-library/react-native';
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
@@ -52,7 +45,7 @@ const noConnection = () =>
     new SupabaseRequestError(createPostgrestErrorMock('TypeError: Network request failed'), 0),
   );
 
-describe('useAppPreloader splash gate', () => {
+describe('useAppPreloader background warmup', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
@@ -98,7 +91,7 @@ describe('useAppPreloader splash gate', () => {
     expect(studyWordsFSRSService.getFSRSWords).not.toHaveBeenCalled();
   });
 
-  test('an offline cold start settles every awaited query and hides the splash', async () => {
+  test('an offline cold start settles every awaited preload query', async () => {
     onlineManager.setOnline(false);
     const { result } = await renderPreloader();
 
@@ -115,7 +108,7 @@ describe('useAppPreloader splash gate', () => {
     expect(articlesService.getArticles).not.toHaveBeenCalled();
   });
 
-  test('an online failure is not retried on the splash path either', async () => {
+  test('an online failure is not retried during preloading', async () => {
     const { result } = await renderPreloader();
 
     await act(async () => {

@@ -135,15 +135,9 @@ const RUNTIME_FONT_MAP = {
   'Inter-Bold': interBold,
 };
 
-// Keep the splash screen visible while we fetch resources.
-// Returns a promise; a rejection here would be an unhandled rejection at startup
-// (and the splash is hidden explicitly once resources resolve regardless).
-SplashScreen.preventAutoHideAsync().catch(() => {
-  // Splash already hidden / unavailable — nothing to recover.
-});
-
-// Smooth fade-out transition when hiding the splash screen
-SplashScreen.setOptions({ fade: true, duration: 400 });
+// Protect the local account restore. The native surface matches the default dark theme.
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+SplashScreen.setOptions({ fade: false, duration: 0 });
 
 // Sync React Query online status with device connectivity
 //
@@ -331,7 +325,6 @@ function AppContent() {
   // A stored null theme reads as the default, Dark, through selectTheme — so
   // there is nothing to normalise into the store on launch any more.
   const isDark = useIsDarkMode();
-  const [appReady, setAppReady] = useState(false);
   const [initialSessionStartedAt] = useState(() => Date.now());
   const activeSessionStartedAt = useRef(initialSessionStartedAt);
   const backgroundedTime = useRef<number | null>(null);
@@ -346,6 +339,10 @@ function AppContent() {
 
   // Development and store builds already have the embedded fonts on both platforms.
   const [fontsLoaded, fontError] = useFonts(NEEDS_RUNTIME_FONTS ? RUNTIME_FONT_MAP : {});
+
+  // Auth loading only covers initial session resolution. Explore can render cached
+  // content or its own loading and offline states while the preload runs.
+  const appReady = !isAuthLoading && (fontsLoaded || !!fontError);
 
   // A font failure must not strand the user on the splash screen forever, so
   // it is reported and then treated as resolved — the app falls back to system
@@ -390,15 +387,15 @@ function AppContent() {
   // theme changes — kept separate from the session effect below, whose
   // audio-session work must not re-run on a theme switch.
   useEffect(() => {
-    if (!appReady || isAuthLoading) return;
+    if (!appReady) return;
 
     if (Platform.OS === 'android') {
       NavigationBar.setStyle(isDark ? 'light' : 'dark');
     }
-  }, [appReady, isAuthLoading, isDark]);
+  }, [appReady, isDark]);
 
   useEffect(() => {
-    if (!appReady || isAuthLoading) return;
+    if (!appReady) return;
 
     // Pre-configure audio session for background playback (call service directly to avoid subscribing to audio state).
     // configureAudioSession() REJECTS when iOS refuses to activate the session —
@@ -409,7 +406,7 @@ function AppContent() {
     simpleAudioService.preconfigureAudioSession().catch(() => {
       // Pre-warm only — the playback path retries and owns real error reporting.
     });
-  }, [appReady, isAuthLoading]);
+  }, [appReady]);
 
   const colors = useColors();
 
@@ -442,34 +439,10 @@ function AppContent() {
     }
   }, [userId, isAuthLoading, isLoaded, preloadAppData]);
 
-  // Wait for all resources before setting appReady
+  // Run after the navigator commits, including when a font failed to load.
   useEffect(() => {
-    // Fonts must be loaded (for Expo Go and runtime loading). A load failure
-    // still counts as resolved — see the fontError effect above.
-    const fontsAreReady = fontsLoaded || !!fontError;
-
-    // Auth must be fully resolved (not loading anymore)
-    const authIsReady = !isAuthLoading;
-
-    // The shared Explore route owns guest catalog loading and offline feedback.
-    const contentIsReady = !userId || isLoaded;
-
-    // CRITICAL: Require fonts AND auth AND content to be ready
-    // This prevents janky behavior from showing UI before resources are available
-    // Once ready, never set back to false (prevents unmounting during refresh)
-    if (fontsAreReady && authIsReady && contentIsReady && !appReady) {
-      // Latching transition tied to async resource readiness (fonts/auth/content)
-      // and bundled side effects (splash hide). Derived state can't express the
-      // one-shot side-effect chain without re-firing. App Opened follows the
-      // latch in useAppOpenTracking, which knows a background launch from a
-      // real open.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAppReady(true);
-
-      // Hide splash screen when app is ready
-      SplashScreen.hide();
-    }
-  }, [fontsLoaded, fontError, isAuthLoading, isLoaded, appReady, userId]);
+    if (appReady) SplashScreen.hide();
+  }, [appReady]);
 
   // Every event carries these; registered before App Opened goes out below.
   useAnalyticsSuperProperties({ appReady, signedIn: !!session });
@@ -754,6 +727,9 @@ const AudioOverlays = memo(function AudioOverlays() {
 });
 
 const ErrorFallback = memo(function ErrorFallback({ error }: FallbackProps) {
+  useEffect(() => {
+    SplashScreen.hide();
+  }, []);
   return <AppErrorFallback error={error} showDetails roomy />;
 });
 

@@ -48,11 +48,13 @@ export function useMultipleFeaturedArticles(
   const queryClient = useQueryClient();
   const currentSessionId = APP_SESSION_ID;
 
-  // Try to get cached featured articles first for immediate display
-  // The key includes APP_SESSION_ID to ensure fresh articles on each app launch
-  const cachedFeatured = queryClient.getQueryData(
-    featuredQueries.selection(scope, refreshKey).queryKey,
-  );
+  // A background preload may finish after the reader sees the rail. Only use
+  // a pick that was already available when this screen opened.
+  const [initialPick] = useState(() => ({
+    scope,
+    userId: user?.id,
+    data: queryClient.getQueryData(featuredQueries.selection(scope, 0).queryKey),
+  }));
 
   // Use due words hook for Strategy 1
   const {
@@ -309,11 +311,13 @@ export function useMultipleFeaturedArticles(
     }
   }, [refreshKey, hasArticles, allQueriesReady, isRefreshing, selectionLogic]);
 
-  // CRITICAL: Trust preloader cache for initial load (refreshKey === 0)
-  // This prevents expensive recomputation and eliminates jank. The cache holds
-  // the articles only — all any consumer reads of the result.
-  if (cachedFeatured && refreshKey === 0) {
-    return { ...selectedArticles, articles: cachedFeatured.articles };
+  if (
+    refreshKey === 0 &&
+    initialPick.scope === scope &&
+    initialPick.userId === user?.id &&
+    initialPick.data
+  ) {
+    return { ...selectedArticles, articles: initialPick.data.articles };
   }
 
   // During refresh, return frozen selection to prevent flickering.

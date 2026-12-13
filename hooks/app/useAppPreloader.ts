@@ -23,21 +23,9 @@ import { runWhenIdle } from '@/utils/runWhenIdle';
 import { prefetchArticleImages } from '@/utils/prefetchArticleImages';
 import { MAX_FEATURED_ARTICLES } from '@/hooks/articles/useMultipleFeaturedArticles';
 
-/**
- * Applied to every AWAITED query on the appReady-blocking path, so each one
- * settles — resolves or rejects — on its first attempt.
- *
- * The global networkMode is 'online', under which a fetch started offline
- * PAUSES until the connection returns; 'offlineFirst' always runs the first
- * attempt instead. `retry: false` matters just as much: under ANY retry the
- * retryer sleeps after a failure and then pauses for as long as the device is
- * offline (or the app backgrounded), so the awaited promise never settled and
- * the splash stayed up until the network came back. The factories each carry a
- * retry policy, and a factory's `retry` is what `query()` uses, so it has to be
- * overridden here rather than left to the client default. Each query's own
- * observers still retry under the factory's policy once a screen mounts it.
- */
-const SPLASH_GATE = { networkMode: 'offlineFirst', retry: false } as const;
+// Background cache warming gets one attempt even when offline. A paused
+// retry could otherwise keep the preload lock held until reconnection.
+const PRELOAD_OPTIONS = { networkMode: 'offlineFirst', retry: false } as const;
 
 /** The startup pick: the global scope's first selection of this app session. */
 const startupFeaturedKey = () => featuredQueries.selection('global', 0).queryKey;
@@ -76,17 +64,17 @@ export const useAppPreloader = (): AppPreloaderResult => {
       const [allArticles, allStudyWords, dueWords] = await Promise.all([
         queryClient.query({
           ...articleQueries.all(),
-          ...SPLASH_GATE,
+          ...PRELOAD_OPTIONS,
           staleTime: 'static',
         }),
         queryClient.query({
           ...fsrsQueries.allWithCooldown(user.id, DEFAULT_SESSION_COOLDOWN_HOURS),
-          ...SPLASH_GATE,
+          ...PRELOAD_OPTIONS,
           staleTime: 'static',
         }),
         queryClient.query({
           ...fsrsQueries.due(user.id),
-          ...SPLASH_GATE,
+          ...PRELOAD_OPTIONS,
           staleTime: 'static',
         }),
       ]);
@@ -141,32 +129,28 @@ export const useAppPreloader = (): AppPreloaderResult => {
       // ensureQueryData did.
       const categoriesPromise = queryClient.query({
         ...articleQueries.categories(),
-        ...SPLASH_GATE,
+        ...PRELOAD_OPTIONS,
         staleTime: 'static',
       });
       const articlesPromise = queryClient.query({
         ...articleQueries.all(),
-        ...SPLASH_GATE,
+        ...PRELOAD_OPTIONS,
         staleTime: 'static',
       });
 
-      // CRITICAL FIX: Load reading progress synchronously with articles
-      // This prevents race condition where filtered view renders before progress data is available
-      // (this must SETTLE, never reject — hence SPLASH_GATE and the .catch
-      // below: it is awaited in the Promise.all that gates the whole preload)
+      // Fetch progress alongside articles. A failed progress request must
+      // leave the rest of the background preload free to finish.
       const readingProgressPromise = user?.id
         ? queryClient
             .query({
               ...readingProgressQueries.bulk(user.id),
               staleTime: 0, // CRITICAL: Always fetch fresh data on app startup to prevent stale cache from blocking updates
-              ...SPLASH_GATE,
+              ...PRELOAD_OPTIONS,
             })
             .catch(() => undefined)
         : Promise.resolve();
 
-      // The user's word queries start now, alongside the critical ones, rather
-      // than after them: the splash waits for both, and running them in series
-      // cost two to three extra round trips on every cold start. The bare due
+      // Start word queries alongside the catalog and progress. The bare due
       // entry (no cooldown, no limit) is what useSentenceSelectedRoots,
       // useArticlesByDueWords and the due-backlog gate read; fsrsQueries.all
       // feeds the word lists; allWithCooldown feeds the featured selection.
@@ -174,17 +158,17 @@ export const useAppPreloader = (): AppPreloaderResult => {
         ? Promise.all([
             queryClient.query({
               ...fsrsQueries.due(user.id),
-              ...SPLASH_GATE,
+              ...PRELOAD_OPTIONS,
               staleTime: 'static',
             }),
             queryClient.query({
               ...fsrsQueries.all(user.id),
-              ...SPLASH_GATE,
+              ...PRELOAD_OPTIONS,
               staleTime: 'static',
             }),
             queryClient.query({
               ...fsrsQueries.allWithCooldown(user.id, DEFAULT_SESSION_COOLDOWN_HOURS),
-              ...SPLASH_GATE,
+              ...PRELOAD_OPTIONS,
               staleTime: 'static',
             }),
           ])
