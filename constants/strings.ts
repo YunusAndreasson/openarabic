@@ -923,7 +923,7 @@ export const STRINGS = {
   // The whole label, not a prefix: the due count it used to carry ("Review 12
   // words") is on the tab badge and the "Due now" card directly below, now
   // that this is a navigation-bar action.
-  REVIEW_CTA: 'Review',
+  REVIEW_CTA: 'Start',
   // Streak chart axis captions
   STREAK_CHART_START_LABEL: '40 days ago',
   STREAK_CHART_TODAY_LABEL: 'Today',

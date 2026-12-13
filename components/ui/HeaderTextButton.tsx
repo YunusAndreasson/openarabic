@@ -23,7 +23,7 @@ export interface HeaderTextButtonProps {
  * A screen's primary action, as words, in the navigation bar's trailing slot.
  *
  * The text-not-icon choice is the point of this component. An icon in a header
- * is a guess the user has to make; "Play all" and "Review" are the two actions
+ * is a guess the user has to make; "Play all" and "Start" are the two actions
  * their tabs exist for, so they say so. Both platforms have done this for a
  * decade — UIKit bar button items and Material's text buttons are both labels —
  * which is exactly why it needs no explanation on first sight.

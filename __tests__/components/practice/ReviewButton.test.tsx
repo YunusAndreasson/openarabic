@@ -1,0 +1,54 @@
+import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { fireEvent, render } from '@testing-library/react-native';
+import { router } from 'expo-router';
+
+import { rootId } from '@/__tests__/helpers/ids';
+import { ReviewButton } from '@/components/practice/ReviewButton';
+import { ROUTE_PATHS } from '@/constants/routes';
+import { getSingleWordReviewRoute } from '@/utils/routeBuilders';
+
+let mockDue = 0;
+let mockSaved = true;
+const mockResume = jest.fn<() => Promise<{ step: string; word: { rootId: number } } | undefined>>();
+
+jest.mock('@/hooks/auth', () => ({ useAuth: () => ({ session: { user: { id: 'learner' } } }) }));
+jest.mock('@/hooks/vocabulary/useFSRSQueries', () => ({
+  useDueWordsCount: () => mockDue,
+  useHasStudyWords: () => mockSaved,
+}));
+jest.mock('@/services/firstReview', () => ({ resumeFirstReview: () => mockResume() }));
+
+describe('Practice header', () => {
+  beforeEach(() => {
+    mockDue = 0;
+    mockSaved = true;
+    mockResume.mockResolvedValue(undefined);
+  });
+
+  test('Start opens the due queue', async () => {
+    mockDue = 3;
+    const view = await render(<ReviewButton />);
+    await fireEvent.press(await view.findByLabelText('Start'));
+    expect(router.push).toHaveBeenCalledWith(ROUTE_PATHS.REVIEW);
+  });
+
+  test('Continue resumes the unfinished first word even with no other words due', async () => {
+    mockResume.mockResolvedValue({ step: 'answer', word: { rootId: 42 } });
+    const view = await render(<ReviewButton />);
+    await fireEvent.press(await view.findByLabelText('Continue'));
+    expect(router.push).toHaveBeenCalledWith(getSingleWordReviewRoute(rootId(42)));
+  });
+
+  test('a completed first review leaves Browse articles available when caught up', async () => {
+    mockResume.mockResolvedValue({ step: 'complete', word: { rootId: 42 } });
+    const view = await render(<ReviewButton />);
+    await fireEvent.press(await view.findByLabelText('Browse articles'));
+    expect(router.navigate).toHaveBeenCalledWith(ROUTE_PATHS.EXPLORE_TAB);
+  });
+
+  test('no saved words leaves the empty state in charge', async () => {
+    mockSaved = false;
+    const view = await render(<ReviewButton />);
+    expect(view.toJSON()).toBeNull();
+  });
+});

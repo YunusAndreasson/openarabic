@@ -1,6 +1,6 @@
 steps:
   - tap:
-      text: Review
+      text: Start
   - echo: Complete starter cards with Knew it, checking each revealed grade control
       and next-card state.
   - tool: await-ui-element

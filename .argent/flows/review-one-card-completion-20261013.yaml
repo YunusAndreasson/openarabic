@@ -1,6 +1,6 @@
 executionPrerequisite: Android reusable QA account on Practice, online, one existing due word seeded temporarily into all due-query cache variants. Restore saved cache and refetch after test.
 steps:
-  - tap: { text: Review }
+  - tap: { text: Start }
   - await: { visible: { id: review-show-answer }, timeout: 20000 }
   - await: { idle: true }
   - tap: { id: review-show-answer }

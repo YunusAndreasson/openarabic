@@ -1,6 +1,6 @@
 steps:
   - tap:
-      text: Review
+      text: Start
   - await: { visible: { text: Show answer }, timeout: 20000 }
   - await: { idle: true }
   - tap:

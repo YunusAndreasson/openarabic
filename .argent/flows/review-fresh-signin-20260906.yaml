@@ -61,7 +61,7 @@ steps:
         text: Nothing measured yet
   - echo: 'Starter set added: 10 due, zero reviews. Open first review.'
   - tap:
-      text: Review
+      text: Start
   - tool: await-ui-element
     args:
       condition: visible

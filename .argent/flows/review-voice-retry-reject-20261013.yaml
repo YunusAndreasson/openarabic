@@ -1,6 +1,6 @@
 executionPrerequisite: Android reusable QA account on Practice, voice enabled, model ready, hands-free disabled, emulator mic silent, at least two due cards.
 steps:
-  - tap: { text: Review }
+  - tap: { text: Start }
   - await: { visible: { text: Voice answer }, timeout: 20000 }
   - await: { idle: true }
   - tap: { text: Voice answer, role: Button }
