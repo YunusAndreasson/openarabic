@@ -322,7 +322,12 @@ jest.mock('react-native-reanimated', () => {
         return {};
       }
     },
-    useDerivedValue: callback => ({ value: callback() }),
+    useDerivedValue: callback => ({
+      value: callback(),
+      get() {
+        return this.value;
+      },
+    }),
     // The device setting, not an animation value. `false` is the honest default
     // for a test environment: components branch on it to swap a looping
     // animation for a still frame, and reporting "reduced" would render every
