@@ -68,7 +68,7 @@ export const useAppPreloader = (): AppPreloaderResult => {
           staleTime: 'static',
         }),
         queryClient.query({
-          ...fsrsQueries.allWithCooldown(user.id, DEFAULT_SESSION_COOLDOWN_HOURS),
+          ...fsrsQueries.all(user.id),
           ...PRELOAD_OPTIONS,
           staleTime: 'static',
         }),
@@ -88,7 +88,11 @@ export const useAppPreloader = (): AppPreloaderResult => {
       // Perform intelligent featured article selection
       const performIntelligentSelection = (): Article[] => {
         if (dueWordRootIds.size > 0) {
-          const dueWordArticles = filterArticlesContainingRoots(allArticles, dueWordRootIds);
+          const dueWordArticles = filterArticlesContainingRoots(
+            allArticles,
+            dueWordRootIds,
+            queryClient.getQueryData(articleQueries.withStats().queryKey),
+          );
 
           if (dueWordArticles.length > 0) {
             return getRandomItems(dueWordArticles, MAX_FEATURED_ARTICLES);
@@ -153,7 +157,8 @@ export const useAppPreloader = (): AppPreloaderResult => {
       // Start word queries alongside the catalog and progress. The bare due
       // entry (no cooldown, no limit) is what useSentenceSelectedRoots,
       // useArticlesByDueWords and the due-backlog gate read; fsrsQueries.all
-      // feeds the word lists; allWithCooldown feeds the featured selection.
+      // feeds both word lists and the new-learner check. Fetch the cooldown
+      // variant only when the recommendation hook has no due words.
       const userWordsReady = user?.id
         ? Promise.all([
             queryClient.query({
@@ -163,11 +168,6 @@ export const useAppPreloader = (): AppPreloaderResult => {
             }),
             queryClient.query({
               ...fsrsQueries.all(user.id),
-              ...PRELOAD_OPTIONS,
-              staleTime: 'static',
-            }),
-            queryClient.query({
-              ...fsrsQueries.allWithCooldown(user.id, DEFAULT_SESSION_COOLDOWN_HOURS),
               ...PRELOAD_OPTIONS,
               staleTime: 'static',
             }),
@@ -204,9 +204,9 @@ export const useAppPreloader = (): AppPreloaderResult => {
             // Prefetch images and details for featured articles with error handling
             const imagePrefetch = prefetchArticleImages(featured.map(article => article.image_url));
 
-            // OPTIMIZED: Bulk fetch article details to prevent N+1 queries
-            // Fetch all featured articles in a single query, then populate individual query caches
-            const featuredIds = featured.map(a => a.id);
+            // Only the first card and a glimpse of the second are visible.
+            // Avoid warming ten complete readers (including every word).
+            const featuredIds = featured.slice(0, 2).map(a => a.id);
             const bulkPrefetchPromise = articlesService
               .getArticlesByIds(featuredIds)
               .then(fetchedArticles => {

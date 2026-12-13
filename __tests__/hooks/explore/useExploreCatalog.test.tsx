@@ -4,6 +4,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { createHookTestWrapper } from '@/__tests__/helpers/hookMocks';
 import { useExploreCatalog } from '@/hooks/explore/useExploreCatalog';
 import { articlesService } from '@/services/articles';
+import { publicArticleCache } from '@/services/publicArticleCache';
+import type { Article } from '@/types/articles.types';
 
 jest.mock('@/services/articles');
 
@@ -28,5 +30,26 @@ test('a cold offline Explore offers retry and finishes loading after reconnect',
   } finally {
     queryClient.clear();
     onlineManager.setOnline(originallyOnline);
+  }
+});
+
+test('shows saved articles while the live catalog loads and respects an empty refresh', async () => {
+  const { wrapper, queryClient } = createHookTestWrapper();
+  const saved = [{ title: 'Saved' } as Article];
+  const disk = jest.spyOn(publicArticleCache, 'savedCatalog').mockResolvedValue(saved);
+  const live = Promise.withResolvers<Article[]>();
+  jest.mocked(articlesService.getArticles).mockReturnValue(live.promise);
+  try {
+    const { result } = await renderHook(() => useExploreCatalog(false), { wrapper });
+    await waitFor(() => expect(result.current.articlesData).toEqual(saved));
+    expect(result.current.isCatalogLoading).toBe(false);
+    expect(queryClient.getQueryData(['articles'])).toBeUndefined();
+    await act(async () => {
+      live.resolve([]);
+    });
+    await waitFor(() => expect(result.current.articlesData).toEqual([]));
+  } finally {
+    disk.mockRestore();
+    queryClient.clear();
   }
 });

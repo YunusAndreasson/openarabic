@@ -369,9 +369,15 @@ export const articleQueries = {
    */
   withStats: () =>
     queryOptions({
-      queryKey: ['articles', 'with-word-stats'] as const,
-      queryFn: ({ signal }) => articlesService.getArticlesWithWordStats(managedRequest(signal)),
-      ...CACHE_TIMES.ARTICLES,
+      queryKey: ['articles', 'root-index'] as const,
+      queryFn: ({ signal }) =>
+        publicArticleCache.rootIndex(
+          () => articlesService.getArticleRootIndex(managedRequest(signal)),
+          MILLISECONDS_PER_DAY,
+        ),
+      networkMode: 'offlineFirst',
+      staleTime: MILLISECONDS_PER_DAY,
+      gcTime: MILLISECONDS_PER_DAY,
       retry: retryWhileOnline(3),
     }),
 

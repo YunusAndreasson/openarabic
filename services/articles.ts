@@ -4,9 +4,10 @@ import {
   ArticleNotFoundError,
   type Article,
   type ArticleRow,
+  type ArticleRootIndex,
   type SearchCorpusSentence,
 } from '@/types/articles.types';
-import type { ArticleId } from '@/types/branded.types';
+import type { ArticleId, RootId } from '@/types/branded.types';
 import { createServiceErrorConfig } from '@/utils/serviceErrorConfig';
 import { executeQuery, fetchAllPages, type RequestOptions } from '@/utils/supabaseHelpers';
 import { mapToArticle, mapToArticles } from '@/utils/typeMappers';
@@ -98,30 +99,6 @@ const DETAIL_VIEW_COLUMNS = `
   )
 `;
 
-// Optimized query for articles with word counts (for due words analysis)
-const ARTICLES_WITH_WORD_STATS = `
-  id,
-  published,
-  title,
-  image_url,
-  created_at,
-  difficulty_level,
-  category_id,
-  author_id,
-  summary,
-  audio_url,
-  audio_url_bilingual,
-  category:categories!inner(id, name),
-  author:authors!inner(id, name),
-  article_sentences(
-    id,
-    sentence_words(
-      id,
-      root_id
-    )
-  )
-`;
-
 export const articlesService = {
   /**
    * The published library in the card-view shape, newest first.
@@ -152,26 +129,31 @@ export const articlesService = {
     return mapToArticles(rows);
   },
 
-  // Optimized method for getting articles with word statistics for due words analysis
-  //
-  // Paged for the same reason as getArticles: it was a single unbounded
-  // request, so the 1000-row cap applied to it as well.
-  async getArticlesWithWordStats(request: RequestOptions = {}): Promise<Article[]> {
+  // The catalog already has the card metadata. Only transfer IDs here, and
+  // count a repeated vocabulary root once per article.
+  async getArticleRootIndex(request: RequestOptions = {}): Promise<ArticleRootIndex> {
     const rows = await fetchAllPages(
       (from, to, signal) =>
         supabase
           .from('articles')
-          .select(ARTICLES_WITH_WORD_STATS)
+          .select('id,article_sentences(sentence_words(root_id))')
           .eq('published', true)
-          .order('created_at', { ascending: false })
           .order('id')
           .range(from, to)
-          .abortSignal(signal)
-          .overrideTypes<ArticleRow[], { merge: false }>(),
+          .abortSignal(signal),
       { errorConfig: errorConfig.loadWithStats, request },
     );
-
-    return mapToArticles(rows);
+    const index: Record<number, RootId[]> = {};
+    for (const article of rows) {
+      const roots = new Set<RootId>();
+      for (const sentence of article.article_sentences) {
+        for (const word of sentence.sentence_words) {
+          if (word.root_id) roots.add(word.root_id as RootId);
+        }
+      }
+      index[article.id] = [...roots];
+    }
+    return index;
   },
 
   async getArticleById(id: ArticleId, request: RequestOptions = {}): Promise<Article> {

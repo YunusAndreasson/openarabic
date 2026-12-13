@@ -58,10 +58,11 @@ export function useMultipleFeaturedArticles(
 
   // Use due words hook for Strategy 1
   const {
-    hasEnoughArticles: hasDueWordArticles,
+    articles: rankedArticles,
+    roots,
     dueWordRootIds,
     isLoading: isDueWordsLoading,
-  } = useArticlesByDueWords(user?.id, 10);
+  } = useArticlesByDueWords(user?.id, articlesData, articlesData.length);
 
   // Use already-loaded FSRS data for difficult words (Strategy 2) - no separate API call needed
   const { studyWords = [], isLoading: isFSRSLoading } = useFSRSData();
@@ -180,8 +181,9 @@ export function useMultipleFeaturedArticles(
         let intelligentSelection: MultipleFeaturedArticlesResult;
 
         // Strategy 1: If user has due words and enough articles with those words
-        if (user?.id && hasDueWordArticles && stableDueWordSet.size > 0) {
-          const dueWordArticles = filterArticlesContainingRoots(unreadArticles, stableDueWordSet);
+        if (user?.id && rankedArticles.length > 0 && stableDueWordSet.size > 0) {
+          const unreadIds = new Set(unreadArticles.map(article => article.id));
+          const dueWordArticles = rankedArticles.filter(article => unreadIds.has(article.id));
           intelligentSelection =
             dueWordArticles.length > 0
               ? {
@@ -202,6 +204,7 @@ export function useMultipleFeaturedArticles(
           const difficultWordArticles = filterArticlesContainingRoots(
             unreadArticles,
             stableDifficultWordSet,
+            roots,
           );
           intelligentSelection =
             difficultWordArticles.length > 0
@@ -262,7 +265,8 @@ export function useMultipleFeaturedArticles(
     refreshKey,
     scope,
     user?.id,
-    hasDueWordArticles,
+    rankedArticles,
+    roots,
     stableDueWordRootIds, // Use stable array instead of Set
     hasDifficultWordArticles,
     stableDifficultWordRootIds, // Use stable array instead of Set
@@ -315,7 +319,8 @@ export function useMultipleFeaturedArticles(
     refreshKey === 0 &&
     initialPick.scope === scope &&
     initialPick.userId === user?.id &&
-    initialPick.data
+    initialPick.data &&
+    selectedArticles.type === 'random'
   ) {
     return { ...selectedArticles, articles: initialPick.data.articles };
   }

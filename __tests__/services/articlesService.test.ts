@@ -192,45 +192,27 @@ describe('articlesService', () => {
     });
   });
 
-  describe('getArticlesWithWordStats', () => {
-    test('queries supabase and maps data', async () => {
-      const builder = createPagedBuilder(ok([{ id: 1 }]));
+  describe('getArticleRootIndex', () => {
+    test('only fetches published article and root IDs and collapses repeated words', async () => {
+      const builder = createPagedBuilder(
+        ok([
+          {
+            id: 1,
+            article_sentences: [
+              { sentence_words: [{ root_id: 2 }, { root_id: 2 }] },
+              { sentence_words: [{ root_id: 3 }] },
+            ],
+          },
+          { id: 2, article_sentences: [] },
+        ]),
+      );
       fromMock.mockReturnValue(builder);
-      jest.mocked(mapToArticles).mockReturnValue(['mapped'] as never);
-
-      const result = await articlesService.getArticlesWithWordStats();
-
+      const result = await articlesService.getArticleRootIndex();
       expect(fromMock).toHaveBeenCalledWith('articles');
-      const called = builder.select.mock.calls[0][0].replace(/\s/g, '');
-      const expected = `
-        id,
-        published,
-        title,
-        image_url,
-        created_at,
-        difficulty_level,
-        category_id,
-        author_id,
-        summary,
-        audio_url,
-        audio_url_bilingual,
-        category:categories!inner(id,name),
-        author:authors!inner(id,name),
-        article_sentences(
-          id,
-          sentence_words(
-            id,
-            root_id
-          )
-        )
-      `.replace(/\s/g, '');
-      expect(called).toBe(expected);
-      expect(builder.order).toHaveBeenCalledWith('created_at', { ascending: false });
+      expect(builder.select).toHaveBeenCalledWith('id,article_sentences(sentence_words(root_id))');
+      expect(builder.eq).toHaveBeenCalledWith('published', true);
       expect(builder.order).toHaveBeenCalledWith('id');
-      expect(mapToArticles).toHaveBeenCalledWith([{ id: 1 }] as unknown as Parameters<
-        typeof mapToArticles
-      >[0]);
-      expect(result).toEqual(['mapped']);
+      expect(result).toEqual({ 1: [2, 3], 2: [] });
     });
 
     test('handles errors', async () => {
@@ -241,7 +223,7 @@ describe('articlesService', () => {
       });
       fromMock.mockReturnValue(builder);
 
-      await expect(articlesService.getArticlesWithWordStats()).rejects.toThrow('bad');
+      await expect(articlesService.getArticleRootIndex()).rejects.toThrow('bad');
       expect(handleError).toHaveBeenCalledWith(
         expect.any(Error),
         expect.objectContaining({

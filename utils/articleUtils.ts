@@ -1,5 +1,5 @@
 import { COMPLETION_THRESHOLD } from '@/constants/layout';
-import type { Article } from '@/types/articles.types';
+import type { Article, ArticleRootIndex } from '@/types/articles.types';
 import type { RootId } from '@/types/branded.types';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { shuffleArray } from '@/utils/list';
@@ -212,13 +212,19 @@ function filterArticlesByWordSet(
   articles: Article[],
   wordRootIds: Set<RootId>,
   limit: number,
+  roots?: ArticleRootIndex,
 ): Article[] {
   // Build index once: O(articles × sentences × words)
-  const articleRootIdIndex = buildArticleRootIdIndex(articles);
+  const articleRootIdIndex = roots ? undefined : buildArticleRootIdIndex(articles);
 
   // Count matching words per article: O(articles × unique_roots_per_article)
   const articlesWithWordCount = articles.map(article => {
-    const articleRootIds = articleRootIdIndex.get(article.id);
+    if (roots) {
+      let wordCount = 0;
+      for (const id of roots[article.id] ?? []) if (wordRootIds.has(id)) wordCount++;
+      return { article, wordCount };
+    }
+    const articleRootIds = articleRootIdIndex?.get(article.id);
     if (!articleRootIds) {
       return { article, wordCount: 0 };
     }
@@ -243,7 +249,9 @@ function filterArticlesByWordSet(
 export function filterArticlesContainingRoots(
   articles: Article[],
   rootIds: ReadonlySet<number>,
+  roots?: ArticleRootIndex,
 ): Article[] {
+  if (roots) return articles.filter(article => roots[article.id]?.some(id => rootIds.has(id)));
   return articles.filter(article =>
     article.article_sentences.some(sentence =>
       sentence.sentence_words?.some(word => rootIds.has(word.root_id)),
@@ -262,13 +270,14 @@ export function getArticlesByDueWords(
   articles: Article[],
   dueWords: StudyWord[],
   limit = 10,
+  roots?: ArticleRootIndex,
 ): Article[] {
   if (!articles.length || !dueWords.length) return [];
 
   // Get the root IDs of due words
   const dueWordRootIds = new Set(dueWords.map(word => word.root_id));
 
-  return filterArticlesByWordSet(articles, dueWordRootIds, limit);
+  return filterArticlesByWordSet(articles, dueWordRootIds, limit, roots);
 }
 
 /**

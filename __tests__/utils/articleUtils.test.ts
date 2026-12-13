@@ -255,6 +255,14 @@ describe('articleUtils', () => {
   });
 
   describe('getArticlesByDueWords', () => {
+    test('ranks lightweight cards by distinct matching roots within the supplied catalog', () => {
+      const cards = mockArticles.map(article => ({ ...article, article_sentences: [] }));
+      const roots = { 1: [rootId(1)], 2: [rootId(1), rootId(2)], 99: [rootId(1)] };
+      const result = getArticlesByDueWords(cards, mockStudyWords, 10, roots);
+      expect(result.map(a => a.id)).toEqual([2, 1]);
+      expect(result[0]).toBe(cards[1]);
+    });
+
     test('should return articles sorted by due words count', () => {
       const result = getArticlesByDueWords(mockArticles, mockStudyWords, 10);
       expect(result).toHaveLength(2);
