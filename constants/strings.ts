@@ -509,7 +509,6 @@ export const STRINGS = {
   PUBLIC_DICTIONARY_EMPTY_TITLE: 'No matching words',
   PUBLIC_DICTIONARY_ERROR: "Couldn't load dictionary entries. " + tryAgain,
   PUBLIC_DICTIONARY_WORD_MISSING: 'Word unavailable',
-  PUBLIC_DICTIONARY_OPEN_WORD: 'Open in dictionary',
   PUBLIC_DICTIONARY_IN_PRACTICE: 'In practice',
   FAILED_TO_LOAD_READ_LATER: "Couldn't load Read later. " + tryAgain,
   READ_LATER_TITLE: 'Read later',

@@ -1,4 +1,4 @@
-import { Canvas, Group, Path, Skia, vec, type SkPath } from 'react-native-skia';
+import { Group, Path, Skia, vec, type SkPath } from 'react-native-skia';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
 import { I18nManager, View } from 'react-native';
@@ -12,6 +12,8 @@ import { useBaselineGrowth } from '@/components/common/charts/useBaselineGrowth'
 import { CHART_OPACITY, useChartColors } from '@/constants/chartColors';
 import { appendRoundedTopBar, BAR_TOP_RADIUS, columnGeometry } from '@/utils/barChartPath';
 import { withOpacity } from '@/utils/colorUtils';
+
+import { PracticeCanvas } from './PracticeCanvas';
 
 /**
  * Seven columns, starting with what is due now, then what each of the next
@@ -191,11 +193,17 @@ export function WeekAheadBars({
   // from the recall chart so the two never start animating on the same frame.
   const growTransform = useBaselineGrowth(undefined, TIMING_CONSTANTS.STAGGER.BASE);
 
+  const isSettled = useDerivedValue(
+    () => growTransform.get()[0]?.scaleY === 1 && morph.get() === revision,
+  );
+
   return (
     <View>
-      <Canvas
+      <PracticeCanvas
+        revision={`${signature}|${revision}|${chartColors.ui.dataLine}|${chartColors.ui.grid}`}
+        isSettled={isSettled}
+        settleAfter={TIMING_CONFIG.COUNT.duration + TIMING_CONSTANTS.STAGGER.BASE}
         style={{ width, height, transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}
-        pointerEvents="none"
       >
         <Group transform={growTransform} origin={vec(0, height)}>
           {/* Today is measured; the rest is a projection. Two levels of the one
@@ -211,7 +219,7 @@ export function WeekAheadBars({
         {/* Baseline, so a fully caught-up week still reads as a chart rather
             than as a blank rectangle. */}
         <ChartBaseline width={width} y={height} color={chartColors.ui.grid} />
-      </Canvas>
+      </PracticeCanvas>
     </View>
   );
 }

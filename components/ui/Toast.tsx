@@ -19,6 +19,7 @@ interface ToastProps {
   onClose: () => void;
   type?: ToastType;
   position?: 'top' | 'bottom';
+  bottomOffset?: number;
 }
 
 const DEFAULT_DURATION = DEFAULT_TOAST_DURATION;
@@ -78,6 +79,7 @@ export function Toast({
   onClose,
   type = ToastType.INFO,
   position = 'top',
+  bottomOffset = 0,
 }: ToastProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -124,7 +126,7 @@ export function Toast({
   const containerStyle = {
     ...styles.toastContainer,
     ...(position === 'bottom'
-      ? { bottom: insets.bottom + LAYOUT.SPACING.LARGE }
+      ? { bottom: insets.bottom + bottomOffset + LAYOUT.SPACING.LARGE }
       : { top: insets.top + LAYOUT.SPACING.SMALL }),
   };
 

@@ -137,9 +137,14 @@ export function useArticleScreen({
     showTooltipFirst,
   });
 
+  // Restoring a sentence also reveals later sentences below it. Those previews
+  // must not advance the bookmark on every open/close cycle.
+  const readerHasDragged = useRef(false);
+
   // Handle scroll to close tooltip
   const handleScroll = useCallback(
     (_event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      readerHasDragged.current = true;
       // Close tooltip when scrolling starts
       closeTooltipOnScroll();
     },
@@ -196,6 +201,7 @@ export function useArticleScreen({
   // Reset scroll state when article changes. Resetting refs + tied UI state together when
   // the articleId key changes is a legitimate "reset on prop change" use case.
   useEffect(() => {
+    readerHasDragged.current = false;
     hasScrolledToPositionRef.current = false;
     highWaterMarkRef.current = 0;
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -206,10 +212,15 @@ export function useArticleScreen({
     setIsFlashListReady(true);
   }, []);
 
+  const restoringPosition =
+    targetSentenceId != null ||
+    (!disableAutoScroll && hadExistingProgressOnMount && initialLastSentenceRead > 0);
+
   // Handle viewable items changed to track current sentence
   const handleViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<unknown>[] }) => {
       if (viewableItems.length === 0) return;
+      if (restoringPosition && !readerHasDragged.current) return;
 
       const totalSentences = sortedSentences?.length ?? 0;
       if (totalSentences === 0) return;
@@ -242,7 +253,7 @@ export function useArticleScreen({
         }
       }
     },
-    [sortedSentences.length, scheduleProgressUpdate],
+    [sortedSentences.length, scheduleProgressUpdate, restoringPosition],
   );
 
   // Handle scroll end - placeholder for ArticleContent onMomentumScrollEnd prop
@@ -293,6 +304,7 @@ export function useArticleScreen({
       // Double RAF ensures FlashList layout is complete (v2 best practice)
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
+          if (readerHasDragged.current) return;
           try {
             void scrollViewRef.current?.scrollToIndex({
               index: targetIndex,

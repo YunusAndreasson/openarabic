@@ -1,9 +1,4 @@
-import {
-  BottomSheetErrorBoundary,
-  ColorCodedText,
-  RootExplanation,
-  ShareWordRow,
-} from '@/components/common';
+import { BottomSheetErrorBoundary, ColorCodedText, RootExplanation } from '@/components/common';
 import { BrandedBottomSheet, IconButton } from '@/components/ui';
 import type { BrandedBottomSheetMethods } from '@/components/ui/BrandedBottomSheet';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
@@ -29,6 +24,7 @@ import { audioCache } from '@/services/audioCache';
 import type { StudyWordPressOptions } from '@/hooks/articles/useStudyWordMutations';
 import type { SentenceWord, StudyWordIntent } from '@/types/vocabulary.types';
 import { handleError } from '@/utils/errorHandling';
+import { getWordShareLink, sharePublicLink } from '@/utils/publicShare';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { cleanWordText } from '@/utils/stringUtils';
 
@@ -37,7 +33,6 @@ export interface WordDetailsBottomSheetProps {
   onClose: () => void;
   word: SentenceWord | null;
   hideAdd?: boolean;
-  onOpenDictionary?: (word: SentenceWord) => void;
   onGuidedAdd?: (word: SentenceWord) => void;
   onAddToStudy: (
     word: SentenceWord,
@@ -85,7 +80,6 @@ export function WordDetailsBottomSheet({
   word: selectedWord,
   onAddToStudy,
   hideAdd = false,
-  onOpenDictionary,
   onGuidedAdd,
   isInStudyList = false,
   isStudyStateLoading = false,
@@ -106,7 +100,7 @@ export function WordDetailsBottomSheet({
   const { showToast } = useToast();
   const sheetRef = useRef<BrandedBottomSheetMethods>(null);
   const openingGeneration = useRef(0);
-  const dictionaryTarget = useRef<SentenceWord | null>(null);
+  const shareLink = getWordShareLink(word?.root);
 
   // A gate for an old opening must never dismiss a newer word (including a
   // second opening of the same word) or act after this component unmounts.
@@ -271,16 +265,15 @@ export function WordDetailsBottomSheet({
       ref={sheetRef}
       sizing="large"
       isVisible={isVisible && !!selectedWord}
-      onClose={() => {
-        const target = dictionaryTarget.current;
-        dictionaryTarget.current = null;
-        onClose();
-        if (target) onOpenDictionary?.(target);
-      }}
+      onClose={onClose}
     >
       {/* Keep the opening target fixed as the previous word is replaced and
           the root explanation loads. Only the scrollable content grows. */}
       <BottomSheetScrollView
+        // A new occurrence needs a fresh scroll position, Skia surface and
+        // deferred translation. Reusing them flashes the last word over the
+        // new word's practice action as the sheet slides in.
+        key={word?.id}
         testID="reader-word-details-content"
         /* iOS hands a pageSheet's interactive dismissal to any scroll view it
            contains: at contentOffset 0, a downward drag stops being a scroll and
@@ -388,18 +381,16 @@ export function WordDetailsBottomSheet({
                 </View>
               )}
 
-              {word.root_id && onOpenDictionary ? (
-                <View style={styles.dictionaryAction}>
+              {shareLink ? (
+                <View style={styles.shareAction}>
                   <ThemedButton
-                    title={STRINGS.PUBLIC_DICTIONARY_OPEN_WORD}
-                    icon="book-outline"
+                    title={STRINGS.SHARE_WORD}
+                    accessibilityLabel={STRINGS.SHARE_WORD}
+                    icon="share-outline"
                     variant="ghost"
                     allowTitleWrap
                     fullWidth
-                    onPress={() => {
-                      dictionaryTarget.current = word;
-                      sheetRef.current?.close();
-                    }}
+                    onPress={() => void sharePublicLink(shareLink)}
                   />
                 </View>
               ) : null}
@@ -419,7 +410,6 @@ export function WordDetailsBottomSheet({
                 {/* And why it looks like THIS, here. Scoped to the occurrence,
                     which the root block above structurally cannot be. */}
                 {word.grammar_note && <SentenceNote note={word.grammar_note} />}
-                <ShareWordRow root={word.root} />
               </View>
             </>
           )}
@@ -445,7 +435,7 @@ const styles = StyleSheet.create({
     // Font size handled by ThemedText type="heading3"
   },
   practiceAction: { marginTop: LAYOUT.SPACING.LARGE },
-  dictionaryAction: { marginTop: LAYOUT.SPACING.SMALL },
+  shareAction: { marginTop: LAYOUT.SPACING.SMALL },
   contentSection: { marginTop: LAYOUT.SPACING.MEDIUM },
   noteSection: {
     gap: LAYOUT.SPACING.TINY,

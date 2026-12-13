@@ -59,11 +59,10 @@ export default function TabLayout(): JSX.Element {
   return (
     <NativeTabs
       backBehavior="initialRoute"
-      // React Activity for the tabs (SDK 58): a tab that loses focus is hidden
-      // with its state kept, and its effects clean up until it is shown again,
-      // so three covered tabs stop running timers, listeners and refetch
-      // subscriptions behind the one in view.
-      activityEnabled
+      // Android shows the retained native view before React Activity reconnects
+      // its theme subscriptions. Keep mounted tabs updated so their first frame
+      // matches the system bars and header after a palette change.
+      activityEnabled={Platform.OS !== 'android'}
       // A tab that throws shows a Refresh state in place of itself while the
       // tab bar and the other tabs keep working.
       unstable_screenErrorBoundary={ScreenErrorFallback}
@@ -82,24 +81,18 @@ export default function TabLayout(): JSX.Element {
       //     the scroll-direction hook the tab roots spread onto their lists.
       minimizeBehavior={Platform.OS === 'ios' ? 'onScrollDown' : undefined}
       hidden={isTabBarHidden}
-      badgeBackgroundColor={colors.error}
+      badgeBackgroundColor={Platform.OS === 'ios' ? undefined : colors.error}
       // iOS has NO API for badge text color — UIKit always paints system white
       // on whatever background you set. badgeTextColor is Android/Web only
       // (verified in react-native-screens TabsScreen.ios.types.d.ts: only
       // tabBarItemBadgeBackgroundColor is exposed). Gate explicitly so the
       // limitation is obvious in code.
       badgeTextColor={Platform.OS === 'android' ? colors.white : undefined}
-      iconColor={iconColor}
-      // Without this, the unselected label falls through to the platform default
-      // (`Color.android.dynamic.onSurfaceVariant`), which is tuned for Material's
-      // own surfaces rather than ours: it painted a blue-grey #C5C6D0 that
-      // measured 1.6:1 on the light theme's near-white bar — legible in the dark
-      // theme by luck, and effectively invisible in the light and sepia ones. The
-      // label now takes the same token as the icon beside it, so a tab is one
-      // color rather than two. `selected` is spelled out rather than left to
-      // expo-router's fallback to `tintColor`, because in the sepia theme that
-      // tint is 4.10:1 on its own bar — see `tabLabelSelected`.
-      labelStyle={labelStyle}
+      // UIKit adapts inactive symbols and labels to the glass underneath.
+      // NativeTabs uses tintColor for both parts of the selected iOS tab.
+      // Material needs explicit colors for contrast on our themed surfaces.
+      iconColor={Platform.OS === 'ios' ? undefined : iconColor}
+      labelStyle={Platform.OS === 'ios' ? undefined : labelStyle}
       // Material hides the labels of unselected tabs by default, which left
       // three of the four destinations as a bare compass, headphones and
       // graduation cap. With four tabs there is room for every name, and a

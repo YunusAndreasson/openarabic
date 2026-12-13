@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { JSX } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
@@ -21,7 +20,6 @@ import {
 import { SettingsPicker, TextLink } from '@/components/ui';
 import { HeaderSearchBar } from '@/components/ui/HeaderSearchBar';
 import type { SettingsPickerOption } from '@/components/ui/SettingsPicker';
-import { LIST_DRAW_DISTANCE_MULTIPLIER, TIMING_CONFIG, fadeInStyle } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
 import { firstLoadError } from '@/utils/firstLoadError';
 import { fsrsQueries, gated } from '@/constants/queries';
@@ -59,13 +57,11 @@ const SCOPE_EMPTY_MESSAGES: Record<Exclude<DictionaryScope, 'all'>, string> = {
   'depth-none': STRINGS.SCOPE_EMPTY_DEPTH_NONE,
 };
 
-// Row mount fade — Reanimated 4 CSS @keyframes. Unlike entering/exiting layout
-// animations, a CSS animation doesn't re-fire when FlashList recycles the row
-// onto a new item, so fast scrolls stay clean.
-//
-// Every row fades on the same clock: a per-row stagger across a dozen dense
-// hairline rows reads as a cascade of lines rather than a list appearing.
-const ROW_FADE_IN_STYLE = fadeInStyle(TIMING_CONFIG.MEDIUM.duration, 'backwards');
+// Keep the next screens ready for a fling. Newly mounted rows need to be
+// opaque immediately, including when the recycler grows its pool mid-scroll.
+const DICTIONARY_BUFFER_SCREENS = 2;
+const SEARCH_DELAY_MS = 120;
+
 // Search and sorting replace the visible collection. Retaining a recycled
 // item's position can jump past the header when an empty search is cleared.
 const DISABLED_SCROLL_ANCHORING = { disabled: true };
@@ -96,6 +92,7 @@ function SavedWords({
   const prefetchRootEnrichment = useRootEnrichmentPrefetch();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
 
   // Preconfigure audio session on mount for instant audio playback. A command
   // only, so it goes to the service: the player hook would subscribe this
@@ -117,6 +114,7 @@ function SavedWords({
 
   const {
     words,
+    scopedWords,
     totalCount,
     sortField,
     sortDirection,
@@ -127,6 +125,28 @@ function SavedWords({
     setScope,
     scopeCounts,
   } = useDictionaryList({ studyWords: studyWords || [], initialScope, now });
+
+  // The native search field owns the text. Collapse a burst of keystrokes
+  // before replacing the list, and always clear immediately on cancel.
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    const cancelSearch = () => clearTimeout(searchTimer.current);
+    return cancelSearch;
+  }, []);
+  const handleSearch = (text: string) => {
+    clearTimeout(searchTimer.current);
+    if (!text) setSearchQuery('');
+    else searchTimer.current = setTimeout(() => setSearchQuery(text), SEARCH_DELAY_MS);
+  };
+
+  // Android's native search field can open halfway down the dictionary.
+  // Keep the underlying rows mounted while searching. Clearing a narrow
+  // result otherwise remounts every buffered swipe gesture in one frame.
+  const listRef = useRef<FlashListRef<StudyWord>>(null);
+  const showSearchResults = Platform.OS === 'android' && !!searchQuery.trim();
+  useEffect(() => {
+    if (showSearchResults) listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [showSearchResults]);
 
   const [isScopePickerVisible, setScopePickerVisible] = useState(false);
 
@@ -236,20 +256,18 @@ function SavedWords({
 
   const renderItem = useCallback(
     (props: { item: StudyWord }) => (
-      <Animated.View style={ROW_FADE_IN_STYLE}>
-        <DictionaryWordRow
-          word={props.item}
-          openRowRef={openRowRef}
-          sortField={sortField}
-          nowMs={now}
-          onPress={handleWordPress}
-          // Explicit intent: a delete must never flip into a re-add when the
-          // cached study list is stale. A failure is reported once, by the
-          // mutation's own onError.
-          onRemove={word => void handleRootPress(word.root_id, 'remove')}
-          onResetProgress={handleResetProgress}
-        />
-      </Animated.View>
+      <DictionaryWordRow
+        word={props.item}
+        openRowRef={openRowRef}
+        sortField={sortField}
+        nowMs={now}
+        onPress={handleWordPress}
+        // Explicit intent: a delete must never flip into a re-add when the
+        // cached study list is stale. A failure is reported once, by the
+        // mutation's own onError.
+        onRemove={word => void handleRootPress(word.root_id, 'remove')}
+        onResetProgress={handleResetProgress}
+      />
     ),
     [sortField, now, handleWordPress, handleRootPress, handleResetProgress],
   );
@@ -348,6 +366,23 @@ function SavedWords({
     return <DictionaryEmptyState />;
   }, [hasWords, searchQuery, scope, handleShowAllWords]);
 
+  const listProps = {
+    onScrollBeginDrag: closeOpenRow,
+    maintainVisibleContentPosition: DISABLED_SCROLL_ANCHORING,
+    renderItem,
+    keyExtractor,
+    ListHeaderComponent,
+    ListEmptyComponent,
+    ItemSeparatorComponent: renderSeparator,
+    contentContainerStyle,
+    contentInsetAdjustmentBehavior: 'automatic',
+    keyboardDismissMode: 'on-drag',
+    keyboardShouldPersistTaps: 'handled',
+    showsVerticalScrollIndicator: true,
+    drawDistance: height * DICTIONARY_BUFFER_SCREENS,
+    maxItemsInRecyclePool: 40,
+  } as const;
+
   return (
     <ThemedView
       includeBottomInset={false}
@@ -357,7 +392,7 @@ function SavedWords({
       <HeaderSearchBar
         ref={searchBarRef}
         placeholder={STRINGS.SEARCH_WORDS}
-        onQueryChange={setSearchQuery}
+        onQueryChange={handleSearch}
       />
       <ScreenStateHandler
         isLoading={query.isLoading}
@@ -366,26 +401,17 @@ function SavedWords({
         onRetry={() => void query.refetch()}
       >
         <View style={styles.contentContainer}>
-          <FlashList
-            testID="dictionary-word-list"
-            onScrollBeginDrag={closeOpenRow}
-            maintainVisibleContentPosition={DISABLED_SCROLL_ANCHORING}
-            data={words}
-            renderItem={renderItem}
-            keyExtractor={keyExtractor}
-            ListHeaderComponent={ListHeaderComponent}
-            ListEmptyComponent={ListEmptyComponent}
-            ItemSeparatorComponent={renderSeparator}
-            contentContainerStyle={contentContainerStyle}
-            contentInsetAdjustmentBehavior="automatic"
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={true}
-            drawDistance={LAYOUT.CARD.HEIGHT.VOCABULARY_ITEM * LIST_DRAW_DISTANCE_MULTIPLIER}
-            // v2 performance optimizations
-            maxItemsInRecyclePool={40} // Control memory usage for vocabulary lists
-            // v2 automatically handles layout - no estimates needed
-          />
+          <View style={showSearchResults ? styles.hiddenList : styles.list}>
+            <FlashList
+              {...listProps}
+              ref={listRef}
+              testID={showSearchResults ? undefined : 'dictionary-word-list'}
+              data={showSearchResults ? scopedWords : words}
+            />
+          </View>
+          {showSearchResults && (
+            <FlashList {...listProps} testID="dictionary-word-list" data={words} />
+          )}
         </View>
       </ScreenStateHandler>
 
@@ -406,6 +432,8 @@ function SavedWords({
 
 const styles = StyleSheet.create({
   container: LAYOUT.COMMON_STYLES.CONTAINER,
+  list: { flex: 1 },
+  hiddenList: { display: 'none' },
   contentContainer: {
     ...LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
     flex: 1,

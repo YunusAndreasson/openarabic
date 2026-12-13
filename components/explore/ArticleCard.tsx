@@ -8,7 +8,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { TIMING_CONSTANTS } from '@/constants/animation';
-import { GOLDEN_RATIO, LAYOUT } from '@/constants/layout';
+import { GOLDEN_RATIO, LAYOUT, LINE_HEIGHT_MULTIPLIERS, TEXT_STYLES } from '@/constants/layout';
 import { getArticleRoute } from '@/utils/routeBuilders';
 import { useArticlePrefetch } from '@/hooks/articles/useArticlePrefetch';
 import type { Article } from '@/types/articles.types';
@@ -26,6 +26,28 @@ type ArticleCardProps = Omit<
   isFeaturedArticle?: boolean;
   bookmarkable?: boolean;
 };
+
+const TITLE_LINES = 2;
+const SUMMARY_LINES = 4;
+const scale = LAYOUT.TYPOGRAPHY.SCALE;
+
+// The rail stretches to its tallest card. Reserve the capped text block from
+// the first paint, even if a longer headline is still being recommended.
+export function featuredCardHeight(width: number, crowded: boolean, fontScale: number): number {
+  const titleLine = crowded
+    ? scale.LARGE * TEXT_STYLES.CARD_TITLE.lineHeightMultiplier
+    : scale.XXLARGE * TEXT_STYLES.SECTION_HEADER.lineHeightMultiplier;
+  const lines =
+    TITLE_LINES * Math.ceil(titleLine * fontScale) +
+    Math.ceil(scale.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL * fontScale) +
+    SUMMARY_LINES * Math.ceil(scale.SUMMARY * LINE_HEIGHT_MULTIPLIERS.RELAXED * fontScale);
+  return (
+    Math.ceil(width / GOLDEN_RATIO) +
+    lines +
+    2 * LAYOUT.CARD.PADDING.COMFORTABLE +
+    3 * LAYOUT.SPACING.TINY
+  );
+}
 
 const styles = StyleSheet.create({
   railFill: { flexGrow: 1 },
@@ -141,7 +163,7 @@ export function ArticleCardContent({
         <ThemedText
           type={crowded ? 'heading3' : 'heading2'}
           textBreakStrategy="balanced"
-          numberOfLines={wrapArticleText ? undefined : 2}
+          numberOfLines={wrapArticleText ? undefined : TITLE_LINES}
         >
           {title}
         </ThemedText>
@@ -151,7 +173,7 @@ export function ArticleCardContent({
         <ThemedText
           type="summary"
           style={styles.summary}
-          numberOfLines={wrapArticleText ? undefined : 4}
+          numberOfLines={wrapArticleText ? undefined : SUMMARY_LINES}
         >
           {summary}
         </ThemedText>

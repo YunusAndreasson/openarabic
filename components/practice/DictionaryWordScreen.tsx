@@ -269,7 +269,16 @@ function DictionaryWordDetail({
           />
         )}
 
-        {/* The forms the corpus actually shows this word in.
+        {/* Keep the header and memory available immediately. Reveal the lower
+            sections in order so a late explanation or example cannot move a
+            visible action (especially Reset or Remove) under a finger. */}
+        {saved.enrichmentLoading || sentencesLoading ? (
+          <View style={styles.examplesFallback}>
+            <PulsatingLoader size={MIN_TOUCH_TARGET.LARGE} />
+          </View>
+        ) : (
+          <>
+            {/* The forms the corpus actually shows this word in.
             Sits between the stats and the examples so the two blocks that
             arrive with the sentence query are adjacent — nothing above them
             ever moves when they land.
@@ -277,76 +286,70 @@ function DictionaryWordDetail({
             Diacritics are deliberately NOT normalised away: فَسَادُ against
             فَسَادِ differing only in the final harakah is the lesson, not noise
             to be folded out. */}
-        {usage.forms.length > 0 && (
-          <View style={styles.formsSection}>
-            <ThemedText type="overline" colorName="subtleLabelText" style={styles.sectionTitle}>
-              {STRINGS.WORD_FORMS_TITLE}
-            </ThemedText>
-            {/* row-reverse so the forms read right-to-left, the same order the
-                sentences below them do. Gap only — no dots, no chips. */}
-            <View style={styles.formsRow}>
-              {usage.forms.map(({ form, segments }: WordForm) => (
-                <SkiaColoredArabic
-                  key={form}
-                  text={form}
-                  segments={segments}
-                  fontSize={formFontSize}
-                />
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* Example sentences from articles */}
-        <View style={styles.examplesSection}>
-          <ThemedText type="overline" colorName="subtleLabelText" style={styles.sectionTitle}>
-            {STRINGS.WORD_EXAMPLES_TITLE}
-          </ThemedText>
-
-          {sentencesLoading && (
-            <View style={styles.examplesFallback}>
-              {/* Inline, inside a section — not the screen-filling LoadingState. */}
-              <PulsatingLoader size={MIN_TOUCH_TARGET.LARGE} />
-            </View>
-          )}
-
-          {examplesError && <ErrorState message={examplesError} onRetry={retryExamples} />}
-          {!sentencesLoading && sentencesEmpty && (
-            <View style={styles.examplesFallback}>
-              <ThemedText type="body" colorName="secondaryText">
-                {STRINGS.NO_SENTENCE_EXAMPLES}
-              </ThemedText>
-            </View>
-          )}
-
-          {!sentencesLoading &&
-            !sentencesEmpty &&
-            sentences.map((sentence, index) => (
-              <WordExampleBlock
-                key={sentence.id}
-                highlightRootId={rootId}
-                sentence={sentence}
-                showDivider={index > 0}
-                onOpenArticle={handleOpenArticle}
-              />
-            ))}
-        </View>
-
-        <View style={[styles.actions, { borderTopColor: colors.border }]}>
-          <ShareWordRow root={entry} />
-          {!publicEntry && (
-            <>
-              <ListRow divider hapticType="selection" onPress={handleResetProgress}>
-                <ThemedText type="body">{STRINGS.RESET_PROGRESS_ACTION}</ThemedText>
-              </ListRow>
-              <ListRow hapticType="selection" onPress={handleRemove}>
-                <ThemedText colorName="error" type="body">
-                  {STRINGS.REMOVE_FROM_PRACTICE_ACTION}
+            {usage.forms.length > 0 && (
+              <View style={styles.formsSection}>
+                <ThemedText type="overline" colorName="subtleLabelText" style={styles.sectionTitle}>
+                  {STRINGS.WORD_FORMS_TITLE}
                 </ThemedText>
-              </ListRow>
-            </>
-          )}
-        </View>
+                {/* row-reverse so the forms read right-to-left, the same order the
+                sentences below them do. Gap only — no dots, no chips. */}
+                <View style={styles.formsRow}>
+                  {usage.forms.map(({ form, segments }: WordForm) => (
+                    <SkiaColoredArabic
+                      key={form}
+                      text={form}
+                      segments={segments}
+                      fontSize={formFontSize}
+                    />
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* Example sentences from articles */}
+            <View style={styles.examplesSection}>
+              <ThemedText type="overline" colorName="subtleLabelText" style={styles.sectionTitle}>
+                {STRINGS.WORD_EXAMPLES_TITLE}
+              </ThemedText>
+
+              {examplesError && <ErrorState message={examplesError} onRetry={retryExamples} />}
+              {sentencesEmpty && (
+                <View style={styles.examplesFallback}>
+                  <ThemedText type="body" colorName="secondaryText">
+                    {STRINGS.NO_SENTENCE_EXAMPLES}
+                  </ThemedText>
+                </View>
+              )}
+
+              {!sentencesEmpty &&
+                sentences.map((sentence, index) => (
+                  <WordExampleBlock
+                    key={sentence.id}
+                    highlightRootId={rootId}
+                    sentence={sentence}
+                    showDivider={index > 0}
+                    onOpenArticle={handleOpenArticle}
+                  />
+                ))}
+            </View>
+
+            <View style={[styles.actions, { borderTopColor: colors.border }]}>
+              <ShareWordRow root={entry} />
+              {!publicEntry && (
+                <>
+                  <ListRow divider hapticType="selection" onPress={handleResetProgress}>
+                    <ThemedText type="body">{STRINGS.RESET_PROGRESS_ACTION}</ThemedText>
+                  </ListRow>
+                  <ListRow hapticType="selection" onPress={handleRemove}>
+                    <ThemedText colorName="error" type="body">
+                      {STRINGS.REMOVE_FROM_PRACTICE_ACTION}
+                    </ThemedText>
+                  </ListRow>
+                </>
+              )}
+            </View>
+          </>
+        )}
       </ScrollView>
       {save && <SaveWordGate key={save.id} save={save} />}
     </ThemedView>

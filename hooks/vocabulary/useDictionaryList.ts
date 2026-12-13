@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import type { StudyWord } from '@/types/vocabulary.types';
 import { normalizeForSearch } from '@/utils/searchNormalization';
@@ -243,6 +243,7 @@ interface UseDictionaryListProps {
 interface UseDictionaryListReturn {
   /** Words after scope + search filtering, sorted */
   words: StudyWord[];
+  scopedWords: StudyWord[];
   /** Word count before any filtering */
   totalCount: number;
   sortField: DictionarySortField;
@@ -325,8 +326,7 @@ export const useDictionaryList = ({
       .map(entry => entry.word);
   }, [studyWords, sortField, sortDirection]);
 
-  const deferredSearch = useDeferredValue(searchQuery);
-  const query = normalizeForSearch(deferredSearch.trim());
+  const query = normalizeForSearch(searchQuery.trim());
   const hasSearch = query.length > 0;
   // Allocate the search index only while searching. Separate fields preserve
   // substring semantics; a query must not match across meaning/Arabic boundaries.
@@ -346,20 +346,25 @@ export const useDictionaryList = ({
     [studyWords, hasSearch],
   );
 
-  const words = useMemo(() => {
-    const inScope =
+  const scopedWords = useMemo(
+    () =>
       scope === 'all'
         ? sortedWords
-        : sortedWords.filter(word => SCOPE_PREDICATES[scope](word, now));
-    if (!query || !searchIndex) return inScope;
-    return inScope.filter(word => {
-      const text = searchIndex.get(word);
-      return text?.meaning.includes(query) || text?.letters.includes(query);
-    });
-  }, [sortedWords, query, searchIndex, scope, now]);
+        : sortedWords.filter(word => SCOPE_PREDICATES[scope](word, now)),
+    [sortedWords, scope, now],
+  );
+
+  const words =
+    !query || !searchIndex
+      ? scopedWords
+      : scopedWords.filter(word => {
+          const text = searchIndex.get(word);
+          return text?.meaning.includes(query) || text?.letters.includes(query);
+        });
 
   return {
     words,
+    scopedWords,
     totalCount: studyWords?.length ?? 0,
     sortField,
     sortDirection,

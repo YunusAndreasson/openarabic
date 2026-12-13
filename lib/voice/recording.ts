@@ -993,6 +993,19 @@ export class VoiceCaptureSession {
     await recorder.pause();
   }
 
+  // Some Android native builds return void here despite the Promise signature.
+  // Await accepts both and also routes synchronous throws through the same
+  // diagnostics. The first-buffer watchdog still owns recovery on resume.
+  private async setCaptureState(action: 'pause' | 'resume'): Promise<void> {
+    const end = diagSpan(`mic.window.${action}`);
+    try {
+      await this.recorder?.[action]();
+      end();
+    } catch (error) {
+      end({ failed: true, message: toError(error).message });
+    }
+  }
+
   /**
    * Begin capturing for one card. Resumes the already-open stream, which is the
    * whole point of the session-scoped design: there is no device negotiation,
@@ -1059,13 +1072,7 @@ export class VoiceCaptureSession {
 
     this.windowOpen = true;
 
-    const endResume = diagSpan('mic.window.resume');
-    // Not awaited: beginWindow stays synchronous, and a resume that fails is
-    // caught by the watchdog below like any other window that gets no buffers.
-    void this.recorder?.resume().then(
-      () => endResume(),
-      (err: unknown) => endResume({ failed: true, message: toError(err).message }),
-    );
+    void this.setCaptureState('resume');
 
     // Safety net: if no buffers arrive (the audio engine stopped, an
     // interruption we didn't see, a route change) the maxDuration check inside
@@ -1299,11 +1306,9 @@ export class VoiceCaptureSession {
       // buffer that slips through before the pause lands is discarded.
       const recorder = this.recorder;
       void Promise.resolve().then(() => {
-        const endPause = diagSpan('mic.window.pause');
-        return recorder?.pause().then(
-          () => endPause(),
-          (err: unknown) => endPause({ failed: true, message: toError(err).message }),
-        );
+        // A new window or teardown may have taken ownership in the meantime.
+        if (this.windowOpen || recorder !== this.recorder) return;
+        return this.setCaptureState('pause');
       });
     }
 

@@ -22,7 +22,7 @@ import type { BookmarkItem } from '@/types/bookmark.types';
 import type { ArticleId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import { generateStorageUrl } from '@/utils/storageUtils';
-import { getArticleMetadata } from '@/utils/stringUtils';
+import { getArticleMetadata, getArticleMetadataWithoutCategory } from '@/utils/stringUtils';
 
 const styles = StyleSheet.create({
   container: LAYOUT.COMMON_STYLES.CONTAINER,
@@ -81,7 +81,11 @@ const PlaylistListItem = memo(
       };
     }, [drag, first, last, moveTrack, item.article_id]);
 
-    const authorCategoryText = getArticleMetadata(item.articles);
+    // Reorder and Remove narrow the text column. Use the same short byline
+    // as Read later so the running time stays visible between the controls.
+    const authorCategoryText = editMode
+      ? getArticleMetadataWithoutCategory(item.articles)
+      : getArticleMetadata(item.articles);
 
     return (
       <Animated.View exiting={FadeOut.duration(TIMING_CONFIG.FAST.duration)}>

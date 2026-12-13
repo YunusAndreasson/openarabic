@@ -241,15 +241,16 @@ const AccountScreen = () => {
         onTimeSet={handleTimeSet}
       />
 
-      {/* Unified SettingsPicker Modal - Controlled Mode */}
-      <SettingsPicker
-        isVisible={activePicker !== null}
-        onClose={handlePickerClose}
-        onSelect={handlePickerSelect}
-        title={activePicker ? pickerConfigs[activePicker].title : ''}
-        options={activePicker ? pickerConfigs[activePicker].options : []}
-        selectedValue={activePicker ? pickerConfigs[activePicker].selectedValue : undefined}
-      />
+      {/* onClose runs after dismissal. Release the closed sheet so a tab-bar
+          resize cannot expose its handle or leave a touch target behind. */}
+      {activePicker && (
+        <SettingsPicker
+          isVisible
+          onClose={handlePickerClose}
+          onSelect={handlePickerSelect}
+          {...pickerConfigs[activePicker]}
+        />
+      )}
     </>
   );
 };

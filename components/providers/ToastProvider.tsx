@@ -21,7 +21,15 @@ const [ToastContext, useToast] = createRequiredContext<ToastContextType>(
 
 export { useToast };
 
-export const ToastProvider = ({ children }: { children: ReactNode }) => {
+export const ToastProvider = ({
+  children,
+  defaultPosition = 'top',
+  bottomOffset,
+}: {
+  children: ReactNode;
+  defaultPosition?: 'top' | 'bottom';
+  bottomOffset?: number;
+}) => {
   const [toastState, setToastState] = useState<{
     visible: boolean;
     message: string;
@@ -43,7 +51,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
       message: string,
       duration?: number,
       type: ToastType = ToastType.INFO,
-      position: 'top' | 'bottom' = 'top',
+      position: 'top' | 'bottom' = defaultPosition,
     ) => {
       setToastState(prev => ({
         visible: true,
@@ -63,7 +71,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
         key: prev.visible ? prev.key : prev.key + 1,
       }));
     },
-    [],
+    [defaultPosition],
   );
 
   const handleClose = useCallback(() => {
@@ -90,6 +98,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
         message={toastState.message}
         type={toastState.type}
         position={toastState.position}
+        bottomOffset={bottomOffset}
         visible={toastState.visible}
         onClose={handleClose}
       />

@@ -1,6 +1,5 @@
 import {
   Atlas,
-  Canvas,
   Circle,
   DashPathEffect,
   Group,
@@ -50,6 +49,8 @@ import {
   TRACK_PATH,
 } from '@/utils/horizonBandPath';
 import { getHorizonFraction, HORIZON_BAND_KEYS, HORIZON_BAND_LABELS } from '@/utils/memoryHorizon';
+
+import { PracticeCanvas } from './PracticeCanvas';
 
 /**
  * The memory constellation: every practised word is one dot, placed by how long
@@ -409,9 +410,22 @@ function HorizonBandCanvasComponent({
     return [{ translateX: medianPosition.get() }];
   });
 
+  const isSettled = useDerivedValue(
+    () =>
+      growTransform.get()[0]?.scaleY === 1 &&
+      settle.get() === 1 &&
+      travel.get() === travels &&
+      medianPosition.get() === medianX,
+  );
+
   return (
     <View>
-      <Canvas style={I18nManager.isRTL ? RTL_CANVAS_STYLE : styles.canvas} pointerEvents="none">
+      <PracticeCanvas
+        style={I18nManager.isRTL ? RTL_CANVAS_STYLE : styles.canvas}
+        revision={`${travels}|${redraws}|${medianX}|${hasDistribution}|${trackColor}|${chartColors.ui.dataLine}|${chartColors.ui.threshold}|${chartColors.ui.grid}|${!!dotSprite}`}
+        isSettled={isSettled}
+        settleAfter={HORIZON_TRAVEL.SWEEP.duration + TIMING_CONFIG.ENTRANCE.duration}
+      >
         {/* The empty axis. Present from the first frame and never animated: a
             learner with nothing practised should meet a year of labelled runway,
             not a grey empty-state box. */}
@@ -448,7 +462,7 @@ function HorizonBandCanvasComponent({
             </Line>
           </Group>
         )}
-      </Canvas>
+      </PracticeCanvas>
 
       {/* Labels are RN text over the canvas, never Skia text: only these honour
           Dynamic Type, the theme's own token, and the accessibility tree. The

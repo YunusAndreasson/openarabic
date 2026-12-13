@@ -35,13 +35,14 @@ import { TutorialId } from '@/constants/tutorials';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useArticleListen } from '@/hooks/articles/useArticleListen';
 import { useArticleScreen } from '@/hooks/articles/useArticleScreen';
+import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
 import { useReaderKeepAwake } from '@/hooks/articles/useReaderKeepAwake';
 import { useFirstWordNotificationPriming } from '@/hooks/review/useNotificationPriming';
 import { useColors } from '@/hooks/theme/useColors';
 import type { Tables } from '@/types/database.types';
 import type { SentenceWord } from '@/types/vocabulary.types';
 import { getArticleShareLink, sharePublicLink } from '@/utils/publicShare';
-import { getDictionaryWordRoute, readArticleOpenSource } from '@/utils/routeBuilders';
+import { readArticleOpenSource } from '@/utils/routeBuilders';
 
 // Static constants to prevent recreation
 const FLEX_ONE_STYLE = { flex: 1 } as const;
@@ -433,7 +434,6 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
         onClose={wordDetailsModal.close}
         word={wordDetailsModal.data}
         onAddToStudy={handleAddWordToStudy}
-        onOpenDictionary={word => router.push(getDictionaryWordRoute(word.root_id))}
         onGuidedAdd={
           !guideSave || isInStudyList
             ? undefined
@@ -506,6 +506,7 @@ function saveArticleWord(
 }
 
 export default function ArticleScreen(): JSX.Element {
+  const playerOverlap = useMiniPlayerOverlap();
   const [targets] = useState(() => new Map<number, ComponentRef<typeof View>>());
   const { session } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -529,7 +530,7 @@ export default function ArticleScreen(): JSX.Element {
   // safe-area-context 5 an omitted edge is an edge turned off — so it applied
   // no inset at all, only the native work of measuring for one.
   return (
-    <ToastProvider>
+    <ToastProvider defaultPosition="bottom" bottomOffset={playerOverlap}>
       <View style={containerStyle}>
         <View
           style={FLEX_ONE_STYLE}

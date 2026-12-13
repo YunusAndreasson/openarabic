@@ -131,9 +131,9 @@ export const PlaylistItemCard = memo(
                   <ThemedText
                     colorName={isNowPlaying ? 'tint' : 'text'}
                     style={styles.titleText}
-                    type={compact ? 'body' : 'heading3'}
-                    weight={compact ? 'semibold' : undefined}
-                    numberOfLines={wrapText ? undefined : 2}
+                    type={compact || editMode ? 'body' : 'heading3'}
+                    weight={compact || editMode ? 'semibold' : undefined}
+                    numberOfLines={wrapText || editMode ? undefined : 2}
                     ellipsizeMode="tail"
                   >
                     {title}
@@ -142,7 +142,7 @@ export const PlaylistItemCard = memo(
                     <ThemedText
                       skipDefaultColor
                       colorName="secondaryText"
-                      numberOfLines={wrapText ? undefined : 1}
+                      numberOfLines={wrapText || editMode ? undefined : 1}
                       ellipsizeMode="tail"
                       style={styles.secondaryText}
                       type="label"
@@ -173,7 +173,7 @@ export const PlaylistItemCard = memo(
             <IconButton
               accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REMOVE_ARTICLE, { title })}
               icon="trash"
-              size="small"
+              size="medium"
               tone="destructive"
               onPress={onDelete}
             />

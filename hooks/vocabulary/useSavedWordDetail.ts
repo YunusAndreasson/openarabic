@@ -33,6 +33,7 @@ export interface SavedWordDetail {
   memory: WordMemory | null;
   dueLabel: string;
   enrichment: RootEnrichment | undefined;
+  enrichmentLoading: boolean;
   /** The lemma, `roots.letters`; empty until the word resolves. */
   arabicText: string;
   /** The gloss, capitalised; empty until the word resolves. */
@@ -127,7 +128,8 @@ export function useSavedWordDetail(
     retry: () => void query.refetch(),
     memory,
     dueLabel: getNextReviewLabel(word?.fsrs_due ?? null, new Date(now)),
-    enrichment,
+    enrichment: enrichment ?? undefined,
+    enrichmentLoading: enrichment === undefined,
     arabicText,
     englishText,
     readingFontSize,

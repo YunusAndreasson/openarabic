@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { COMPLETION_THRESHOLD } from '@/constants/layout';
 import { APP_SESSION_ID } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
@@ -147,6 +149,10 @@ export function useExploreRails(
     'global',
   );
 
+  // The catalogue can arrive before recommendations. Keep the first visible
+  // fallback stable when the personalised selection fills the rest of the rail.
+  const [firstPicks, setFirstPicks] = useState<Article['id'][] | null>(null);
+
   if (articlesData.length === 0) {
     return { lead: null, featured: [], discovery: [] };
   }
@@ -180,6 +186,23 @@ export function useExploreRails(
   // 2. Featured. Its own pick is already unread-only once progress has loaded;
   // the check holds that for the provisional pick it shows before then.
   const featured: Article[] = [];
+  if (refreshKey === 0 && !pinnedToFeatured.length) {
+    const available = (article: Article) => !claimed.has(article.id) && isUnread(article);
+    if (firstPicks === null) {
+      // One full card and the edge of the next are visible on the first frame.
+      const picks = featuredPicks.some(available)
+        ? featuredPicks
+        : shuffleArray(articlesData, seededRandom(APP_SESSION_ID));
+      pinnedToFeatured = picks.filter(available).slice(0, 2);
+      setFirstPicks(pinnedToFeatured.map(article => article.id));
+    } else {
+      for (const id of firstPicks) {
+        const article = articlesData.find(item => item.id === id);
+        if (article && available(article)) pinnedToFeatured.push(article);
+      }
+    }
+  }
+
   for (const article of [...pinnedToFeatured, ...featuredPicks]) {
     if (featured.length >= MAX_FEATURED_ARTICLES) break;
     if (claimed.has(article.id) || !isUnread(article)) continue;

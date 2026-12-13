@@ -125,15 +125,8 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
           {/* No hitSlop on adjacent buttons: 12px slop would overlap the 4px
               gap and let the later sibling claim taps on its neighbour's edge.
               All buttons already meet the 44px minimum touch target. */}
-          {onShare && (
-            <GlassIconButton
-              accessibilityLabel={STRINGS.SHARE_ARTICLE}
-              icon="share-outline"
-              iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
-              PressableComponent={ReaderPressable}
-              onPress={onShare}
-            />
-          )}
+          {/* Listen disappears on press. Keep it at the leading edge so
+              Share and Save stay put, including on a second quick tap. */}
           {!isPlayingHere && (
             <GlassIconButton
               accessibilityLabel={STRINGS.ARTICLE_LISTEN_A11Y}
@@ -141,6 +134,15 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
               iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
               PressableComponent={ReaderPressable}
               onPress={onToggleListen}
+            />
+          )}
+          {onShare && (
+            <GlassIconButton
+              accessibilityLabel={STRINGS.SHARE_ARTICLE}
+              icon="share-outline"
+              iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+              PressableComponent={ReaderPressable}
+              onPress={onShare}
             />
           )}
 

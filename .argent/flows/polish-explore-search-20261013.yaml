@@ -10,7 +10,7 @@ steps:
     args: { text: prayer }
   - await: { visible: { text: Prayer During Illness } }
   - tap: { id: search_close_btn }
-  - await: { visible: { text: Search the library } }
+  - await: { visible: { text: Search texts } }
   - tool: keyboard
     args: { text: zzzzqatestnomatch }
   - await: { visible: { text: No texts found } }

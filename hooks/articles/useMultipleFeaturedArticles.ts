@@ -122,8 +122,8 @@ export function useMultipleFeaturedArticles(
 
   // State to store the computed selection (only for refreshes)
   const [selectedArticles, setSelectedArticles] = useState<MultipleFeaturedArticlesResult>(() => {
-    // For initial load without cache, show first articles immediately
-    if (articlesData.length > 0 && refreshKey === 0) {
+    // Explore seeds its own visible cards after excluding the lead rail.
+    if (scope !== 'global' && articlesData.length > 0 && refreshKey === 0) {
       const immediateArticles = articlesData.slice(0, MAX_FEATURED_ARTICLES);
       return {
         articles: immediateArticles,
