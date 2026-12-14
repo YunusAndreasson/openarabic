@@ -60,6 +60,21 @@ export const fetchWithTimeout: typeof fetch = async (input, init) => {
   }
 };
 
+/** supabase-js's own default, named so the stored session can be read back. */
+const AUTH_STORAGE_KEY = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+
+/**
+ * The session as stored on the device, whether or not its access token is
+ * still good. For a launch that cannot reach the auth server: `getSession`
+ * answers null there, though the account is still signed in.
+ */
+export async function readStoredSession(): Promise<Session | null> {
+  const raw = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
+  if (!raw) return null;
+  const session = JSON.parse(raw) as Partial<Session> | null;
+  return session?.refresh_token && session.user?.id ? (session as Session) : null;
+}
+
 /**
  * Supabase client configuration and initialization
  * Relies on Supabase's built-in session management
@@ -67,6 +82,7 @@ export const fetchWithTimeout: typeof fetch = async (input, init) => {
 const client = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     storage: AsyncStorage,
+    storageKey: AUTH_STORAGE_KEY,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false, // Mobile apps don't need URL session detection

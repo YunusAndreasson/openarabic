@@ -113,9 +113,14 @@ export const useAccountScreen = () => {
   }, [cacheSize, clearCache, queryClient]);
 
   const handleSignOut = useCallback(() => {
+    // Sign-out drops writes still waiting for a connection, so say so first.
+    const unsynced = queryClient
+      .getMutationCache()
+      .getAll()
+      .some(mutation => mutation.state.isPaused);
     Alert.alert(
       STRINGS.SIGN_OUT,
-      STRINGS.SIGN_OUT_CONFIRMATION,
+      unsynced ? STRINGS.SIGN_OUT_UNSYNCED : STRINGS.SIGN_OUT_CONFIRMATION,
       [
         {
           text: STRINGS.CANCEL,
@@ -140,7 +145,7 @@ export const useAccountScreen = () => {
       ],
       { cancelable: true },
     );
-  }, [user]);
+  }, [queryClient, user]);
 
   const handleResetReadingProgress = () => {
     // No haptic here: opening a confirmation is not an error. The alert's red
@@ -171,6 +176,9 @@ export const useAccountScreen = () => {
                   return;
                 }
                 await ReadingProgressService.deleteAllProgress(user.id);
+                // The device's guest copy too, or the old positions come back on
+                // sign-out and are imported into the next account.
+                dispatch(guestProgressReset());
 
                 // Reset, not invalidate: the old positions must not stay on
                 // screen while the refetch is in flight, so the entries go back

@@ -38,8 +38,10 @@ export function useAuthFormFields(returnToReader = false, startAttempt?: StartRe
 
   const handleEmailChange = useCallback(
     (text: string) => {
-      setEmail(text);
-      if (emailError) validateEmail(text);
+      // An address has no spaces; keyboards and autofill like to add one.
+      const next = text.trim();
+      setEmail(next);
+      if (emailError) validateEmail(next);
     },
     [emailError, validateEmail, setEmail],
   );

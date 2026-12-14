@@ -84,7 +84,15 @@ const GetStartedChecklistComponent = ({
   const hasStartedCollapseRef = useRef(false);
 
   useEffect(() => {
-    if (!allDone || !isChecklistVisible || hasStartedCollapseRef.current) return;
+    // "Show tutorials again" reopens a card that already collapsed while this
+    // stayed mounted; without this it came back at zero height.
+    if (!allDone) {
+      hasStartedCollapseRef.current = false;
+      wasAllDoneAtMountRef.current = false;
+      collapseProgress.set(0);
+      return;
+    }
+    if (!isChecklistVisible || hasStartedCollapseRef.current) return;
     hasStartedCollapseRef.current = true;
 
     // Completed off-screen (e.g. via playlist tab): hide without ceremony

@@ -64,7 +64,8 @@ export function useOnboardingChecklist(articlesData: Article[]) {
   const articleIds = useMemo(() => articlesData.map(a => a.id), [articlesData]);
   const { data: progressMap, isLoading: isProgressLoading } = useBulkReadingProgress(articleIds);
 
-  const state = useSyncExternalStore(subscribeOnboarding, getCachedOnboardingState);
+  const userId = user?.id ?? null;
+  const state = useSyncExternalStore(subscribeOnboarding, () => getCachedOnboardingState(userId));
 
   useEffect(() => {
     setOnboardingStorageUser(user?.id ?? null);
@@ -98,7 +99,13 @@ export function useOnboardingChecklist(articlesData: Article[]) {
       : null;
     const isOldAccount =
       accountAgeDays !== null && accountAgeDays > ONBOARDING_CONFIG.ESTABLISHED_ACCOUNT_AGE_DAYS;
-    const isEstablished = isOldAccount || (hasWords && hasReadingHistory);
+    // Activity on an account minutes old is this person's own guest session,
+    // carried into the account they just made — not an established learner.
+    const hasEstablishedActivity =
+      hasWords &&
+      hasReadingHistory &&
+      (accountAgeDays === null || accountAgeDays > ONBOARDING_CONFIG.FRESH_ACCOUNT_AGE_DAYS);
+    const isEstablished = isOldAccount || hasEstablishedActivity;
 
     if (isEstablished) {
       void initializeOnboarding({ dismissed: true });

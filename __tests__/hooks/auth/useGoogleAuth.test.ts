@@ -53,6 +53,7 @@ function googleLibrary(signIn: () => Promise<unknown>) {
     GoogleSignin: {
       hasPlayServices: jest.fn(async () => true),
       signIn: jest.fn(signIn),
+      signOut: jest.fn(async () => null),
     },
     isCancelledResponse: (response: { type: string }) => response.type === 'cancelled',
   };

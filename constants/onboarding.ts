@@ -44,6 +44,8 @@ export const ONBOARDING_STATE_VERSION = 1;
 export const ONBOARDING_CONFIG = {
   /** Accounts older than this are treated as established and never see onboarding */
   ESTABLISHED_ACCOUNT_AGE_DAYS: 14,
+  /** Below this age (one hour), saved words and reading history prove nothing. */
+  FRESH_ACCOUNT_AGE_DAYS: 1 / 24,
   /** Pause after the third checkmark before the card collapses away */
   CHECKLIST_COLLAPSE_DELAY_MS: 900,
   /** Duration of the height/opacity collapse animation */

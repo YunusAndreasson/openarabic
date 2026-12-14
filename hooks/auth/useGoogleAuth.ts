@@ -147,6 +147,10 @@ export function useGoogleAuth(): UseGoogleAuthReturn {
       // Check Play Services availability (Android)
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
 
+      // google-signin remembers the last account and reuses it without asking,
+      // so after signing out there was no way to choose a different one.
+      await GoogleSignin.signOut().catch(() => undefined);
+
       // Sign in, retrying INTERNAL_ERROR once. A failed attempt is a
       // breadcrumb, not a report: useOAuthProvider reports the sign-in once.
       let response: GoogleSigninLibrary.SignInResponse | undefined;

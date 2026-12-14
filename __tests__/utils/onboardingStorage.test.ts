@@ -133,7 +133,7 @@ describe('onboardingStorage', () => {
     await delayedMark;
 
     expect(mockMemoryStore.has(`${ONBOARDING_STORAGE_KEY}:user-b`)).toBe(false);
-    expect(module.getCachedOnboardingState()).toBeNull();
+    expect(module.getCachedOnboardingState(null)).toBeNull();
     expect((await module.loadOnboardingState()).readFirstText).toBe(false);
   });
 
@@ -203,6 +203,6 @@ describe('onboardingStorage', () => {
     module.subscribeOnboarding(listener);
     await module.markOnboardingStep(OnboardingStep.READ_TEXT);
     expect(listener).toHaveBeenCalled();
-    expect(module.getCachedOnboardingState()?.readFirstText).toBe(true);
+    expect(module.getCachedOnboardingState(null)?.readFirstText).toBe(true);
   });
 });

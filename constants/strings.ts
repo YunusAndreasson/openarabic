@@ -598,6 +598,7 @@ export const STRINGS = {
   WORD_QUICK_SAVED: 'Saved to practice — long-press to undo',
   WORD_QUICK_REMOVED: 'Removed from practice',
   CHECK_EMAIL_CONFIRMATION: 'Check your email to confirm',
+  CONFIRMATION_SENT_TEMPLATE: 'We sent a confirmation link to {email}. Open it, then sign in here.',
   SELECTED_TO_HELP_PRACTICE_DUE: "Contains words you're practicing",
   CHOSEN_TO_REINFORCE_CHALLENGING: 'Helps reinforce challenging words',
   // Auth - shortened and clearer
@@ -608,6 +609,8 @@ export const STRINGS = {
   DONT_HAVE_ACCOUNT: 'New to OpenArabic?',
   YOUR_EMAIL: 'Email',
   YOUR_PASSWORD: 'Password',
+  SIGN_OUT_UNSYNCED:
+    'Some changes haven’t synced yet and will be lost if you sign out. Reconnect to keep them.',
   SIGN_OUT_CONFIRMATION:
     'Sign out of your account? Your guest Playlist and reading position stay on this device.',
   ENTER_VALID_EMAIL: 'Enter a valid email',
@@ -1418,6 +1421,7 @@ export const STRINGS = {
   DELETE_ACCOUNT_ENTER_CONFIRMATION: 'Type DELETE to confirm',
   DELETE_ACCOUNT_CONFIRMATION_WORD: 'DELETE',
   DELETE_ACCOUNT_CONFIRMATION_MISMATCH: 'Type DELETE exactly as shown',
+  SIGN_OUT_UNFINISHED: 'Couldn’t finish signing out.',
   DELETION_RETRY_MESSAGE: 'Account deletion is pending. You can keep reading or sign in.',
   DELETE_ACCOUNT_SUCCESS: 'Account deleted',
   FAILED_TO_DELETE_ACCOUNT: "Couldn't delete account. " + tryAgain,

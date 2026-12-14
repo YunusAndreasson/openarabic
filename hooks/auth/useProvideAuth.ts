@@ -5,7 +5,8 @@ import { restoreWidgetSession } from '@/services/widgets/publish';
 import * as Sentry from '@sentry/react-native';
 import { useEffect, useEffectEvent, useState, useMemo, useCallback } from 'react';
 
-import { supabase, setupSupabaseAppStateListener } from '@/services/supabase';
+import { readStoredSession, setupSupabaseAppStateListener, supabase } from '@/services/supabase';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { useAppDispatch } from '@/store/hooks';
 import { accountSwitched } from '@/store/accountActions';
 import type { AuthResult, UserSession } from '@/types/auth.types';
@@ -63,22 +64,27 @@ export function useProvideAuth(): AuthResult {
         // Modern supabase-js v2 auto-initializes on first use
         // Auto-refresh is enabled with autoRefreshToken: true in client config
         const { data, error } = await supabase.auth.getSession();
+        // An expired token that cannot refresh (offline, auth server down) is
+        // not a sign-out. Publishing null showed a signed-in learner the guest
+        // app and cancelled their reminders until the next successful refresh.
+        const found =
+          error && isAuthRetryableFetchError(error) ? await readStoredSession() : data.session;
 
         if (!isCurrent()) return;
-        if (error) {
+        if (error && !found) {
           Sentry.captureException(error, {
             tags: { location: 'auth_init_get_session' },
             level: 'error',
           });
           setSession(null);
-        } else if (data.session) {
-          authBreadcrumb('Successfully initialized with valid session');
-          if (await acceptSession(data.session.user.id)) {
-            await claimDevice(data.session.user.id);
+        } else if (found) {
+          authBreadcrumb('Successfully initialized with a stored session');
+          if (await acceptSession(found.user.id)) {
+            await claimDevice(found.user.id);
             if (!isCurrent()) return;
-            restoreWidgetSession(data.session.user.id);
-            widgetBridge?.openPublications(data.session.user.id);
-            setSession(data.session);
+            restoreWidgetSession(found.user.id);
+            widgetBridge?.openPublications(found.user.id);
+            setSession(found);
           }
         } else {
           authBreadcrumb('Initialized but no valid session found');

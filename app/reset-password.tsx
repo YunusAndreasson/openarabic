@@ -27,7 +27,19 @@ export default function ResetPasswordScreen(): JSX.Element {
   // that cold-launched the app — so a link tapped while the app was already
   // running (the usual case: "Forgot password", switch to Mail, tap the link)
   // was never read, and the screen bounced to /auth as "invalid or expired".
-  const { token, type } = useLocalSearchParams<{ token?: string; type?: string }>();
+  // `access_token` and `refresh_token` arrive in the fragment of Supabase's
+  // default link; `+native-intent` turns that into params.
+  const {
+    token,
+    type,
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  } = useLocalSearchParams<{
+    token?: string;
+    type?: string;
+    access_token?: string;
+    refresh_token?: string;
+  }>();
   const confirmPasswordRef = useRef<TextInputInstance>(null);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -36,56 +48,51 @@ export default function ResetPasswordScreen(): JSX.Element {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isValidSession, setIsValidSession] = useState(false);
+  // Whose password this changes, once the link has proved who it is for.
+  const [account, setAccount] = useState<string>();
 
   // Handle password reset link and verify session
   useEffect(() => {
+    const reject = (error: unknown, toastMessage: string = STRINGS.RESET_PASSWORD_LINK_INVALID) => {
+      void handleError(error, { toastMessage, showToast: true });
+      router.replace(ROUTE_PATHS.AUTH);
+    };
+
     const handleResetLink = async () => {
       try {
-        if (token && type === 'recovery') {
-          // Verify the OTP token to establish a session
-          const { error } = await supabase.auth.verifyOtp({
-            token_hash: token,
-            type: 'recovery',
-          });
+        // Supabase's default email link carries a session; a template that
+        // links straight to the app sends a token hash instead.
+        const verify =
+          accessToken && refreshToken && type === 'recovery'
+            ? () =>
+                supabase.auth.setSession({
+                  access_token: accessToken,
+                  refresh_token: refreshToken,
+                })
+            : token && type === 'recovery'
+              ? () => supabase.auth.verifyOtp({ token_hash: token, type: 'recovery' })
+              : undefined;
 
-          if (error) {
-            void handleError(error, {
-              toastMessage: STRINGS.RESET_PASSWORD_LINK_INVALID,
-              showToast: true,
-            });
-            router.replace(ROUTE_PATHS.AUTH);
-            return;
-          }
-
-          // Session established successfully
-          setIsValidSession(true);
+        // A session already on the device is not proof: a stale or broken link
+        // would offer to change the signed-in account's password.
+        if (!verify) {
+          reject(new Error('Invalid or expired reset link'));
           return;
         }
 
-        // If no URL or tokens, check if there's already a valid session
-        const { data } = await supabase.auth.getSession();
-        if (data.session) {
-          setIsValidSession(true);
-        } else {
-          // No session and no valid reset link
-          void handleError(new Error('Invalid or expired reset link'), {
-            toastMessage: STRINGS.RESET_PASSWORD_LINK_INVALID,
-            showToast: true,
-          });
-          router.replace(ROUTE_PATHS.AUTH);
+        const { data, error } = await verify();
+        if (error || !data.user) {
+          reject(error ?? new Error('Invalid or expired reset link'));
+          return;
         }
+        setAccount(data.user.email ?? '');
       } catch (error) {
-        void handleError(error, {
-          toastMessage: STRINGS.RESET_PASSWORD_LINK_VERIFY_FAILED,
-          showToast: true,
-        });
-        router.replace(ROUTE_PATHS.AUTH);
+        reject(error, STRINGS.RESET_PASSWORD_LINK_VERIFY_FAILED);
       }
     };
 
     void handleResetLink();
-  }, [router, token, type]);
+  }, [router, token, type, accessToken, refreshToken]);
 
   const validatePassword = useCallback((value: string): boolean => {
     const error = getPasswordError(value);
@@ -179,7 +186,7 @@ export default function ResetPasswordScreen(): JSX.Element {
   }, [password, confirmPassword, validatePassword, validateConfirmPassword, router]);
 
   // Show loading while verifying session
-  if (!isValidSession) {
+  if (account === undefined) {
     return (
       <ThemedView useSafeArea={true} style={styles.container}>
         <View style={styles.loadingContainer}>
@@ -202,6 +209,9 @@ export default function ResetPasswordScreen(): JSX.Element {
         <View style={styles.headerContainer}>
           <ThemedText align="center" type="heading1">
             {STRINGS.RESET_PASSWORD_TITLE}
+          </ThemedText>
+          <ThemedText align="center" colorName="secondaryText">
+            {account}
           </ThemedText>
         </View>
 

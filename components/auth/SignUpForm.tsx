@@ -5,10 +5,12 @@ import { AuthCredentialFields } from './AuthFormInputs';
 import { AuthSwitchPrompt } from './AuthSwitchPrompt';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
+import { ThemedText } from '@/components/primitives/ThemedText';
 import { LAYOUT } from '@/constants/layout';
 import type { StartReaderAuth } from '@/services/readerSaveAuth';
 import { STRINGS } from '@/constants/strings';
 import { useAuthFormFields } from '@/hooks/auth/useAuthFormFields';
+import { fillTemplate } from '@/utils/fillTemplate';
 
 /**
  * Sign Up Form Component
@@ -28,7 +30,7 @@ export function SignUpForm({
   startAttempt,
 }: { onSignIn?: () => void; startAttempt?: StartReaderAuth } = {}): JSX.Element {
   const fields = useAuthFormFields(true, startAttempt);
-  const { password, passwordError, loading, signUpWithEmail } = fields;
+  const { password, passwordError, loading, confirmationSentTo, signUpWithEmail } = fields;
 
   return (
     <View style={styles.container}>
@@ -53,6 +55,12 @@ export function SignUpForm({
         accessibilityLabel="Create account"
         onPress={() => void signUpWithEmail()}
       />
+
+      {confirmationSentTo ? (
+        <ThemedText align="center" accessibilityLiveRegion="polite" style={styles.button}>
+          {fillTemplate(STRINGS.CONFIRMATION_SENT_TEMPLATE, { email: confirmationSentTo })}
+        </ThemedText>
+      ) : null}
 
       {onSignIn && (
         <AuthSwitchPrompt

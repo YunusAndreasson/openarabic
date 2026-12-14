@@ -66,21 +66,23 @@ export const accountTeardown = createAccountTeardown(
     },
     async finish(owner, mode) {
       const { data, error } = await supabase.auth.getSession();
-      if (error && !(mode === 'delete' && endedSession(error))) throw error;
+      // Sign-out must work offline: an expired token that cannot refresh still
+      // has to be removed from this device, which the local scope below does.
+      if (error && mode !== 'signOut' && !(mode === 'delete' && endedSession(error))) throw error;
       if (data.session && data.session.user.id !== owner) return;
-      if (data.session && mode !== 'expired') {
-        const ended =
-          mode === 'delete'
-            ? await supabase.auth.signOut({ scope: 'local' })
-            : await supabase.auth.signOut();
-        if (ended.error && !(mode === 'delete' && endedSession(ended.error))) {
-          if (mode === 'delete')
-            throw new Error(
-              `Account was deleted but the local session could not be cleared: ${ended.error.message}`,
-            );
-          throw ended.error;
-        }
-        if (mode === 'signOut') await analytics.trackSignOut();
+      if (mode === 'signOut' && (data.session || error)) {
+        // This device only. The stored session is removed before the request,
+        // so a request that never arrives is not a failed sign-out.
+        const ended = await supabase.auth.signOut({ scope: 'local' });
+        if (ended.error && (await supabase.auth.getSession()).data.session) throw ended.error;
+        await analytics.trackSignOut();
+      }
+      if (mode === 'delete' && data.session) {
+        const ended = await supabase.auth.signOut({ scope: 'local' });
+        if (ended.error && !endedSession(ended.error))
+          throw new Error(
+            `Account was deleted but the local session could not be cleared: ${ended.error.message}`,
+          );
       }
       if (mode === 'delete')
         await analytics.track(ANALYTICS_EVENTS.ACCOUNT_DELETED, {

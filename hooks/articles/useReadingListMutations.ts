@@ -9,12 +9,7 @@ import { analytics } from '@/services/analytics';
 import { checkAuthentication } from '@/services/supabase';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useAppDispatch } from '@/store/hooks';
-import {
-  guestArticleRemoved,
-  guestArticlesAdded,
-  guestImportRecorded,
-} from '@/store/guestLibrarySlice';
-import { store } from '@/store/store';
+import { guestArticleRemoved, guestArticlesAdded } from '@/store/guestLibrarySlice';
 import type { Article } from '@/types/articles.types';
 import { guestBookmark } from '@/utils/guestLibrary';
 import type { ArticleId } from '@/types/branded.types';
@@ -100,16 +95,9 @@ export const useReadingListMutations = (): ReadingListMutationsResult => {
   const removeFromReadingListMutation = useMutation({
     ...readingListRemoveMutation,
     onSuccess: (_data, { userId, articleId }) => {
-      const guest = store
-        .getState()
-        .guestLibrary.bookmarks.find(item => item.article_id === articleId);
-      if (guest)
-        dispatch(
-          guestImportRecorded({
-            owner: userId,
-            receipt: { bookmarks: { [articleId]: guest.added_at }, progress: {} },
-          }),
-        );
+      // A bookmark saved before the account existed must go too, or it returns
+      // on sign-out and is imported into the next account.
+      dispatch(guestArticleRemoved(articleId));
       return onMutationSuccess(false, userId, articleId);
     },
     onError: (error: Error) => {

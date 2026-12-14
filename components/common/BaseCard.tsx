@@ -14,7 +14,9 @@ import type { ThemeColors } from '@/types/ui/theme.types';
 import { withAlpha } from '@/utils/colorUtils';
 
 // Static constants extracted outside component - zero per-render allocations
-const PRESSABLE_STYLE = { flex: 1 } as const;
+// Grow, not `flex: 1`: a zero basis collapsed the card to no height inside the
+// welcome intro, which left its spoken-answer switch invisible.
+const PRESSABLE_STYLE = { flexGrow: 1, flexShrink: 1 } as const;
 
 const ELEVATION_ROLE: Record<CardElevation, ElevationRole> = {
   none: 'NONE',

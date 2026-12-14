@@ -20,6 +20,8 @@ export interface UseAuthFormReturn {
   password: string;
   setPassword: (value: string) => void;
   loading: boolean;
+  /** The address a confirmation link went to; the account waits on it. */
+  confirmationSentTo: string;
   emailError: string;
   passwordError: string;
   validateEmail: (email: string) => boolean;
@@ -51,6 +53,7 @@ export function useAuthForm(
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmationSentTo, setConfirmationSentTo] = useState('');
 
   // Validation state
   const [emailError, setEmailError] = useState('');
@@ -234,7 +237,9 @@ export function useAuthForm(
         if (hasImmediateSession) {
           if (!returnToReader) router.replace(ROUTE_PATHS.EXPLORE_TAB);
         } else {
-          // Email confirmation required
+          // Email confirmation required. The toast goes after five seconds, so
+          // the form keeps saying what happens next.
+          setConfirmationSentTo(email);
           showSuccessToast(STRINGS.CHECK_EMAIL_CONFIRMATION, 5000);
         }
 
@@ -315,6 +320,7 @@ export function useAuthForm(
     password,
     setPassword,
     loading,
+    confirmationSentTo,
     emailError,
     passwordError,
     validateEmail,

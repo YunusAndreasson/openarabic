@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -76,11 +76,14 @@ export default function ExploreScreen(): JSX.Element {
   const checklist = useOnboardingChecklist(articlesData);
   const intro = useTutorial(TutorialId.WELCOME_INTRO);
   const { trigger: triggerIntro } = intro;
+  // Android keeps hidden tabs running and a Modal covers whatever is on top, so
+  // without this the intro opened over Account, Practice or the reader.
+  const focused = useIsFocused();
   useEffect(() => {
-    if (checklist.isEligible) {
+    if (focused && checklist.isEligible) {
       triggerIntro();
     }
-  }, [checklist.isEligible, triggerIntro]);
+  }, [focused, checklist.isEligible, triggerIntro]);
 
   // Every article rail on the tab, chosen together so no text appears twice
   const rails = useExploreRails(articlesData, refreshKey, checklist.isChecklistVisible);
@@ -214,7 +217,7 @@ export default function ExploreScreen(): JSX.Element {
         onRefresh={handleRefreshRequest}
       />
       <WelcomeIntro
-        visible={intro.isVisible}
+        visible={focused && intro.isVisible}
         onDismiss={intro.dismiss}
         onOpenFirstText={handleOpenFirstText}
       />

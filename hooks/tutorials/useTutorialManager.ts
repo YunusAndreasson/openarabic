@@ -27,6 +27,8 @@ interface TutorialManagerState {
   completedTutorials: Partial<Record<TutorialId, boolean>>;
   /** Whether initial state has been loaded from AsyncStorage */
   isLoaded: boolean;
+  /** Account the map was loaded for; it is stale for any other. */
+  owner: string | null;
 }
 
 /**
@@ -41,7 +43,9 @@ export function useTutorialManager() {
   const [state, setState] = useState<TutorialManagerState>({
     completedTutorials: {},
     isLoaded: false,
+    owner: null,
   });
+  const isLoaded = state.isLoaded && state.owner === userId;
 
   // Load tutorial states from AsyncStorage on mount
   useEffect(() => {
@@ -63,6 +67,7 @@ export function useTutorialManager() {
         setState({
           completedTutorials: { ...states, ...completedDuringLoad },
           isLoaded: true,
+          owner: userId,
         });
       }
     }
@@ -81,9 +86,9 @@ export function useTutorialManager() {
    */
   const shouldShowTutorial = useCallback(
     (tutorialId: TutorialId): boolean => {
-      return state.isLoaded && !state.completedTutorials[tutorialId];
+      return isLoaded && !state.completedTutorials[tutorialId];
     },
-    [state.isLoaded, state.completedTutorials],
+    [isLoaded, state.completedTutorials],
   );
 
   /**
@@ -126,8 +131,8 @@ export function useTutorialManager() {
       shouldShowTutorial,
       completeTutorial,
       resetAllTutorials,
-      isLoaded: state.isLoaded,
+      isLoaded,
     }),
-    [shouldShowTutorial, completeTutorial, resetAllTutorials, state.isLoaded],
+    [shouldShowTutorial, completeTutorial, resetAllTutorials, isLoaded],
   );
 }

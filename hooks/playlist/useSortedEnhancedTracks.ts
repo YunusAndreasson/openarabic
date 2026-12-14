@@ -30,7 +30,9 @@ export function useSortedEnhancedTracks() {
     pending,
     guestOrder,
   } = useReadingList(user?.id);
-  const resolvedOrder = user && customOrder.length > 0 ? customOrder : guestOrder;
+  // A guest's drag order belongs to the guest; the import already folds it into
+  // the account's. Falling back to it pinned old items above newer saves.
+  const resolvedOrder = user ? customOrder : guestOrder;
 
   const sortedReadingList = useMemo(() => {
     if (!readingList.length) return [];

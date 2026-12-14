@@ -30,7 +30,9 @@ async function isTutorialCompleted(
 ): Promise<boolean> {
   try {
     const config = TUTORIALS[tutorialId];
-    return await readFlag(scopedKey(config.storageKey, userId));
+    if (await readFlag(scopedKey(config.storageKey, userId))) return true;
+    // A tip already seen as a guest is not news once they make an account.
+    return userId ? await readFlag(config.storageKey) : false;
   } catch (error) {
     void handleError(error, {
       showToast: false,
@@ -70,9 +72,10 @@ export async function resetAllTutorials(userId?: string | null): Promise<void> {
   try {
     const tutorialIds = Object.keys(TUTORIALS) as TutorialId[];
     await Promise.all(
-      tutorialIds.map(id => {
-        const config = TUTORIALS[id];
-        return clearFlag(scopedKey(config.storageKey, userId));
+      tutorialIds.flatMap(id => {
+        const { storageKey } = TUTORIALS[id];
+        const keys = userId ? [scopedKey(storageKey, userId), storageKey] : [storageKey];
+        return keys.map(clearFlag);
       }),
     );
   } catch (error) {

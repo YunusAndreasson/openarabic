@@ -143,7 +143,10 @@ export function createReaderSaveJournal(
           old.phase === 'auth'
         )
           return old;
-        if (old?.owner && !owner) return old;
+        // An exchange in flight already has its owner; leave it alone. Anything
+        // else owned, met while signed out, is left over from an ended session
+        // and would swallow every guest save from here on.
+        if (old?.owner && !owner && old.phase === 'auth') return old;
         if (old?.owner && old.owner === owner && old.phase === 'ready')
           return old.keepReading ? { ...old, keepReading: false } : old;
         return {

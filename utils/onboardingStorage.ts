@@ -98,9 +98,14 @@ export function subscribeOnboarding(listener: () => void): () => void {
   return progress.subscribe(listener);
 }
 
-/** Synchronous snapshot for useSyncExternalStore; null until first load. */
-export function getCachedOnboardingState(): OnboardingProgressState | null {
-  return progress.get();
+/**
+ * Synchronous snapshot for useSyncExternalStore; null until first load, and
+ * null for anyone but the account it was loaded for. The first render after a
+ * sign-out still holds the previous account's state otherwise, which replayed
+ * the welcome intro to the person who had just finished it.
+ */
+export function getCachedOnboardingState(userId: string | null): OnboardingProgressState | null {
+  return userId === activeUserId ? progress.get() : null;
 }
 
 /**
@@ -117,7 +122,14 @@ async function loadOnboardingStateForScope(scope: AccountScope): Promise<Onboard
   const cached = progress.get();
   if (isCurrentScope(scope) && cached) return cached;
   const revisionAtStart = stateRevision;
-  const loadedState = await progressStore(scope.storageKey).read();
+  let loadedState = await progressStore(scope.storageKey).read();
+  // Listening has no server record, so what a guest did is carried over here;
+  // the other steps come back from the account's own data.
+  const guestKey = scopedKey(ONBOARDING_STORAGE_KEY, null);
+  if (!loadedState.initializedAt && scope.storageKey !== guestKey) {
+    const guest = await progressStore(guestKey).read();
+    if (guest.listenToAudio) loadedState = { ...loadedState, listenToAudio: true };
+  }
 
   // Ignore reads made stale by either an account switch or a newer mutation.
   if (isCurrentScope(scope) && revisionAtStart === stateRevision) {

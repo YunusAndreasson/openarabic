@@ -28,6 +28,7 @@ jest.mock('@/services/supabase', () => ({
   supabase: {
     auth: {
       verifyOtp: jest.fn(),
+      setSession: jest.fn(),
       getSession: jest.fn(),
       updateUser: jest.fn(),
     },
@@ -95,9 +96,9 @@ describe('ResetPasswordScreen', () => {
   test('verifies a recovery link that arrives while the app is already running', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ token: 'hash-123', type: 'recovery' });
     jest.mocked(supabase.auth.verifyOtp).mockResolvedValue({
-      data: { user: null, session: null },
+      data: { user: { email: 'a@example.com' }, session: null },
       error: null,
-    });
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.verifyOtp>>);
 
     const { findByTestId } = await render(<ResetPasswordScreen />);
 
@@ -120,12 +121,46 @@ describe('ResetPasswordScreen', () => {
     expect(supabase.auth.verifyOtp).not.toHaveBeenCalled();
   });
 
+  test('accepts the session carried by the default email link', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      access_token: 'aaa',
+      refresh_token: 'rrr',
+      type: 'recovery',
+    });
+    jest.mocked(supabase.auth.setSession).mockResolvedValue({
+      data: { user: { email: 'a@example.com' }, session: null },
+      error: null,
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.setSession>>);
+
+    const { findByTestId, getByText } = await render(<ResetPasswordScreen />);
+
+    expect(await findByTestId('new-password-input')).toBeTruthy();
+    expect(getByText('a@example.com')).toBeTruthy();
+    expect(supabase.auth.setSession).toHaveBeenCalledWith({
+      access_token: 'aaa',
+      refresh_token: 'rrr',
+    });
+  });
+
+  test('a link without a token cannot change the signed-in account', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ error_code: 'otp_expired' });
+    jest.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { user: { id: 'u1' } } },
+      error: null,
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.getSession>>);
+
+    const { queryByTestId } = await render(<ResetPasswordScreen />);
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.AUTH));
+    expect(queryByTestId('new-password-input')).toBeNull();
+  });
+
   test('"Done" on the confirm field submits the new password', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ token: 'hash-123', type: 'recovery' });
     jest.mocked(supabase.auth.verifyOtp).mockResolvedValue({
-      data: { user: null, session: null },
+      data: { user: { email: 'a@example.com' }, session: null },
       error: null,
-    });
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.verifyOtp>>);
     jest.mocked(supabase.auth.updateUser).mockResolvedValue({
       data: { user: null },
       error: null,
