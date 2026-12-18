@@ -61,6 +61,7 @@ import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { TutorialId } from '@/constants/tutorials';
 import { useKeepScreenAwake } from '@/hooks/common/useKeepScreenAwake';
+import { useWidgetOpenTracking } from '@/hooks/review/useWidgetOpenTracking';
 import {
   micHoldsAudioSession,
   useReview,
@@ -1129,12 +1130,17 @@ export default function ReviewScreen(): JSX.Element {
     rootId,
     dueRoot,
     source,
+    widget,
+    v,
   } = useLocalSearchParams<{
     fromRemember?: string;
     rootId?: string;
     dueRoot?: string;
     source?: string;
+    widget?: string;
+    v?: string;
   }>();
+  useWidgetOpenTracking(widget, v);
   const guidedRoot =
     Number.isSafeInteger(Number(rootId)) && Number(rootId) > 0
       ? (Number(rootId) as RootId)

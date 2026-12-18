@@ -1,6 +1,6 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import { render } from '@testing-library/react-native';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import WordWidgetLink from '@/app/widget/[action]';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { useAuth } from '@/hooks/auth/useAuth';
@@ -8,7 +8,6 @@ import { analytics } from '@/services/analytics';
 import { widgetBridge } from '@/services/widgets/native';
 jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(),
-  router: { dismissTo: jest.fn() },
   Redirect: jest.fn(() => null),
 }));
 jest.mock('@/hooks/auth/useAuth', () => ({ useAuth: jest.fn() }));
@@ -26,39 +25,25 @@ beforeEach(() => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'practice', v: 'token' });
   jest.mocked(widgetBridge!.matchesOwner).mockReturnValue(true);
 });
-test.each(['streak', 'practice'])('%s opens only the Practice dashboard', async action => {
+test.each(['streak', 'practice'])('%s opens Review and leaves the count to it', async action => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ action, v: 'token' });
   await render(<WordWidgetLink />);
-  expect(router.dismissTo).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_TAB);
-  expect(Redirect).not.toHaveBeenCalled();
-  expect(analytics.track).toHaveBeenCalledWith(
-    expect.anything(),
-    expect.objectContaining({
-      destination: ROUTE_PATHS.PRACTICE_TAB,
-      edition: 'personal',
-      ...(action === 'streak' ? { widget_type: 'StudyStreak' } : {}),
-    }),
-  );
+  expect(destination()).toEqual({
+    pathname: ROUTE_PATHS.REVIEW,
+    params: { source: 'widget', widget: action, v: 'token' },
+  });
+  expect(analytics.track).not.toHaveBeenCalled();
 });
-test('a stale streak link opens Practice without exposing private data', async () => {
-  jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'streak', v: 'old' });
-  jest.mocked(widgetBridge!.matchesOwner).mockReturnValue(false);
-  await render(<WordWidgetLink />);
-  expect(router.dismissTo).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_TAB);
-  expect(analytics.track).toHaveBeenCalledWith(
-    expect.anything(),
-    expect.objectContaining({ edition: 'public' }),
-  );
-});
-test('a cold streak link waits for session restoration and navigates once', async () => {
+test('a cold streak link waits for session restoration', async () => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'streak' });
   jest.mocked(useAuth).mockReturnValueOnce({ isLoading: true } as ReturnType<typeof useAuth>);
   const { rerender } = await render(<WordWidgetLink />);
-  expect(router.dismissTo).not.toHaveBeenCalled();
+  expect(Redirect).not.toHaveBeenCalled();
   await rerender(<WordWidgetLink />);
-  await rerender(<WordWidgetLink />);
-  expect(router.dismissTo).toHaveBeenCalledTimes(1);
-  expect(router.dismissTo).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_TAB);
+  expect(destination()).toEqual({
+    pathname: ROUTE_PATHS.REVIEW,
+    params: { source: 'widget', widget: 'streak' },
+  });
 });
 test('unrecognized intents recover to Explore without counting a widget open', async () => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'unknown' });

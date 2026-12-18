@@ -1403,7 +1403,8 @@ export function useReview({
 
     // The pending grade is already committed above. Start the native exit now.
     if (onClose) onClose();
-    else if (fromRemember) router.dismissTo(ROUTE_PATHS.PRACTICE_TAB);
+    // A widget launch sits on the Explore anchor; land on Practice instead.
+    else if (fromRemember || source === 'widget') router.dismissTo(ROUTE_PATHS.PRACTICE_TAB);
     else dismissOrReplace(ROUTE_PATHS.PRACTICE_TAB);
   };
 
