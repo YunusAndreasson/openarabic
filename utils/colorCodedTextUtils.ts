@@ -38,6 +38,26 @@ function alternatives(part: string): string[] {
   return values;
 }
 
+interface Phrase {
+  value: string;
+  words: string[];
+  /** What separates consecutive words: whitespace, or literal punctuation such as "+" in "a+b". */
+  gaps: string[];
+}
+
+function phrase(value: string): Phrase {
+  const found = Array.from(value.matchAll(WORD), m => ({
+    word: m[0].replaceAll('’', "'"),
+    start: m.index,
+    end: m.index + m[0].length,
+  }));
+  return {
+    value,
+    words: found.map(f => f.word),
+    gaps: found.slice(1).map((f, k) => value.slice(found[k]?.end, f.start)),
+  };
+}
+
 const spanCache = new WeakMap<FormattedAnalysis, { text: string; spans: EnglishSpan[] }>();
 
 function alignEnglish(formatted: FormattedAnalysis, text: string): EnglishSpan[] {
@@ -52,7 +72,9 @@ function alignEnglish(formatted: FormattedAnalysis, text: string): EnglishSpan[]
     .filter(s => s.type === 'components')
     .map(s => ({
       colorName: s.colorName,
-      choices: alternatives(s.englishPart ?? '').sort((a, b) => b.length - a.length),
+      choices: alternatives(s.englishPart ?? '')
+        .sort((a, b) => b.length - a.length)
+        .map(phrase),
     }));
   const spans: EnglishSpan[] = [];
   const claimed = new Set<number>();
@@ -61,27 +83,20 @@ function alignEnglish(formatted: FormattedAnalysis, text: string): EnglishSpan[]
     for (const [i, token] of tokens.entries()) {
       if (claimed.has(i)) continue;
       for (const choice of section.choices) {
-        if (selected && choice !== selected) continue;
-        if (!choice.startsWith(token.word)) continue;
-        let last = i;
-        if (choice !== token.word) {
-          const words = choice.split(' ');
-          if (
-            words.length < 2 ||
-            !words.every((word, offset) => {
-              const next = tokens[i + offset];
-              const prev = tokens[i + offset - 1];
-              return (
-                next?.word === word &&
-                !claimed.has(i + offset) &&
-                (!offset || (prev && /^\s+$/.test(text.slice(prev.end, next.start))))
-              );
-            })
-          )
-            continue;
-          last += words.length - 1;
-        }
-        selected = choice;
+        if (selected && choice.value !== selected) continue;
+        if (choice.words[0] !== token.word) continue;
+        const fits = choice.words.every((word, offset) => {
+          if (!offset) return true;
+          const next = tokens[i + offset];
+          const prev = tokens[i + offset - 1];
+          if (!next || !prev || next.word !== word || claimed.has(i + offset)) return false;
+          const gap = text.slice(prev.end, next.start);
+          const expected = choice.gaps[offset - 1] ?? ' ';
+          return /^\s+$/.test(expected) ? /^\s+$/.test(gap) : gap.toLowerCase() === expected;
+        });
+        if (!fits) continue;
+        const last = i + choice.words.length - 1;
+        selected = choice.value;
         for (let k = i; k <= last; k++) claimed.add(k);
         spans.push({
           start: token.start,
@@ -92,7 +107,8 @@ function alignEnglish(formatted: FormattedAnalysis, text: string): EnglishSpan[]
       }
       // Reserve later occurrences for another component claiming the same word.
       const match = selected;
-      if (match && sections.some((s, j) => j > index && s.choices.includes(match))) break;
+      if (match && sections.some((s, j) => j > index && s.choices.some(c => c.value === match)))
+        break;
     }
   }
   spans.sort((a, b) => a.start - b.start);
