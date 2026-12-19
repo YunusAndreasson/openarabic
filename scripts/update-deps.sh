@@ -77,7 +77,7 @@ const pinned = {
   jest: '~30.5.2',
   '@jest/globals': '30.5.2',
   '@types/jest': '30.0.0',
-  eslint: '10.16.0',
+  eslint: '10.17.0',
 };
 
 // Ranges another package dictates, derived rather than typed in so they cannot

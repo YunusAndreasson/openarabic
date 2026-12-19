@@ -1,5 +1,5 @@
 diff --git a/android/build.gradle b/android/build.gradle
-index 00c83a5..4e846cb 100644
+index c1469db..516de49 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
 @@ -1,10 +1,22 @@
@@ -23,7 +23,7 @@ index 00c83a5..4e846cb 100644
 +apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 +
  group = 'expo.modules.widgets'
- version = '58.0.31'
+ version = '58.0.34'
  
 @@ -64,6 +76,7 @@ android {
  
@@ -53,10 +53,10 @@ index 2fa6c08..8ec4b05 100644
        android:name="expo.modules.widgets.notifications.ExpoWidgetsNotificationReceiver"
        android:exported="false" />
 diff --git a/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt b/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
-index 3df9e4a..5b92250 100644
+index 2122f9d..2de39a1 100644
 --- a/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
 +++ b/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
-@@ -151,7 +151,7 @@ private fun ReadableMap.toPeekNodes(converterContext: WidgetConverterContext, so
+@@ -155,7 +155,7 @@ private fun ReadableMap.toPeekNodes(converterContext: WidgetConverterContext, so
      "RowView" -> listOf(toPeekRow(converterContext, source))
      "SpacerView" -> listOf(toPeekSpacer(converterContext))
      "SwitchView" -> listOf(toPeekSwitch(converterContext))
@@ -65,11 +65,11 @@ index 3df9e4a..5b92250 100644
      "Button", "FilledTonalButton", "OutlinedButton", "ElevatedButton", "TextButton" -> listOf(
        toPeekButton(converterContext, source)
      )
-@@ -213,8 +213,21 @@ private fun ReadableMap.toPeekSpacer(converterContext: ConverterContext): Emitta
+@@ -217,8 +217,21 @@ private fun ReadableMap.toPeekSpacer(converterContext: WidgetConverterContext):
    }
  }
  
--private fun ReadableMap.toPeekText(converterContext: ConverterContext): EmittableText {
+-private fun ReadableMap.toPeekText(converterContext: WidgetConverterContext): EmittableText {
 +private fun ReadableMap.toPeekText(converterContext: WidgetConverterContext, source: InteractionSource): Emittable {
    val props = props<TextProps>(converterContext)
 +  if (source.name == WordWidgetReveal.NAME && props.fontFamily == "Amiri-Regular") {
@@ -88,13 +88,12 @@ index 3df9e4a..5b92250 100644
    val typography = props.typography?.toGlanceTypography()
    return EmittableText().also {
      it.text = props.textContent()
-@@ -295,9 +308,19 @@ private fun ImageContentScale.toGlanceContentScale(): ContentScale {
+@@ -299,17 +312,27 @@ private fun ImageContentScale.toGlanceContentScale(): ContentScale {
  private fun ReadableMap.toPeekButton(converterContext: WidgetConverterContext, source: InteractionSource): Emittable {
    val props = props<WidgetButtonProps>(converterContext)
    val children = children()
 -  val action =
 -    props.target?.let { target -> WidgetInteraction(source, target).toGlanceAction(converterContext.applicationContext) }
--  val modifier = props.buttonModifier(converterContext)
 +  val word = (source as? InteractionSource.Widget)?.takeIf { it.name == WordWidgetReveal.NAME }
 +  val action = if (word != null) {
 +    when (props.target) {
@@ -104,7 +103,16 @@ index 3df9e4a..5b92250 100644
 +      else -> null
 +    }
 +  } else props.target?.let { target -> WidgetInteraction(source, target).toGlanceAction(converterContext.applicationContext) }
-+  var modifier = props.buttonModifier(converterContext)
+   // Glance uses the last click action. The press action goes first, so a click modifier such as
+   // `openURL` replaces it.
+-  val modifier = props.buttonModifier(converterContext).let {
++  var modifier = props.buttonModifier(converterContext).let {
+     when {
+       !props.enabled -> it.withoutActions()
+       action != null -> GlanceModifier.clickable(action).then(it)
+       else -> it
+     }
+   }
 +  if (props.target == "reveal") word?.revealLabel?.let { label ->
 +    modifier = modifier.semantics { contentDescription = label }
 +  }
@@ -363,10 +371,10 @@ index edabde8..2f72211 100644
 +  return WordRevealFrame(face, null, if (active == null) Long.MAX_VALUE else calendar.timeInMillis, now)
 +}
 diff --git a/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt b/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
-index b0b6479..a71f0f5 100644
+index 7bb4cd5..61d6506 100644
 --- a/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
 +++ b/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
-@@ -16,7 +16,7 @@ internal const val WIDGET_INTERACTION_NOTIFICATION_ID_EXTRA = "expo.modules.widg
+@@ -17,7 +17,7 @@ internal const val WIDGET_INTERACTION_NOTIFICATION_ID_EXTRA = "expo.modules.widg
  internal sealed interface InteractionSource {
    val name: String
  

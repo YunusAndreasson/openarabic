@@ -214,6 +214,7 @@ export const createScheduledNotificationMock = (
     body: null,
     data,
     sound: null,
+    image: null,
     launchImageName: null,
     badge: null,
     attachments: [],

@@ -8,7 +8,7 @@ Response API, which maintains state across multiple interactions.
 import logging
 import os
 import threading
-from typing import Any
+from typing import Any, cast
 
 from openai import OpenAI
 
@@ -285,11 +285,9 @@ class ResponsesAPIManager:
         usage_obj = response.usage
         try:
             if hasattr(usage_obj, "to_dict"):
-                result: dict[str, Any] = usage_obj.to_dict()
-                return result
+                return cast("dict[str, Any]", usage_obj.to_dict())
             if hasattr(usage_obj, "model_dump"):
-                result = usage_obj.model_dump()  # pydantic-style
-                return result
+                return cast("dict[str, Any]", usage_obj.model_dump())  # pydantic-style
             if isinstance(usage_obj, dict):
                 return usage_obj
         except Exception:

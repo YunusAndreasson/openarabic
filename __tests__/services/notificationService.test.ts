@@ -591,6 +591,7 @@ describe('notificationService', () => {
             categoryIdentifier: null,
             threadIdentifier: null,
             sound: null,
+            image: null,
             data: type === undefined ? {} : { type },
           },
         },

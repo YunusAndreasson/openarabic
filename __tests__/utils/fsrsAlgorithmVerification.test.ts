@@ -112,8 +112,8 @@ describe('FSRS Algorithm Verification', () => {
   });
 
   describe('Mathematical Properties (Invariants)', () => {
-    test('retrievability is always between 0 and 1', () => {
-      fc.assert(
+    test('retrievability is always between 0 and 1', async () => {
+      await fc.assert(
         fc.property(
           fc.float({ min: Math.fround(0.1), max: Math.fround(365), noNaN: true }), // Stability (days)
           fc.integer({ min: 0, max: 365 }), // Days elapsed
@@ -183,8 +183,8 @@ describe('FSRS Algorithm Verification', () => {
       expect(highR).toBeGreaterThan(lowR);
     });
 
-    test('retrievability at t = stability is always 0.9 (FSRS design property)', () => {
-      fc.assert(
+    test('retrievability at t = stability is always 0.9 (FSRS design property)', async () => {
+      await fc.assert(
         fc.property(
           fc.float({ min: Math.fround(0.1), max: Math.fround(100), noNaN: true }), // Stability
           stability => {
@@ -390,8 +390,8 @@ describe('FSRS Algorithm Verification', () => {
   });
 
   describe('Regression Tests', () => {
-    test('should not return NaN for any valid input', () => {
-      fc.assert(
+    test('should not return NaN for any valid input', async () => {
+      await fc.assert(
         fc.property(
           fc.float({ min: Math.fround(0.1), max: Math.fround(365), noNaN: true }),
           fc.integer({ min: 0, max: 365 }),
