@@ -28,4 +28,4 @@ done
 
 command -v gh >/dev/null || { echo "error: missing required command: gh" >&2; exit 1; }
 
-exec gh workflow run release.yml -f "platform=$PLATFORM"
+exec gh workflow run release.yml --ref main -f "platform=$PLATFORM"

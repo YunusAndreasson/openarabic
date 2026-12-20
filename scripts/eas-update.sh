@@ -62,15 +62,14 @@ if [[ -n "$dirty" ]]; then
   exit 1
 fi
 
-upstream="$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
-if [[ -z "$upstream" ]]; then
-  echo "error: the current branch has no upstream. Push it with: git push -u origin HEAD" >&2
+if [[ "$(git branch --show-current)" != main ]]; then
+  echo "error: production updates must run from main." >&2
   exit 1
 fi
-git fetch --quiet "${upstream%%/*}"
-if [[ "$(git rev-parse HEAD)" != "$(git rev-parse '@{upstream}')" ]]; then
-  echo "error: HEAD does not match $upstream (ahead/behind below). Push or pull first." >&2
-  git rev-list --left-right --count 'HEAD...@{upstream}' >&2
+git fetch --quiet origin refs/heads/main:refs/remotes/origin/main
+if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
+  echo "error: HEAD does not match origin/main (ahead/behind below). Push or pull first." >&2
+  git rev-list --left-right --count HEAD...origin/main >&2
   exit 1
 fi
 

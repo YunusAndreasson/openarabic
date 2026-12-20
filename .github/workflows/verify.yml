@@ -1,4 +1,4 @@
-# The gate a developer runs, on every push to root and every pull request:
+# The gate a developer runs, on every push to main and every pull request:
 # `yarn verify`, i.e. the runtime gate, typecheck (source and tests), lint,
 # the deprecated-API check, knip and the whole Jest suite. release.yml runs the
 # same command before a build; this runs it without being asked.
@@ -10,7 +10,7 @@ name: verify
 
 on:
   push:
-    branches: [root]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

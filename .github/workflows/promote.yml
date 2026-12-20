@@ -48,6 +48,7 @@ concurrency:
 jobs:
   # A fork has no Play service account; skip instead of failing.
   secrets:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

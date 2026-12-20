@@ -190,7 +190,14 @@ describe('eas-update.sh', () => {
     expect(result.stderr).toContain('not clean');
   });
 
-  it('refuses when HEAD is not the upstream', () => {
+  it('refuses another branch even when pushed and identical to main', () => {
+    git('switch', '-c', 'topic');
+    git('push', '--quiet', '-u', 'origin', 'topic');
+    expect(ota('Fix').stderr).toContain('must run from main');
+    expect(existsSync(easLog)).toBe(false);
+  });
+
+  it('refuses when HEAD is not origin/main', () => {
     git('commit', '--quiet', '--allow-empty', '-m', 'unpushed');
     const result = ota('Fix', '--dry-run');
     expect(result.status).toBe(1);

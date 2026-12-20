@@ -16,7 +16,7 @@ on:
           - android
         default: all
   push:
-    branches: [root]
+    branches: [main]
     paths: ['package.json']
 
 permissions:
@@ -31,6 +31,7 @@ jobs:
   # A fork has none of the secrets below, so there is nothing to build or
   # submit. This job says so and the release job is skipped, not failed.
   secrets:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -125,12 +126,11 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           NEW_VERSION=$(node -p "require('./package.json').version")
-          CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
 
           git add package.json app.json
           git commit -m "chore: bump version to $NEW_VERSION"
           git tag "v$NEW_VERSION"
-          git push origin $CURRENT_BRANCH
+          git push origin HEAD:refs/heads/main
           git push origin "v$NEW_VERSION"
 
           echo "version=$NEW_VERSION" >> $GITHUB_OUTPUT

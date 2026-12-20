@@ -30,6 +30,7 @@ concurrency:
 jobs:
   # A fork has none of the secrets below; skip instead of failing.
   secrets:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
