@@ -257,7 +257,7 @@ index edabde8..2f72211 100644
    override fun provideRoot(
      context: Context,
      id: AppWidgetId,
-@@ -24,10 +94,109 @@ internal class ExpoWidgetsPeekWidget(
+@@ -24,10 +94,113 @@ internal class ExpoWidgetsPeekWidget(
      val appContext = context.applicationContext
      val layout = WidgetsLayoutRegistry.layout(appContext, widgetName)
        ?: return createErrorRoot("No layout found for $widgetName")
@@ -361,14 +361,18 @@ index edabde8..2f72211 100644
 +  val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(now))
 +  val stored = WidgetsLayoutRegistry.props(context, "StudyStreak")
 +  val frames = stored?.get("days") as? Map<*, *>
-+  val active = frames?.get(day) as? Map<*, *>
++  val scheduled = frames?.get(day) as? Map<*, *>
++  val lastDay = frames?.keys?.filterIsInstance<String>()?.maxOrNull()
++  val active = scheduled ?: if (lastDay != null && day > lastDay) {
++    (frames?.get(lastDay) as? Map<*, *>)?.takeIf { (it["count"] as? Number)?.toInt() == 0 }
++  } else null
 +  val generation = WordWidgetReveal.prefs(context).getString("generation", "")
 +  val locked = context.getSystemService(KeyguardManager::class.java).isDeviceLocked
 +  if (active != null && locked) WordWidgetConfiguration.refreshOnUnlock(context)
 +  val face = if (active != null && !generation.isNullOrEmpty() && active["generation"] == generation && !locked) {
 +    active.entries.associate { it.key.toString() to it.value }
 +  } else WidgetsLayoutRegistry.initialProps(context, "StudyStreak").orEmpty()
-+  return WordRevealFrame(face, null, if (active == null) Long.MAX_VALUE else calendar.timeInMillis, now)
++  return WordRevealFrame(face, null, if (scheduled == null) Long.MAX_VALUE else calendar.timeInMillis, now)
 +}
 diff --git a/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt b/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
 index 7bb4cd5..61d6506 100644

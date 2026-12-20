@@ -51,7 +51,7 @@ describe('Study streak Home Screen widget', () => {
     expect(face.week.every(day => day.active)).toBe(true);
   });
   test.each([new Date(2026, 2, 28, 21), new Date(2026, 9, 24, 21), new Date(2026, 11, 31, 21)])(
-    'rolls at local midnight and retires old data after a week (%s)',
+    'rolls at local midnight and keeps a zero-day streak after a week (%s)',
     start => {
       const entries = streakTimeline(new Set([toLocalDateString(start)]), 'g', start);
       expect(entries[0]?.props.done).toBe(true);
@@ -62,7 +62,10 @@ describe('Study streak Home Screen widget', () => {
           new Date(start.getFullYear(), start.getMonth(), start.getDate() + i + 1),
         );
       });
-      expect(entries.at(-1)?.props).toMatchObject({ generation: '', date: '', week: [] });
+      const last = entries.at(-1)?.props;
+      expect(last).toMatchObject({ generation: 'g', count: 0, best: 'Best 1 day' });
+      expect(last?.week.map(day => day.label)).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+      expect(last?.week.every(day => !day.active)).toBe(true);
     },
   );
 });

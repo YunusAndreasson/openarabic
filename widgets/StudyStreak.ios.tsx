@@ -69,6 +69,7 @@ function layout(
   const chart = (
     <HStack spacing={wide ? 8 : 4}>
       {props.week.map((day, i) => {
+        const current = !props.timeless && i === 6;
         const diameter = day.active ? (wide ? 15 : 10) : 3;
         const slot = wide ? 15 : 11;
         return (
@@ -88,8 +89,8 @@ function layout(
             />
             <Text
               modifiers={[
-                font({ size: 10, weight: i === 6 ? 'bold' : 'regular' }),
-                ...tint(i === 6 ? ink : muted),
+                font({ size: 10, weight: current ? 'bold' : 'regular' }),
+                ...tint(current ? ink : muted),
                 ...fit,
               ]}
             >

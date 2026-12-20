@@ -45,15 +45,21 @@ export function streakFace(keys: Set<string>, generation: string, now: Date): St
   };
 }
 
-// A full rolling week and a neutral final entry. Never keep showing a dated
-// prompt indefinitely if the app hasn't had a chance to refresh the history.
+// After a week the chart is empty. Keep a Monday–Sunday chart without
+// implying the final scheduled weekday is still today.
 export function streakTimeline(keys: Set<string>, generation: string, now: Date) {
-  return Array.from({ length: 9 }, (_, offset) => {
+  return Array.from({ length: 8 }, (_, offset) => {
     const date = new Date(now);
     if (offset) {
       date.setDate(date.getDate() + offset);
       date.setHours(0, 0, 0, 0);
     }
-    return { date, props: offset === 8 ? streakSeed : streakFace(keys, generation, date) };
+    const props = streakFace(keys, generation, date);
+    if (offset === 7) {
+      props.timeless = true;
+      const monday = (7 - date.getDay()) % 7;
+      props.week = [...props.week.slice(monday), ...props.week.slice(0, monday)];
+    }
+    return { date, props };
   });
 }

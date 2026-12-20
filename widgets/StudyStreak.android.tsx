@@ -59,6 +59,7 @@ function layout(
   const chart = (
     <Row>
       {face.week.map((day, i) => {
+        const current = !face.timeless && i === 6;
         const diameter = day.active ? slot : 3;
         return (
           <Column
@@ -78,10 +79,10 @@ function layout(
             <Box modifiers={[size(2, 3)]} />
             <Text
               maxLines={1}
-              color={i === 6 ? ink : muted}
+              color={current ? ink : muted}
               style={{
                 fontSize: Math.min(10, pitch - 2) / scale,
-                fontWeight: i === 6 ? '700' : '400',
+                fontWeight: current ? '700' : '400',
               }}
             >
               {day.label}

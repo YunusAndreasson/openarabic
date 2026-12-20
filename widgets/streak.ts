@@ -4,6 +4,7 @@ export interface StudyStreakFace {
   generation: string;
   summary?: string;
   preview?: boolean;
+  timeless?: boolean;
   date: string;
   count: number;
   best?: string;

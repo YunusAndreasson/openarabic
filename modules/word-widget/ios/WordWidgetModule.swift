@@ -67,10 +67,22 @@ public final class WordWidgetModule: Module {
         WidgetCenter.shared.reloadTimelines(ofKind: "WordInContext")
         return ""
       }
+      // WidgetKit can render tomorrow's entries while the phone is locked.
+      // Migrate the opaque generation ID without invalidating existing timelines.
       if defaults.string(forKey: "wordWidgetOwner") == owner,
-         let token = try? String(contentsOf: file, encoding: .utf8), !token.isEmpty { return token }
+         FileManager.default.fileExists(atPath: file.path) {
+        let token = try String(contentsOf: file, encoding: .utf8)
+        if !token.isEmpty {
+          let protection = FileProtectionType.completeUntilFirstUserAuthentication
+          let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
+          if attributes[.protectionKey] as? FileProtectionType != protection {
+            try FileManager.default.setAttributes([.protectionKey: protection], ofItemAtPath: file.path)
+          }
+          return token
+        }
+      }
       let token = UUID().uuidString
-      try Data(token.utf8).write(to: file, options: [.atomic, .completeFileProtection])
+      try Data(token.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
       defaults.set(owner, forKey: "wordWidgetOwner")
       return token
     }
