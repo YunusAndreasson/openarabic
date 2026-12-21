@@ -5,7 +5,6 @@ import { TIMING_CONFIG } from '@/constants/animation';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
-import { createAndroidRipple } from '@/utils/layoutUtils';
 
 export interface DragHandleProps {
   onLongPress: () => void;
@@ -49,11 +48,10 @@ export const DragHandle = ({
         if (nativeEvent.actionName === 'earlier') moveEarlier?.();
         if (nativeEvent.actionName === 'later') moveLater?.();
       }}
-      style={[styles.container, style]}
+      style={({ pressed }) => [styles.container, pressed && styles.pressed, style]}
       onPress={moveEarlier || moveLater ? showReorderActions : undefined}
       onLongPress={onLongPress}
       delayLongPress={delayLongPress}
-      android_ripple={createAndroidRipple(colors)}
       testID={testID}
     >
       <Icon
@@ -66,10 +64,12 @@ export const DragHandle = ({
 };
 
 const styles = StyleSheet.create({
+  // The glyph starts on the page gutter, in line with the title above the list.
+  pressed: LAYOUT.COMMON_STYLES.PRESSED,
   container: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     height: MIN_TOUCH_TARGET.LARGE,
     justifyContent: 'center',
-    width: MIN_TOUCH_TARGET.LARGE,
+    width: MIN_TOUCH_TARGET.MEDIUM,
   },
 });

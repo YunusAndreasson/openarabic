@@ -276,8 +276,6 @@ export const MIN_OPACITY_DURATION = 1;
 export const PRESS_SCALE = {
   /** Default press feedback for buttons (subtle) */
   BUTTON: 0.96,
-  /** Moderate press for toggles and interactive words */
-  MODERATE: 0.95,
   /** Strong press for icon buttons */
   STRONG: 0.9,
   /**
@@ -297,8 +295,8 @@ export const PRESS_SCALE = {
    * gone rather than retuned.
    */
   WIDE: 0.99,
-  /** Scale up for drag feedback */
-  DRAG_UP: 1.05,
+  /** A dragged row lifts. Full width, so it follows WIDE: 1.05 ran it past the gutters. */
+  DRAG_UP: 1.02,
 } as const;
 
 /** Default opacity reduction for card press animations */

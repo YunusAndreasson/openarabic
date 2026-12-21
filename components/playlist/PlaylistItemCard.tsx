@@ -4,7 +4,7 @@ import { memo, type ComponentType, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { EnhancedImage, IconButton } from '@/components/ui';
+import { EnhancedImage, GlyphButton } from '@/components/ui';
 import { ThemedText } from '@/components/primitives/ThemedText';
 
 import { DragHandle, type DragHandleProps } from './DragHandle';
@@ -12,7 +12,7 @@ import { TIMING_CONSTANTS } from '@/constants/animation';
 import { STRINGS } from '@/constants/strings';
 import { FONTS } from '@/constants/fonts';
 import { LAYOUT, MIN_TOUCH_TARGET, TEXT_STYLES } from '@/constants/layout';
-import { useEditModeCardAnimation } from '@/hooks/cards';
+import { useDragLift } from '@/hooks/cards';
 import { useColors } from '@/hooks/theme/useColors';
 import type { PressableLikeProps } from '@/types/ui/base.types';
 import { fillTemplate } from '@/utils/fillTemplate';
@@ -67,28 +67,26 @@ export const PlaylistItemCard = memo(
 
     const hasProgress = progressPercentage !== undefined && progressPercentage > 0;
 
-    // Edit mode animation (scales down when in edit mode or being dragged)
-    const { animatedStyle } = useEditModeCardAnimation({
-      editMode,
-      isBeingDragged,
-    });
+    const liftStyle = useDragLift(isBeingDragged);
 
     return (
-      <Animated.View style={[styles.cardContainer, compact && styles.railContainer, animatedStyle]}>
+      <Animated.View style={[styles.cardContainer, compact && styles.railContainer, liftStyle]}>
         {/* Drag Handle - shows on left in edit mode */}
         {editMode && dragHandleProps && (
-          <View style={styles.dragHandleContainer}>
-            <DragHandle
-              accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REORDER_ARTICLE, { title })}
-              {...dragHandleProps}
-            />
-          </View>
+          <DragHandle
+            accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REORDER_ARTICLE, { title })}
+            {...dragHandleProps}
+          />
         )}
 
         <View style={styles.cardWrapper}>
           <BaseCard
             contentStyle={compact ? styles.railFill : undefined}
-            style={compact ? styles.railFill : undefined}
+            // A dragged card passes over its neighbours, which are the same surface.
+            style={[
+              compact && styles.railFill,
+              isBeingDragged && { backgroundColor: colors.elevation3 },
+            ]}
             onPress={editMode ? undefined : onPress}
             onPressIn={editMode ? undefined : onPressIn}
             PressableComponent={PressableComponent}
@@ -132,8 +130,8 @@ export const PlaylistItemCard = memo(
                   <ThemedText
                     colorName={isNowPlaying ? 'live' : 'text'}
                     style={styles.titleText}
-                    type={compact || editMode ? 'body' : 'heading3'}
-                    weight={compact || editMode ? 'semibold' : undefined}
+                    type={compact ? 'body' : 'heading3'}
+                    weight={compact ? 'semibold' : undefined}
                     numberOfLines={wrapText || editMode ? undefined : 2}
                     ellipsizeMode="tail"
                   >
@@ -170,15 +168,18 @@ export const PlaylistItemCard = memo(
 
         {/* Delete Button - shows on right in edit mode */}
         {editMode && onDelete && (
-          <View style={styles.deleteButtonContainer}>
-            <IconButton
-              accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REMOVE_ARTICLE, { title })}
-              icon="trash"
-              size="medium"
-              tone="destructive"
-              onPress={onDelete}
-            />
-          </View>
+          // A bare glyph. As a filled red disc it repeated down the list and was
+          // the loudest thing on the screen, for its least common action.
+          <GlyphButton
+            accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REMOVE_ARTICLE, { title })}
+            color={colors.error}
+            hapticType="selection"
+            hitSlop={0}
+            icon="trash-outline"
+            size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+            style={styles.deleteButton}
+            onPress={onDelete}
+          />
         )}
       </Animated.View>
     );
@@ -267,11 +268,6 @@ const styles = StyleSheet.create({
     right: LAYOUT.SPACING.LARGE,
     width: 'auto',
   },
-  dragHandleContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingRight: LAYOUT.SPACING.SMALL,
-  },
   actionContainer: {
     position: 'absolute',
     end: LAYOUT.SPACING.TINY,
@@ -279,10 +275,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     justifyContent: 'center',
   },
-  deleteButtonContainer: {
-    alignItems: 'center',
+  // The glyph ends on the page gutter, as the drag handle starts on it.
+  deleteButton: {
+    alignItems: 'flex-end',
+    height: MIN_TOUCH_TARGET.LARGE,
     justifyContent: 'center',
-    paddingLeft: LAYOUT.SPACING.SMALL,
+    width: MIN_TOUCH_TARGET.MEDIUM,
   },
   imageContainer: {
     marginEnd: LAYOUT.SPACING.MEDIUM,
