@@ -24,7 +24,7 @@ jest.mock('@/components/primitives/ThemedText', () => {
 
 jest.mock('@/components/ui', () => {
   const { View } = require('react-native');
-  return { PulsatingLoader: () => <View testID="review-loader" /> };
+  return { Spinner: () => <View testID="review-loader" /> };
 });
 
 jest.mock('@/components/review', () => {

@@ -170,6 +170,28 @@ export function tonalSurface(
   return { backgroundColor: fill, borderColor: fill };
 }
 
+/** Body ink in the rule around a control that has no fill of its own to show. */
+const CONTROL_OUTLINE_INK = 0.16;
+/** Body ink in the fill of a control that cannot be used. */
+const DISABLED_FILL_INK = 0.08;
+
+/**
+ * The resting outline of a field or an outlined button. Drawn from the ink, not
+ * from `border`: that token is tuned for rules between rows, and on the paper
+ * themes it is too pale to hold the shape of a control.
+ */
+export function controlOutline(ink: string): string {
+  return withAlpha(ink, CONTROL_OUTLINE_INK);
+}
+
+/**
+ * The fill of an unavailable control. A wash of the ink, so the shape shows by
+ * the same step on a page, a card or a sheet, whatever colour each one is.
+ */
+export function disabledFill(ink: string): string {
+  return withAlpha(ink, DISABLED_FILL_INK);
+}
+
 /** Body ink mixed into a solid fill while it is pressed. */
 const PRESSED_INK = 0.16;
 

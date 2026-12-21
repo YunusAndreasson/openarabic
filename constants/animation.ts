@@ -400,7 +400,7 @@ export const TIMING_CONSTANTS = {
  * numbers stop living as literals in three files.
  */
 export const BREATHE_HALF_PERIOD = {
-  /** PulsatingLoader's ring. */
+  /** Spinner, under Reduce Motion. */
   LOADER: 750,
   /** The review card's meter while the microphone opens. */
   MIC_OPENING: 700,

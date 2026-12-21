@@ -47,6 +47,13 @@ export interface BaseCardProps extends Omit<BaseComponentProps, 'loading'> {
   /** Independent control inside the surface. Leave room for it in the card content. */
   trailingAction?: ReactNode;
   /**
+   * How the card answers a finger. `scale` is a free-standing card giving way.
+   * `highlight` is for a row inside a grouped surface, where a shrinking row
+   * would tear away from its neighbours: the fill lifts and nothing moves.
+   * @default 'scale'
+   */
+  pressFeedback?: 'scale' | 'highlight';
+  /**
    * Pressable implementation. Defaults to react-native's.
    *
    * Pass react-native-gesture-handler's when an RNGH ancestor owns the gesture

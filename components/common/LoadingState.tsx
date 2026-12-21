@@ -1,45 +1,51 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { PulsatingLoader } from '@/components/ui/PulsatingLoader';
+import { Spinner } from '@/components/ui/Spinner';
+import { TIMING_CONFIG } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
+
+const APPEAR_DELAY_MS = 150;
+const ENTERING = FadeIn.delay(APPEAR_DELAY_MS).duration(TIMING_CONFIG.FAST.duration);
 
 interface LoadingStateProps {
   /** Optional message displayed below the loader */
   message?: string;
-  /** Loader diameter in pixels. Defaults to 64. */
+  /** Loader diameter in pixels. Defaults to 28. */
   size?: number;
 }
 
 /**
- * Larger than `PulsatingLoader`'s own 48pt default on purpose: this is the
- * screen-filling state, where 48 reads as lost in the middle of an empty page.
- * Inline loaders inside a section should use `PulsatingLoader` directly.
+ * The page-level diameter. Inline waits size a `Spinner` to the text they sit by.
  */
 export const LOADING_STATE_LOADER_SIZE = LAYOUT.LOADING_STATE.SIZE;
 
 /**
  * Generic loading state mirroring EmptyState / ErrorState — a flex-filled,
- * centered container with a PulsatingLoader and an optional message below.
+ * centered container with a Spinner and an optional message below.
+ *
+ * It fades in after a beat, so a load that finishes at once never flashes a
+ * spinner on its way to the content.
  */
 export function LoadingState({ message, size = LOADING_STATE_LOADER_SIZE }: LoadingStateProps) {
   return (
-    <View style={styles.container}>
+    <Animated.View entering={ENTERING} style={styles.container}>
       {/*
         The loader announces itself ONLY when nothing else on screen does. With a
         message beside it, a screen reader would stop on the circle for
         "Loading…" and then again on the more specific text below — the exact
-        double-announcement PulsatingLoader's `accessibilityLabel={null}` escape
+        double-announcement Spinner's `accessibilityLabel={null}` escape
         hatch exists for, and this is the one call site that always has
         descriptive text when it has any.
       */}
-      <PulsatingLoader size={size} accessibilityLabel={message ? null : undefined} />
+      <Spinner size={size} accessibilityLabel={message ? null : undefined} />
       {message ? (
-        <ThemedText align="center" type="body" colorName="secondaryText" style={styles.message}>
+        <ThemedText align="center" type="summary" style={styles.message}>
           {message}
         </ThemedText>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 

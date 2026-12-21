@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Pressable as RNPressable, StyleSheet, View } from 'react-native';
 
@@ -66,7 +66,8 @@ export const ListRow = ({
   PressableComponent = RNPressable,
 }: ListRowProps) => {
   const colors = useColors();
-  const { handlePress, rippleConfig } = useButtonPress({ onPress, hapticType });
+  const { handlePress } = useButtonPress({ onPress, hapticType });
+  const [pressed, setPressed] = useState(false);
 
   const rowStyle = [
     styles.row,
@@ -101,12 +102,15 @@ export const ListRow = ({
       accessibilityRole={accessibilityRole}
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
-      android_ripple={rippleConfig}
-      // The ripple is Android-only; without a pressed fill an iOS row gave no
-      // sign it was touched.
-      style={({ pressed }) => [rowStyle, pressed && { backgroundColor: colors.elevation2 }]}
+      style={rowStyle}
       onPress={handlePress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
     >
+      {/* The highlight reaches past the row's content on both sides, so a press
+          lights a padded row instead of a box cut flush to the first letter. It
+          answers on both platforms, which is why there is no ripple. */}
+      {pressed ? <View style={[styles.highlight, { backgroundColor: colors.elevation2 }]} /> : null}
       {children}
     </PressableComponent>
   );
@@ -117,6 +121,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: LAYOUT.SPACING.MEDIUM,
+  },
+  highlight: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
+    left: -LAYOUT.SPACING.SMALL,
+    right: -LAYOUT.SPACING.SMALL,
   },
   comfortable: {
     paddingVertical: LAYOUT.SPACING.MEDIUM,

@@ -29,7 +29,7 @@ interface PrimingCardProps {
  * The voice and notification cards were separate files with 4-key-identical
  * StyleSheets differing only in `body.marginTop`, rendered into the same slot.
  *
- * The accept action is OUTLINED, never filled, and that restraint has to
+ * The accept action is TONAL, never filled, and that restraint has to
  * survive: the completion screen anchors its own filled button ("Review N
  * more" / done) directly below this slot. Two stacked filled buttons of the
  * same colour and neither reads as the primary thing to do. The notification
@@ -50,7 +50,7 @@ export const PrimingCard = ({
     <ThemedText colorName="secondaryText" style={styles.body} type="body">
       {body}
     </ThemedText>
-    <ThemedButton fullWidth title={acceptLabel} variant="outlined" onPress={onAccept} />
+    <ThemedButton fullWidth title={acceptLabel} variant="tonal" onPress={onAccept} />
     <ThemedButton
       fullWidth
       hapticType="none"

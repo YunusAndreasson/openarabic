@@ -20,7 +20,7 @@ import type { ReanimatedCSSAnimationStyle } from '@/types/ui/base.types';
  */
 function ProgressBarComponent({
   progress: rawProgress,
-  height = LAYOUT.SPACING.MEDIUM,
+  height = LAYOUT.PROGRESS_BAR.HEIGHT,
   style,
   fillStyle,
   backgroundColor,
@@ -72,6 +72,8 @@ function ProgressBarComponent({
     {
       backgroundColor: progressFillColor,
       borderRadius: height / 2,
+      // Any progress at all is at least a round dot, never a clipped sliver.
+      minWidth: safeProgress > 0 ? height : 0,
       width: `${safeProgress}%` as const,
     },
     transition,

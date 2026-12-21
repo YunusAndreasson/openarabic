@@ -12,7 +12,8 @@ import type { BaseAnimatedStyleProps } from './base.types';
  * - `tonal`    — a secondary action that still needs to read as an action.
  *                Hue mixed into an elevation surface, so it stays recognisable
  *                on the dark theme where a translucent fill would go muddy.
- * - `outlined` — a peer action alongside a `filled` one.
+ * - `outlined` — a peer action alongside a `filled` one. Neutral ink and rule, so
+ *                the filled button keeps the only hue in the pair.
  * - `ghost`    — tertiary: "Not now", "Skip", inline links. No fill, no border.
  */
 type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'ghost';

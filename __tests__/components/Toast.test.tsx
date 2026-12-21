@@ -231,7 +231,7 @@ describe('Toast', () => {
       while (node && StyleSheet.flatten(node.props.style)?.backgroundColor === undefined) {
         node = node.parent;
       }
-      expect(StyleSheet.flatten(node?.props.style)?.backgroundColor).toBe('#EEEEEE');
+      expect(StyleSheet.flatten(node?.props.style)?.backgroundColor).toBe('#FFFFFF');
     },
   );
 

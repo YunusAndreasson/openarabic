@@ -26,7 +26,7 @@ export { HeaderTextButton } from './HeaderTextButton';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { IconButton } from './IconButton';
-export { PulsatingLoader } from './PulsatingLoader';
+export { Spinner } from './Spinner';
 export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedControlOption } from './SegmentedControl';
 export { SettingsPicker } from './SettingsPicker';

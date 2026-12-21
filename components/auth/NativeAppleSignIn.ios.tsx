@@ -17,7 +17,7 @@ export function NativeAppleSignIn({
         testID="apple-sign-in-button"
         buttonType={AppleButton.Type.SIGN_IN}
         buttonStyle={dark ? AppleButton.Style.WHITE : AppleButton.Style.BLACK}
-        cornerRadius={LAYOUT.BORDER_RADIUS.MEDIUM}
+        cornerRadius={LAYOUT.BORDER_RADIUS.CONTROL}
         style={styles.button}
         onPress={() => {
           if (!disabled) onPress();

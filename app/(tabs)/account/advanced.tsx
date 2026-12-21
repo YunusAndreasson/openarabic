@@ -21,7 +21,7 @@ import { ThemedText } from '@/components/primitives/ThemedText';
 import { SettingsCard, SettingsSection } from '@/components/account';
 import { useVoiceGrading } from '@/components/providers';
 import { ScreenScaffold } from '@/components/common';
-import { PulsatingLoader } from '@/components/ui';
+import { Spinner } from '@/components/ui';
 import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
@@ -41,11 +41,7 @@ import {
 
 type StatusColor = 'error' | 'tint' | 'textTertiary';
 
-/**
- * Inline loader sized to sit beside a single line of `body` text in the status
- * row — `PulsatingLoader`'s own 48pt default is a screen-filling size. It
- * reserves room for its own pulse, so the row is 24pt tall for a 20pt circle.
- */
+/** Sized to sit beside a single line of `body` text in the status row. */
 const STATUS_LOADER_SIZE = LAYOUT.BUTTON.ICON_SIZE.MEDIUM;
 
 const AdvancedScreen = () => {
@@ -125,9 +121,7 @@ const AdvancedScreen = () => {
       {/* Decorative: the label beside it already states the model's status, so
           a second focus stop announcing a generic "Loading…" would say less
           than the text next to it. */}
-      {modelStatus.spinner && (
-        <PulsatingLoader size={STATUS_LOADER_SIZE} accessibilityLabel={null} />
-      )}
+      {modelStatus.spinner && <Spinner size={STATUS_LOADER_SIZE} accessibilityLabel={null} />}
       <ThemedText type="body" colorName={modelStatus.color} style={styles.statusText}>
         {modelStatus.label}
       </ThemedText>

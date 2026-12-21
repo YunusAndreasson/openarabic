@@ -108,6 +108,7 @@ export const PlaylistItemCard = memo(
                 styles.cardContent,
                 compact && styles.railFill,
                 hasProgress && styles.withProgress,
+                !imageUrl && !stacked && styles.textOnly,
                 !editMode && !!trailingAction && !stacked && styles.contentWithAction,
                 stacked && styles.stackedCard,
               ]}
@@ -154,14 +155,14 @@ export const PlaylistItemCard = memo(
               </View>
             </View>
 
-            {/* Reading Progress Indicator - at bottom edge (media app style) */}
+            {/* Reading progress, along the foot of the card */}
             {hasProgress && (
               <ProgressBar
                 progress={progressPercentage}
                 height={LAYOUT.SPACING.TINY}
                 fillColor={colors.readingProgressIndicator}
                 backgroundColor={colors.readingProgressBackground}
-                style={styles.progressBar}
+                style={imageUrl ? styles.progressBar : styles.progressBarTextOnly}
               />
             )}
           </BaseCard>
@@ -222,7 +223,10 @@ const styles = StyleSheet.create({
     top: LAYOUT.SPACING.SMALL,
     height: MIN_TOUCH_TARGET.MEDIUM,
   },
-  withProgress: { paddingBottom: LAYOUT.SPACING.MEDIUM },
+  // Room for the bar with the card's own padding under and over it.
+  withProgress: { paddingBottom: LAYOUT.SPACING.SMALL * 2 + LAYOUT.PROGRESS_BAR.HEIGHT },
+  // Text at the edge needs more air than a thumbnail nested in the corner.
+  textOnly: { paddingStart: LAYOUT.SPACING.LARGE },
   contentWithAction: {
     paddingEnd: MIN_TOUCH_TARGET.MEDIUM + LAYOUT.SPACING.SMALL,
   },
@@ -247,17 +251,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: LAYOUT.SPACING.SMALL,
   },
-  // Along the bottom edge, but only its straight run: inset by the card's corner
-  // radius at both ends. Edge to edge, the bar's first and last 16pt lay inside
-  // the corner curve, where the card clipped it to a sliver — a low percentage
-  // was a wedge stuck under the corner, and the track coloured in the corners
-  // themselves, so on a light page the card looked notched. Inset, it is a plain
-  // pill on the card and the corners stay the card's.
+  // Inside the card on its padding, under the text. On the bottom edge itself the
+  // corners cut the bar to a sliver, and on a light page it hung off the card.
   progressBar: {
     position: 'absolute',
-    bottom: 0,
-    left: LAYOUT.CARD.RADIUS,
-    right: LAYOUT.CARD.RADIUS,
+    bottom: LAYOUT.SPACING.SMALL,
+    left: LAYOUT.SPACING.SMALL,
+    right: LAYOUT.SPACING.SMALL,
+    width: 'auto',
+  },
+  progressBarTextOnly: {
+    position: 'absolute',
+    bottom: LAYOUT.SPACING.SMALL,
+    left: LAYOUT.SPACING.LARGE,
+    right: LAYOUT.SPACING.LARGE,
+    width: 'auto',
   },
   dragHandleContainer: {
     alignItems: 'center',

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { MAX_PULSE_SCALE } from '@/components/ui/PulsatingLoader';
 import { BODY_TEXT_METRICS, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 
@@ -62,7 +61,7 @@ export interface BottomSheetStateHandlerProps {
  * Built from the same constants the content is, it cannot drift again.
  */
 const STATE_MIN_HEIGHT = Math.ceil(
-  LOADING_STATE_LOADER_SIZE * MAX_PULSE_SCALE + // the loader's reserved box
+  LOADING_STATE_LOADER_SIZE +
     LAYOUT.LOADING_STATE.MESSAGE_GAP +
     BODY_TEXT_METRICS.lineHeight + // one line of body copy
     STATE_PADDING * 2, // the container's own paddingVertical
@@ -76,7 +75,7 @@ const STATE_MIN_HEIGHT = Math.ceil(
  * error branch was a second copy of `ErrorState`, and the loading branch was
  * the word "Loading…" sitting still — the only surface in the app that
  * answered a wait with static text while every other one ran a
- * `PulsatingLoader`. Opening a sheet therefore looked like a sheet that had
+ * `Spinner`. Opening a sheet therefore looked like a sheet that had
  * finished loading and had nothing to say.
  *
  * The empty branch stays local: `EmptyState` is an icon, a title and a hint

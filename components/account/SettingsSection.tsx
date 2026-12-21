@@ -61,13 +61,8 @@ const Divider = memo(() => {
 });
 Divider.displayName = 'Divider';
 
-/** Card padding + icon padding + icon + icon padding + text margin. */
-const DIVIDER_INSET =
-  LAYOUT.SPACING.MEDIUM +
-  LAYOUT.SPACING.SMALL +
-  LAYOUT.BUTTON.ICON_SIZE.MEDIUM +
-  LAYOUT.SPACING.SMALL +
-  LAYOUT.SPACING.MEDIUM;
+/** Row padding + icon + text margin: the rule starts where the labels do. */
+const DIVIDER_INSET = LAYOUT.SPACING.LARGE + LAYOUT.BUTTON.ICON_SIZE.MEDIUM + LAYOUT.SPACING.MEDIUM;
 
 const styles = StyleSheet.create({
   divider: {

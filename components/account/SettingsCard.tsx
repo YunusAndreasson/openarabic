@@ -73,15 +73,17 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
     icon,
     label,
     subtitle,
-    iconColor = colors.tint,
+    // Neutral: a settings glyph names its row. The accent is left to the values
+    // and switches that can be changed.
+    iconColor = colors.secondaryText,
     textColor = 'default',
     backgroundColor,
     onPress,
   } = props;
 
   const cardStyle = backgroundColor ? [styles.card, { backgroundColor }] : styles.card;
-  // A fixed-width slot centres the glyph, so a chevron and the wider
-  // open-in-new symbol line up down the list.
+  // A fixed-width slot, so a chevron and the open-in-new symbol end on the same
+  // edge down the list.
   const navigationIndicator = (
     <View style={styles.chevron}>
       <Icon
@@ -135,6 +137,7 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
   return (
     <BaseCard
       elevation="none"
+      pressFeedback="highlight"
       style={cardStyle}
       contentStyle={styles.cardContent}
       onPress={isToggleRow ? handleToggleRowPress : onPress}
@@ -180,8 +183,9 @@ const styles = StyleSheet.create({
     borderRadius: LAYOUT.BORDER_RADIUS.NONE,
   },
   cardContent: {
-    minHeight: MIN_TOUCH_TARGET.MEDIUM,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    minHeight: MIN_TOUCH_TARGET.LARGE + LAYOUT.SPACING.TINY,
+    justifyContent: 'center',
+    paddingHorizontal: LAYOUT.SPACING.LARGE,
     paddingVertical: LAYOUT.SPACING.MEDIUM,
   },
   content: {
@@ -198,7 +202,7 @@ const styles = StyleSheet.create({
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: LAYOUT.SPACING.SMALL,
+    width: LAYOUT.BUTTON.ICON_SIZE.MEDIUM,
   },
   textContainer: {
     marginLeft: LAYOUT.SPACING.MEDIUM,
@@ -214,7 +218,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   chevron: {
-    alignItems: 'center',
-    minWidth: LAYOUT.SPACING.XLARGE,
+    alignItems: 'flex-end',
+    minWidth: LAYOUT.BUTTON.ICON_SIZE.MEDIUM,
   },
 });

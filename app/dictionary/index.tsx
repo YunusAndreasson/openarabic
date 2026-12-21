@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { EmptyState, ErrorState, ListRow, LoadingState } from '@/components/common';
-import { ThemedInput } from '@/components/primitives/ThemedInput';
+import { SearchInput } from '@/components/primitives/SearchInput';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { ThemedView } from '@/components/primitives/ThemedView';
 import { DisclosureChevron } from '@/components/ui';
@@ -76,14 +76,9 @@ export default function DictionaryScreen() {
   return (
     <ThemedView safeAreaEdges={['left', 'right', 'bottom']} style={styles.screen}>
       <View style={styles.search}>
-        <ThemedInput
+        <SearchInput
           testID="public-dictionary-search"
-          accessibilityLabel={STRINGS.PUBLIC_DICTIONARY_SEARCH}
           placeholder={STRINGS.PUBLIC_DICTIONARY_SEARCH}
-          icon="search"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
           value={input}
           onChangeText={setInput}
         />

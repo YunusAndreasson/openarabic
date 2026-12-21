@@ -21,7 +21,8 @@ const RIPPLE_SIZE_MAP = {
 /**
  * Creates consistent Android ripple configuration
  * @param colors - Theme colors object
- * @param size - Size of the ripple radius
+ * @param size - Radius for a round control, or 'bounded' for a surface: the
+ *   ripple then fills the view instead of stopping at a touch-target circle
  * @param foreground - Draw the ripple ABOVE the content rather than behind it.
  *   Needed by surfaces that paint their own opaque background (cards), which
  *   would otherwise hide a background ripple entirely.
@@ -29,11 +30,11 @@ const RIPPLE_SIZE_MAP = {
  */
 export const createAndroidRipple = (
   colors: ThemeColors,
-  size: 'small' | 'medium' | 'large' = 'medium',
+  size: 'small' | 'medium' | 'large' | 'bounded' = 'medium',
   foreground = false,
 ): PressableAndroidRippleConfig => ({
   color: colors.navigationRipple,
-  radius: RIPPLE_SIZE_MAP[size] / 2,
+  ...(size !== 'bounded' && { radius: RIPPLE_SIZE_MAP[size] / 2 }),
   foreground,
 });
 

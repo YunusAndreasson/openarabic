@@ -2,7 +2,7 @@
  * LoadingState Tests
  *
  * The rule under test is an accessibility one, and it is easy to regress by
- * accident: PulsatingLoader announces itself by default, so a LoadingState that
+ * accident: Spinner announces itself by default, so a LoadingState that
  * ALSO renders a message would give a screen reader two focus stops — "Loading…"
  * followed by the more specific text — where the second says everything the
  * first does. The loader must go silent exactly when there is text beside it.
@@ -24,11 +24,11 @@ jest.mock('@/components/primitives/ThemedText', () => {
 
 // Stands in for the loader so the prop it is GIVEN is observable. Rendering the
 // real one needs the theme + reanimated stack and would tell us nothing extra.
-jest.mock('@/components/ui/PulsatingLoader', () => {
+jest.mock('@/components/ui/Spinner', () => {
   const { Text } = require('react-native');
   const ReactLocal = require('react');
   return {
-    PulsatingLoader: ({ accessibilityLabel }: { accessibilityLabel?: string | null }) =>
+    Spinner: ({ accessibilityLabel }: { accessibilityLabel?: string | null }) =>
       ReactLocal.createElement(
         Text,
         { testID: 'loader-a11y' },

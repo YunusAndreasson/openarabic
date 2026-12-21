@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 import type { AccessibilityRole, AccessibilityState, StyleProp, ViewStyle } from 'react-native';
 import { Pressable as RNPressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -80,6 +80,7 @@ interface PressableCardProps {
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
+  pressFeedback: NonNullable<BaseCardProps['pressFeedback']>;
   PressableComponent: ComponentType<PressableLikeProps>;
 }
 
@@ -107,8 +108,12 @@ const PressableCard = ({
   // eleven pressable cards declared no role at all.
   accessibilityRole = 'button',
   accessibilityState,
+  pressFeedback,
   PressableComponent,
 }: PressableCardProps) => {
+  const colors = useColors();
+  const [pressed, setPressed] = useState(false);
+  const highlights = pressFeedback === 'highlight';
   // Shared press engine, same as every button. `hapticType` stays 'none' (the
   // hook's default): a card is a navigation surface, and firing a haptic on
   // every list-row tap would be a different app.
@@ -120,26 +125,34 @@ const PressableCard = ({
       // A card paints its own opaque background, which would hide a ripple
       // drawn behind it.
       rippleForeground: true,
+      rippleSize: 'bounded',
     });
 
   const startPress = () => {
     onPressIn?.();
-    handlePressIn();
+    if (highlights) setPressed(true);
+    else handlePressIn();
+  };
+  const endPress = () => {
+    if (highlights) setPressed(false);
+    else handlePressOut();
   };
 
   return (
-    <Animated.View style={[cardStyle, animatedStyle]}>
+    <Animated.View
+      style={[cardStyle, pressed && { backgroundColor: colors.elevation2 }, animatedStyle]}
+    >
       <PressableComponent
         testID={testID}
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
         accessibilityState={{ ...accessibilityState, disabled }}
         disabled={disabled}
-        android_ripple={rippleConfig}
+        android_ripple={highlights ? undefined : rippleConfig}
         style={PRESSABLE_STYLE}
         onPress={handlePress}
         onPressIn={startPress}
-        onPressOut={handlePressOut}
+        onPressOut={endPress}
       >
         <View style={contentStyle}>{children}</View>
       </PressableComponent>
@@ -160,6 +173,7 @@ export const BaseCard = ({
   bordered = false,
   contentStyle,
   trailingAction,
+  pressFeedback = 'scale',
   disabled = false,
   testID,
   accessibilityLabel,
@@ -189,6 +203,7 @@ export const BaseCard = ({
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
         accessibilityState={accessibilityState}
+        pressFeedback={pressFeedback}
         PressableComponent={PressableComponent}
       >
         {children}

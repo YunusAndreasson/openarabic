@@ -28,8 +28,8 @@ import { WordExampleBlock } from '@/components/practice/WordExampleBlock';
 import { WordFsrsStats } from '@/components/practice/WordFsrsStats';
 import { WordHeroText } from '@/components/practice/WordHeroText';
 import { SkiaColoredArabic } from '@/components/common/SkiaColoredArabic';
-import { PulsatingLoader } from '@/components/ui';
-import { LAYOUT, MIN_TOUCH_TARGET, getCompactArabicFontSize } from '@/constants/layout';
+import { Spinner } from '@/components/ui';
+import { LAYOUT, getCompactArabicFontSize } from '@/constants/layout';
 import { dictionaryQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
 import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
@@ -274,7 +274,7 @@ function DictionaryWordDetail({
             visible action (especially Reset or Remove) under a finger. */}
         {saved.enrichmentLoading || sentencesLoading ? (
           <View style={styles.examplesFallback}>
-            <PulsatingLoader size={MIN_TOUCH_TARGET.LARGE} />
+            <Spinner />
           </View>
         ) : (
           <>

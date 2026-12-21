@@ -50,7 +50,7 @@ const WordExampleBlockComponent = ({
   const colors = useColors();
   const { article } = sentence;
   const canOpen = !!article && !!onOpenArticle;
-  const { handlePress, rippleConfig } = useButtonPress({
+  const { handlePress } = useButtonPress({
     onPress: () => {
       if (article) onOpenArticle?.(article, sentence.id);
     },
@@ -106,7 +106,6 @@ const WordExampleBlockComponent = ({
     <Pressable
       accessibilityLabel={STRINGS.WORD_EXAMPLE_OPEN_A11Y.replace('{title}', article.title)}
       accessibilityRole="link"
-      android_ripple={rippleConfig}
       style={({ pressed }) => [blockStyle, pressed && { backgroundColor: colors.elevation2 }]}
       onPress={handlePress}
     >

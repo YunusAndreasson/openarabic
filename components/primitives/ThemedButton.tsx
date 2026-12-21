@@ -1,8 +1,9 @@
 import { Icon } from '@/components/ui/Icon';
+import { Spinner } from '@/components/ui/Spinner';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import type { GestureResponderEvent } from 'react-native';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
@@ -12,7 +13,14 @@ import { PRESS_ANIMATION_BUTTON, PRESS_ANIMATION_WIDE } from '@/hooks/animations
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { ThemedButtonProps } from '@/types/ui/button.types';
-import { pressedFill, tonalInk, tonalSurface, withAlpha } from '@/utils/colorUtils';
+import {
+  controlOutline,
+  disabledFill,
+  pressedFill,
+  tonalInk,
+  tonalSurface,
+  withAlpha,
+} from '@/utils/colorUtils';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -46,6 +54,9 @@ const BUTTON_SIZES = {
     },
   },
 } as const;
+
+/** Past this width a button takes the wide press-scale. */
+const WIDE_FROM = 200;
 
 /** Wash of the button's own hue under a pressed outlined or ghost label. */
 const PRESSED_WASH = 0.12;
@@ -81,21 +92,25 @@ export function ThemedButton({
   const [pressed, setPressed] = useState(false);
   const isPressed = pressed && !isInert;
 
-  // Haptics, ripple, press-scale and the repeat-press lock all come from the
+  // Haptics, press-scale and the repeat-press lock all come from the
   // shared engine — this component used to hand-roll all of them, which is how
   // the app ended up with three different press feels and four different
   // double-tap guards depending on which button you touched.
   //
   // A wide control gets a subtler scale: the same ratio moves a full-width
-  // capsule several times further than a hugging button.
-  const isWide = fullWidth || shape === 'pill';
-  const { handlePress, animatedStyle, handlePressIn, handlePressOut, rippleConfig } =
-    useButtonPress({
-      onPress,
-      disabled: isInert,
-      hapticType,
-      animationOptions: isWide ? PRESS_ANIMATION_WIDE : PRESS_ANIMATION_BUTTON,
-    });
+  // capsule several times further than a hugging button. Measured, because a
+  // parent can stretch a button that never asked for `fullWidth`.
+  //
+  // No Android ripple: the fill already answers, and a ripple masks to the view's
+  // rectangle, so it painted square corners behind the rounded ones.
+  const [stretched, setStretched] = useState(false);
+  const isWide = fullWidth || shape === 'pill' || stretched;
+  const { handlePress, animatedStyle, handlePressIn, handlePressOut } = useButtonPress({
+    onPress,
+    disabled: isInert,
+    hapticType,
+    animationOptions: isWide ? PRESS_ANIMATION_WIDE : PRESS_ANIMATION_BUTTON,
+  });
 
   // The hue the button paints itself with. `tone` is orthogonal to `variant`, so
   // a destructive action can be a quiet ghost or a loud filled button.
@@ -103,16 +118,20 @@ export function ThemedButton({
   const onHueColorName: ColorName = tone === 'destructive' ? 'onError' : 'onTint';
 
   // Single source of truth for text/icon color
-  const textColorName: ColorName = isInert
+  // Only an unavailable button greys out. A busy one keeps its own colours: it is
+  // doing what was asked, not refusing to.
+  const textColorName: ColorName = disabled
     ? 'disabled'
     : variant === 'filled'
       ? onHueColorName
       : tone === 'destructive'
         ? 'error'
-        : 'tint';
+        : variant === 'outlined'
+          ? 'text'
+          : 'tint';
   // A tonal fill is part hue, so the hue itself is under AA on it — see `tonalInk`.
   const textColor =
-    variant === 'tonal' && !isInert ? tonalInk(hue, colors.text) : colors[textColorName];
+    variant === 'tonal' && !disabled ? tonalInk(hue, colors.text) : colors[textColorName];
   const { textType, iconSize, style: sizeStyle } = BUTTON_SIZES[size];
 
   const startPress = (event: GestureResponderEvent) => {
@@ -126,9 +145,6 @@ export function ThemedButton({
     onPressOut?.(event);
   };
 
-  // Android Material Design 3 ripple config (must be a prop, not style)
-  const androidRipple = Platform.OS === 'android' ? rippleConfig : undefined;
-
   const surfaceStyle = (() => {
     const openFill = isPressed ? withAlpha(hue, PRESSED_WASH) : colors.transparent;
     if (variant === 'ghost') return { backgroundColor: openFill };
@@ -136,15 +152,15 @@ export function ThemedButton({
     if (variant === 'outlined') {
       return {
         borderWidth,
-        borderColor: isInert ? colors.border : hue,
-        backgroundColor: openFill,
+        borderColor: controlOutline(colors.text),
+        backgroundColor: isPressed ? withAlpha(colors[textColorName], PRESSED_WASH) : openFill,
       };
     }
-    if (isInert) {
+    if (disabled) {
       return {
         borderWidth,
-        backgroundColor: colors.disabledButtonBg,
-        borderColor: colors.cardBorder,
+        backgroundColor: disabledFill(colors.text),
+        borderColor: colors.transparent,
       };
     }
     if (variant === 'tonal') {
@@ -160,6 +176,7 @@ export function ThemedButton({
     variant === 'ghost' && styles.buttonGhost,
     shape === 'pill' && styles.buttonPill,
     fullWidth && styles.buttonFullWidth,
+    fullWidth && size === 'small' && styles.buttonFullWidthSmall,
     surfaceStyle,
   ];
 
@@ -168,17 +185,9 @@ export function ThemedButton({
     size === 'small' && iconPosition === 'leading' && styles.iconContainerSmall,
   ];
 
-  // A spinner takes the icon slot and the label stays put. Replacing the label
-  // instead — what the icon-less path used to do — made the button jump between
-  // a sized label and a bare spinner on every press.
-  const showGlyph = Boolean(icon) || loading;
-  const glyph = showGlyph ? (
+  const glyph = icon ? (
     <View style={iconContainerStyle}>
-      {loading ? (
-        <ActivityIndicator color={textColor} size="small" />
-      ) : icon ? (
-        <Icon color={textColor} name={icon} size={iconSize} />
-      ) : null}
+      <Icon color={textColor} name={icon} size={iconSize} />
     </View>
   ) : null;
 
@@ -190,17 +199,21 @@ export function ThemedButton({
     <AnimatedPressable
       accessibilityRole={accessibilityRole}
       accessibilityState={{ ...accessibilityState, busy: loading, disabled: isInert }}
-      android_ripple={androidRipple}
+      // Hidden text is dropped from the name a screen reader derives.
+      accessibilityLabel={loading ? title : undefined}
       disabled={isInert}
       // A 32pt-tall button is under the 44pt minimum; hit slop makes up the rest.
       hitSlop={size === 'small' ? LAYOUT.HIT_SLOP.SMALL : undefined}
       style={[buttonStyle, animatedStyle, style]}
+      onLayout={({ nativeEvent }) => setStretched(nativeEvent.layout.width > WIDE_FROM)}
       onPress={handlePress}
       onPressIn={startPress}
       onPressOut={endPress}
       {...props}
     >
-      <View style={styles.innerContainer}>
+      {/* While it works, the content keeps its space under a centred spinner, so
+          the button never changes width between idle and busy. */}
+      <View style={[styles.innerContainer, loading && styles.contentBusy]}>
         {iconPosition === 'leading' ? glyph : null}
 
         <ThemedText
@@ -214,13 +227,19 @@ export function ThemedButton({
 
         {iconPosition === 'trailing' ? glyph : null}
       </View>
+      {loading ? (
+        <View style={styles.spinner}>
+          <Spinner accessibilityLabel={null} color={textColor} size={iconSize} />
+        </View>
+      ) : null}
     </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    borderRadius: LAYOUT.BORDER_RADIUS.CONTROL,
+    justifyContent: 'center',
     overflow: 'hidden',
   },
   // Ghost buttons keep their size's touch target with tighter insets.
@@ -235,8 +254,13 @@ const styles = StyleSheet.create({
   buttonPill: {
     borderRadius: LAYOUT.BORDER_RADIUS.PILL,
   },
+  // A button that spans the page takes the taller line; hugging ones stay at 44.
   buttonFullWidth: {
     alignSelf: 'stretch',
+    minHeight: LAYOUT.BUTTON.HEIGHT.LARGE,
+  },
+  buttonFullWidthSmall: {
+    minHeight: LAYOUT.BUTTON.HEIGHT.MEDIUM,
   },
   buttonText: {
     textAlign: 'center',
@@ -256,6 +280,14 @@ const styles = StyleSheet.create({
   },
   iconContainerSmall: {
     marginRight: LAYOUT.SPACING.TINY,
+  },
+  contentBusy: {
+    opacity: 0,
+  },
+  spinner: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   innerContainer: {
     alignItems: 'center',

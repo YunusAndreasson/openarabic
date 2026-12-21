@@ -5,8 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 
-const PILL_WIDTH = 40;
-const PILL_HEIGHT = 5;
+const PILL_WIDTH = 36;
+const PILL_HEIGHT = 4;
 
 /**
  * Drag handle for every app-owned BottomSheet: a plain pill in the theme's

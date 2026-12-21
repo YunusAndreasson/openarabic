@@ -7,8 +7,9 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { FONTS } from '@/constants/fonts';
-import { LAYOUT } from '@/constants/layout';
+import { LAYOUT, LETTER_SPACING } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
+import { controlOutline } from '@/utils/colorUtils';
 
 /**
  * A focused field's ring, drawn as an outline outside the 1pt border. Together
@@ -38,25 +39,6 @@ type ThemedInputProps = ThemedInputBaseProps &
       }
   );
 
-const InputIcon = ({
-  name,
-  isFocused,
-  error,
-  colors,
-}: {
-  name: IconName;
-  isFocused: boolean;
-  error?: string;
-  colors: ReturnType<typeof useColors>;
-}) => (
-  <Icon
-    color={error ? colors.error : isFocused ? colors.tint : colors.icon}
-    name={name}
-    size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
-    style={styles.leftIcon}
-  />
-);
-
 export function ThemedInput({
   icon,
   rightIcon,
@@ -74,21 +56,18 @@ export function ThemedInput({
   const colors = useColors();
   const [isFocused, setIsFocused] = useState(false);
 
-  // At rest the border is neutral; focus is what brings in the tint. It used to
-  // read `isFocused ? colors.tabIconSelected : colors.tint` — but every theme
-  // defines `tabIconSelected` as `tint`, so both branches painted the same brand
-  // green and focusing an input changed nothing. Worse, a resting field was
-  // already outlined in the accent colour, so nothing on the form could look
-  // more active than the fields around it.
+  // At rest the border is neutral; focus brings in the tint, an error the error
+  // hue. The ring says it alone: the icons and the text stay neutral, so the
+  // field reads as one control in one state rather than four tinted parts.
   const containerStyles = useMemo(() => {
-    const ringColor = error ? colors.error : isFocused ? colors.tint : colors.border;
+    const ringColor = error ? colors.error : isFocused ? colors.tint : controlOutline(colors.text);
     return [
       styles.container,
       multiline && styles.containerMultiline,
       { backgroundColor: colors.elevation1, borderColor: ringColor },
       isFocused && { outlineColor: ringColor, outlineWidth: FOCUS_RING_WIDTH },
     ];
-  }, [colors.border, colors.elevation1, colors.error, colors.tint, error, isFocused, multiline]);
+  }, [colors.elevation1, colors.error, colors.text, colors.tint, error, isFocused, multiline]);
 
   const inputStyle = useMemo(
     () => [styles.input, multiline && styles.inputMultiline, { color: colors.text }, style],
@@ -115,7 +94,12 @@ export function ThemedInput({
     <View style={styles.wrapper}>
       <View style={containerStyles}>
         {icon ? (
-          <InputIcon colors={colors} error={error} isFocused={isFocused} name={icon} />
+          <Icon
+            color={colors.textTertiary}
+            name={icon}
+            size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+            style={styles.leftIcon}
+          />
         ) : null}
         {/* The defaults suit the single-line fields this mostly draws — an email,
             a password, a confirmation word. A multiline field is prose, so it
@@ -136,7 +120,6 @@ export function ThemedInput({
         {rightIcon ? (
           <GlyphButton
             accessibilityLabel={rightIconAccessibilityLabel}
-            color={error ? colors.error : isFocused ? colors.tint : colors.icon}
             icon={rightIcon}
             size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
             style={styles.rightIcon}
@@ -165,11 +148,11 @@ ThemedInput.displayName = 'ThemedInput';
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    borderRadius: LAYOUT.BORDER_RADIUS.CONTROL,
     borderWidth: LAYOUT.INPUT.BORDER_WIDTH.DEFAULT,
     flexDirection: 'row',
     minHeight: LAYOUT.INPUT.HEIGHT,
-    paddingHorizontal: LAYOUT.SPACING.LARGE,
+    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
     width: '100%',
   },
   // A text area: it opens at MULTILINE_MIN_HEIGHT, grows with its text to
@@ -181,8 +164,9 @@ const styles = StyleSheet.create({
     maxHeight: LAYOUT.INPUT.MULTILINE_HEIGHT,
     paddingVertical: LAYOUT.SPACING.MEDIUM,
   },
+  // Starts on the field's own text column.
   helperTextContainer: {
-    marginLeft: LAYOUT.SPACING.TINY,
+    marginLeft: LAYOUT.SPACING.MEDIUM,
     marginTop: LAYOUT.SPACING.TINY,
   },
   input: {
@@ -190,10 +174,13 @@ const styles = StyleSheet.create({
     // A TextInput inherits no family, so without this the one place the
     // learner writes was set in SF Pro / Roboto beside Inter everywhere else.
     fontFamily: FONTS.ENGLISH,
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.LARGE,
+    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
+    letterSpacing: LETTER_SPACING.BODY,
     // Let the native field grow with system text size. A percentage height
     // inside a fixed-height shell clipped large accessibility text.
     minHeight: LAYOUT.INPUT.HEIGHT - LAYOUT.INPUT.BORDER_WIDTH.DEFAULT * 2,
+    // Android insets a TextInput by itself; the shell already does.
+    paddingHorizontal: 0,
     paddingVertical: LAYOUT.SPACING.MEDIUM,
     textAlignVertical: 'center',
   },
@@ -203,7 +190,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   leftIcon: {
-    marginRight: LAYOUT.SPACING.MEDIUM,
+    marginRight: LAYOUT.SPACING.SMALL,
   },
   rightIcon: {
     marginLeft: LAYOUT.SPACING.SMALL,

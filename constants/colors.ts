@@ -67,7 +67,7 @@ const nightOKLCH = {
   tooltip: { l: 0.285, c: 0.034, h: 275 }, // elevation3
   outline: { l: 0.34, c: 0.036, h: 275 }, // Borders — 1.2:1 even on the tooltip
   dim: { l: 0.56, c: 0.04, h: 275 }, // Sheet handles, chart threshold lines
-  disabled: { l: 0.58, c: 0.025, h: 275 }, // 3.7:1 on the raised disabled fill
+  disabled: { l: 0.58, c: 0.025, h: 275 }, // at least 3.3:1 on the disabled wash, on any surface
   icon: { l: 0.7, c: 0.04, h: 275 }, // Resting glyphs and tab icons
   white: { l: 0.945, c: 0.012, h: 275 }, // Body text and Arabic
 } as const;
@@ -592,7 +592,6 @@ const lightColors: ThemeColors = {
   tabLabelSelected: basePalette.tint.primary, // 4.7:1 on the light bar — already clears AA
   icon: basePalette.forest.light,
   disabled: basePalette.disabled.universal,
-  disabledButtonBg: basePalette.sage.light, // Disabled filled button surface
 
   // Overlays
   transparent: basePalette.pure.transparent,
@@ -607,7 +606,6 @@ const lightColors: ThemeColors = {
   elevation3: elevation.light.level3,
 
   // Reading experience
-  toastBorder: basePalette.pure.transparent, // No border needed in light mode
   gradientOverlay: basePalette.sage.lighter, // Base color for image/background gradients
 
   // Navigation
@@ -676,7 +674,6 @@ const darkColors: ThemeColors = {
   icon: basePalette.night.icon,
   disabled: basePalette.night.disabled,
   // One step above the card, or a disabled button on a card has no shape.
-  disabledButtonBg: elevation.dark.level2,
 
   // Overlays
   transparent: basePalette.pure.transparent,
@@ -691,7 +688,6 @@ const darkColors: ThemeColors = {
   elevation3: elevation.dark.level3,
 
   // Reading experience
-  toastBorder: basePalette.night.outline, // Subtle border for toast visibility on dark surfaces
   // The page itself, as in the other themes. A black here darkened a cover past
   // the page it was fading into, and left a seam where the two met.
   gradientOverlay: basePalette.night.page,
@@ -764,7 +760,6 @@ const sepiaColors: ThemeColors = {
   tabLabelSelected: basePalette.autumn.accent.primary,
   icon: basePalette.autumn.light,
   disabled: basePalette.disabled.universal,
-  disabledButtonBg: basePalette.autumn.paper.light, // Disabled filled button surface
 
   // Overlays
   transparent: basePalette.pure.transparent,
@@ -779,7 +774,6 @@ const sepiaColors: ThemeColors = {
   elevation3: elevation.sepia.level3,
 
   // Reading experience
-  toastBorder: basePalette.pure.transparent, // No border needed in sepia mode
   gradientOverlay: basePalette.autumn.paper.lighter, // Warm base for image/background gradients
 
   // Navigation

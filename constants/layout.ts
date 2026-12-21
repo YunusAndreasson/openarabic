@@ -210,8 +210,9 @@ const OPACITY = {
 const BORDER_RADIUS = {
   NONE: 0, // No border radius
   MICRO: 2, // For chart dots and small elements
-  SMALL: BASE_UNIT * 2.5, // 10 - compact controls
-  MEDIUM: SPACING_SCALE.LARGE, // 16 - standard controls and cards
+  SMALL: BASE_UNIT * 2.5, // 10 - compact controls and inset highlights
+  CONTROL: BASE_UNIT * 3, // 12 - buttons, fields and options: a step inside the card they sit on
+  MEDIUM: SPACING_SCALE.LARGE, // 16 - cards
   LARGE: BASE_UNIT * 5, // 20 - large surfaces
   SHEET: SHEET_CORNER_RADIUS, // 24 - all sheet top corners (see createSheetOptions)
   PILL: 9999, // Keep as is for perfect circles
@@ -273,7 +274,7 @@ export const LAYOUT = {
   },
 
   INPUT: {
-    HEIGHT: TOUCH_TARGETS.LARGE + BASE_UNIT, // 52 - responsive to touch targets + padding
+    HEIGHT: TOUCH_TARGETS.LARGE, // 48 - the same line as a full-width button
     MULTILINE_HEIGHT: BASE_UNIT * 50, // 200 - standard height for multiline text areas
     MULTILINE_MIN_HEIGHT: BASE_UNIT * 37.5, // 150 - resting height; grows to MULTILINE_HEIGHT
     BORDER_WIDTH: {
@@ -360,8 +361,8 @@ export const LAYOUT = {
   },
 
   LOADING_STATE: {
-    SIZE: BASE_UNIT * 16,
-    MESSAGE_GAP: SPACING_SCALE.LARGE,
+    SIZE: BASE_UNIT * 7, // 28
+    MESSAGE_GAP: SPACING_SCALE.MEDIUM,
   },
 
   /** The centred icon, title, hint and action of an empty list or screen */

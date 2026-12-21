@@ -27,7 +27,6 @@ export interface ThemeColors {
   tabLabelSelected: string;
   icon: string;
   disabled: string;
-  disabledButtonBg: string;
   transparent: string;
   borderOverlay: string;
   shadow: string;
@@ -42,7 +41,6 @@ export interface ThemeColors {
   modalIndicator: string;
 
   backdropOverlay: string;
-  toastBorder: string;
   gradientOverlay: string;
 
   navigationRipple: string;

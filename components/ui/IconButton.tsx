@@ -1,14 +1,15 @@
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { useState } from 'react';
 import { Pressable } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { PRESS_SCALE } from '@/constants/animation';
 import { getElevation } from '@/constants/elevation';
-import { LAYOUT } from '@/constants/layout';
 import { ICON_BUTTON_SIZES, type IconButtonSize } from '@/constants/iconButton';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress, type HapticType } from '@/hooks/ui/useButtonPress';
 import type { ButtonTone } from '@/types/ui/button.types';
+import { disabledFill, pressedFill } from '@/utils/colorUtils';
 
 interface IconButtonProps {
   /**
@@ -91,15 +92,15 @@ export const IconButton = ({
 }: IconButtonProps) => {
   const colors = useColors();
   const config = ICON_BUTTON_SIZES[size];
+  const [pressed, setPressed] = useState(false);
 
   // Use shared button press hook
-  const { handlePress, animatedStyle, handlePressIn, handlePressOut, rippleConfig } =
-    useButtonPress({
-      onPress,
-      disabled,
-      hapticType,
-      animationOptions: { scaleAmount: PRESS_SCALE.STRONG },
-    });
+  const { handlePress, animatedStyle, handlePressIn, handlePressOut } = useButtonPress({
+    onPress,
+    disabled,
+    hapticType,
+    animationOptions: { scaleAmount: PRESS_SCALE.STRONG },
+  });
 
   // Determine colors from the tone. The icon color used to default to
   // `isDarkMode ? text : black`, which ignored the surface it sits on — on a
@@ -109,31 +110,40 @@ export const IconButton = ({
   const hue = tone === 'destructive' ? colors.error : colors.tint;
   const onHue = tone === 'destructive' ? colors.onError : colors.onTint;
 
-  const resolvedBackgroundColor = backgroundColor ?? hue;
-  const resolvedIconColor = iconColor ?? onHue;
+  // Same states as `ThemedButton`: a press shifts the fill, and an unavailable
+  // button wears the disabled pair instead of fading its glyph into its fill.
+  const restFill = disabled ? disabledFill(colors.text) : (backgroundColor ?? hue);
+  const fill = pressed && !disabled ? pressedFill(restFill, colors.text) : restFill;
+  const resolvedIconColor = disabled ? colors.disabled : (iconColor ?? onHue);
+
+  const startPress = () => {
+    setPressed(true);
+    handlePressIn();
+  };
+  const endPress = () => {
+    setPressed(false);
+    handlePressOut();
+  };
 
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ disabled, selected: accessibilitySelected }}
-      android_ripple={rippleConfig}
       disabled={disabled}
       hitSlop={config.hitSlop}
       style={config.container}
       onPress={handlePress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
+      onPressIn={startPress}
+      onPressOut={endPress}
     >
       <Animated.View
         style={[
           config.container,
-          getElevation(colors, 'HAIRLINE'),
+          // A shadow would show through a translucent fill.
+          !disabled && getElevation(colors, 'HAIRLINE'),
           animatedStyle,
-          {
-            backgroundColor: resolvedBackgroundColor,
-            opacity: disabled ? LAYOUT.COMMON_STYLES.DISABLED.opacity : LAYOUT.OPACITY.FULL,
-          },
+          { backgroundColor: fill },
         ]}
       >
         <Icon color={resolvedIconColor} name={icon} size={iconSize ?? config.iconSize} />

@@ -7,11 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
 import { SettingsCard } from '@/components/account/SettingsCard';
+import { SettingsSection } from '@/components/account/SettingsSection';
 import { MiniPlayer } from '@/components/audio/MiniPlayer';
 import {
   BaseCard,
   EmptyState,
   ErrorState,
+  ListRow,
   LoadingState,
   OptionCard,
   ProgressBar,
@@ -19,6 +21,7 @@ import {
 import { ArticleCardContent } from '@/components/explore/ArticleCard';
 import { PlaylistItemCard } from '@/components/playlist/PlaylistItemCard';
 import { PracticeStatCards } from '@/components/practice/PracticeStatCards';
+import { SearchInput } from '@/components/primitives/SearchInput';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedInput } from '@/components/primitives/ThemedInput';
 import { ThemedText } from '@/components/primitives/ThemedText';
@@ -26,9 +29,11 @@ import { ReviewActionButton } from '@/components/review/ReviewActionButton';
 import { ReviewGradeBar } from '@/components/review/ReviewGradeBar';
 import { VoiceListeningIndicator } from '@/components/review/VoiceListeningIndicator';
 import { WordDisplay } from '@/components/review/WordDisplay';
+import { DisclosureChevron } from '@/components/ui/DisclosureChevron';
 import { HeaderTextButton } from '@/components/ui/HeaderTextButton';
 import { IconButton } from '@/components/ui/IconButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Spinner } from '@/components/ui/Spinner';
 import { Toast } from '@/components/ui/Toast';
 import { Theme } from '@/constants/colors';
 import { LAYOUT } from '@/constants/layout';
@@ -323,19 +328,49 @@ function Practice() {
   );
 }
 
+const LIST_WORDS = [
+  ['library', 'مَكْتَبَة'],
+  ['evening', 'مَسَاء'],
+] as const;
+
 function Controls() {
   const [enabled, setEnabled] = useState(false);
+  const [query, setQuery] = useState('');
   const toggle = () => setEnabled(!enabled);
   return (
     <>
-      <SettingsCard
-        icon="notifications"
-        label="Daily reminder"
-        rightType="toggle"
-        toggleValue={enabled}
-        onToggleChange={setEnabled}
-      />
-      <ThemedInput icon="search" placeholder="Search texts" accessibilityLabel="Search texts" />
+      <SettingsSection title="Reading">
+        <SettingsCard
+          icon="notifications"
+          label="Daily reminder"
+          subtitle="A nudge at the time you usually read"
+          rightType="toggle"
+          toggleValue={enabled}
+          onToggleChange={setEnabled}
+        />
+        <SettingsCard
+          icon="text"
+          label="Arabic font"
+          rightType="text-chevron"
+          rightText="Amiri"
+          onPress={toggle}
+        />
+      </SettingsSection>
+      <View>
+        {LIST_WORDS.map(([gloss, arabic], index) => (
+          <ListRow
+            key={gloss}
+            density="compact"
+            divider={index < LIST_WORDS.length - 1}
+            onPress={toggle}
+          >
+            <ThemedText style={styles.fill}>{gloss}</ThemedText>
+            <ThemedText type="arabicCompact">{arabic}</ThemedText>
+            <DisclosureChevron />
+          </ListRow>
+        ))}
+      </View>
+      <SearchInput placeholder="Search texts" value={query} onChangeText={setQuery} />
       <ThemedInput
         defaultValue="reader@"
         error="Enter a complete email address."
@@ -390,14 +425,23 @@ function States() {
             type={type}
             position="bottom"
             duration={600_000}
-            message={type === ToastType.SUCCESS ? 'Saved for later' : 'Couldn’t save'}
+            message={
+              type === ToastType.SUCCESS
+                ? 'Saved for later'
+                : 'Couldn’t save this text. Check your connection and try again.'
+            }
             onClose={noop}
           />
         </View>
       ))}
       {loading && (
         <>
-          <ThemedButton title="Saving" loading onPress={() => setLoading(false)} />
+          <ThemedButton title="Save word" loading onPress={noop} />
+          <View style={styles.row}>
+            <ThemedButton title="Add" icon="add" variant="tonal" loading onPress={noop} />
+            <ThemedButton title="Add" icon="add" variant="tonal" onPress={noop} />
+            <Spinner size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} />
+          </View>
           <LoadingState message="Loading articles…" />
         </>
       )}
@@ -418,6 +462,7 @@ const styles = StyleSheet.create({
     gap: LAYOUT.SPACING.LARGE,
   },
   samples: { gap: LAYOUT.SPACING.MEDIUM },
+  fill: { flex: 1 },
   row: { flexDirection: 'row', gap: LAYOUT.SPACING.MEDIUM },
   grammar: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: LAYOUT.SPACING.LARGE },
   // Both position themselves against the screen edge, so each gets a small one.

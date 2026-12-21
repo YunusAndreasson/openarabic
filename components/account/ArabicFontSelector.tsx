@@ -36,16 +36,13 @@ function FontPreviewCard({ option, isSelected, fontSize, onSelect }: FontPreview
 
   return (
     <OptionCard
+      contentStyle={styles.fontOption}
       accessibilityLabel={`${option.displayName}. ${option.description}`}
       selected={isSelected}
       onPress={handlePress}
     >
       <View style={styles.fontHeader}>
-        <View style={styles.fontTitleRow}>
-          <ThemedText style={styles.fontName} type="bodyBold">
-            {option.displayName}
-          </ThemedText>
-        </View>
+        <ThemedText type="bodyBold">{option.displayName}</ThemedText>
         <ThemedText style={styles.fontDescription} type="caption">
           {option.description}
         </ThemedText>
@@ -158,10 +155,10 @@ export const ArabicFontSelector = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
   sliderCard: {
-    padding: LAYOUT.SPACING.MEDIUM,
+    padding: LAYOUT.SPACING.LARGE,
     marginBottom: LAYOUT.SPACING.SMALL,
   },
   sliderHeader: {
@@ -188,26 +185,20 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
+  // The mark sits on the name's line, clear of the sample below it.
+  fontOption: {
+    alignItems: 'flex-start',
+  },
+  // Each script on its own side: the name reads from the left, the sample from
+  // the right.
   fontHeader: {
-    alignItems: 'center',
     marginBottom: LAYOUT.SPACING.SMALL,
-    gap: LAYOUT.SPACING.TINY,
-  },
-  fontTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: LAYOUT.SPACING.SMALL,
-  },
-  fontName: {
-    textAlign: 'center',
   },
   fontDescription: {
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL,
-    textAlign: 'center',
   },
   previewText: {
-    textAlign: 'center',
+    textAlign: 'right',
     writingDirection: 'rtl',
     minHeight: LAYOUT.CARD.HEIGHT.LIST_ITEM,
     textAlignVertical: 'center',

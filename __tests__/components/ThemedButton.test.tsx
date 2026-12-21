@@ -14,7 +14,7 @@ import { StyleSheet } from 'react-native';
 
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { PRESS_LOCK_WINDOW_MS } from '@/constants/animation';
-import { tonalSurface } from '@/utils/colorUtils';
+import { controlOutline, tonalSurface } from '@/utils/colorUtils';
 import { lightFeedback, selectionFeedback } from '@/utils/haptics';
 
 // Use shared mock factories from componentMocks.tsx
@@ -67,7 +67,7 @@ describe('ThemedButton', () => {
     test.each([
       ['filled', { backgroundColor: '#4a7c59', borderColor: '#4a7c59' }],
       ['tonal', tonalSurface('#EEEEEE', '#4a7c59')],
-      ['outlined', { backgroundColor: 'transparent', borderColor: '#4a7c59' }],
+      ['outlined', { backgroundColor: 'transparent', borderColor: controlOutline('#000000') }],
       ['ghost', { backgroundColor: 'transparent' }],
     ] as const)('paints the %s variant surface', async (variant, expectedStyle) => {
       const { getByTestId } = await render(
@@ -161,14 +161,25 @@ describe('ThemedButton', () => {
       });
     });
 
-    test('keeps the label visible while loading', async () => {
-      const { getByText } = await render(
+    test('keeps its own colours while busy and greys out only when disabled', async () => {
+      const { getByTestId, rerender } = await render(
+        <ThemedButton testID="action" loading title="Save" onPress={mockOnPress} />,
+      );
+      expect(getByTestId('action')).toHaveStyle({ backgroundColor: '#4a7c59' });
+
+      await rerender(<ThemedButton testID="action" disabled title="Save" onPress={mockOnPress} />);
+      expect(getByTestId('action')).not.toHaveStyle({ backgroundColor: '#4a7c59' });
+    });
+
+    test('keeps the label holding the width while loading', async () => {
+      const { getByLabelText, getByText } = await render(
         <ThemedButton loading title="Saving" onPress={mockOnPress} />,
       );
 
-      // The spinner takes the icon slot; replacing the label instead made the
-      // button resize on every press.
+      // The spinner is centred over the label, which stays laid out so the
+      // button never resizes, and stays the button's spoken name.
       expect(getByText('Saving')).toBeTruthy();
+      expect(getByLabelText('Saving')).toBeTruthy();
     });
   });
 

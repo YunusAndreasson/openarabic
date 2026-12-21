@@ -13,7 +13,6 @@ import { ListRow } from '@/components/common/ListRow';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { DisclosureChevron } from '@/components/ui';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
-import { useColors } from '@/hooks/theme/useColors';
 import type { PressableLikeProps } from '@/types/ui/base.types';
 
 interface WordListRowProps extends Pick<
@@ -89,7 +88,7 @@ const WordListRowComponent = ({
     divider={divider}
     onPress={onPress}
     accessibilityLabel={accessibilityLabel}
-    PressableComponent={WordRowPressable}
+    PressableComponent={GHPressable}
     accessibilityActions={accessibilityActions}
     onAccessibilityAction={onAccessibilityAction}
     style={styles.row}
@@ -109,23 +108,6 @@ const WordListRowComponent = ({
     </View>
   </ListRow>
 );
-
-/**
- * Gesture-handler's Pressable with this list's own ripple: the whole row, drawn
- * over its content. A flat row has no card press-scale, so the feedback comes
- * from the surface, and ListRow's default ripple is a touch-target-sized circle
- * (`createAndroidRipple`) rather than the edge-to-edge one these rows have
- * always had.
- */
-function WordRowPressable(props: PressableLikeProps) {
-  const colors = useColors();
-  return (
-    <GHPressable
-      {...props}
-      android_ripple={{ color: colors.navigationRipple, borderless: false, foreground: true }}
-    />
-  );
-}
 
 const styles = StyleSheet.create({
   row: {

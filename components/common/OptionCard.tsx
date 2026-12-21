@@ -49,7 +49,7 @@ export const OptionCard = ({
           backgroundColor: selected
             ? mixColors(colors.elevation2, colors.tint, SELECTED_TINT)
             : colors.elevation2,
-          borderColor: selected ? colors.tint : colors.borderOverlay,
+          borderColor: selected ? colors.tint : colors.elevation2,
         },
         style,
       ]}
@@ -60,7 +60,7 @@ export const OptionCard = ({
         accessible={false}
         importantForAccessibility="no"
         name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-        color={selected ? colors.tint : colors.secondaryText}
+        color={selected ? colors.tint : colors.textTertiary}
         size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
       />
     </BaseCard>
@@ -69,6 +69,7 @@ export const OptionCard = ({
 
 const styles = StyleSheet.create({
   card: {
+    borderRadius: LAYOUT.BORDER_RADIUS.CONTROL,
     borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
   },
   content: {

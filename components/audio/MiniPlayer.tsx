@@ -75,7 +75,7 @@ export interface MiniPlayerProps {
 
 // Layout constants
 const MINI_PLAYER_HEIGHT = LAYOUT.CARD.HEIGHT.MINI_PLAYER;
-const PROGRESS_HEIGHT = LAYOUT.PROGRESS_BAR.HEIGHT;
+const PROGRESS_HEIGHT = LAYOUT.PROGRESS_BAR.HEIGHT / 2;
 
 // How much tint goes into the quiet control fill.
 const QUIET_CONTROL_TINT = 0.12;
@@ -376,11 +376,13 @@ const styles = StyleSheet.create({
     gap: LAYOUT.SPACING.SMALL,
   },
 
+  // Inside the card along its foot, between the corners: a bar running into a
+  // rounded corner is cut to a sliver there.
   progressContainer: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
+    bottom: LAYOUT.SPACING.TINY,
+    left: LAYOUT.CARD.RADIUS,
+    right: LAYOUT.CARD.RADIUS,
     height: PROGRESS_HEIGHT,
   },
 

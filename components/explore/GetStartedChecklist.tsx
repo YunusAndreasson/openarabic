@@ -191,7 +191,7 @@ function ChecklistRow({
   onPress: (step: OnboardingStep) => void;
 }) {
   const colors = useColors();
-  const { handlePress, rippleConfig } = useButtonPress({
+  const { handlePress } = useButtonPress({
     onPress: () => onPress(item.step),
     disabled: item.done,
     hapticType: 'selection',
@@ -201,7 +201,6 @@ function ChecklistRow({
     <Pressable
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.elevation2 }]}
       onPress={handlePress}
-      android_ripple={rippleConfig}
       disabled={item.done}
       accessibilityRole="button"
       accessibilityLabel={item.label}

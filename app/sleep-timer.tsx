@@ -135,7 +135,9 @@ const styles = StyleSheet.create({
     // Clears the OS grabber pill, which on iOS otherwise draws through the title.
     paddingTop: LAYOUT.BOTTOM_SHEET.GRABBER_CLEARANCE,
   },
+  // Pulled out by the gutter its cells carry, so the outer edges meet the button.
   optionsGrid: {
+    marginHorizontal: -LAYOUT.SPACING.TINY,
     flexDirection: 'row',
     flexWrap: 'wrap',
     marginBottom: LAYOUT.SPACING.XLARGE,

@@ -46,12 +46,13 @@ describe('ThemedInput', () => {
       );
       const input = getByPlaceholderText('Focus me');
 
-      expect(getByTestId('mock-icon-mail')).toHaveProp('color', '#666666');
+      const restingInk = getByTestId('mock-icon-mail').props.color;
 
       await fireEvent(input, 'focus');
 
       expect(onFocus).toHaveBeenCalledTimes(1);
-      expect(getByTestId('mock-icon-mail')).toHaveProp('color', '#4a7c59');
+      // The ring carries the state; the icon keeps its resting ink.
+      expect(getByTestId('mock-icon-mail')).toHaveProp('color', restingInk);
     });
 
     test('handles blur event', async () => {

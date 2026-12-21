@@ -8,7 +8,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { KEYBOARD_AWARE_SCROLL_PROPS, ThemedView } from '@/components/primitives/ThemedView';
-import { ThemedInput } from '@/components/primitives/ThemedInput';
+import { SearchInput } from '@/components/primitives/SearchInput';
 import { ArabicColoringExamples } from '@/components/account/ArabicColoringExamples';
 import { BaseCard, EmptyState, SectionLabel } from '@/components/common';
 import { type FAQCategoryData, type FAQItem } from '@/constants/faq';
@@ -128,17 +128,12 @@ const HelpScreen = () => {
   const {
     searchQuery,
     setSearchQuery,
-    clearSearch,
     expandedItems,
     handleToggleItem,
     filteredFAQData,
     totalResults,
     hasResults,
   } = useFAQSearch({ initialExpandedItem: params.expandItem });
-
-  const handleClearSearch = useCallback(() => {
-    clearSearch();
-  }, [clearSearch]);
 
   const handleContactSupport = useCallback(() => {
     router.push(ROUTE_PATHS.ACCOUNT_FEEDBACK);
@@ -150,20 +145,10 @@ const HelpScreen = () => {
     <ThemedView safeAreaEdges={['left', 'right', 'bottom']} style={styles.container}>
       {/* Search Bar */}
       <View style={styles.searchContainer}>
-        <ThemedInput
-          icon="search"
-          accessibilityLabel={STRINGS.HELP_SEARCH_PLACEHOLDER}
+        <SearchInput
           placeholder={STRINGS.HELP_SEARCH_PLACEHOLDER}
           value={searchQuery}
           onChangeText={setSearchQuery}
-          returnKeyType="search"
-          {...(searchQuery.length > 0
-            ? {
-                rightIcon: 'close-circle' as const,
-                rightIconAccessibilityLabel: STRINGS.HELP_SEARCH_CLEAR,
-                onRightIconPress: handleClearSearch,
-              }
-            : { rightIcon: undefined, rightIconAccessibilityLabel: undefined })}
         />
         {searchQuery.trim() && (
           <ThemedText type="caption" style={styles.resultCount}>

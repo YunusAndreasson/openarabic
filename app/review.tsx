@@ -53,7 +53,7 @@ import { voiceReadiness } from '@/utils/voiceReadiness';
 import type { WordConfidence } from '@/types/review.types';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { ReviewGradesTutorial } from '@/components/tutorials/ReviewGradesTutorial';
-import { PulsatingLoader } from '@/components/ui';
+import { Spinner } from '@/components/ui';
 import { TIMING_CONFIG, VERDICT } from '@/constants/animation';
 import { getElevation } from '@/constants/elevation';
 import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
@@ -171,7 +171,7 @@ function ReviewLoadingState() {
   return (
     <View style={[baseStyles.container, { backgroundColor: colors.background }]}>
       <View style={baseStyles.containerCentered}>
-        <PulsatingLoader size={LAYOUT.LOADING_STATE.SIZE} />
+        <Spinner size={LAYOUT.LOADING_STATE.SIZE} />
         <ThemedText style={baseStyles.loadingText}>{STRINGS.PREPARING_PRACTICE_SESSION}</ThemedText>
       </View>
     </View>

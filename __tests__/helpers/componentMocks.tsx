@@ -57,7 +57,6 @@ const mockColors = {
 
   // State colors
   disabled: '#cccccc',
-  disabledButtonBg: '#e5e7eb',
   error: '#F44336',
   onError: '#ffffff',
   warning: '#FF9800',

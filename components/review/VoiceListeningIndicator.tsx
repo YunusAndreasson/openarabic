@@ -84,7 +84,7 @@ const LEVEL_TIMING = { duration: TIMING_CONSTANTS.MIC_LEVEL_SMOOTHING } as const
  * Plays under Reduce Motion too. It breathes opacity only, which is the
  * substitution the setting asks for rather than motion it removes (see
  * `useMotionStyle`). Dropping it left a still grey row of stubs, which says
- * nothing is happening — the same reasoning PulsatingLoader documents.
+ * nothing is happening — the same reasoning Spinner documents.
  */
 const OPENING_PULSE = breatheStyle(
   { opacity: LAYOUT.OPACITY.MEDIUM },

@@ -1,9 +1,9 @@
 import { memo } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { Spinner } from '@/components/ui/Spinner';
 import { LAYOUT } from '@/constants/layout';
-import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
 
 export interface HeaderTextButtonProps {
@@ -31,7 +31,7 @@ export interface HeaderTextButtonProps {
  * Sibling of `TransparentHeaderButton` (the icon form) and deliberately not a
  * `ThemedButton`: a button in native chrome gets no press-scale, because a
  * control that shrinks inside a navigation bar reads as loose. Pressed opacity
- * plus the Android ripple carry the feedback instead — the same trade
+ * carries the feedback instead — the same trade
  * `HeaderIconButton` documents.
  *
  * @example
@@ -39,10 +39,9 @@ export interface HeaderTextButtonProps {
  */
 export const HeaderTextButton = memo<HeaderTextButtonProps>(
   ({ title, onPress, loading = false, disabled = false, testID }) => {
-    const colors = useColors();
     const isInert = disabled || loading;
 
-    const { handlePress, rippleConfig } = useButtonPress({
+    const { handlePress } = useButtonPress({
       onPress,
       disabled: isInert,
       hapticType: 'selection',
@@ -53,7 +52,6 @@ export const HeaderTextButton = memo<HeaderTextButtonProps>(
         accessibilityLabel={title}
         accessibilityRole="button"
         accessibilityState={{ busy: loading, disabled: isInert }}
-        android_ripple={rippleConfig}
         disabled={isInert}
         hitSlop={LAYOUT.HIT_SLOP.MEDIUM}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
@@ -61,7 +59,7 @@ export const HeaderTextButton = memo<HeaderTextButtonProps>(
         onPress={handlePress}
       >
         {loading ? (
-          <ActivityIndicator color={colors.tint} size="small" />
+          <Spinner accessibilityLabel={null} size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} />
         ) : (
           <ThemedText
             colorName={disabled ? 'disabled' : 'tint'}

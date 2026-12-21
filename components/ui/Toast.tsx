@@ -6,9 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { DEFAULT_TOAST_DURATION, TIMING_CONFIG } from '@/constants/animation';
-import { FONTS } from '@/constants/fonts';
 import { getElevation } from '@/constants/elevation';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { ToastType } from '@/types/enums';
 
@@ -50,7 +49,8 @@ const styles = StyleSheet.create({
   toast: {
     alignItems: 'center',
     alignSelf: 'center',
-    borderRadius: LAYOUT.BORDER_RADIUS.PILL,
+    // A capsule on one line, still a tidy card when the message takes two.
+    borderRadius: LAYOUT.BORDER_RADIUS.LARGE,
     flexDirection: 'row',
     minWidth: LAYOUT.BUTTON.HEIGHT.LARGE * 3 - LAYOUT.SPACING.SMALL, // ~140px
     overflow: 'hidden',
@@ -66,9 +66,6 @@ const styles = StyleSheet.create({
   },
   toastText: {
     flexShrink: 1,
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL, // 13px — lightweight toast text
-    fontFamily: FONTS.ENGLISH,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL,
   },
 });
 
@@ -154,16 +151,16 @@ export function Toast({
           getElevation(colors, 'MODAL'),
           {
             maxWidth: maxToastWidth,
-            // Elevated so the toast never blends into the screen behind it.
-            backgroundColor: colors.elevation2,
-            borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-            borderColor: colors.toastBorder,
+            // The topmost surface: a step above sheets and the MiniPlayer, so it
+            // stands off them by lightness and needs no stroke.
+            backgroundColor: colors.elevation3,
           },
         ]}
       >
         <Icon name={config.icon} size={ICON_SIZE} color={iconColor} style={styles.icon} />
         <ThemedText
           colorName="text"
+          type="summary"
           ellipsizeMode="tail"
           numberOfLines={fontScale > 1 ? undefined : 2}
           style={styles.toastText}

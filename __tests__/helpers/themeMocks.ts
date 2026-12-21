@@ -40,7 +40,6 @@ export const createThemeColorsMock = (overrides: Partial<ThemeColors> = {}): The
   tabLabelSelected: '#4A9B6F',
   icon: '#6B7280',
   disabled: '#D1D5DB',
-  disabledButtonBg: '#F3F4F6',
   transparent: 'transparent',
   borderOverlay: 'rgba(0,0,0,0.08)',
   shadow: '#000000',
@@ -55,7 +54,6 @@ export const createThemeColorsMock = (overrides: Partial<ThemeColors> = {}): The
   modalIndicator: '#D1D5DB',
 
   backdropOverlay: 'rgba(0,0,0,0.4)',
-  toastBorder: '#E5E7EB',
   gradientOverlay: 'rgba(0,0,0,0.35)',
 
   navigationRipple: 'rgba(0,0,0,0.12)',

@@ -39,7 +39,7 @@ export interface UseButtonPressOptions {
   /**
    * Android ripple size variant
    */
-  rippleSize?: 'small' | 'medium';
+  rippleSize?: 'small' | 'medium' | 'bounded';
 
   /**
    * Draw the Android ripple above the content instead of behind it. Needed by

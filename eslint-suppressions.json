@@ -16,7 +16,7 @@
   },
   "app/(tabs)/account/help.tsx": {
     "mobile/compiler-memoization": {
-      "count": 5
+      "count": 4
     }
   },
   "app/(tabs)/account/index.tsx": {
@@ -567,7 +567,7 @@
   },
   "hooks/account/useFAQSearch.ts": {
     "mobile/compiler-memoization": {
-      "count": 4
+      "count": 3
     }
   },
   "hooks/account/useScreenshotAttachment.ts": {
