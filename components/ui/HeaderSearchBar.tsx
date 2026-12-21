@@ -44,6 +44,9 @@ export function HeaderSearchBar({
       headerIconColor={colors.text}
       textColor={colors.text}
       hintTextColor={colors.textTertiary}
+      // Android tints its own magnifier for a light bar and offers no colour for
+      // it, so at night it was a near-black smudge ahead of the placeholder.
+      shouldShowHintSearchIcon={false}
     />
   );
 }

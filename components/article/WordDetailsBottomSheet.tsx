@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   },
   titleSection: {
     alignItems: 'center',
-    gap: LAYOUT.SPACING.SMALL,
+    gap: LAYOUT.SPACING.MEDIUM,
   },
   englishTranslation: {
     textAlign: 'center',

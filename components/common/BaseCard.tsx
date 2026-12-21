@@ -11,7 +11,7 @@ import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { PressableLikeProps } from '@/types/ui/base.types';
 import type { BaseCardProps, CardElevation, CardSurface } from '@/types/ui/card.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
-import { withAlpha } from '@/utils/colorUtils';
+import { pressedWash, withAlpha } from '@/utils/colorUtils';
 
 // Static constants extracted outside component - zero per-render allocations
 // Grow, not `flex: 1`: a zero basis collapsed the card to no height inside the
@@ -139,9 +139,7 @@ const PressableCard = ({
   };
 
   return (
-    <Animated.View
-      style={[cardStyle, pressed && { backgroundColor: colors.elevation2 }, animatedStyle]}
-    >
+    <Animated.View style={[cardStyle, animatedStyle]}>
       <PressableComponent
         testID={testID}
         accessibilityLabel={accessibilityLabel}
@@ -149,7 +147,7 @@ const PressableCard = ({
         accessibilityState={{ ...accessibilityState, disabled }}
         disabled={disabled}
         android_ripple={highlights ? undefined : rippleConfig}
-        style={PRESSABLE_STYLE}
+        style={[PRESSABLE_STYLE, pressed && { backgroundColor: pressedWash(colors.text) }]}
         onPress={handlePress}
         onPressIn={startPress}
         onPressOut={endPress}

@@ -192,6 +192,23 @@ export function disabledFill(ink: string): string {
   return withAlpha(ink, DISABLED_FILL_INK);
 }
 
+/** Body ink laid over a neutral surface while it is pressed. */
+const PRESSED_SURFACE_INK = 0.07;
+
+/**
+ * The press highlight for a row or any neutral surface. A wash of the ink rather
+ * than the next elevation: on the light theme a card and the level above it are
+ * the same white, so stepping up a level showed nothing.
+ */
+export function pressedWash(ink: string): string {
+  return withAlpha(ink, PRESSED_SURFACE_INK);
+}
+
+/** The same press, resolved opaque for a surface that casts a shadow. */
+export function pressedSurface(surface: string, ink: string): string {
+  return mixColors(surface, ink, PRESSED_SURFACE_INK);
+}
+
 /** Body ink mixed into a solid fill while it is pressed. */
 const PRESSED_INK = 0.16;
 

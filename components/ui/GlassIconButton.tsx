@@ -1,6 +1,6 @@
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
-import type { ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 import type { AccessibilityState, Insets, StyleProp, ViewStyle } from 'react-native';
 import { Pressable as RNPressable, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -13,6 +13,7 @@ import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
 import { useButtonPress, type HapticType } from '@/hooks/ui/useButtonPress';
 import { useReduceTransparency } from '@/hooks/ui/useReduceTransparency';
 import type { PressableLikeProps } from '@/types/ui/base.types';
+import { pressedSurface } from '@/utils/colorUtils';
 
 // Resolved once: both are native capability checks, not state, so neither can
 // change for the life of the process. `isLiquidGlassAvailable()` reports that
@@ -116,7 +117,19 @@ export const GlassIconButton = ({
   // and 0.75 when on, and opacity on this view reaches the glyph too, so every
   // control in the row drew at a pressed/disabled strength. The state is
   // carried by the surface level and the glyph colour instead.
-  const surfaceStyle = { backgroundColor: active ? colors.elevation2 : colors.elevation1 };
+  const [pressed, setPressed] = useState(false);
+  const surface = active ? colors.elevation2 : colors.elevation1;
+  const surfaceStyle = {
+    backgroundColor: pressed ? pressedSurface(surface, colors.text) : surface,
+  };
+  const startPress = () => {
+    setPressed(true);
+    handlePressIn();
+  };
+  const endPress = () => {
+    setPressed(false);
+    handlePressOut();
+  };
 
   const resolvedIconColor = iconColor ?? (active ? colors.tint : colors.secondaryText);
 
@@ -129,8 +142,8 @@ export const GlassIconButton = ({
       style={style}
       testID={testID}
       onPress={handlePress}
-      onPressIn={onGlass ? undefined : handlePressIn}
-      onPressOut={onGlass ? undefined : handlePressOut}
+      onPressIn={onGlass ? undefined : startPress}
+      onPressOut={onGlass ? undefined : endPress}
     >
       {onGlass ? (
         <GlassView

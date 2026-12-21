@@ -21,6 +21,7 @@ import { describe, expect, test } from '@jest/globals';
 import { differenceCiede2000, wcagContrast } from 'culori';
 
 import { Colors, type SolidColorName } from '@/constants/colors';
+import { mixColors, pressedSurface } from '@/utils/colorUtils';
 
 const THEMES = Object.entries(Colors);
 
@@ -209,6 +210,28 @@ describe('dark grammar palette', () => {
       }
     }
   });
+});
+
+describe.each(THEMES)('%s control states', (_theme, colors) => {
+  // The press used to be the next elevation up, which on the light theme is the
+  // same white as the card: a pressed row showed nothing.
+  test.each(['background', 'card', 'elevation1', 'elevation2'] as const)(
+    'a press shows on %s and keeps body text readable',
+    surface => {
+      const pressed = pressedSurface(colors[surface], colors.text);
+      expect(wcagContrast(pressed, colors[surface])).toBeGreaterThan(1.1);
+      expect(wcagContrast(colors.text, pressed)).toBeGreaterThanOrEqual(4.5);
+      expect(wcagContrast(colors.secondaryText, pressed)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  test.each(['background', 'card', 'elevation1'] as const)(
+    'an unavailable label can still be made out on %s',
+    surface => {
+      const fill = mixColors(colors[surface], colors.text, 0.08);
+      expect(wcagContrast(colors.disabled, fill)).toBeGreaterThanOrEqual(3);
+    },
+  );
 });
 
 /** Relative luminance ordering is enough here; contrast against white gives it. */

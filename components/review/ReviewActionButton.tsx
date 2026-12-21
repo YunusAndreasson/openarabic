@@ -4,7 +4,7 @@ import { ThemedText } from '@/components/primitives/ThemedText';
 import { getElevation } from '@/constants/elevation';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
-import { disabledFill, pressedFill } from '@/utils/colorUtils';
+import { disabledFill, pressedFill, pressedSurface } from '@/utils/colorUtils';
 
 const STATIC_STYLES = StyleSheet.create({
   button: {
@@ -139,7 +139,9 @@ export const ReviewActionButton = ({
   const cardElevation = getElevation(colors, 'CARD');
 
   const restBg = isPrimary ? (disabled ? disabledFill(colors.text) : colors.tint) : colors.card;
-  const pressedBg = isPrimary ? pressedFill(colors.tint, colors.text) : colors.elevation2;
+  const pressedBg = isPrimary
+    ? pressedFill(colors.tint, colors.text)
+    : pressedSurface(colors.card, colors.text);
   const labelColor = isPrimary ? (disabled ? colors.disabled : colors.onTint) : color;
 
   return (

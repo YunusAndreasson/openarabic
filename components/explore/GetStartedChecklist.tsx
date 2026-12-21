@@ -22,6 +22,7 @@ import { useColors } from '@/hooks/theme/useColors';
 import { analytics } from '@/services/analytics';
 import type { Article } from '@/types/articles.types';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
+import { pressedWash } from '@/utils/colorUtils';
 import { fillTemplate } from '@/utils/fillTemplate';
 
 const CHECK_ICON_SIZE = 22;
@@ -199,7 +200,10 @@ function ChecklistRow({
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.elevation2 }]}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && { backgroundColor: pressedWash(colors.text) },
+      ]}
       onPress={handlePress}
       disabled={item.done}
       accessibilityRole="button"

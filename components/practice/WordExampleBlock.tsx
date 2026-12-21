@@ -10,6 +10,7 @@ import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import type { SentenceArticle, SentenceWithWords } from '@/services/sentences';
 import type { RootId } from '@/types/branded.types';
+import { pressedWash } from '@/utils/colorUtils';
 
 interface WordExampleBlockProps {
   sentence: SentenceWithWords;
@@ -106,7 +107,10 @@ const WordExampleBlockComponent = ({
     <Pressable
       accessibilityLabel={STRINGS.WORD_EXAMPLE_OPEN_A11Y.replace('{title}', article.title)}
       accessibilityRole="link"
-      style={({ pressed }) => [blockStyle, pressed && { backgroundColor: colors.elevation2 }]}
+      style={({ pressed }) => [
+        blockStyle,
+        pressed && { backgroundColor: pressedWash(colors.text) },
+      ]}
       onPress={handlePress}
     >
       {body}

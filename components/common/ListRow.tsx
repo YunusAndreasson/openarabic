@@ -6,6 +6,7 @@ import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress, type HapticType } from '@/hooks/ui/useButtonPress';
 import type { PressableLikeProps } from '@/types/ui/base.types';
+import { pressedWash } from '@/utils/colorUtils';
 
 interface ListRowProps extends Pick<
   PressableLikeProps,
@@ -110,7 +111,9 @@ export const ListRow = ({
       {/* The highlight reaches past the row's content on both sides, so a press
           lights a padded row instead of a box cut flush to the first letter. It
           answers on both platforms, which is why there is no ripple. */}
-      {pressed ? <View style={[styles.highlight, { backgroundColor: colors.elevation2 }]} /> : null}
+      {pressed ? (
+        <View style={[styles.highlight, { backgroundColor: pressedWash(colors.text) }]} />
+      ) : null}
       {children}
     </PressableComponent>
   );
