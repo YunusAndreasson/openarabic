@@ -149,9 +149,9 @@ export const VoiceListeningIndicator = ({ state, level }: VoiceListeningIndicato
   });
 
   // Grading is over in a beat and the bars are frozen through it, so they step
-  // back to the neutral the rest of the card's chrome uses; live is the tint,
+  // back to the neutral the rest of the card's chrome uses; live is lit,
   // which is the only place on this face that colour means "you".
-  const barColor = isLive ? colors.tint : colors.secondaryText;
+  const barColor = isLive ? colors.live : colors.secondaryText;
   const caption = isLive
     ? STRINGS.VOICE_LISTENING
     : state === 'grading'

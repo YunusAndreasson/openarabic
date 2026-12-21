@@ -2,29 +2,58 @@ import { configureStore } from '@reduxjs/toolkit';
 import { registerDevMenuItems } from 'expo-dev-client';
 import { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
 import { SettingsCard } from '@/components/account/SettingsCard';
-import { BaseCard, EmptyState, ErrorState, LoadingState } from '@/components/common';
-import { MetricCardGrid } from '@/components/common/MetricCardGrid';
+import { MiniPlayer } from '@/components/audio/MiniPlayer';
+import {
+  BaseCard,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  OptionCard,
+  ProgressBar,
+} from '@/components/common';
 import { ArticleCardContent } from '@/components/explore/ArticleCard';
 import { PlaylistItemCard } from '@/components/playlist/PlaylistItemCard';
+import { PracticeStatCards } from '@/components/practice/PracticeStatCards';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedInput } from '@/components/primitives/ThemedInput';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { ReviewActionButton } from '@/components/review/ReviewActionButton';
+import { ReviewGradeBar } from '@/components/review/ReviewGradeBar';
+import { VoiceListeningIndicator } from '@/components/review/VoiceListeningIndicator';
+import { WordDisplay } from '@/components/review/WordDisplay';
 import { HeaderTextButton } from '@/components/ui/HeaderTextButton';
+import { IconButton } from '@/components/ui/IconButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Toast } from '@/components/ui/Toast';
 import { Theme } from '@/constants/colors';
 import { LAYOUT } from '@/constants/layout';
 import { THEME_MODE_LABELS } from '@/constants/themeOptions';
 import { useArabicFontSelector } from '@/hooks/account/useArabicFontSelector';
 import { useColors } from '@/hooks/theme/useColors';
 import { useCurrentTheme } from '@/hooks/theme/useThemeDetection';
+import type { MemoryHorizonDistribution } from '@/hooks/vocabulary/useMemoryHorizonDistribution';
 import { loadFirstPage } from '@/services/firstPage';
 import { useAppDispatch } from '@/store/hooks';
 import settings from '@/store/settingsSlice';
 import theme, { setTheme } from '@/store/themeSlice';
+import type { RootId } from '@/types/branded.types';
+import { ToastType } from '@/types/enums';
+import type { GrammarColorName } from '@/types/ui/theme.types';
+import type { DueWordsForecast } from '@/utils/fsrsUtils';
+import { BIN_COUNT, getHorizonBinIndex, getWordsPerDot } from '@/utils/horizonBandPath';
+import { tallyBands } from '@/utils/list';
+import {
+  formatHorizon,
+  getHorizonBand,
+  getHorizonFraction,
+  HORIZON_BAND_KEYS,
+  HORIZON_BAND_LABELS,
+} from '@/utils/memoryHorizon';
 
 import { VoiceBenchmarkPanel } from './VoiceBenchmarkPanel';
 
@@ -33,6 +62,55 @@ const passage = loadFirstPage();
 const themes = Object.values(Theme).map(value => ({ value, label: THEME_MODE_LABELS[value] }));
 const sections = ['Explore', 'Reader', 'Practice', 'Controls', 'States'] as const;
 type Section = (typeof sections)[number];
+const noop = () => undefined;
+
+/** Made-up memory, spread over every band so each colour of the chart is drawn. */
+const SAMPLE_HORIZONS = Array.from(
+  { length: 210 },
+  (_, i) => 1.5 ** ((i * 7) % 15) * (1 + i / 400),
+);
+const SAMPLE_BINS = SAMPLE_HORIZONS.reduce<number[]>((bins, days) => {
+  const index = getHorizonBinIndex(days);
+  bins[index] = (bins[index] ?? 0) + 1;
+  return bins;
+}, new Array<number>(BIN_COUNT).fill(0));
+const SAMPLE_MEDIAN_DAYS = 17;
+const SAMPLE_MEMORY: MemoryHorizonDistribution = {
+  bins: SAMPLE_BINS,
+  maxBinCount: Math.max(...SAMPLE_BINS),
+  wordsPerDot: getWordsPerDot(Math.max(...SAMPLE_BINS)),
+  bands: tallyBands(SAMPLE_HORIZONS, HORIZON_BAND_KEYS, HORIZON_BAND_LABELS, getHorizonBand),
+  medianDays: SAMPLE_MEDIAN_DAYS,
+  medianLabel: formatHorizon(SAMPLE_MEDIAN_DAYS),
+  medianFraction: getHorizonFraction(SAMPLE_MEDIAN_DAYS),
+  practisedCount: SAMPLE_HORIZONS.length,
+  notStartedCount: 12,
+  totalWords: SAMPLE_HORIZONS.length + 12,
+  hasDistribution: true,
+  horizonByRootId: new Map(SAMPLE_HORIZONS.map((days, i) => [i as RootId, days])),
+};
+const SAMPLE_FORECAST: DueWordsForecast[] = [24, 9, 14, 6, 11, 4, 8].map((newlyDue, day) => ({
+  date: new Date(Date.now() + day * 86_400_000),
+  dueWords: newlyDue,
+  newlyDue,
+  totalWords: SAMPLE_MEMORY.totalWords,
+}));
+
+/** Every grammar colour on a word of its own, so the twelve are judged together. */
+const GRAMMAR_SAMPLES: Record<GrammarColorName, string> = {
+  definiteArticle: 'ال',
+  preposition: 'مِنْ',
+  particle: 'إِنَّ',
+  negation: 'لَمْ',
+  plural: 'ونَ',
+  possessive: 'هُمْ',
+  verbConjugation: 'وا',
+  interrogative: 'هَلْ',
+  demonstrative: 'هَذَا',
+  subjectPrefix: 'يَـ',
+  conjunction: 'ثُمَّ',
+  futureTense: 'سَوْفَ',
+};
 
 export function DesignPreview() {
   const [visible, setVisible] = useState(false);
@@ -130,6 +208,28 @@ function Explore() {
         isNowPlaying
       />
       <PlaylistItemCard title={passage.title} secondaryText={passage.category} compact />
+      {[true, false].map(isPlaying => (
+        <View key={String(isPlaying)} style={styles.player}>
+          <MiniPlayer
+            placement="screen"
+            article={{
+              id: passage.articleId ?? 0,
+              title: passage.title,
+              author: passage.author,
+              category: passage.category,
+              image_url: '',
+            }}
+            isTimerActive={isPlaying}
+            position={84}
+            duration={240}
+            queuePosition={{ current: 2, total: 5 }}
+            isPlaying={isPlaying}
+            onTogglePause={noop}
+            onStop={noop}
+            onTimerPress={noop}
+          />
+        </View>
+      ))}
     </>
   );
 }
@@ -137,8 +237,16 @@ function Explore() {
 function Reader() {
   const { fontOptions, selectedFont, selectFont, selectedFontSize, setFontSize, fontSizeRange } =
     useArabicFontSelector();
+  const colors = useColors();
   return (
     <>
+      <View style={styles.grammar}>
+        {(Object.keys(GRAMMAR_SAMPLES) as GrammarColorName[]).map(role => (
+          <ThemedText key={role} type="arabicCompact" style={{ color: colors.grammar[role] }}>
+            {GRAMMAR_SAMPLES[role]}
+          </ThemedText>
+        ))}
+      </View>
       <SegmentedControl
         accessibilityLabel="Arabic font"
         value={selectedFont}
@@ -167,21 +275,29 @@ function Reader() {
 }
 
 function Practice() {
+  const colors = useColors();
+  const level = useSharedValue(0.6);
   const [revealed, setRevealed] = useState(false);
   const word = passage.sentences[0]?.words.find(item => item.practice);
   if (!word) return null;
   return (
     <>
-      <MetricCardGrid
-        metrics={[
-          { id: 'due', label: 'Due today', value: 128 },
-          { id: 'streak', label: 'Day streak', value: 7 },
-        ]}
+      <PracticeStatCards
+        dueWords={24}
+        reviewedToday={6}
+        recallableWords={182}
+        distribution={SAMPLE_MEMORY}
+        forecast={SAMPLE_FORECAST}
+        currentStreak={7}
+        totalReviews={1240}
+        onDuePress={noop}
+        onMemoryPress={noop}
+        onStreakPress={noop}
+        onReviewsPress={noop}
       />
       <BaseCard contentStyle={styles.card}>
-        <ThemedText type="arabic" align="center">
-          {word.form}
-        </ThemedText>
+        <WordDisplay word={word.form} wordType="Particle" />
+        <VoiceListeningIndicator state="live" level={level} />
         {revealed && (
           <ThemedText type="heading3" align="center">
             {word.gloss}
@@ -192,6 +308,17 @@ function Practice() {
           onPress={() => setRevealed(!revealed)}
         />
       </BaseCard>
+      <ReviewGradeBar intervals={{ unknown: '10m', vague: '2d', known: '9d' }} onGrade={noop} />
+      <View style={styles.row}>
+        <ReviewActionButton label="Show answer" color={colors.tint} onPress={noop} />
+        <ReviewActionButton
+          label="Speak to answer"
+          color={colors.tint}
+          variant="primary"
+          standalone={false}
+          onPress={noop}
+        />
+      </View>
     </>
   );
 }
@@ -218,6 +345,27 @@ function Controls() {
         <ThemedButton key={variant} variant={variant} title={variant} onPress={toggle} />
       ))}
       <ThemedButton title="Unavailable" disabled onPress={toggle} />
+      <BaseCard contentStyle={styles.card}>
+        <ThemedButton title="Unavailable on a card" disabled onPress={toggle} />
+        <ThemedButton title="Delete" tone="destructive" onPress={toggle} />
+        <ThemedButton title="Delete" tone="destructive" variant="tonal" onPress={toggle} />
+        <ProgressBar progress={42} />
+      </BaseCard>
+      {[true, false].map(selected => (
+        <OptionCard
+          key={String(selected)}
+          selected={selected === enabled}
+          accessibilityLabel={selected ? 'On' : 'Off'}
+          onPress={() => setEnabled(selected)}
+        >
+          <ThemedText>{selected ? 'On' : 'Off'}</ThemedText>
+        </OptionCard>
+      ))}
+      <View style={styles.row}>
+        <IconButton icon="play" accessibilityLabel="Play" onPress={toggle} />
+        <IconButton icon="trash" tone="destructive" accessibilityLabel="Delete" onPress={toggle} />
+        <IconButton icon="play" disabled accessibilityLabel="Play, unavailable" onPress={toggle} />
+      </View>
     </>
   );
 }
@@ -234,7 +382,19 @@ function States() {
         onToggleChange={setLoading}
       />
       <EmptyState icon="bookmark" title="No saved articles" hint="Save a text to read it later." />
-      <ErrorState message="Couldn’t load your reading list." />
+      <ErrorState message="Couldn’t load your reading list." onRetry={noop} />
+      {[ToastType.SUCCESS, ToastType.ERROR].map(type => (
+        <View key={type} style={styles.toast}>
+          <Toast
+            visible
+            type={type}
+            position="bottom"
+            duration={600_000}
+            message={type === ToastType.SUCCESS ? 'Saved for later' : 'Couldn’t save'}
+            onClose={noop}
+          />
+        </View>
+      ))}
       {loading && (
         <>
           <ThemedButton title="Saving" loading onPress={() => setLoading(false)} />
@@ -258,5 +418,10 @@ const styles = StyleSheet.create({
     gap: LAYOUT.SPACING.LARGE,
   },
   samples: { gap: LAYOUT.SPACING.MEDIUM },
+  row: { flexDirection: 'row', gap: LAYOUT.SPACING.MEDIUM },
+  grammar: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: LAYOUT.SPACING.LARGE },
+  // Both position themselves against the screen edge, so each gets a small one.
+  player: { height: LAYOUT.CARD.HEIGHT.MINI_PLAYER + LAYOUT.SPACING.XXLARGE },
+  toast: { height: LAYOUT.BUTTON.HEIGHT.LARGE + LAYOUT.SPACING.XXLARGE },
   card: { padding: LAYOUT.CARD.PADDING.COMFORTABLE, gap: LAYOUT.SPACING.MEDIUM },
 });

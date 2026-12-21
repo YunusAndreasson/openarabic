@@ -850,7 +850,7 @@ export const ARABIC_DIACRITICS: WordComponent[] = [
 export const COMPONENT_TYPE_CONFIG = {
   [ComponentType.PREFIX]: {
     label: 'Prefix',
-    colorName: 'tint' as const, // Primary tint color (sage green)
+    colorName: 'tint' as const, // The theme's own tint
     icon: '→',
   },
   [ComponentType.INFIX]: {
@@ -881,7 +881,7 @@ export const COMPONENT_TYPE_CONFIG = {
 
 /**
  * Grammatical role color mapping for educational differentiation
- * Uses dedicated grammar.* color palette (65-188° hue range) for sage-centric harmony
+ * Uses dedicated grammar.* color palette (see `grammarOKLCH`)
  */
 export const GRAMMATICAL_ROLE_COLORS = {
   [GrammaticalRole.PREPOSITION]: 'grammar.preposition' as const, // amber (90°)

@@ -71,7 +71,7 @@ export function PracticeStatCards({
   onMemoryPress,
   onReviewsPress,
 }: PracticeStatCardsProps) {
-  // Two tiles, both plain ink: a streak and a review total are just numbers.
+  // Two tiles. A running streak is lit; a review total is just a number.
   //
   // There was a third, "Revisit", counting words forgotten twice or more. It is
   // gone because the scheduler already brings a forgotten word back sooner —
@@ -101,6 +101,7 @@ export function PracticeStatCards({
       accessibilityLabel: hasStreak
         ? STRINGS.STREAK_TILE_A11Y.replace('{count}', String(currentStreak))
         : STRINGS.STREAK_TILE_A11Y_EMPTY,
+      live: hasStreak && currentStreak > 0,
       onPress: onStreakPress,
     },
     {

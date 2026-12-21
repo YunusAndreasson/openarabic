@@ -31,6 +31,7 @@ export const createThemeColorsMock = (overrides: Partial<ThemeColors> = {}): The
 
   tint: '#4A9B6F',
   tintBackground: '#E8F5EF',
+  live: '#4A9B6F',
   onTint: '#FFFFFF',
   onError: '#FFFFFF',
   onWarning: '#000000',

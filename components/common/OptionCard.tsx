@@ -6,6 +6,10 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
+import { mixColors } from '@/utils/colorUtils';
+
+/** Tint in the chosen card's fill. Mixed, not alpha: a wash vanishes at night. */
+const SELECTED_TINT = 0.16;
 
 interface OptionCardProps {
   children: ReactNode;
@@ -42,7 +46,9 @@ export const OptionCard = ({
       style={[
         styles.card,
         {
-          backgroundColor: selected ? colors.tintBackground : colors.elevation2,
+          backgroundColor: selected
+            ? mixColors(colors.elevation2, colors.tint, SELECTED_TINT)
+            : colors.elevation2,
           borderColor: selected ? colors.tint : colors.borderOverlay,
         },
         style,

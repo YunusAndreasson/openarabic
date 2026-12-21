@@ -58,7 +58,7 @@ export const WordHeroText = ({
         {partOfSpeech !== undefined ? (
           <View style={styles.heroMeta}>
             {partOfSpeech ? (
-              <ThemedText colorName="tint" type="overline">
+              <ThemedText colorName="secondaryText" type="overline">
                 {partOfSpeech}
               </ThemedText>
             ) : null}

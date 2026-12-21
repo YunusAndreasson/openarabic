@@ -18,7 +18,7 @@
  */
 
 import { describe, expect, test } from '@jest/globals';
-import { wcagContrast } from 'culori';
+import { differenceCiede2000, wcagContrast } from 'culori';
 
 import { Colors, type SolidColorName } from '@/constants/colors';
 
@@ -51,6 +51,7 @@ const TEXT_SURFACES = [
  */
 const HUE_INKS = [
   'tint',
+  'live',
   'error',
   'success',
   'warning',
@@ -69,6 +70,7 @@ const HUE_SURFACES = [
 /** A label or glyph on a filled control, and the fill it sits on. */
 const ON_FILL_PAIRS = [
   ['onTint', 'tint'],
+  ['onTint', 'live'],
   ['onError', 'error'],
   ['onWarning', 'warning'],
 ] as const satisfies readonly (readonly [SolidColorName, SolidColorName])[];
@@ -171,6 +173,41 @@ describe('theme contrast', () => {
         );
       }
     });
+  });
+});
+
+/**
+ * The dark tint is a periwinkle in the middle of the blues the grammar palette
+ * also uses. A reader tells `and` from a link, and one role from the next, by
+ * hue alone, so the distances are held here as the contrasts are above.
+ */
+describe('dark grammar palette', () => {
+  const { grammar, tint, accent, violet } = Colors.dark;
+  const distance = differenceCiede2000();
+  const roles = Object.entries(grammar);
+
+  test('no two roles are close enough to confuse', () => {
+    for (const [index, [role, ink]] of roles.entries()) {
+      for (const [other, otherInk] of roles.slice(index + 1)) {
+        expect({ role, other, distinct: distance(ink, otherInk) >= 11 }).toEqual({
+          role,
+          other,
+          distinct: true,
+        });
+      }
+    }
+  });
+
+  test('no role reads as the tint, or as a fallback ink', () => {
+    for (const [role, ink] of roles) {
+      for (const [name, flat] of Object.entries({ tint, accent, violet })) {
+        expect({ role, name, distinct: distance(ink, flat) >= 11 }).toEqual({
+          role,
+          name,
+          distinct: true,
+        });
+      }
+    }
   });
 });
 

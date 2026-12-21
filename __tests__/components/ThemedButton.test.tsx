@@ -98,6 +98,21 @@ describe('ThemedButton', () => {
       });
     });
 
+    test('shifts its fill while pressed, and back on release', async () => {
+      const { getByTestId } = await render(
+        <ThemedButton testID="themed-button" title="Save" onPress={mockOnPress} />,
+      );
+      const fill = () =>
+        StyleSheet.flatten(getByTestId('themed-button').props.style).backgroundColor;
+      const resting = fill();
+
+      await fireEvent(getByTestId('themed-button'), 'pressIn');
+      expect(fill()).not.toBe(resting);
+
+      await fireEvent(getByTestId('themed-button'), 'pressOut');
+      expect(fill()).toBe(resting);
+    });
+
     test('a destructive ghost is still announced as a button', async () => {
       const { getByTestId } = await render(
         <ThemedButton

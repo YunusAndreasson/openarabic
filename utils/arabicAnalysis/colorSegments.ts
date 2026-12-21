@@ -82,7 +82,7 @@ function getComponentColorName(
  *
  * Problem: Two prepositions (ب + ل) both get grammar.preposition (same amber color),
  * making it impossible to see which Arabic part maps to which English word.
- * Solution: The second one falls back to the type color (e.g., PREFIX → tint/sage).
+ * Solution: The second one falls back to the type color (e.g., PREFIX → tint).
  */
 function deduplicateColor(
   colorName: ValidColorName,

@@ -129,7 +129,7 @@ const ArticleContentInternal = function ArticleContent({
         {article.title}
       </ThemedText>
       <View style={styles.credit}>
-        <ThemedText type="label" colorName="tint">
+        <ThemedText type="label" colorName="secondaryText">
           {getArticleMetadata(article)}
         </ThemedText>
         {article.book && (

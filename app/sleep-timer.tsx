@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BottomSheetHeader } from '@/components/common';
+import { BottomSheetHeader, OptionCard } from '@/components/common';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { ThemedView } from '@/components/primitives/ThemedView';
@@ -96,15 +96,13 @@ export default function SleepTimerScreen(): JSX.Element {
               const label = STRINGS.SLEEP_TIMER_MINUTES.replace('{minutes}', String(minutes));
               return (
                 <View key={minutes} style={styles.optionContainer}>
-                  <ThemedButton
-                    title={label}
-                    variant={selectedMinutes === minutes ? 'tonal' : 'outlined'}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selectedMinutes === minutes }}
-                    fullWidth
-                    allowTitleWrap
+                  <OptionCard
+                    accessibilityLabel={label}
+                    selected={selectedMinutes === minutes}
                     onPress={handleOptionSelect(minutes)}
-                  />
+                  >
+                    <ThemedText type="body">{label}</ThemedText>
+                  </OptionCard>
                 </View>
               );
             })}
@@ -117,7 +115,7 @@ export default function SleepTimerScreen(): JSX.Element {
       ) : (
         <View style={styles.activeTimerContainer}>
           <View style={styles.timeDisplay}>
-            <ThemedText colorName="tint" style={styles.timeText} type="heading1">
+            <ThemedText colorName="live" style={styles.timeText} type="heading1">
               {formatSecondsToClock(displaySeconds)}
             </ThemedText>
           </View>

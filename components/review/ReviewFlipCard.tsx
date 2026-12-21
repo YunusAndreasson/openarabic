@@ -531,7 +531,7 @@ export function ReviewFlipCard({
 
   // Dark mode carries no shadow, same as BaseCard. This card doesn't compensate
   // with a border or a step up to elevation2 either — `colors.card` is already
-  // +4% L above the page background (sage.dark vs. sage.darkest), which is the
+  // +4% L above the page background (night.card vs. night.page), which is the
   // app's actual separation mechanism everywhere else (BaseCard, ArticleCard,
   // PlaylistItemCard). Stepping up to elevation2 and adding a border on top was
   // doing that job twice, and made this the only card in the app with either a

@@ -1,6 +1,7 @@
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { StyleSheet, View } from 'react-native';
 
+import { KhatimMark } from '@/components/common/KhatimMark';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { LAYOUT } from '@/constants/layout';
@@ -36,8 +37,10 @@ export function EmptyState({
 
   return (
     <View style={[styles.container, !inline && styles.standalone]}>
-      <View style={[styles.iconContainer, { backgroundColor: colors.tintBackground }]}>
-        <Icon name={icon} size={iconSize} color={colors.tint} />
+      <View style={styles.mark}>
+        <KhatimMark glyphSize={iconSize}>
+          <Icon name={icon} size={iconSize} color={colors.tint} />
+        </KhatimMark>
       </View>
 
       <ThemedText type="heading3" style={styles.title}>
@@ -81,11 +84,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingBottom: '15%',
   },
-  iconContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: LAYOUT.BORDER_RADIUS.PILL,
-    padding: LAYOUT.SPACING.LARGE,
+  mark: {
     marginBottom: LAYOUT.SPACING.LARGE,
   },
   title: {

@@ -37,7 +37,7 @@ interface PlaylistItemCardProps {
   // Pressable implementation, forwarded to BaseCard. Rows rendered inside the
   // article reader must pass react-native-gesture-handler's — see BaseCardProps.
   PressableComponent?: ComponentType<PressableLikeProps>;
-  /** The article the audio player is on: its title takes the tint. */
+  /** The article the audio player is on: its title lights up. */
   isNowPlaying?: boolean;
   trailingAction?: ReactNode;
 }
@@ -127,9 +127,9 @@ export const PlaylistItemCard = memo(
               <View style={!stacked && styles.contentWrapper}>
                 <View style={styles.textContent}>
                   {/* Ink only, no opacity: a faded heading slips under AA. The
-                      tint marks the article the player is on. */}
+                      `live` colour marks the article the player is on. */}
                   <ThemedText
-                    colorName={isNowPlaying ? 'tint' : 'text'}
+                    colorName={isNowPlaying ? 'live' : 'text'}
                     style={styles.titleText}
                     type={compact || editMode ? 'body' : 'heading3'}
                     weight={compact || editMode ? 'semibold' : undefined}

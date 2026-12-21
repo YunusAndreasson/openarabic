@@ -17,6 +17,8 @@ export interface ThemeColors {
 
   tint: string;
   tintBackground: string;
+  /** What is happening now: playing, listening, a streak. Never a control at rest. */
+  live: string;
   onTint: string;
   onError: string;
   onWarning: string;

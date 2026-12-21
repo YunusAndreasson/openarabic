@@ -167,7 +167,11 @@ export function ArticleCardContent({
         >
           {title}
         </ThemedText>
-        <ThemedText type="label" colorName="tint" numberOfLines={wrapArticleText ? undefined : 1}>
+        <ThemedText
+          type="label"
+          colorName="secondaryText"
+          numberOfLines={wrapArticleText ? undefined : 1}
+        >
           {metadataText}
         </ThemedText>
         <ThemedText

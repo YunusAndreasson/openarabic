@@ -127,7 +127,7 @@ export const ArabicFontSelector = () => {
             onSlidingStart={handleSlidingStart}
             onSlidingComplete={handleSlidingComplete}
             minimumTrackTintColor={colors.tint}
-            maximumTrackTintColor={colors.borderOverlay}
+            maximumTrackTintColor={colors.border}
             thumbTintColor={colors.tint}
           />
           <ThemedText colorName="textTertiary" style={styles.sliderLabelLarge}>

@@ -176,10 +176,9 @@ export function WordDisplay({
     <>
       <View style={STATIC_STYLES.metaRow}>
         {wordType ? (
-          // Tinted rather than tertiary grey: it is the only tier between the
-          // Arabic hero and the meaning, and at 13px it needs colour
-          // to register as a level at all rather than as faint noise.
-          <ThemedText type="overline" colorName="tint">
+          // A step above the caption ink: it is the only tier between the Arabic
+          // hero and the meaning, and at 13px the quieter ink is faint noise.
+          <ThemedText type="overline" colorName="secondaryText">
             {wordType}
           </ThemedText>
         ) : null}

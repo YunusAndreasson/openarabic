@@ -88,7 +88,7 @@ const pulsateReducedStyle: ReanimatedCSSAnimationStyle = {
 
 /**
  * A pulsating circle loader component for smooth loading states
- * Uses the brand tint (sage) color and follows Material Design principles
+ * Uses the theme's tint and follows Material Design principles
  */
 export function PulsatingLoader({
   size = DEFAULT_LOADER_SIZE,

@@ -3,6 +3,7 @@ import { router, useIsFocused } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { CenteredTabState } from '@/components/common/CenteredTabState';
+import { KhatimMark } from '@/components/common/KhatimMark';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { Icon } from '@/components/ui';
@@ -68,8 +69,10 @@ export function PracticeGate() {
   return (
     <CenteredTabState>
       <View style={styles.page}>
-        <View style={[styles.mark, { backgroundColor: colors.tintBackground }]}>
-          <Icon name="school-outline" color={colors.tint} size={LAYOUT.BUTTON.ICON_SIZE.HERO} />
+        <View style={styles.mark}>
+          <KhatimMark glyphSize={LAYOUT.BUTTON.ICON_SIZE.HERO}>
+            <Icon name="school-outline" color={colors.tint} size={LAYOUT.BUTTON.ICON_SIZE.HERO} />
+          </KhatimMark>
         </View>
         <ThemedText type="heading2" align="center" accessibilityRole="header">
           {STRINGS.PRACTICE_GATE_TITLE}
@@ -102,9 +105,7 @@ const styles = StyleSheet.create({
   },
   mark: {
     alignSelf: 'center',
-    padding: LAYOUT.SPACING.LARGE,
     marginBottom: LAYOUT.SPACING.SMALL,
-    borderRadius: LAYOUT.BORDER_RADIUS.PILL,
   },
   hint: { marginBottom: LAYOUT.SPACING.LARGE },
   actions: { gap: LAYOUT.SPACING.SMALL },

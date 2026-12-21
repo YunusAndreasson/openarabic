@@ -94,7 +94,7 @@ export function withOpacity(hex: string, opacity: number): string {
  *
  * That distinction matters on a dark theme. A hue laid over the near-black page
  * background at a low alpha collapses toward black whatever the hue was — 15%
- * of amber over `#040D07` is an olive-brown, not amber. Blended into an
+ * of amber over the near-black page is a brown, not amber. Blended into an
  * elevation surface at the same weight, the hue still reads as itself.
  *
  * @param base - Hex color underneath (typically an elevation surface)
@@ -140,17 +140,15 @@ export function mixColors(base: string, overlay: string, amount: number): string
  * an elevation surface instead keeps each hue itself and lifts the control off
  * the page as a surface.
  *
- * The border stays alpha deliberately — it composites over the control's own
- * opaque fill, so it reads as a stronger edge of the same hue rather than
- * washing out. It is what carries the colour at rest.
+ * The fill carries the colour on its own. It used to be edged in a stronger
+ * step of the same hue as well, which drew a quiet button louder than the
+ * filled one beside it.
  */
 const TONAL_SURFACE = {
   /** Hue mixed into the elevation surface for the resting fill. */
   FILL: 0.22,
   /** Same mix, deeper, so a press reads without changing the control's shape. */
   FILL_PRESSED: 0.35,
-  /** Hue over the resting fill. */
-  BORDER: 0.35,
   /** Body ink mixed into the hue for the label that sits on the fill. */
   INK: 0.4,
 } as const;
@@ -167,14 +165,22 @@ export function tonalSurface(
   hue: string,
   pressed = false,
 ): { backgroundColor: string; borderColor: string } {
-  return {
-    backgroundColor: mixColors(
-      surface,
-      hue,
-      pressed ? TONAL_SURFACE.FILL_PRESSED : TONAL_SURFACE.FILL,
-    ),
-    borderColor: withAlpha(hue, TONAL_SURFACE.BORDER),
-  };
+  const fill = mixColors(surface, hue, pressed ? TONAL_SURFACE.FILL_PRESSED : TONAL_SURFACE.FILL);
+  // The border keeps the box metrics of the other variants without showing.
+  return { backgroundColor: fill, borderColor: fill };
+}
+
+/** Body ink mixed into a solid fill while it is pressed. */
+const PRESSED_INK = 0.16;
+
+/**
+ * The pressed state of a solid fill. Body ink is light in the dark theme and
+ * dark in the other two, so a pressed control brightens at night and deepens on
+ * paper, and its label gains contrast either way. Fading the whole control
+ * instead dims the label with it.
+ */
+export function pressedFill(hue: string, ink: string): string {
+  return mixColors(hue, ink, PRESSED_INK);
 }
 
 /**

@@ -14,9 +14,8 @@ export function calculateHeaderHeight(safeAreaTop: number, windowWidth: number):
 
 /**
  * Create image gradient colors for text visibility.
- * Uses colors.gradientOverlay which is theme-aware:
- * - Dark mode: black overlay for light text visibility
- * - Light/sepia: background-tinted overlay for dark text visibility
+ * Uses colors.gradientOverlay, which every theme sets to its page colour, so a
+ * cover fades into the page it sits on rather than through a band of black.
  *
  * The clear stops are the overlay at zero opacity, never `transparent`. That
  * keyword is rgba(0,0,0,0), so a light theme's ramp would pass through grey on

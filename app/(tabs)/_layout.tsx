@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/auth';
 import { useColors } from '@/hooks/theme';
 import { useIsTabBarHidden } from '@/hooks/ui/useTabBarAutoHide';
 import { useDueWordsCount } from '@/hooks/vocabulary/useFSRSQueries';
+import { tonalInk, tonalSurface } from '@/utils/colorUtils';
 import { formatDueCount } from '@/utils/dueCountText';
 
 // Let the navigator unwind the active stack before returning to Explore.
@@ -35,12 +36,16 @@ export default function TabLayout(): JSX.Element {
     limit: PRACTICE_DUE_WORDS_LIMIT,
   });
 
+  // Android's selected pill is tonal, as Material draws it. In solid tint it was
+  // the loudest block of colour on every screen, over content the eye came for.
+  const indicatorColor = tonalSurface(colors.elevation1, colors.tint).backgroundColor;
   const iconColor = useMemo(
     () => ({
       default: colors.tabIconDefault,
-      selected: Platform.OS === 'android' ? colors.onTint : colors.tint,
+      selected:
+        Platform.OS === 'android' ? tonalInk(colors.tint, colors.text) : colors.tabIconSelected,
     }),
-    [colors.onTint, colors.tabIconDefault, colors.tint],
+    [colors.tabIconDefault, colors.tabIconSelected, colors.text, colors.tint],
   );
   const labelWidth = width / TAB_SCREENS.length - 2 * LAYOUT.SPACING.TINY;
   const maxLabelSize = labelWidth / (LONGEST_TAB_LABEL * TAB_LABEL_AVERAGE_GLYPH_WIDTH * fontScale);
@@ -87,7 +92,7 @@ export default function TabLayout(): JSX.Element {
       // (verified in react-native-screens TabsScreen.ios.types.d.ts: only
       // tabBarItemBadgeBackgroundColor is exposed). Gate explicitly so the
       // limitation is obvious in code.
-      badgeTextColor={Platform.OS === 'android' ? colors.white : undefined}
+      badgeTextColor={Platform.OS === 'android' ? colors.onError : undefined}
       // UIKit adapts inactive symbols and labels to the glass underneath.
       // NativeTabs uses tintColor for both parts of the selected iOS tab.
       // Material needs explicit colors for contrast on our themed surfaces.
@@ -107,7 +112,7 @@ export default function TabLayout(): JSX.Element {
       // fall back on (otherwise the bar reads as bright white in dark mode).
       backgroundColor={Platform.OS === 'android' ? colors.elevation1 : undefined}
       // Android Material 3 expressive theming (no-op on iOS)
-      indicatorColor={colors.tint}
+      indicatorColor={indicatorColor}
       rippleColor={colors.navigationRipple}
     >
       {TAB_SCREENS.map(screen => (

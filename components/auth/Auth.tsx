@@ -1,8 +1,8 @@
-import { EnhancedImage } from '@/components/ui';
 import type { JSX } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { BrandRing } from '@/components/ui/BrandRing';
 import { AUTH_CONTENT_MAX_WIDTH_RATIO, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useAppleAuth } from '@/hooks/auth/useAppleAuth';
@@ -42,11 +42,7 @@ export function Auth({
       {/* Header */}
       <View style={styles.headerContainer}>
         {/* Logo */}
-        <EnhancedImage
-          source={require('@/assets/images/oaLogo.png') as number}
-          style={styles.logo}
-          contentFit="contain"
-        />
+        <BrandRing style={styles.logo} />
 
         <ThemedText align="center" type="heading1" numberOfLines={1} adjustsFontSizeToFit>
           {STRINGS.WELCOME_TITLE}

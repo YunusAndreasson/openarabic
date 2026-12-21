@@ -1,9 +1,9 @@
 import * as Updates from 'expo-updates';
-import { Image } from 'expo-image';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { BrandRing } from '@/components/ui/BrandRing';
 import { LAYOUT, LETTER_SPACING } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import pkg from '@/package.json';
@@ -53,11 +53,7 @@ export const BrandFooter = memo(({ showDetails = false }: BrandFooterProps) => {
       <ThemedText type="caption" style={styles.copyright}>
         {fillTemplate(STRINGS.COPYRIGHT, { year: CURRENT_YEAR })}
       </ThemedText>
-      <Image
-        source={require('@/assets/images/oaLogo.png') as number}
-        style={styles.logo}
-        contentFit="contain"
-      />
+      <BrandRing style={styles.logo} />
     </View>
   );
 });

@@ -1,5 +1,7 @@
 import { Icon } from '@/components/ui/Icon';
 import type { JSX } from 'react';
+import { useState } from 'react';
+import type { GestureResponderEvent } from 'react-native';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -10,7 +12,7 @@ import { PRESS_ANIMATION_BUTTON, PRESS_ANIMATION_WIDE } from '@/hooks/animations
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { ThemedButtonProps } from '@/types/ui/button.types';
-import { tonalInk, tonalSurface } from '@/utils/colorUtils';
+import { pressedFill, tonalInk, tonalSurface, withAlpha } from '@/utils/colorUtils';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -45,6 +47,9 @@ const BUTTON_SIZES = {
   },
 } as const;
 
+/** Wash of the button's own hue under a pressed outlined or ghost label. */
+const PRESSED_WASH = 0.12;
+
 export function ThemedButton({
   variant = 'filled', // Most common value - hardcoded
   tone = 'default',
@@ -66,11 +71,15 @@ export function ThemedButton({
   hapticType = 'selection',
   accessibilityRole = 'button',
   accessibilityState,
+  onPressIn,
+  onPressOut,
   ...props
 }: ThemedButtonProps): JSX.Element {
   const colors = useColors();
 
   const isInert = disabled || loading;
+  const [pressed, setPressed] = useState(false);
+  const isPressed = pressed && !isInert;
 
   // Haptics, ripple, press-scale and the repeat-press lock all come from the
   // shared engine — this component used to hand-roll all of them, which is how
@@ -106,17 +115,29 @@ export function ThemedButton({
     variant === 'tonal' && !isInert ? tonalInk(hue, colors.text) : colors[textColorName];
   const { textType, iconSize, style: sizeStyle } = BUTTON_SIZES[size];
 
+  const startPress = (event: GestureResponderEvent) => {
+    setPressed(true);
+    handlePressIn();
+    onPressIn?.(event);
+  };
+  const endPress = (event: GestureResponderEvent) => {
+    setPressed(false);
+    handlePressOut();
+    onPressOut?.(event);
+  };
+
   // Android Material Design 3 ripple config (must be a prop, not style)
   const androidRipple = Platform.OS === 'android' ? rippleConfig : undefined;
 
   const surfaceStyle = (() => {
-    if (variant === 'ghost') return { backgroundColor: colors.transparent };
+    const openFill = isPressed ? withAlpha(hue, PRESSED_WASH) : colors.transparent;
+    if (variant === 'ghost') return { backgroundColor: openFill };
     const borderWidth = LAYOUT.BORDER.WIDTH.NORMAL;
     if (variant === 'outlined') {
       return {
         borderWidth,
         borderColor: isInert ? colors.border : hue,
-        backgroundColor: colors.transparent,
+        backgroundColor: openFill,
       };
     }
     if (isInert) {
@@ -126,9 +147,11 @@ export function ThemedButton({
         borderColor: colors.cardBorder,
       };
     }
-    return variant === 'tonal'
-      ? { borderWidth, ...tonalSurface(colors.elevation2, hue) }
-      : { borderWidth, backgroundColor: hue, borderColor: hue };
+    if (variant === 'tonal') {
+      return { borderWidth, ...tonalSurface(colors.elevation2, hue, isPressed) };
+    }
+    const fill = isPressed ? pressedFill(hue, colors.text) : hue;
+    return { borderWidth, backgroundColor: fill, borderColor: fill };
   })();
 
   const buttonStyle = [
@@ -173,8 +196,8 @@ export function ThemedButton({
       hitSlop={size === 'small' ? LAYOUT.HIT_SLOP.SMALL : undefined}
       style={[buttonStyle, animatedStyle, style]}
       onPress={handlePress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
+      onPressIn={startPress}
+      onPressOut={endPress}
       {...props}
     >
       <View style={styles.innerContainer}>

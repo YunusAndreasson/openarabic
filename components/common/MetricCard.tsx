@@ -39,6 +39,8 @@ interface MetricCardProps {
    * label is the only thing that speaks.
    */
   animated?: boolean;
+  /** The number is something still running, a streak: it takes the `live` colour. */
+  live?: boolean;
   onPress?: () => void;
 }
 
@@ -65,8 +67,19 @@ interface MetricCardProps {
  * tile in a690def7); with it on all of them, the static ones would lie.
  */
 export const MetricCard = memo<MetricCardProps>(
-  ({ value, label, accessibilityLabel, density = 'compact', animated = false, onPress, style }) => {
+  ({
+    value,
+    label,
+    accessibilityLabel,
+    density = 'compact',
+    animated = false,
+    live = false,
+    onPress,
+    style,
+  }) => {
     const displayValue = typeof value === 'number' ? formatCount(value) : value;
+
+    const valueColor = live ? 'live' : 'text';
 
     return (
       <BaseCard
@@ -102,6 +115,7 @@ export const MetricCard = memo<MetricCardProps>(
               <AnimatedCount
                 value={value}
                 type="heading2"
+                colorName={valueColor}
                 style={styles.value}
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -111,6 +125,7 @@ export const MetricCard = memo<MetricCardProps>(
             ) : (
               <ThemedText
                 type="heading2"
+                colorName={valueColor}
                 style={styles.value}
                 numberOfLines={1}
                 adjustsFontSizeToFit

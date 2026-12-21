@@ -9,6 +9,7 @@ interface Metric {
   value: string | number;
   label: string;
   accessibilityLabel?: string;
+  live?: boolean;
   onPress?: () => void;
 }
 

@@ -4,6 +4,7 @@ import { ThemedText } from '@/components/primitives/ThemedText';
 import { getElevation } from '@/constants/elevation';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
+import { pressedFill } from '@/utils/colorUtils';
 
 const STATIC_STYLES = StyleSheet.create({
   button: {
@@ -138,7 +139,7 @@ export const ReviewActionButton = ({
   const cardElevation = getElevation(colors, 'CARD');
 
   const restBg = isPrimary ? (disabled ? colors.disabledButtonBg : colors.tint) : colors.card;
-  const pressedBg = isPrimary ? colors.tint : colors.elevation2;
+  const pressedBg = isPrimary ? pressedFill(colors.tint, colors.text) : colors.elevation2;
   const labelColor = isPrimary ? (disabled ? colors.disabled : colors.onTint) : color;
 
   return (
@@ -170,13 +171,8 @@ export const ReviewActionButton = ({
             // quiet button and a `primary` peer in the same row keep identical
             // box metrics — the band's height must not move between states, or
             // the card above it shifts.
-            borderColor: isPrimary ? (disabled ? colors.cardBorder : colors.tint) : background,
+            borderColor: isPrimary && disabled ? colors.cardBorder : background,
           },
-          // A filled surface has no headroom for a deeper fill on press, so the
-          // capsule dims instead — the same press idiom as the card's own
-          // controls. A quiet button keeps the fill swap, which reads better on
-          // a surface that is mostly its own background.
-          isPrimary && pressed && LAYOUT.COMMON_STYLES.PRESSED,
         ];
       }}
     >

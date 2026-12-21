@@ -19,7 +19,7 @@ import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import { useIsTabBarHidden } from '@/hooks/ui/useTabBarAutoHide';
 import { updateMiniPlayerHeight } from '@/hooks/audio/useMiniPlayerHeight';
-import { mixColors } from '@/utils/colorUtils';
+import { mixColors, tonalSurface } from '@/utils/colorUtils';
 import { formatSecondsToClock, safePercent } from '@/utils/dateTimeUtils';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { formatArticleMetadata } from '@/utils/stringUtils';
@@ -143,8 +143,9 @@ const MiniPlayerComponent = ({
       ? `${queuePosition.current}/${queuePosition.total}`
       : null;
 
-  // A running timer is a setting that is on, not a warning: it fills with the
-  // tint rather than the warning colour.
+  // Play/pause is what this card is for, so it alone takes the solid tint. The
+  // control above it is quiet, until a timer is running: that is something
+  // happening now, and it lights up as the progress bar does.
   //
   // The quiet fill is mixed into elevation2, the card surface these controls
   // sit on, rather than laid on as alpha. An alpha fill composites over
@@ -152,8 +153,10 @@ const MiniPlayerComponent = ({
   // low-alpha tint collapses to near-black — while the mix is the same colour
   // resolved up front, opaque, wherever the control ends up.
   const quietButtonColor = mixColors(colors.elevation2, colors.tint, QUIET_CONTROL_TINT);
-  const timerButtonColor = isTimerActive ? colors.tint : quietButtonColor;
-  const timerIconColor = isTimerActive ? colors.onTint : colors.tint;
+  const timerButtonColor = isTimerActive
+    ? tonalSurface(colors.elevation2, colors.live).backgroundColor
+    : quietButtonColor;
+  const timerIconColor = isTimerActive ? colors.live : colors.secondaryText;
   const containerStyle = useMemo(
     () => [styles.container, { bottom: containerBottom }],
     [containerBottom],
@@ -253,7 +256,7 @@ const MiniPlayerComponent = ({
               icon="stop"
               onPress={onStop}
               backgroundColor={quietButtonColor}
-              iconColor={colors.tint}
+              iconColor={colors.secondaryText}
               iconSize={LAYOUT.BUTTON.ICON_SIZE.LARGE}
               hapticType="light"
               accessibilityLabel={STRINGS.ARTICLE_STOP_LISTENING_A11Y}
@@ -262,8 +265,6 @@ const MiniPlayerComponent = ({
           <IconButton
             icon={isPlaying ? 'pause' : 'play'}
             onPress={onTogglePause}
-            backgroundColor={quietButtonColor}
-            iconColor={colors.tint}
             iconSize={LAYOUT.BUTTON.ICON_SIZE.LARGE}
             hapticType="light"
             accessibilityLabel={
@@ -278,7 +279,7 @@ const MiniPlayerComponent = ({
         <ProgressBar
           progress={progressPercentage}
           height={PROGRESS_HEIGHT}
-          fillColor={colors.tint}
+          fillColor={colors.live}
           backgroundColor={colors.border}
         />
       </View>
