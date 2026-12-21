@@ -1026,7 +1026,7 @@ function ReviewContent({
               // With hands-free off it is a pair again: same height, same
               // shape, one line of text each, no glyphs, with fill carrying
               // the hierarchy — the voice CTA solid, "Show answer" the quieter
-              // tinted chip beside it, reading as "the exercise, and the way
+              // neutral one beside it, reading as "the exercise, and the way
               // out of it" rather than two muted buttons in different colours.
               <Animated.View
                 key="reveal"
@@ -1038,18 +1038,10 @@ function ReviewContent({
                   <ReviewActionButton
                     label={STRINGS.SHOW_ANSWER}
                     testID="review-show-answer"
-                    // Same hue as the voice CTA, not a neutral grey: `secondaryText`
-                    // is a near-white, almost-no-chroma token, and mixed into a
-                    // tinted chip it read as a flat, lifeless grey rather than a
-                    // quieter sibling. `colors.tint` at the tinted chip's fill
-                    // (a light mix, not a solid fill) still reads clearly as the
-                    // quieter of the two — Material 3 pairs a filled and a tonal
-                    // button in the same colour for exactly this reason — while
-                    // giving "Show answer" a real colour instead of none. Weight
-                    // does the demoting, not hue: when voice is on, speaking is
-                    // the exercise and revealing is the way out of it, so the
-                    // voice CTA carries `primary` instead (see VoiceAnswerButton)
-                    // and this one stays the quieter `tinted` chip beside it.
+                    // Neutral beside the voice CTA, like every secondary button: the
+                    // fill is the only hue in the pair. Speaking is the exercise and
+                    // revealing is the way out of it, so the voice CTA carries
+                    // `primary` (see VoiceAnswerButton).
                     //
                     // Loud ONLY when voice is off, where revealing is the whole
                     // exercise and this button is the band's only occupant — so
@@ -1063,7 +1055,7 @@ function ReviewContent({
                     // thing on the card would invite exactly the tap the
                     // exercise exists to avoid. See ReviewActionButton on where
                     // `primary` may and may not appear.
-                    color={colors.tint}
+                    color={colors.text}
                     variant={voiceMode || handsFreeActive ? 'quiet' : 'primary'}
                     disabled={isUpdating}
                     onPress={revealAnswer}

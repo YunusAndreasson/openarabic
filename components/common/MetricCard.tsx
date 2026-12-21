@@ -24,10 +24,12 @@ interface MetricCardProps {
    */
   accessibilityLabel?: string;
   /**
-   * Inner padding. `compact` (default) is for a three-up row, where a tile is
-   * ~88pt wide and every point goes to the label. `comfortable` matches a full
-   * card's 16pt inset: use it in a two-up row sitting under full-width cards, so
-   * the tiles' text and chevrons land on the same edges as the cards' own.
+   * `compact` (default) is a readout on a sheet: no surface and no inset, so its
+   * text starts on the same edge as the rows below it. A card there was the
+   * sheet's own colour in the dark theme, so all it drew was the misalignment.
+   * `comfortable` is a card with a full card's 16pt inset: use it in a two-up row
+   * sitting under full-width cards, so the tiles' text and chevrons land on the
+   * same edges as the cards' own.
    */
   density?: 'compact' | 'comfortable';
   /**
@@ -80,14 +82,15 @@ export const MetricCard = memo<MetricCardProps>(
     const displayValue = typeof value === 'number' ? formatCount(value) : value;
 
     const valueColor = live ? 'live' : 'text';
+    const comfortable = density === 'comfortable';
 
     return (
       <BaseCard
-        style={[styles.card, style]}
+        style={[styles.card, !comfortable && styles.bare, style]}
         onPress={onPress}
         accessibilityLabel={accessibilityLabel}
       >
-        <View style={[styles.cardWrapper, density === 'comfortable' && styles.comfortable]}>
+        <View style={[styles.cardWrapper, comfortable && styles.comfortable]}>
           <ThemedText
             type="label"
             colorName="subtleLabelText"
@@ -150,11 +153,15 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
   },
+  bare: {
+    backgroundColor: 'transparent',
+    borderRadius: 0,
+    boxShadow: [],
+  },
   cardWrapper: {
     alignItems: 'flex-start',
     justifyContent: 'center',
-    paddingVertical: LAYOUT.CARD.PADDING.COMPACT,
-    paddingHorizontal: LAYOUT.CARD.PADDING.COMPACT,
+    paddingVertical: LAYOUT.SPACING.SMALL,
     gap: LAYOUT.SPACING.SMALL,
   },
   comfortable: {
