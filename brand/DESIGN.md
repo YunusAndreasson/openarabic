@@ -130,12 +130,13 @@ and 16.0 % in §1, which are real.
 ## 3. Colour
 
 The mobile icon keeps the dark brand background in both appearances. A subtle
-forest gradient lifts the default background. The ring itself stays a solid sage.
+indigo gradient lifts the default background. The ring itself stays a solid
+indigo, the app's Dark theme tint. The web and social marks keep the sage ring.
 
 | Surface                         | Ring             | Background                                  |
 | ------------------------------- | ---------------- | ------------------------------------------- |
-| Default, Android and Play       | `#80B88E`        | `#1A2B23` to `#040D07`                      |
-| iOS dark                        | `#80B88E`        | `#040D07`                                   |
+| Default, Android and Play       | `#809CF7`        | `#1D202F` to `#0B0D15`                      |
+| iOS dark                        | `#809CF7`        | `#0B0D15`                                   |
 | iOS mono                        | White            | Black, with the system supplying the finish |
 | Android themed and notification | White alpha mask | System supplied                             |
 

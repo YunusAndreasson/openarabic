@@ -96,6 +96,14 @@
     "1448.6.38": {
       "ios": "d6fac2f0507dfeff2d3304b4b1257f5315e3f968",
       "android": "0f47c48cd104432d5de66a2ead84a2c04eda9946"
+    },
+    "1448.6.39": {
+      "ios": "3aa4a498bd645e02968b4e26fae409bd7bd896e9",
+      "android": "b9eef1bb69ca4573b84d2f90bb0e55e1a0595a3b"
+    },
+    "1448.6.40": {
+      "ios": "68185d3c11453919ce2d50d9770fa42f500a1c0a",
+      "android": "580eaf49026767690ec67988723f3cc68fcae228"
     }
   }
 }

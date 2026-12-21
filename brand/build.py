@@ -26,10 +26,15 @@ PHI = (1 + 5 ** 0.5) / 2
 
 # ---------------------------------------------------------------- palette
 TINT_LIGHT = '#568066'   # original web and social exports
-TINT_DARK = '#80B88E'    # tint.primaryDark   — the app's dark-theme tint
+TINT_DARK = '#80B88E'    # web and social exports on a dark card
 BG_LIGHT = '#F2F7F4'     # sage.lighter       — the app's light-theme background
-BG_DARK = '#040D07'      # dark brand background
-FOREST = '#1A2B23'       # forest.darkest
+BG_DARK = '#040D07'      # dark web and social background
+
+# The app itself: launcher icons and the Play icon. The web and social exports
+# above keep the sage mark.
+TINT_NIGHT = '#809CF7'   # tint.primaryDark   — the app's Dark theme tint
+BG_NIGHT = '#0B0D15'     # night.page         — the app's Dark theme background
+RAISED_NIGHT = '#1D202F' # night.raised
 
 # ---------------------------------------------------------------- geometry
 CANVAS = 1024
@@ -115,24 +120,24 @@ def png(svg_text: str, out: str, size: int = CANVAS) -> str:
 
 def launcher_background(inset: float = 0) -> str:
     # Match the default Icon Composer fill over the visible part of the tile.
-    return (f'<defs><linearGradient id="forest" x1="0" x2="0" '
+    return (f'<defs><linearGradient id="night" x1="0" x2="0" '
             f'y1="{inset}" y2="{1 - inset}">'
-            f'<stop stop-color="{FOREST}"/><stop offset="1" stop-color="{BG_DARK}"/>'
-            '</linearGradient></defs><rect width="100%" height="100%" fill="url(#forest)"/>')
+            f'<stop stop-color="{RAISED_NIGHT}"/><stop offset="1" stop-color="{BG_NIGHT}"/>'
+            '</linearGradient></defs><rect width="100%" height="100%" fill="url(#night)"/>')
 
 
 def build_mobile() -> None:
     out = os.path.join(ROOT, '..', 'assets', 'images')
     # The .icon document owns the materials. Only regenerate its vector layer.
-    ring = compose('ring', D_IOS, TINT_DARK, None)
+    ring = compose('ring', D_IOS, TINT_NIGHT, None)
     write(f'{out}/OpenArabic.icon/Assets/Ring.svg', ring + '\n')
-    default = compose('ring', D_IOS, TINT_DARK, None, backdrop=launcher_background())
+    default = compose('ring', D_IOS, TINT_NIGHT, None, backdrop=launcher_background())
     png(default, f'{out}/icon.png')
 
     background = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}">'
                   f'{launcher_background(18 / 108)}</svg>')
     png(background, f'{out}/adaptive-background.png')
-    png(compose('ring', D_ANDROID, TINT_DARK, None), f'{out}/adaptive-foreground.png')
+    png(compose('ring', D_ANDROID, TINT_NIGHT, None), f'{out}/adaptive-foreground.png')
     png(compose('ring', D_ANDROID, '#FFFFFF', None), f'{out}/adaptive-monochrome.png')
     png(compose('ring', CANVAS * 0.80, '#FFFFFF', None), f'{out}/notification-icon.png')
 

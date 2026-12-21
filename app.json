@@ -8,8 +8,8 @@
     "icon": "./assets/images/icon.png",
     "scheme": "open-arabic",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#070B09",
-    "primaryColor": "#568066",
+    "backgroundColor": "#0B0D15",
+    "primaryColor": "#5671D8",
     "platforms": ["ios", "android"],
     "ios": {
       "icon": "./assets/images/OpenArabic.icon",
@@ -143,7 +143,7 @@
             "image": "./assets/images/launch-transparent.png",
             "imageWidth": 1
           },
-          "backgroundColor": "#070B09"
+          "backgroundColor": "#0B0D15"
         }
       ],
       [
@@ -273,7 +273,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#568066",
+          "color": "#5671D8",
           "defaultChannel": "reminders",
           "sounds": [],
           "_comment": "Background remote notifications disabled - app uses local notifications only (no backend push notifications)",
@@ -354,6 +354,7 @@
         }
       ],
       "./plugins/withAndroidBuildResources",
+      ["./plugins/withAndroidAccentColor", { "day": "#5671D8", "night": "#809CF7" }],
       "./plugins/withWordWidgetResources",
       [
         "expo-widgets",
@@ -424,7 +425,7 @@
       }
     },
     "owner": "edenmind",
-    "runtimeVersion": "1448.6.38",
+    "runtimeVersion": "1448.6.40",
     "updates": {
       "url": "https://u.expo.dev/644480e0-3ac0-4ce6-b6ca-b950f62ca438",
       "enableBsdiffPatchSupport": true,
