@@ -1,6 +1,9 @@
 import type { NativeStackNavigationOptions } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { FONTS } from '@/constants/fonts';
+import { LAYOUT } from '@/constants/layout';
+
 interface TabHeaderOptions {
   readonly title: string;
   /**
@@ -93,6 +96,13 @@ export function createTabHeaderOptions({
     headerLargeTitleShadowVisible: false,
     headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',
+    // Inter, as everything under it. On Android the title is also the largest
+    // text on the tab; at the system size a card's own title outranked it.
+    headerLargeTitleStyle: { fontFamily: FONTS.ENGLISH_BOLD },
+    headerTitleStyle:
+      Platform.OS === 'android'
+        ? { fontFamily: FONTS.ENGLISH_BOLD, fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE }
+        : { fontFamily: FONTS.ENGLISH_SEMIBOLD },
   };
 
   // iOS: tools lead, the primary action trails — see `leftComponent`.

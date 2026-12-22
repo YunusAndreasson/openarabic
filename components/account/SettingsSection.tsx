@@ -38,7 +38,7 @@ export const SettingsSection = memo(({ title, subtitle, children }: SettingsSect
 
   return (
     <>
-      <SectionLabel title={title} subtitle={subtitle} flush />
+      <SectionLabel variant="quiet" title={title} subtitle={subtitle} flush />
       <BaseCard>{childrenWithDividers}</BaseCard>
     </>
   );

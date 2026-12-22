@@ -26,6 +26,10 @@ export interface ThemeColors {
   tabIconSelected: string;
   tabLabelSelected: string;
   icon: string;
+  /** The disclosure chevron: a graphic, quieter than every text ink. */
+  chevron: string;
+  /** The tab badge's fill. Always carries white: UIKit offers no badge ink. */
+  badge: string;
   disabled: string;
   transparent: string;
   borderOverlay: string;

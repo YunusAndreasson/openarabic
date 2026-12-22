@@ -84,6 +84,19 @@ const tintOKLCH = {
   // lighter fails again, so raise this only with the numbers rechecked.
   primary: { l: 0.54, c: 0.0622, h: 156.2 }, // Vibrant sage for light mode
   primaryDark: { l: 0.71, c: 0.138, h: 270 }, // 6.7:1 on a card, 7.8:1 under a button's label
+  // The same hue deep enough for white: UIKit sets a tab badge's number in
+  // white whatever the fill. 5.6:1 under it, 3.2:1 on the bar.
+  badgeDark: { l: 0.525, c: 0.17, h: 270 },
+} as const;
+
+/**
+ * Chevron - the disclosure glyph. A graphic, so it is held to 3:1 rather than
+ * to a text ink's 4.5, and sits below all of them.
+ */
+const chevronOKLCH = {
+  light: { l: 0.61, c: 0.025, h: 160 },
+  dark: { l: 0.56, c: 0.036, h: 275 },
+  sepia: { l: 0.61, c: 0.05, h: 55 },
 } as const;
 
 /**
@@ -411,6 +424,7 @@ const sage = convertFlatPalette(sageOKLCH);
 const night = convertFlatPalette(nightOKLCH);
 const tint = convertFlatPalette(tintOKLCH);
 const live = convertFlatPalette(liveOKLCH);
+const chevron = convertFlatPalette(chevronOKLCH);
 const disabled = convertFlatPalette(disabledOKLCH);
 const semantic = convertFlatPalette(semanticOKLCH);
 const chartAccent = convertFlatPalette(chartAccentOKLCH);
@@ -444,6 +458,7 @@ const basePalette = {
   sage,
   night,
   tint,
+  chevron,
   live,
   disabled,
   semantic,
@@ -591,6 +606,8 @@ const lightColors: ThemeColors = {
   tabIconSelected: basePalette.tint.primary,
   tabLabelSelected: basePalette.tint.primary, // 4.7:1 on the light bar — already clears AA
   icon: basePalette.forest.light,
+  chevron: basePalette.chevron.light,
+  badge: basePalette.tint.primary,
   disabled: basePalette.disabled.universal,
 
   // Overlays
@@ -672,6 +689,8 @@ const darkColors: ThemeColors = {
   tabIconSelected: basePalette.tint.primaryDark,
   tabLabelSelected: basePalette.tint.primaryDark, // 6.7:1 on the bar
   icon: basePalette.night.icon,
+  chevron: basePalette.chevron.dark,
+  badge: basePalette.tint.badgeDark,
   disabled: basePalette.night.disabled,
   // One step above the card, or a disabled button on a card has no shape.
 
@@ -759,6 +778,8 @@ const sepiaColors: ThemeColors = {
   // sepia the one theme whose selected tab was two colours.
   tabLabelSelected: basePalette.autumn.accent.primary,
   icon: basePalette.autumn.light,
+  chevron: basePalette.chevron.sepia,
+  badge: basePalette.autumn.accent.primary,
   disabled: basePalette.disabled.universal,
 
   // Overlays

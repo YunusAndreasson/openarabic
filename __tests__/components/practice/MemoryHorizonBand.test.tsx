@@ -33,6 +33,7 @@ function field(days: number | null) {
     horizonByRootId,
     wordsPerDot: 1,
     medianFraction: 0,
+    medianLabel: '',
     hasDistribution: horizonByRootId.size > 0,
   };
 }

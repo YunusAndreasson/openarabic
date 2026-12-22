@@ -103,7 +103,7 @@ const FAQCategorySection = memo(
   ({ title, items, expandedItems, onToggle }: FAQCategorySectionProps) => {
     return (
       <Fragment>
-        <SectionLabel title={title} flush />
+        <SectionLabel variant="quiet" title={title} flush />
         <View style={styles.categoryContainer}>
           {items.map(item => (
             <FAQItemComponent

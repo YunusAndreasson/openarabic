@@ -121,7 +121,7 @@ describe('ThemedText', () => {
   test.each([
     ['first', LAYOUT.SCREEN_TOP_PADDING],
     ['compact', LAYOUT.SPACING.LARGE],
-    ['comfortable', LAYOUT.SPACING.XLARGE],
+    ['comfortable', LAYOUT.SPACING.SECTION],
   ] as const)('aligns the %s section with the screen gutter', async (density, paddingTop) => {
     const { root } = await render(<SectionLabel title="Reading" density={density} />);
     expect(root).toHaveStyle({ paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING, paddingTop });

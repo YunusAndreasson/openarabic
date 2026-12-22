@@ -74,6 +74,7 @@ const ON_FILL_PAIRS = [
   ['onTint', 'live'],
   ['onError', 'error'],
   ['onWarning', 'warning'],
+  ['white', 'badge'],
 ] as const satisfies readonly (readonly [SolidColorName, SolidColorName])[];
 
 /** Graphics that carry information, and a surface each is drawn on. */
@@ -85,6 +86,10 @@ const GRAPHIC_PAIRS = [
   ['progressIndicator', 'card'],
   ['readingProgressIndicator', 'card'],
   ['chartAccent', 'card'],
+  ['chevron', 'background'],
+  ['chevron', 'card'],
+  ['chevron', 'elevation2'],
+  ['badge', 'elevation1'],
 ] as const satisfies readonly (readonly [SolidColorName, SolidColorName])[];
 
 const AA_BODY_TEXT = 4.5;

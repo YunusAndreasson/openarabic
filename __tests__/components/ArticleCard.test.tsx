@@ -59,6 +59,11 @@ jest.mock('react-native-reanimated', () =>
   require('@/__tests__/helpers/componentMocks').createReanimatedMock(),
 );
 
+// Its own control, with its own account and reading-list queries.
+jest.mock('@/components/explore/ArticleBookmarkButton', () => ({
+  ArticleBookmarkButton: () => null,
+}));
+
 jest.mock('@/components/ui/EnhancedImage', () => {
   const React = require('react');
   const { View } = require('react-native');
@@ -106,12 +111,7 @@ describe('ArticleCard Component', () => {
     ...overrides,
   });
 
-  const defaultProps = {
-    title: 'Introduction to Arabic Grammar',
-    imageUrl: 'https://example.com/image.jpg',
-    summary: 'Learn the basics of Arabic grammar and sentence structure.',
-    article: createMockArticle(),
-  };
+  const defaultProps = { article: createMockArticle() };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -219,10 +219,7 @@ describe('ArticleCard Component', () => {
   describe('Text Truncation', () => {
     test('handles very long titles and still renders title', async () => {
       const longTitle = 'A'.repeat(200);
-      const props = {
-        ...defaultProps,
-        title: longTitle,
-      };
+      const props = { article: createMockArticle({ title: longTitle }) };
 
       const { getByText } = await renderCard(<ArticleCard {...props} />);
 
@@ -233,10 +230,7 @@ describe('ArticleCard Component', () => {
 
     test('handles very long summaries and preserves content', async () => {
       const longSummary = 'B'.repeat(500);
-      const props = {
-        ...defaultProps,
-        summary: longSummary,
-      };
+      const props = { article: createMockArticle({ summary: longSummary }) };
 
       const { getByText } = await renderCard(<ArticleCard {...props} />);
 
@@ -245,16 +239,13 @@ describe('ArticleCard Component', () => {
     });
 
     test('handles empty summary by still rendering card with other content', async () => {
-      const props = {
-        ...defaultProps,
-        summary: '',
-      };
+      const props = { article: createMockArticle({ summary: '' }) };
 
       const { getByText, getByTestId } = await renderCard(<ArticleCard {...props} testID="card" />);
 
       // Card should render with title still visible
       expect(getByTestId('card')).toBeDefined();
-      expect(getByText(defaultProps.title)).toBeDefined();
+      expect(getByText(defaultProps.article.title)).toBeDefined();
     });
   });
 
@@ -267,29 +258,23 @@ describe('ArticleCard Component', () => {
     });
 
     test('handles missing image URL by still rendering card', async () => {
-      const props = {
-        ...defaultProps,
-        imageUrl: '',
-      };
+      const props = { article: createMockArticle({ image_url: '' }) };
 
       const { getByText, getByTestId } = await renderCard(<ArticleCard {...props} testID="card" />);
 
       // Card should still render with title visible
       expect(getByTestId('card')).toBeDefined();
-      expect(getByText(defaultProps.title)).toBeDefined();
+      expect(getByText(defaultProps.article.title)).toBeDefined();
     });
 
     test('handles invalid image URL by rendering card with title', async () => {
-      const props = {
-        ...defaultProps,
-        imageUrl: 'not-a-valid-url',
-      };
+      const props = { article: createMockArticle({ image_url: 'not-a-valid-url' }) };
 
       const { getByText, getByTestId } = await renderCard(<ArticleCard {...props} testID="card" />);
 
       // Card should still render functional
       expect(getByTestId('card')).toBeDefined();
-      expect(getByText(defaultProps.title)).toBeDefined();
+      expect(getByText(defaultProps.article.title)).toBeDefined();
     });
   });
 
@@ -388,7 +373,7 @@ describe('ArticleCard Component', () => {
 
       // Card renders with title visible
       expect(getByTestId('card')).toBeDefined();
-      expect(getByText(defaultProps.title)).toBeDefined();
+      expect(getByText(defaultProps.article.title)).toBeDefined();
     });
 
     test('handles article with no category by rendering card with title', async () => {
@@ -403,15 +388,12 @@ describe('ArticleCard Component', () => {
       const { getByTestId, getByText } = await renderCard(<ArticleCard {...props} testID="card" />);
 
       expect(getByTestId('card')).toBeDefined();
-      expect(getByText(defaultProps.title)).toBeDefined();
+      expect(getByText(defaultProps.article.title)).toBeDefined();
     });
 
     test('handles special characters in title', async () => {
       const specialTitle = 'Arabic & Grammar: A Comprehensive Guide (2024)';
-      const props = {
-        ...defaultProps,
-        title: specialTitle,
-      };
+      const props = { article: createMockArticle({ title: specialTitle }) };
 
       const { getByText } = await renderCard(<ArticleCard {...props} />);
 
@@ -421,10 +403,7 @@ describe('ArticleCard Component', () => {
 
     test('handles RTL text in title', async () => {
       const arabicTitle = 'النحو العربي للمبتدئين';
-      const props = {
-        ...defaultProps,
-        title: arabicTitle,
-      };
+      const props = { article: createMockArticle({ title: arabicTitle }) };
 
       const { getByText } = await renderCard(<ArticleCard {...props} />);
 
@@ -434,10 +413,7 @@ describe('ArticleCard Component', () => {
 
     test('handles mixed LTR and RTL text', async () => {
       const mixedTitle = 'Arabic Grammar - النحو العربي';
-      const props = {
-        ...defaultProps,
-        title: mixedTitle,
-      };
+      const props = { article: createMockArticle({ title: mixedTitle }) };
 
       const { getByText } = await renderCard(<ArticleCard {...props} />);
 
@@ -457,7 +433,7 @@ describe('ArticleCard Component', () => {
 
       const start = Date.now();
       for (const article of articles) {
-        await renderCard(<ArticleCard {...defaultProps} title={article.title} article={article} />);
+        await renderCard(<ArticleCard {...defaultProps} article={article} />);
       }
       const elapsed = Date.now() - start;
 

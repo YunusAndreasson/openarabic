@@ -2,8 +2,7 @@
 const tryAgain = 'Try again';
 export const STRINGS = {
   PRACTICE_GATE_TITLE: 'Remember what you read',
-  PRACTICE_GATE_HINT:
-    'Sign in to save Arabic words. In Practice, say the English meaning out loud or check the answer yourself.',
+  PRACTICE_GATE_HINT: 'Save Arabic words and review them until they stick.',
   PRACTICE_GATE_VOICE_HINT:
     'Sign in to review this word later. You can say the English meaning out loud in Practice.',
   PRACTICE_GATE_WORD: 'Save to Practice',
@@ -372,6 +371,7 @@ export const STRINGS = {
   ABOUT_SECTION: 'About',
   // Social Media
   FOLLOW_US: 'Follow OpenArabic',
+  FOLLOW_ON_A11Y: 'Follow OpenArabic on {network}',
   TWITTER: 'X',
   INSTAGRAM: 'Instagram',
   FACEBOOK: 'Facebook',
@@ -458,14 +458,14 @@ export const STRINGS = {
   CATEGORY: 'Category',
   // Category display names with proper transliteration and English subtitles
   CATEGORIES: {
-    aqeedah: { display: '\u02BFAq\u012Bdah', subtitle: 'Islamic Creed' },
-    fiqh: { display: 'Fiqh', subtitle: 'Islamic Law' },
-    hadith: { display: '\u1E24ad\u012Bth', subtitle: 'Prophetic Traditions' },
-    ihsan: { display: 'I\u1E25s\u0101n', subtitle: 'Spiritual Excellence' },
-    quran: { display: 'Qur\u02BE\u0101n', subtitle: 'Quranic Studies' },
-    seerah: { display: 'S\u012Brah', subtitle: 'History & Biography' },
-    tafsir: { display: 'Tafs\u012Br', subtitle: 'Quranic Exegesis' },
-  } as Record<string, { display: string; subtitle: string }>,
+    aqeedah: { display: '\u02BFAq\u012Bdah', subtitle: 'Islamic Creed', arabic: 'عَقِيدَة' },
+    fiqh: { display: 'Fiqh', subtitle: 'Islamic Law', arabic: 'فِقْه' },
+    hadith: { display: '\u1E24ad\u012Bth', subtitle: 'Prophetic Traditions', arabic: 'حَدِيث' },
+    ihsan: { display: 'I\u1E25s\u0101n', subtitle: 'Spiritual Excellence', arabic: 'إِحْسَان' },
+    quran: { display: 'Qur\u02BE\u0101n', subtitle: 'Quranic Studies', arabic: 'قُرْآن' },
+    seerah: { display: 'S\u012Brah', subtitle: 'History & Biography', arabic: 'سِيرَة' },
+    tafsir: { display: 'Tafs\u012Br', subtitle: 'Quranic Exegesis', arabic: 'تَفْسِير' },
+  } as Record<string, { display: string; subtitle: string; arabic: string }>,
   // Author display names with proper transliteration (no honorific titles for mobile space)
   AUTHORS: {
     'an-Nawawi': 'an-Nawaw\u012B',
@@ -495,19 +495,15 @@ export const STRINGS = {
   /**
    * The hardest-words rail on Explore.
    *
-   * Says "words" outright — the bare "Hardest right now" this replaced read as
-   * a fragment with nothing named, and only the row underneath (word cards)
-   * resolved it. "Right now" itself stays for the same reason it was added:
-   * the Practice sheet of the "Words to revisit" name is the full, ranked
-   * list and this is a swipeable slice of its top, so the two must not read
-   * as the same thing sitting on two tabs.
+   * Says "words" outright: an earlier "Hardest right now" read as a fragment
+   * with nothing named, and only the row underneath resolved it.
    *
    * **No subtitle.** It had one — "The words you keep forgetting" — and every
    * card underneath already says "N× forgot" against a word the learner saved.
    * A line of prose restating the row beneath it is the kind of text that reads
    * as filler on the second viewing and never earns its space again.
    */
-  SECTION_HARDEST_WORDS: 'Hardest words right now',
+  SECTION_HARDEST_WORDS: 'Hardest words',
   // Difficulty levels
   // Length categories
   RESUMED_READING_TEMPLATE: 'Resuming at {percent}%',
@@ -867,8 +863,6 @@ export const STRINGS = {
    */
   DUE_NOW_LABEL: 'Due now',
   TODAY_ALL_CAUGHT_UP: 'Nothing due',
-  /** Holds the footer line while words are due and none has been reviewed yet. */
-  TODAY_NOTHING_REVIEWED: 'No reviews today',
   /**
    * Says "words", not just "reviewed today", because the number counts unique
    * WORDS whose last review was today — re-asking the same word inside a session
@@ -894,18 +888,14 @@ export const STRINGS = {
    * no measurement.
    */
   PRACTICE_RECALL_EMPTY: 'No reviews yet',
-  /**
-   * The median, and the copy says so. "Typical" rather than "average" because the
-   * maths is a median: stability is heavily right-skewed, and a mean sits where
-   * no real word does. If this ever reads "average", the maths must change too.
-   */
-  PRACTICE_TYPICAL_HORIZON: 'Typical recall lasts {horizon}',
   PRACTICE_SLIPPING_NOW: '{count} slipping',
   PRACTICE_NOTHING_SLIPPING: 'Nothing slipping',
   PRACTICE_SLIPPING_WEEK: '{count} more slip this week',
   PRACTICE_NOTHING_SLIPPING_WEEK: 'Nothing else slips this week',
   /** Shown only when a dot stops being one word, so the scale is never silent. */
   PRACTICE_DOT_SCALE: 'Up to {count} words per dot',
+  /** The same scale as the chart's key, after a drawn dot. */
+  PRACTICE_DOT_KEY: '= {count} words',
   // Memory horizon bands — deliberately the units formatHorizon rounds to, so a
   // band label can never contradict a word's own detail screen.
   HORIZON_BAND_DAYS: 'Days',

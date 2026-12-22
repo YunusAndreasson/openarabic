@@ -25,15 +25,14 @@ export const BAND_WIDTH = SCREEN_WIDTH - LAYOUT.SCREEN_HORIZONTAL_PADDING * 2;
 const TALL_SCREEN_MIN_HEIGHT = 800;
 
 /**
- * Deliberately large: this is the screen's hero, and the space is otherwise
- * dead air above the pinned CTA.
+ * Tall enough to read the shape, and no taller: at 190 the drawing took half the
+ * screen from the due count above it, which is what the learner came for.
  *
- * Height is not just presence — it is fidelity. A taller canvas fits more dots
- * per column, so `getWordsPerDot` stays closer to 1 and the unit chart keeps its
- * unit for longer. At 96pt a 1200-word collection needed 19 words per dot; at
- * 190 it needs about half that.
+ * The cost is fidelity. Fewer dots fit in a column, so a dot stands for more
+ * words sooner (`getWordsPerDot`), which is why the card keys the scale beside
+ * the drawing.
  */
-export const BAND_HEIGHT = SCREEN_HEIGHT >= TALL_SCREEN_MIN_HEIGHT ? 190 : 130;
+export const BAND_HEIGHT = SCREEN_HEIGHT >= TALL_SCREEN_MIN_HEIGHT ? 156 : 104;
 
 /** Room under the baseline for the median rule's stem. */
 const BASELINE_INSET = 10;

@@ -84,12 +84,10 @@ describe('PracticeStatCards memory constellation', () => {
       />,
     );
 
-    const typical = STRINGS.PRACTICE_TYPICAL_HORIZON.replace('{horizon}', '3 weeks');
-    const scale = STRINGS.PRACTICE_DOT_SCALE.replace('{count}', '4');
-    expect(view.getByText(`${typical} · ${scale}`)).toBeTruthy();
+    expect(view.getByText(STRINGS.PRACTICE_DOT_KEY.replace('{count}', '4'))).toBeTruthy();
   });
 
-  test('one word per dot needs no note', async () => {
+  test('one word per dot needs no key', async () => {
     const view = await render(
       <PracticeStatCards
         distribution={{ ...distribution, medianLabel: '3 weeks', hasDistribution: true }}
@@ -98,9 +96,7 @@ describe('PracticeStatCards memory constellation', () => {
       />,
     );
 
-    expect(
-      view.getByText(STRINGS.PRACTICE_TYPICAL_HORIZON.replace('{horizon}', '3 weeks')),
-    ).toBeTruthy();
+    expect(view.queryByText(STRINGS.PRACTICE_DOT_KEY.replace('{count}', '1'))).toBeNull();
   });
 });
 

@@ -7,7 +7,7 @@ import { SnapRail } from '@/components/common';
 import type { ArticleRailItem } from '@/hooks/explore/useExploreRails';
 import type { Article } from '@/types/articles.types';
 
-import { ArticleRow } from './ArticleRow';
+import { ContinueReadingCard } from './ContinueReadingCard';
 
 const CARD_WIDTH_RATIO = 0.76;
 
@@ -19,8 +19,9 @@ interface ArticleRailProps {
 }
 
 /**
- * Horizontal snap rail of compact article cards — the shared building block for
- * "Continue Reading" / "Getting Started" and the discovery sections on Explore.
+ * Horizontal snap rail of compact article cards, for "Continue reading" and
+ * "Getting started" on Explore. Cards rather than the cover tiles the browse
+ * shelves use: each one is an object to resume, with its progress along the foot.
  * Full-bleed: cards scroll under the screen edges while the resting position
  * keeps the first card on the standard screen padding, flush with the section
  * label above it.
@@ -36,13 +37,11 @@ const ArticleRailComponent = ({ items, keyPrefix, onArticlePress }: ArticleRailP
   return (
     <SnapRail itemWidth={itemWidth}>
       {items.map(({ article, progress }) => (
-        <ArticleRow
-          bookmarkable
+        <ContinueReadingCard
           key={`${keyPrefix}-${article.id}`}
           article={article}
           progressPercentage={progress}
           onPress={onArticlePress}
-          compact
         />
       ))}
     </SnapRail>

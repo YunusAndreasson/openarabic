@@ -1,4 +1,4 @@
-import { GlyphButton, Icon } from '@/components/ui';
+import { DisclosureChevron, GlyphButton, Icon } from '@/components/ui';
 import { useRouter } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -216,13 +216,7 @@ function ChecklistRow({
       >
         {item.label}
       </ThemedText>
-      {!item.done && (
-        <Icon
-          name="chevron-forward"
-          size={LAYOUT.BUTTON.ICON_SIZE.SMALL}
-          color={colors.textTertiary}
-        />
-      )}
+      {!item.done && <DisclosureChevron />}
     </Pressable>
   );
 }

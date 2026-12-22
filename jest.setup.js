@@ -336,6 +336,7 @@ jest.mock('react-native-reanimated', () => {
     // it — the failure is "useReducedMotion is not a function", one layer below
     // whatever component pulled the loader in.
     useReducedMotion: () => false,
+    useAnimatedScrollHandler: () => () => {},
     useAnimatedProps: callback => callback(),
     useAnimatedReaction: (prepare, react) => {
       // Runs after every commit. Reanimated starts its mapper from an effect, so

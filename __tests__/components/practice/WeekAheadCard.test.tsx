@@ -64,26 +64,17 @@ describe('WeekAheadCard', () => {
       expect(view.getByText('12 words reviewed today')).toBeTruthy();
     });
 
-    test('words due, none reviewed: still holds its line', async () => {
+    test('nothing reviewed yet: no line, rather than a line saying so', async () => {
       const view = await renderCard({ dueCount: 23, reviewedToday: 0 });
 
-      expect(view.getByText(STRINGS.TODAY_NOTHING_REVIEWED)).toBeTruthy();
+      expect(view.queryByText(/reviewed today/)).toBeNull();
     });
 
-    test('caught up after reviewing: says both', async () => {
+    test('caught up: the zero says it, beside what was reviewed', async () => {
       const view = await renderCard({ dueCount: 0, reviewedToday: 12 });
 
       expect(view.getByText('0', NUMERAL)).toBeTruthy();
-      expect(
-        view.getByText(`${STRINGS.TODAY_ALL_CAUGHT_UP} · 12 words reviewed today`),
-      ).toBeTruthy();
-    });
-
-    test('caught up with nothing reviewed: says only that', async () => {
-      const view = await renderCard({ dueCount: 0, reviewedToday: 0 });
-
-      expect(view.getByText('0', NUMERAL)).toBeTruthy();
-      expect(view.getByText(STRINGS.TODAY_ALL_CAUGHT_UP)).toBeTruthy();
+      expect(view.getByText('12 words reviewed today')).toBeTruthy();
     });
 
     test('one word reviewed agrees in number', async () => {

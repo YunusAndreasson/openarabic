@@ -13,6 +13,7 @@ import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import { getAccountRoute } from '@/utils/routeBuilders';
 
 type PreviewSource = 'practice' | 'save_word';
@@ -27,10 +28,15 @@ export function trackGuestVoiceAction(
 export function AccountGateActions({
   saveIntent,
   preview,
+  layout = 'stacked',
 }: {
   saveIntent?: string;
   preview?: PreviewSource;
+  /** `row` sets the two side by side, Sign in the quieter; large text stacks them. */
+  layout?: 'stacked' | 'row';
 }) {
+  const { crowded } = useTextLayout();
+  const inRow = layout === 'row' && !crowded;
   const focused = useIsFocused();
   const shown = useRef(false);
   useEffect(() => {
@@ -45,17 +51,19 @@ export function AccountGateActions({
   }
 
   return (
-    <View style={styles.actions}>
+    <View style={[styles.actions, inRow && styles.actionsRow]}>
       <ThemedButton
-        fullWidth
+        fullWidth={!inRow}
         allowTitleWrap
+        style={inRow && styles.actionInRow}
         title={STRINGS.CREATE_ACCOUNT}
         onPress={() => enter('sign-up')}
       />
       <ThemedButton
-        fullWidth
+        fullWidth={!inRow}
         allowTitleWrap
-        variant="outlined"
+        style={inRow && styles.actionInRow}
+        variant={layout === 'row' ? 'tonal' : 'outlined'}
         title={STRINGS.SIGN_IN}
         onPress={() => enter('sign-in')}
       />
@@ -109,4 +117,6 @@ const styles = StyleSheet.create({
   },
   hint: { marginBottom: LAYOUT.SPACING.LARGE },
   actions: { gap: LAYOUT.SPACING.SMALL },
+  actionsRow: { flexDirection: 'row' },
+  actionInRow: { flex: 1 },
 });

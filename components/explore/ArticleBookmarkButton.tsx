@@ -15,6 +15,7 @@ interface ArticleBookmarkButtonProps {
   articleId: ArticleId;
   title: string;
   article?: Article;
+  /** Set on a disc of its own, so it reads over any cover. */
   overImage?: boolean;
 }
 
@@ -58,6 +59,7 @@ export function ArticleBookmarkButton({
         backgroundColor={colors.elevation2}
         icon={icon}
         iconColor={iconColor}
+        size="small"
         onPress={handlePress}
       />
     );

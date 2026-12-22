@@ -1,187 +1,109 @@
-import { useTextLayout } from '@/hooks/ui/useTextLayout';
-import { ArticleBookmarkButton } from './ArticleBookmarkButton';
-import { EnhancedImage } from '@/components/ui';
-import { BaseCard } from '@/components/common';
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { TIMING_CONSTANTS } from '@/constants/animation';
-import { GOLDEN_RATIO, LAYOUT, LINE_HEIGHT_MULTIPLIERS, TEXT_STYLES } from '@/constants/layout';
-import { getArticleRoute } from '@/utils/routeBuilders';
+import { LAYOUT } from '@/constants/layout';
 import { useArticlePrefetch } from '@/hooks/articles/useArticlePrefetch';
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import type { Article } from '@/types/articles.types';
-import type { BaseCardProps } from '@/types/ui/card.types';
+import { buildArticleCardProps } from '@/utils/articleUtils';
+import { getArticleRoute } from '@/utils/routeBuilders';
 import { getArticleMetadata } from '@/utils/stringUtils';
 
-type ArticleCardProps = Omit<
-  BaseCardProps,
-  'bordered' | 'contentStyle' | 'disabled' | 'onPress' | 'surface'
-> & {
-  title: string;
-  imageUrl: string;
-  summary: string;
-  article: Article;
-  isFeaturedArticle?: boolean;
-  bookmarkable?: boolean;
-};
+import { ArticleBookmarkButton } from './ArticleBookmarkButton';
+import { CoverCard } from './CoverCard';
 
 const TITLE_LINES = 2;
-const SUMMARY_LINES = 4;
-const scale = LAYOUT.TYPOGRAPHY.SCALE;
+const SUMMARY_LINES = 2;
 
-// The rail stretches to its tallest card. Reserve the capped text block from
-// the first paint, even if a longer headline is still being recommended.
-export function featuredCardHeight(width: number, crowded: boolean, fontScale: number): number {
-  const titleLine = crowded
-    ? scale.LARGE * TEXT_STYLES.CARD_TITLE.lineHeightMultiplier
-    : scale.XXLARGE * TEXT_STYLES.SECTION_HEADER.lineHeightMultiplier;
-  const lines =
-    TITLE_LINES * Math.ceil(titleLine * fontScale) +
-    Math.ceil(scale.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL * fontScale) +
-    SUMMARY_LINES * Math.ceil(scale.SUMMARY * LINE_HEIGHT_MULTIPLIERS.RELAXED * fontScale);
+interface ArticleCardProps {
+  article: Article;
+  testID?: string;
+}
+
+/**
+ * A featured text: the largest cover on Explore, its title, and what it is
+ * about. The cover is wide rather than tall so the topics under the rail are
+ * already on the first screen.
+ */
+export function ArticleCard({ article, testID }: ArticleCardProps) {
+  const router = useRouter();
+  const prefetchArticle = useArticlePrefetch();
+  const { title, imageUrl, summary } = buildArticleCardProps(article);
+
   return (
-    Math.ceil(width / GOLDEN_RATIO) +
-    lines +
-    2 * LAYOUT.CARD.PADDING.COMFORTABLE +
-    3 * LAYOUT.SPACING.TINY
+    <CoverCard
+      action={
+        <ArticleBookmarkButton overImage article={article} articleId={article.id} title={title} />
+      }
+      coverStyle={styles.cover}
+      imageUrl={imageUrl}
+      recyclingKey={`article-${article.id}`}
+      testID={testID}
+      onPress={() =>
+        // Featured texts start from the beginning.
+        router.push(getArticleRoute(article.id, { disableAutoScroll: true, source: 'featured' }))
+      }
+      // Warm the detail cache while the press feedback plays
+      onPressIn={() => prefetchArticle(article.id)}
+    >
+      <ArticleCardText
+        title={title}
+        summary={summary}
+        // Full metadata: Author · Category · Reading time
+        metadataText={getArticleMetadata(article)}
+      />
+    </CoverCard>
   );
 }
 
-const styles = StyleSheet.create({
-  railFill: { flexGrow: 1 },
-  bookmark: {
-    position: 'absolute',
-    top: LAYOUT.SPACING.SMALL,
-    end: LAYOUT.SPACING.SMALL,
-  },
-  contentContainer: {
-    padding: LAYOUT.CARD.PADDING.COMFORTABLE,
-    gap: LAYOUT.SPACING.TINY,
-  },
-  image: {
-    // Shorter headlines give the cover more room in an equal-height rail.
-    aspectRatio: GOLDEN_RATIO,
-    flexGrow: 1,
-    borderRadius: LAYOUT.BORDER_RADIUS.NONE,
-    width: '100%',
-  },
-  summary: { marginTop: LAYOUT.SPACING.TINY },
-});
-
-/** Article card component optimized for list rendering */
-export function ArticleCard({
+/** The editorial text, independent of navigation, prefetch and bookmarks. */
+export function ArticleCardText({
   title,
-  imageUrl,
   summary,
-  style,
-  testID,
-  article,
-  isFeaturedArticle = false,
-  bookmarkable = false,
-  // The hero article card is the one surface on Explore meant to sit above the
-  // feed rather than in it. It used to get this by riding BaseCard's old
-  // default, which every other call site overrode back down — so it was never a
-  // decision. The horizontal slider steps it back down to `hairline`, which it
-  // used to do by spreading a raw elevation token into `style`.
-  elevation = 'floating',
-}: ArticleCardProps) {
-  const router = useRouter();
-  const prefetchArticle = useArticlePrefetch();
-  // Full metadata: Author · Category · Reading time
-  const metadataText = getArticleMetadata(article);
+  metadataText,
+}: {
+  title: string;
+  summary: string;
+  metadataText: string;
+}) {
+  const { wrapArticleText } = useTextLayout();
 
-  // Generate article route - featured articles start from beginning
-  const articleHref = getArticleRoute(article.id, {
-    disableAutoScroll: isFeaturedArticle,
-    source: isFeaturedArticle ? 'featured' : undefined,
-  });
-
-  const handlePress = useCallback(() => {
-    router.push(articleHref);
-  }, [router, articleHref]);
-
-  // Warm the detail cache while the press feedback plays
-  const handlePressIn = useCallback(() => {
-    prefetchArticle(article.id);
-  }, [prefetchArticle, article.id]);
-
-  const card = (
-    <BaseCard
-      elevation={elevation}
-      style={bookmarkable ? styles.railFill : style}
-      contentStyle={styles.railFill}
-      testID={testID}
-      onPress={handlePress}
-      onPressIn={handlePressIn}
-    >
-      <ArticleCardContent
-        title={title}
-        imageUrl={imageUrl}
-        summary={summary}
-        metadataText={metadataText}
-        articleId={article.id}
-      />
-    </BaseCard>
-  );
-
-  if (!bookmarkable) return card;
   return (
-    <View style={style}>
-      {card}
-      <View style={styles.bookmark}>
-        <ArticleBookmarkButton overImage article={article} articleId={article.id} title={title} />
-      </View>
+    <View style={styles.text}>
+      {/* The section title's size in the lighter weight: over every other title on
+          the screen, and still under the heading it belongs to. */}
+      <ThemedText
+        type="sectionTitle"
+        weight="semibold"
+        numberOfLines={wrapArticleText ? undefined : TITLE_LINES}
+      >
+        {title}
+      </ThemedText>
+      <ThemedText type="caption" numberOfLines={wrapArticleText ? undefined : 1}>
+        {metadataText}
+      </ThemedText>
+      <ThemedText
+        type="summary"
+        style={styles.summary}
+        numberOfLines={wrapArticleText ? undefined : SUMMARY_LINES}
+      >
+        {summary}
+      </ThemedText>
     </View>
   );
 }
 
-/** The editorial layout is independent of navigation, prefetch and bookmarks. */
-export function ArticleCardContent({
-  title,
-  summary,
-  imageUrl,
-  metadataText,
-  articleId,
-}: Pick<ArticleCardProps, 'title' | 'summary'> & {
-  imageUrl: string | number;
-  metadataText: string;
-  articleId: number;
-}) {
-  const { crowded, wrapArticleText } = useTextLayout();
+export const FEATURED_COVER_ASPECT = 16 / 9;
 
-  return (
-    <>
-      <EnhancedImage
-        style={styles.image}
-        source={imageUrl}
-        recyclingKey={`article-${articleId}`}
-        transition={TIMING_CONSTANTS.TRANSITION_DELAY}
-      />
-      <View style={styles.contentContainer}>
-        <ThemedText
-          type={crowded ? 'heading3' : 'heading2'}
-          textBreakStrategy="balanced"
-          numberOfLines={wrapArticleText ? undefined : TITLE_LINES}
-        >
-          {title}
-        </ThemedText>
-        <ThemedText
-          type="label"
-          colorName="secondaryText"
-          numberOfLines={wrapArticleText ? undefined : 1}
-        >
-          {metadataText}
-        </ThemedText>
-        <ThemedText
-          type="summary"
-          style={styles.summary}
-          numberOfLines={wrapArticleText ? undefined : SUMMARY_LINES}
-        >
-          {summary}
-        </ThemedText>
-      </View>
-    </>
-  );
-}
+const styles = StyleSheet.create({
+  cover: {
+    aspectRatio: FEATURED_COVER_ASPECT,
+    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+  },
+  text: {
+    gap: LAYOUT.SPACING.HALF_TINY,
+    paddingTop: LAYOUT.SPACING.MEDIUM,
+  },
+  summary: { marginTop: LAYOUT.SPACING.TINY },
+});

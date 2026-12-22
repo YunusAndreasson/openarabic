@@ -1,4 +1,3 @@
-import { ListSeparator } from '@/components/common';
 import { ScreenStateHandler } from '@/components/common/ScreenStateHandler';
 import { useFocusEffect } from 'expo-router';
 import type { JSX } from 'react';
@@ -27,9 +26,6 @@ import { getArticleMetadata, getArticleMetadataWithoutCategory } from '@/utils/s
 const styles = StyleSheet.create({
   container: LAYOUT.COMMON_STYLES.CONTAINER,
 });
-
-const ItemSeparator = memo(() => <ListSeparator height={LAYOUT.SPACING.SMALL} />);
-ItemSeparator.displayName = 'ItemSeparator';
 
 // Memoized key extractor to prevent inline function creation
 const keyExtractor = (item: BookmarkItem) => `${item.article_id}`;
@@ -95,9 +91,8 @@ const PlaylistListItem = memo(
           editMode={editMode}
           isBeingDragged={_isBeingDragged}
           onDelete={handleDelete}
-          // Entire card triggers article navigation when not in edit mode
+          // Entire row triggers article navigation when not in edit mode
           onPress={!editMode ? handlePress : undefined}
-          // Add article image for bookmarks-style appearance
           imageUrl={generateStorageUrl('images', item.articles.image_url)}
           articleId={item.article_id}
           dragHandleProps={dragHandleProps}
@@ -182,7 +177,8 @@ export default function PlaylistScreen(): JSX.Element {
 
   const listContainerStyle = useMemo(
     () => ({
-      ...LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
+      // No side padding: the rows own the gutter, so a press runs edge to edge.
+      paddingTop: LAYOUT.SPACING.TINY,
       // Room for the floating mini player so the last row never hides behind
       // it. Derived from the player's own geometry rather than a constant: a
       // hardcoded inset left the last rows stranded behind it the moment audio
@@ -270,7 +266,6 @@ export default function PlaylistScreen(): JSX.Element {
         // for UIKit to collapse the large title (per RN-Stack docs).
         containerStyle={styles.container}
         contentContainerStyle={listContainerStyle}
-        ItemSeparatorComponent={ItemSeparator}
         removeClippedSubviews={Platform.OS === 'android'}
         initialNumToRender={6}
         windowSize={7}

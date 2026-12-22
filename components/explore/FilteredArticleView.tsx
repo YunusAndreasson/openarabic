@@ -11,12 +11,7 @@ import { useFilteredArticles } from '@/hooks/articles/useFilteredArticles';
 import type { Article } from '@/types/articles.types';
 import { getArticleProgressPercentage, type ReadingProgressLookup } from '@/utils/progressUtils';
 
-import {
-  ARTICLE_LIST_DRAW_DISTANCE,
-  ArticleRow,
-  ArticleRowSeparator,
-  useArticleListContentStyle,
-} from './ArticleRow';
+import { ARTICLE_LIST_DRAW_DISTANCE, ArticleRow, useArticleListContentStyle } from './ArticleRow';
 
 // List item types
 interface SectionHeaderItem {
@@ -155,16 +150,18 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
   // No entering/exiting layout animations here: FlashList v2 recycles cells,
   // and mount animations re-fire on recycled rows during fast scrolls.
   const renderItem = useCallback(
-    ({ item }: { item: ListItem }): JSX.Element => {
+    ({ item, index }: { item: ListItem; index: number }): JSX.Element => {
       if (item.type === 'header') {
-        return <SectionLabel title={item.title} flush />;
+        return <SectionLabel title={item.title} density={index === 0 ? 'first' : 'comfortable'} />;
       }
 
+      const progress = getArticleProgressPercentage(progressMap, item.data.id);
       return (
         <ArticleRow
           bookmarkable
           article={item.data}
-          progressPercentage={getArticleProgressPercentage(progressMap, item.data.id)}
+          // Under "Completed" a full bar on every row repeats the heading.
+          progressPercentage={progress < COMPLETION_THRESHOLD ? progress : undefined}
           onPress={onArticlePress}
         />
       );
@@ -197,7 +194,6 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
         scrollEventThrottle={SCROLL_EVENT_THROTTLE}
         showsVerticalScrollIndicator={true}
         contentContainerStyle={listContentStyle}
-        ItemSeparatorComponent={ArticleRowSeparator}
         ListFooterComponent={FooterComponent}
         renderItem={renderItem}
         getItemType={getItemType}

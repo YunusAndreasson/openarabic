@@ -1,13 +1,13 @@
-import { exploreRailBasis } from '@/utils/layoutUtils';
 import { memo } from 'react';
-import { useTextLayout } from '@/hooks/ui/useTextLayout';
+import { useSharedValue } from 'react-native-reanimated';
 
 import { SnapRail } from '@/components/common';
 import { MAX_FEATURED_ARTICLES } from '@/hooks/articles/useMultipleFeaturedArticles';
-
-import { ArticleCard, featuredCardHeight } from './ArticleCard';
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import type { Article } from '@/types/articles.types';
-import { buildArticleCardProps } from '@/utils/articleUtils';
+import { exploreRailBasis } from '@/utils/layoutUtils';
+
+import { ArticleCard } from './ArticleCard';
 
 interface HorizontalArticleSliderProps {
   articles: Article[];
@@ -17,33 +17,19 @@ interface HorizontalArticleSliderProps {
 // and the snap interval come from `SnapRail`, which owns both.
 const CARD_WIDTH_RATIO = 0.84;
 
-/**
- * Horizontal slider displaying multiple articles in a swipeable ScrollView.
- * Snaps by a single interval, since every card is the same width.
- */
+/** The featured rail. Its covers drift against the scroll — see `CoverCard`. */
 const HorizontalArticleSliderComponent = ({ articles }: HorizontalArticleSliderProps) => {
-  const { width, fontScale, crowded, wrapArticleText } = useTextLayout();
+  const { width } = useTextLayout();
+  const scrollOffset = useSharedValue(0);
   if (!articles.length) return null;
 
-  const itemWidth = exploreRailBasis(width) * CARD_WIDTH_RATIO;
-  const cardStyle = {
-    flexGrow: 1,
-    minHeight: wrapArticleText ? undefined : featuredCardHeight(itemWidth, crowded, fontScale),
-  };
-  const displayArticles = articles.slice(0, MAX_FEATURED_ARTICLES);
-
   return (
-    <SnapRail itemWidth={itemWidth}>
-      {displayArticles.map(article => (
+    <SnapRail itemWidth={exploreRailBasis(width) * CARD_WIDTH_RATIO} scrollOffset={scrollOffset}>
+      {articles.slice(0, MAX_FEATURED_ARTICLES).map(article => (
         <ArticleCard
-          bookmarkable
           key={`featured-${article.id}`}
           article={article}
-          {...buildArticleCardProps(article)}
-          elevation="hairline"
-          style={cardStyle}
           testID={`slider-article-${article.id}`}
-          isFeaturedArticle={true}
         />
       ))}
     </SnapRail>

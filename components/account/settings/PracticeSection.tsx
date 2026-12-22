@@ -9,7 +9,6 @@ import { DAILY_WORD_LIMIT_UNLIMITED } from '@/constants/dailyWordLimitOptions';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useDailyWordLimitSummary } from '@/hooks/account';
-import { useColors } from '@/hooks/theme/useColors';
 import { useVoiceModel } from '@/hooks/voice/useVoiceModel';
 import { deleteVoiceModel } from '@/services/voiceModelStore';
 import { voiceReadiness } from '@/utils/voiceReadiness';
@@ -59,7 +58,6 @@ export const PracticeSection = memo<PracticeSectionProps>(
     formatReminderTime,
   }) => {
     const dispatch = useAppDispatch();
-    const colors = useColors();
     const voice = useVoiceGrading();
     const model = useVoiceModel();
 
@@ -226,8 +224,6 @@ export const PracticeSection = memo<PracticeSectionProps>(
           <SettingsCard
             icon="trash-outline"
             label={STRINGS.ADVANCED_MODEL_REMOVE}
-            iconColor={colors.error}
-            textColor="error"
             onPress={handleRemoveModel}
           />
         )}

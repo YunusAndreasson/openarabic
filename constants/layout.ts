@@ -54,6 +54,7 @@ const SPACING_SCALE = {
   MEDIUM: BASE_UNIT * 3, // 12
   LARGE: BASE_UNIT * 4, // 16
   XLARGE: BASE_UNIT * 6, // 24
+  SECTION: BASE_UNIT * 7, // 28 - above a section title, over twice the 12 below it
   XXLARGE: BASE_UNIT * 8, // 32
   XXXLARGE: BASE_UNIT * 12, // 48
 } as const;
@@ -118,6 +119,8 @@ const TYPOGRAPHY_HIERARCHY = {
    * and visibly condensed against the regular text beside it.
    */
   LETTER_SPACING: {
+    /** The one lead numeral on a screen, 56pt → −0.022em */
+    LEAD: -1.24,
     /** Large display numerals, 38pt → −0.022em */
     HERO: -0.84,
     /** heading1, 32pt → −0.020em */
@@ -145,6 +148,11 @@ const TYPOGRAPHY_HIERARCHY = {
       CARD_TITLE: {
         letterSpacing: -0.27,
         lineHeightMultiplier: 1.2,
+      },
+      /** sectionTitle, 20pt → −0.017em */
+      SECTION_TITLE: {
+        letterSpacing: -0.34,
+        lineHeightMultiplier: 1.4,
       },
       /**
        * heading2, 24pt → −0.020em.
@@ -260,12 +268,14 @@ export const LAYOUT = {
     HEIGHT: {
       // Dynamic heights based on content
       LIST_ITEM: TOUCH_TARGETS.LARGE + SPACING_SCALE.LARGE * 2, // 48 + 32 = 80
+      ARTICLE_ROW: TOUCH_TARGETS.LARGE + SPACING_SCALE.MEDIUM * 2 + SPACING_SCALE.TINY, // 48 + 24 + 4 = 76 (a text in a list)
       AUDIO_ITEM: TOUCH_TARGETS.LARGE + SPACING_SCALE.XLARGE * 2, // 48 + 48 = 96
       MINI_PLAYER: TOUCH_TARGETS.LARGE + SPACING_SCALE.MEDIUM * 2, // 48 + 24 = 72 (one row: artwork, two lines, controls)
       VOCABULARY_ITEM: TOUCH_TARGETS.MEDIUM + SPACING_SCALE.MEDIUM, // 44 + 12 = 56 (compact hairline dictionary row)
     },
     IMAGE: {
       MINI_PLAYER_ARTWORK: TOUCH_TARGETS.LARGE, // 48 - the height of the controls it shares a row with
+      ARTICLE_ROW: BASE_UNIT * 14, // 56 - square cover in a list row
       THUMBNAIL: {
         WIDTH: BASE_UNIT * 20, // 80 - bookmark/list thumbnails (2025: larger for visual prominence)
         HEIGHT: BASE_UNIT * 15, // 60 - 4:3 aspect ratio
@@ -317,11 +327,13 @@ export const LAYOUT = {
       SUMMARY: BASE_UNIT * 3.5, // 14
       MEDIUM: BASE_UNIT * 4, // 16 - Material Design minimum (improved from 15px)
       LARGE: BASE_UNIT * 4.5, // 18 - clear heading3/body distinction (1.125x ratio)
+      SECTION: BASE_UNIT * 5, // 20 - section titles: one step over the 16 and 18pt titles they group
       XLARGE: BASE_UNIT * 5.5, // 22 - bolder heading (2025 trend)
       XXLARGE: BASE_UNIT * 6, // 24 - bolder heading (2025 trend)
       HUGE: BASE_UNIT * 8, // 32 - bolder heading (2025 trend); also the default Arabic size
       XXHUGE: BASE_UNIT * 9.5, // 38 - bolder heading (2025 trend)
       MASSIVE: BASE_UNIT * 11, // 44 - bolder heading (2025 trend)
+      LEAD: BASE_UNIT * 14, // 56 - the one number a screen leads with
     },
     // Line-height multipliers live in the flat `LINE_HEIGHT_MULTIPLIERS` export.
     // A `LAYOUT.TYPOGRAPHY.LINE_HEIGHT` alias for the same object used to exist
@@ -546,10 +558,17 @@ export const getCompactArabicTextStyle = (
   fontFamily: string = FONTS.ARABIC,
 ): TextStyle => {
   const size = getCompactArabicFontSize(fontSize);
+  const { LOOSE, ARABIC } = TYPOGRAPHY_HIERARCHY.LINE_HEIGHT_MULTIPLIERS;
+  // Nastaliq steps down across a word and runs past the tight line at both ends,
+  // where Android cuts it. It gets the reading line instead, and gives the extra
+  // back as margin so its rows stay the height of the other faces'.
+  const inkRoom =
+    fontFamily === 'NotoNastaliqUrdu-Regular' ? Math.ceil((size * (ARABIC - LOOSE)) / 2) : 0;
   return {
     ...getArabicTextStyle(size, {}, fontFamily),
-    lineHeight: Math.round(size * TYPOGRAPHY_HIERARCHY.LINE_HEIGHT_MULTIPLIERS.LOOSE),
+    lineHeight: Math.round(size * LOOSE) + inkRoom * 2,
     paddingVertical: SPACING_SCALE.HALF_TINY,
+    marginVertical: -inkRoom,
   };
 };
 

@@ -46,7 +46,7 @@
   },
   "app/(tabs)/playlist/index.tsx": {
     "mobile/compiler-memoization": {
-      "count": 10
+      "count": 9
     }
   },
   "app/(tabs)/practice/dictionary.tsx": {
@@ -266,11 +266,6 @@
   "components/common/SnapRail.tsx": {
     "mobile/compiler-memoization": {
       "count": 1
-    }
-  },
-  "components/explore/ArticleCard.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 2
     }
   },
   "components/explore/ArticleRail.tsx": {

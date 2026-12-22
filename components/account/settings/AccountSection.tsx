@@ -26,8 +26,8 @@ interface AccountSectionProps {
  * is this?", which is the only question the screen has to answer about it.
  *
  * There is no red-bordered "Danger Zone" box any more — that is GitHub's term
- * and GitHub's chrome, and neither belongs in a reading app. The red icon and
- * label carry the warning, and all three action rows already sit behind a
+ * and GitHub's chrome, and neither belongs in a reading app. Red marks the one
+ * row that takes the account with it, and all three action rows already sit behind a
  * confirmation: an alert for the first two, a type-DELETE screen for the third.
  * None of them has a subtitle: each label already says what happens.
  */
@@ -54,8 +54,6 @@ export const AccountSection = memo<AccountSectionProps>(
           icon="refresh"
           label={STRINGS.RESET_READING_PROGRESS}
           rightType="none"
-          iconColor={colors.error}
-          textColor="error"
           onPress={onResetReadingProgress}
         />
         {/* This one pushes a whole screen, so it says so. It used to render with

@@ -18,7 +18,9 @@ import {
   OptionCard,
   ProgressBar,
 } from '@/components/common';
-import { ArticleCardContent } from '@/components/explore/ArticleCard';
+import { ArticleCardText, FEATURED_COVER_ASPECT } from '@/components/explore/ArticleCard';
+import { ArticleTileText } from '@/components/explore/ArticleTile';
+import { CoverCard } from '@/components/explore/CoverCard';
 import { PlaylistItemCard } from '@/components/playlist/PlaylistItemCard';
 import { PracticeStatCards } from '@/components/practice/PracticeStatCards';
 import { SearchInput } from '@/components/primitives/SearchInput';
@@ -198,22 +200,42 @@ function Gallery({ close }: { close: () => void }) {
 function Explore() {
   return (
     <>
-      <BaseCard elevation="floating">
-        <ArticleCardContent
+      <CoverCard
+        coverStyle={styles.featured}
+        imageUrl={passage.cover}
+        recyclingKey="preview-featured"
+        onPress={noop}
+      >
+        <ArticleCardText
           title={passage.title}
-          imageUrl={passage.cover}
-          articleId={passage.articleId ?? 0}
           metadataText={passage.author}
           summary={passage.sentences[0]?.translation ?? passage.credit}
         />
-      </BaseCard>
+      </CoverCard>
+      <View style={styles.tile}>
+        <CoverCard
+          coverStyle={styles.tileCover}
+          imageUrl={passage.cover}
+          recyclingKey="preview-tile"
+          onPress={noop}
+        >
+          <ArticleTileText title={passage.title} metadataText={passage.author} />
+        </CoverCard>
+      </View>
       <PlaylistItemCard
         title="How a lifetime of reading shaped the libraries of Baghdad"
         secondaryText={passage.author}
+        imageUrl={passage.cover}
         progressPercentage={42}
         isNowPlaying
+        onPress={noop}
       />
-      <PlaylistItemCard title={passage.title} secondaryText={passage.category} compact />
+      <PlaylistItemCard
+        title={passage.title}
+        secondaryText={passage.category}
+        imageUrl={passage.cover}
+        onPress={noop}
+      />
       {[true, false].map(isPlaying => (
         <View key={String(isPlaying)} style={styles.player}>
           <MiniPlayer
@@ -470,6 +492,12 @@ function States() {
 }
 
 const styles = StyleSheet.create({
+  featured: {
+    aspectRatio: FEATURED_COVER_ASPECT,
+    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+  },
+  tile: { width: 156 },
+  tileCover: { aspectRatio: 4 / 3, borderRadius: LAYOUT.BORDER_RADIUS.CONTROL },
   screen: LAYOUT.COMMON_STYLES.CONTAINER,
   toolbar: {
     flexDirection: 'row',

@@ -121,6 +121,11 @@ export function getCategorySubtitle(rawName: string): string | undefined {
   return STRINGS.CATEGORIES[rawName.toLowerCase()]?.subtitle;
 }
 
+/** A category's own name in Arabic, or undefined if unknown. */
+export function getCategoryArabicName(rawName: string): string | undefined {
+  return STRINGS.CATEGORIES[rawName.toLowerCase()]?.arabic;
+}
+
 /**
  * Returns the display name for an author with proper transliteration.
  * Falls back to the raw name for unknown authors.
@@ -211,6 +216,17 @@ export function getArticleMetadataWithoutCategory(article: {
   article_sentences?: unknown[];
 }): string {
   return joinMetadata(getAuthorDisplayName(article.author.name), articleReadingTime(article));
+}
+
+/**
+ * The metadata line of a narrow tile: reading time first, so a long author name
+ * is what gives way.
+ */
+export function getArticleTileMetadata(article: {
+  author: { name: string };
+  article_sentences?: unknown[];
+}): string {
+  return joinMetadata(articleReadingTime(article), getAuthorDisplayName(article.author.name));
 }
 
 /**

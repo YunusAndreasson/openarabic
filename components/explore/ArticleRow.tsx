@@ -2,7 +2,6 @@ import { ArticleBookmarkButton } from './ArticleBookmarkButton';
 import type { ComponentType } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ListSeparator } from '@/components/common';
 import { PlaylistItemCard } from '@/components/playlist';
 import { LIST_DRAW_DISTANCE_MULTIPLIER } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
@@ -18,19 +17,17 @@ interface ArticleRowProps {
   secondaryText?: string;
   progressPercentage?: number;
   onPress?: (article: Article) => void;
-  /** The rail size: a smaller title for a card in a horizontal rail. */
-  compact?: boolean;
   bookmarkable?: boolean;
   /** Forwarded to the card. Inside the article reader, pass `ReaderPressable`. */
   PressableComponent?: ComponentType<PressableLikeProps>;
 }
 
 /**
- * An article as a row: its card, wired to warm the reader's cache on press-in.
+ * An article as a row, wired to warm the reader's cache on press-in.
  *
- * The filter list, the search results, the Explore rails and the reader's
+ * The filter list, the search results and the reader's
  * "More from …" lists each mapped an `Article` onto a `PlaylistItemCard` by
- * hand — and three of the four prefetched the article on press-in while the
+ * hand — and all but one prefetched the article on press-in while the
  * reader's own related rows, the one place a learner goes straight from one
  * text to the next, did not.
  */
@@ -39,7 +36,6 @@ export function ArticleRow({
   secondaryText,
   progressPercentage,
   onPress,
-  compact,
   bookmarkable,
   PressableComponent,
 }: ArticleRowProps) {
@@ -54,7 +50,6 @@ export function ArticleRow({
       progressPercentage={progressPercentage}
       onPress={onPress ? () => onPress(article) : undefined}
       onPressIn={() => prefetchArticle(article.id)}
-      compact={compact}
       trailingAction={
         bookmarkable && (
           <ArticleBookmarkButton article={article} articleId={article.id} title={article.title} />
@@ -67,16 +62,13 @@ export function ArticleRow({
 
 /** How far past the viewport a FlashList of article rows renders ahead. */
 export const ARTICLE_LIST_DRAW_DISTANCE =
-  LAYOUT.CARD.HEIGHT.LIST_ITEM * LIST_DRAW_DISTANCE_MULTIPLIER;
+  LAYOUT.CARD.HEIGHT.ARTICLE_ROW * LIST_DRAW_DISTANCE_MULTIPLIER;
 
-/** The gap between article rows, as a list's `ItemSeparatorComponent`. */
-export const ArticleRowSeparator = () => <ListSeparator height={LAYOUT.SPACING.SMALL} />;
-
-/** The content inset of a full-screen list of article rows. */
+/** The content inset of a full-screen list of article rows, which own the gutter. */
 export function useArticleListContentStyle() {
   const insets = useSafeAreaInsets();
   return {
-    ...LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
+    paddingTop: LAYOUT.SPACING.TINY,
     paddingBottom: LAYOUT.SCREEN_PADDING.bottomDefault + insets.bottom,
   };
 }

@@ -88,13 +88,15 @@ export default function TabLayout(): JSX.Element {
         //     the scroll-direction hook the tab roots spread onto their lists.
         minimizeBehavior={Platform.OS === 'ios' ? 'onScrollDown' : undefined}
         hidden={isTabBarHidden}
-        badgeBackgroundColor={Platform.OS === 'ios' ? undefined : colors.error}
+        // Indigo, not the system red: a due count is an invitation, and red is
+        // kept for errors and for deleting.
+        badgeBackgroundColor={colors.badge}
         // iOS has NO API for badge text color — UIKit always paints system white
         // on whatever background you set. badgeTextColor is Android/Web only
         // (verified in react-native-screens TabsScreen.ios.types.d.ts: only
         // tabBarItemBadgeBackgroundColor is exposed). Gate explicitly so the
         // limitation is obvious in code.
-        badgeTextColor={Platform.OS === 'android' ? colors.onError : undefined}
+        badgeTextColor={Platform.OS === 'android' ? colors.white : undefined}
         // UIKit adapts inactive symbols and labels to the glass underneath.
         // NativeTabs uses tintColor for both parts of the selected iOS tab.
         // Material needs explicit colors for contrast on our themed surfaces.

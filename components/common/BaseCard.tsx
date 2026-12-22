@@ -1,6 +1,6 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
 import type { AccessibilityRole, AccessibilityState, StyleProp, ViewStyle } from 'react-native';
-import { Pressable as RNPressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable as RNPressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { getElevation, type ElevationRole } from '@/constants/elevation';
@@ -130,12 +130,12 @@ const PressableCard = ({
 
   const startPress = () => {
     onPressIn?.();
-    if (highlights) setPressed(true);
-    else handlePressIn();
+    setPressed(true);
+    if (!highlights) handlePressIn();
   };
   const endPress = () => {
-    if (highlights) setPressed(false);
-    else handlePressOut();
+    setPressed(false);
+    if (!highlights) handlePressOut();
   };
 
   return (
@@ -147,12 +147,23 @@ const PressableCard = ({
         accessibilityState={{ ...accessibilityState, disabled }}
         disabled={disabled}
         android_ripple={highlights ? undefined : rippleConfig}
-        style={[PRESSABLE_STYLE, pressed && { backgroundColor: pressedWash(colors.text) }]}
+        style={[
+          PRESSABLE_STYLE,
+          pressed && highlights && { backgroundColor: pressedWash(colors.text) },
+        ]}
         onPress={handlePress}
         onPressIn={startPress}
         onPressOut={endPress}
       >
         <View style={contentStyle}>{children}</View>
+        {/* Over the content, so it shows on a cover too. Android has its ripple;
+            on iOS the 1% scale was the whole answer, and nobody saw it. */}
+        {pressed && !highlights && Platform.OS !== 'android' && (
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: pressedWash(colors.text) }]}
+          />
+        )}
       </PressableComponent>
       {trailingAction}
     </Animated.View>

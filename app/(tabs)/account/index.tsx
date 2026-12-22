@@ -1,9 +1,10 @@
+import { BaseCard } from '@/components/common';
 import { AccountGateActions } from '@/components/auth/PracticeGate';
 import { ThemedText } from '@/components/primitives/ThemedText';
 // External Libraries
 import { SettingsPicker, TimePicker } from '@/components/ui';
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import {
   AboutSection,
@@ -181,12 +182,12 @@ const AccountScreen = () => {
         contentContainerStyle={scrollContentStyle}
       >
         {!user && (
-          <View style={styles.guestAccount}>
-            <AccountGateActions />
-            <ThemedText align="center" colorName="secondaryText">
+          <BaseCard contentStyle={styles.guestAccount} style={styles.guestCard}>
+            <ThemedText accessibilityRole="header" type="heading3">
               {STRINGS.GUEST_ACCOUNT_PROMPT}
             </ThemedText>
-          </View>
+            <AccountGateActions layout="row" />
+          </BaseCard>
         )}
 
         <ReadingSection onReset={user ? undefined : handleResetReadingProgress} />
@@ -259,9 +260,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
+  guestCard: { marginTop: LAYOUT.SCREEN_TOP_PADDING },
   guestAccount: {
-    paddingTop: LAYOUT.SCREEN_TOP_PADDING,
-    gap: LAYOUT.SPACING.MEDIUM,
+    gap: LAYOUT.SPACING.LARGE,
+    padding: LAYOUT.SPACING.LARGE,
   },
 });
 

@@ -13,22 +13,17 @@ import type { Article } from '@/types/articles.types';
 import { DictionaryShortcut } from './DictionaryShortcut';
 import { formatTextCount } from '@/utils/wordCountText';
 
-import {
-  ARTICLE_LIST_DRAW_DISTANCE,
-  ArticleRow,
-  ArticleRowSeparator,
-  useArticleListContentStyle,
-} from './ArticleRow';
+import { ARTICLE_LIST_DRAW_DISTANCE, ArticleRow, useArticleListContentStyle } from './ArticleRow';
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  // The list's contentContainer already carries the screen inset, so the
-  // header's own horizontal padding is zero and it stays flush with the cards.
+  // The rows carry the screen gutter themselves, so the header brings its own.
   listHeader: {
     gap: LAYOUT.SPACING.TINY,
-    paddingBottom: LAYOUT.SPACING.MEDIUM,
+    paddingBottom: LAYOUT.SPACING.SMALL,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
   emptyContainer: {
     flex: 1,
@@ -146,7 +141,6 @@ export const SearchResultList = ({
         keyExtractor={keyExtractor}
         ListHeaderComponent={ListHeaderComponent}
         ListEmptyComponent={ListEmptyComponent}
-        ItemSeparatorComponent={ArticleRowSeparator}
         contentContainerStyle={listContentStyle}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag"

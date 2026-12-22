@@ -1,5 +1,6 @@
-import { Children, memo, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Children, createContext, memo, useContext, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, type SharedValue } from 'react-native-reanimated';
 
 import { LAYOUT } from '@/constants/layout';
 
@@ -11,6 +12,21 @@ import { LAYOUT } from '@/constants/layout';
  */
 const RAIL_ITEM_SPACING = LAYOUT.SPACING.MEDIUM;
 
+/** Where one card sits on a rail that reports its scroll. */
+export interface RailSlot {
+  /** The rail's live scroll offset. */
+  offset: SharedValue<number>;
+  /** The offset at which this card is the resting one. */
+  start: number;
+  /** One card and the gap after it. */
+  interval: number;
+}
+
+const RailSlotContext = createContext<RailSlot | null>(null);
+
+/** This card's place on its rail, or null when the rail does not report one. */
+export const useRailSlot = () => useContext(RailSlotContext);
+
 interface SnapRailProps {
   /**
    * Width of one slot. Also half the snap interval, which is why it is a prop
@@ -19,6 +35,8 @@ interface SnapRailProps {
    * apart.
    */
   itemWidth: number;
+  /** Kept at the rail's offset on the UI thread, for cards that move with it. */
+  scrollOffset?: SharedValue<number>;
   children: ReactNode;
 }
 
@@ -51,11 +69,15 @@ interface SnapRailProps {
  * stretches its children to the tallest, so cards that fill their slot come out
  * the same height without anyone measuring anything.
  */
-const SnapRailComponent = ({ itemWidth, children }: SnapRailProps) => {
+const SnapRailComponent = ({ itemWidth, scrollOffset, children }: SnapRailProps) => {
   const slotStyle = { width: itemWidth };
+  const interval = itemWidth + RAIL_ITEM_SPACING;
+  const handleScroll = useAnimatedScrollHandler(event => {
+    scrollOffset?.set(event.contentOffset.x);
+  });
 
   return (
-    <ScrollView
+    <Animated.ScrollView
       horizontal
       contentContainerStyle={styles.content}
       decelerationRate="fast"
@@ -63,15 +85,26 @@ const SnapRailComponent = ({ itemWidth, children }: SnapRailProps) => {
       // Cards are uniform width, so one interval says what a per-render offsets
       // array said.
       snapToAlignment="start"
-      snapToInterval={itemWidth + RAIL_ITEM_SPACING}
+      snapToInterval={interval}
+      onScroll={scrollOffset ? handleScroll : undefined}
       style={styles.rail}
     >
       {/* `Children.map` keeps each child's key, so callers key their cards as
           they always did and recycling stays anchored. */}
-      {Children.map(children, child =>
-        child === null || child === undefined ? null : <View style={slotStyle}>{child}</View>,
+      {Children.map(children, (child, index) =>
+        child === null || child === undefined ? null : (
+          <View style={slotStyle}>
+            {scrollOffset ? (
+              <RailSlotContext value={{ offset: scrollOffset, start: index * interval, interval }}>
+                {child}
+              </RailSlotContext>
+            ) : (
+              child
+            )}
+          </View>
+        ),
       )}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 };
 

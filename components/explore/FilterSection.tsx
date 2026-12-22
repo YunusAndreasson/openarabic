@@ -4,7 +4,13 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { LAYOUT } from '@/constants/layout';
-import { getCategoryDisplayName, getCategorySubtitle } from '@/utils/stringUtils';
+import { useAppSelector } from '@/store/hooks';
+import { selectArabicFont } from '@/store/settingsSlice';
+import {
+  getCategoryArabicName,
+  getCategoryDisplayName,
+  getCategorySubtitle,
+} from '@/utils/stringUtils';
 import { formatTextCount } from '@/utils/wordCountText';
 
 import { topicColumnCount } from '@/utils/layoutUtils';
@@ -47,14 +53,18 @@ interface FilterSectionProps {
 function CompactNavCard({
   label,
   subtitle,
+  arabic,
   count,
   onPress,
 }: {
   label: string;
   subtitle?: string;
+  /** The topic's own name. It is what sets these apart from any other app's list. */
+  arabic?: string;
   count?: number;
   onPress: () => void;
 }) {
+  const arabicFont = useAppSelector(selectArabicFont);
   // Read in the order that makes sense aloud, with the count given its noun: on
   // its own the number between the two names was just "forty-three".
   const countLabel = count === undefined ? undefined : formatTextCount(count);
@@ -66,17 +76,24 @@ function CompactNavCard({
       contentStyle={compactCardStyles.card}
       onPress={onPress}
     >
-      {/* The count shares the title's line, not the card's full height. Beside
-          both lines it took its width out of the subtitle too, and in a
-          half-width card that cut "Prophetic Traditions" off mid-word. */}
+      {/* The Arabic shares the title's line, not the card's full height. Beside
+          both lines it would take its width out of the subtitle too, and in a
+          half-width card that cuts "Prophetic Traditions" off mid-word. */}
       <View style={compactCardStyles.titleRow}>
         <ThemedText style={compactCardStyles.label} type="bodyBold">
           {label}
         </ThemedText>
-        {count !== undefined && (
-          <ThemedText style={compactCardStyles.count} type="caption">
-            {count}
-          </ThemedText>
+        {arabic && (
+          <View
+            style={[
+              compactCardStyles.arabic,
+              arabicFont === 'NotoNastaliqUrdu-Regular' && compactCardStyles.hangingArabic,
+            ]}
+          >
+            <ThemedText numberOfLines={1} type="arabicCompact">
+              {arabic}
+            </ThemedText>
+          </View>
         )}
       </View>
       {/* The ink carries the hierarchy. A local 0.7 opacity on top of it pushed
@@ -101,15 +118,20 @@ const compactCardStyles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: LAYOUT.SPACING.SMALL,
   },
   label: {
     flex: 1,
   },
-  // Tabular so the counts in a column end on the same edge digit for digit.
-  count: {
-    fontVariant: ['tabular-nums'],
+  // The compact Arabic box is taller than the title beside it. Its headroom for
+  // the marks runs into the card's padding rather than spreading the two lines.
+  arabic: {
+    marginVertical: -LAYOUT.SPACING.SMALL,
+  },
+  // Nastaliq hangs below the line the other faces sit on, into the subtitle.
+  hangingArabic: {
+    transform: [{ translateY: -LAYOUT.SPACING.TINY }],
   },
 });
 
@@ -141,6 +163,7 @@ export function FilterSection({
                 count={item.count}
                 label={getCategoryDisplayName(item.name)}
                 subtitle={getCategorySubtitle(item.name)}
+                arabic={getCategoryArabicName(item.name)}
                 onPress={handleSelect(item.id, item.name)}
               />
             </View>

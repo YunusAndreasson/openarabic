@@ -1,13 +1,12 @@
 import { useRouter } from 'expo-router';
 import { memo, useCallback, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 // These rows are the reader's list footer, inside its tap detector, where a
 // react-native Pressable takes no taps at all — see ReaderPressable.
 import { ReaderPressable } from '@/components/article/ReaderPressable';
 import { SectionLabel } from '@/components/common';
 import { ArticleRow } from '@/components/explore/ArticleRow';
-import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import type { Article } from '@/types/articles.types';
 import { getArticleRoute } from '@/utils/routeBuilders';
@@ -42,7 +41,7 @@ const getSubtitle = (article: Article, filterType: 'author' | 'category') =>
     : getArticleMetadataWithoutCategory(article);
 
 /**
- * One "More from …" list at the foot of the reader: a heading and its cards.
+ * One "More from …" list at the foot of the reader: a heading and its rows.
  * Which texts, and in which list, is `useRelatedArticles`' decision.
  */
 export const RelatedArticlesByFilter = memo<RelatedArticlesByFilterProps>(
@@ -63,18 +62,17 @@ export const RelatedArticlesByFilter = memo<RelatedArticlesByFilterProps>(
       [router],
     );
 
-    // Memoize the article cards to prevent unnecessary re-renders
-    const articleCards = useMemo(() => {
-      return articles.map((article, index) => (
-        <View key={article.id} style={index > 0 ? styles.articleSpacing : undefined}>
-          <ArticleRow
-            article={article}
-            secondaryText={getSubtitle(article, filterType)}
-            progressPercentage={getArticleProgressPercentage(progressMap, article.id)}
-            onPress={handleArticlePress}
-            PressableComponent={ReaderPressable}
-          />
-        </View>
+    // Memoize the article rows to prevent unnecessary re-renders
+    const articleRows = useMemo(() => {
+      return articles.map(article => (
+        <ArticleRow
+          key={article.id}
+          article={article}
+          secondaryText={getSubtitle(article, filterType)}
+          progressPercentage={getArticleProgressPercentage(progressMap, article.id)}
+          onPress={handleArticlePress}
+          PressableComponent={ReaderPressable}
+        />
       ));
     }, [articles, progressMap, filterType, handleArticlePress]);
 
@@ -100,22 +98,10 @@ export const RelatedArticlesByFilter = memo<RelatedArticlesByFilterProps>(
     return (
       <View>
         <SectionLabel density="compact" title={sectionTitle} />
-        <View style={styles.cards}>{articleCards}</View>
+        {articleRows}
       </View>
     );
   },
 );
 
 RelatedArticlesByFilter.displayName = 'RelatedArticlesByFilter';
-
-const styles = StyleSheet.create({
-  // The label brings its own screen inset and top spacing. These used to sit
-  // inside two padded wrappers, which put the cards 16pt in and the label 28pt
-  // in under an article whose text starts at 12.
-  cards: {
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-  },
-  articleSpacing: {
-    marginTop: LAYOUT.SPACING.SMALL,
-  },
-});

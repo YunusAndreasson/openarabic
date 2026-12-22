@@ -4,19 +4,25 @@ import { StyleSheet, View } from 'react-native';
 import { AnimatedCount, BaseCard } from '@/components/common';
 import { SkiaDrawing } from '@/components/common/charts/SkiaDrawing';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { LAYOUT } from '@/constants/layout';
+import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
+import { formatWeekday } from '@/utils/chartDataUtils';
 import { formatDueCount, isDueCountCapped } from '@/utils/dueCountText';
 import type { DueWordsForecast } from '@/utils/fsrsUtils';
 import { formatWordCount } from '@/utils/wordCountText';
 
 import { WeekAheadBars } from './charts/WeekAheadBars';
-import { PracticeCardBody, PracticeCardFooter } from './PracticeSummaryCard';
+import { PracticePanelHeader } from './PracticePanelHeader';
+
+const BARS_WIDTH = LAYOUT.SPACING.XXXLARGE * 3 + LAYOUT.SPACING.XLARGE; // 168
+const BARS_HEIGHT = LAYOUT.SPACING.XXXLARGE; // 48
+const BARS_GAP = LAYOUT.SPACING.TINY;
 
 interface WeekAheadCardProps {
   /** Seven days of forecast, today first. The bars draw each day's `newlyDue`. */
   forecast: DueWordsForecast[];
-  /** The due count the tab badge shows and the Review action works through. */
+  /** The due count the tab badge shows and the Start action works through. */
   dueCount: number;
   /** Unique words whose last review was today. */
   reviewedToday: number;
@@ -24,16 +30,13 @@ interface WeekAheadCardProps {
 }
 
 /**
- * What is due now, with the shape of the week beside it. The practice
- * screen's lead card.
+ * What is due now, with the shape of the week beside it: what the practice
+ * screen leads with.
  *
  * It leads because the tab badge points here. The badge puts a number on the
- * icon, and for a while the screen it opened answered with that number in body
- * type inside a sentence ("23 to review today"), in a slim second row under a
- * 32pt recall figure — the one number the learner arrived looking for was the
- * smallest on the screen. Now it is the first thing under the header's Review
- * action, labelled, and the largest numeral on the screen: the recall card below
- * uses the same label-over-numeral grammar one size down.
+ * icon, and that number is the first and largest thing on the screen it opens.
+ * It stands on the page itself, with no card: everything else on the screen is
+ * on a surface, so the one thing that is not is the one that is read first.
  *
  * The detail is still one tap away: each day's count and how many words slip
  * are drawn properly in the /due-words sheet this opens.
@@ -44,6 +47,7 @@ export function WeekAheadCard({
   reviewedToday,
   onPress,
 }: WeekAheadCardProps): JSX.Element {
+  const { crowded: stacked } = useTextLayout();
   // Per day, not the running total: the first column is everything due now and
   // every later one only what that day adds. `newlyDue[0]` IS the backlog, so
   // the solid column is still the number beside it.
@@ -51,20 +55,10 @@ export function WeekAheadCard({
 
   // The same spelling the tab badge uses. The bars come from the uncapped
   // forecast over the full word list while this number comes from the clipped
-  // due query, so without the "+" the card could read "100" beside a week whose
+  // due query, so without the "+" the panel could read "100" beside a week whose
   // first bar says otherwise.
   const displayCount = formatDueCount(dueCount);
   const isCapped = isDueCountCapped(dueCount);
-
-  // Let the summary wrap at large text sizes so the effort count stays readable.
-  const reviewedLine =
-    reviewedToday > 0
-      ? STRINGS.TODAY_REVIEWED_TODAY.replace('{words}', formatWordCount(reviewedToday))
-      : null;
-  const footer =
-    dueCount > 0
-      ? (reviewedLine ?? STRINGS.TODAY_NOTHING_REVIEWED)
-      : [STRINGS.TODAY_ALL_CAUGHT_UP, reviewedLine].filter(Boolean).join(' · ');
 
   // The most any LATER day adds — off the same series the bars draw, so the
   // sentence describes the drawing. Today's column is the due count already
@@ -76,76 +70,106 @@ export function WeekAheadCard({
   );
 
   return (
-    <BaseCard onPress={onPress} accessibilityLabel={accessibilityLabel}>
-      <PracticeCardBody>
-        <ThemedText type="label" colorName="subtleLabelText">
-          {STRINGS.DUE_NOW_LABEL}
-        </ThemedText>
+    <BaseCard
+      accessibilityLabel={accessibilityLabel}
+      contentStyle={styles.content}
+      elevation="none"
+      style={styles.panel}
+      onPress={onPress}
+    >
+      <PracticePanelHeader label={STRINGS.DUE_NOW_LABEL} showDisclosure={onPress != null} />
 
-        <View style={styles.valueRow}>
-          {/* A count past the fetch limit is a floor, not a total: it is set as
-              static text because there is no exact value to count up to. */}
-          {isCapped ? (
-            <ThemedText
-              type="heading1"
-              style={styles.value}
-              accessible={false}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              {displayCount}
-            </ThemedText>
-          ) : (
-            // The card announces the whole story in one sentence; a second
-            // reading of the bare number would only repeat part of it.
-            <AnimatedCount value={dueCount} style={styles.value} silent />
-          )}
+      <View style={[styles.figure, stacked && styles.stackedFigure]}>
+        {/* A count past the fetch limit is a floor, not a total: it is set as
+            static text because there is no exact value to count up to. */}
+        <AnimatedCount
+          value={dueCount}
+          placeholder={isCapped ? displayCount : undefined}
+          type="display"
+          style={styles.value}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          silent
+        />
 
-          {/* One drawing, read through the card's own label — never as seven
-              loose weekday fragments inside the button. */}
+        {/* One drawing, read through the panel's own label — never as seven
+            loose weekday fragments inside the button. */}
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.week}
+        >
           <SkiaDrawing>
-            <View
-              style={styles.bars}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <WeekAheadBars counts={counts} />
-            </View>
+            <WeekAheadBars counts={counts} width={BARS_WIDTH} height={BARS_HEIGHT} gap={BARS_GAP} />
           </SkiaDrawing>
+          <View style={styles.days}>
+            {forecast.map((day, index) => (
+              <ThemedText
+                key={day.date.toISOString()}
+                type="caption"
+                colorName={index === 0 ? 'secondaryText' : 'subtleLabelText'}
+                align="center"
+                numberOfLines={1}
+                maxFontSizeMultiplier={1}
+                style={styles.day}
+              >
+                {formatWeekday(day.date).charAt(0)}
+              </ThemedText>
+            ))}
+          </View>
         </View>
-      </PracticeCardBody>
+      </View>
 
-      {/* Same guard as every other disclosure: `onPress` is optional, and a
-          chevron on a card that does not navigate is a promise it cannot keep. */}
-      <PracticeCardFooter text={footer} showDisclosure={onPress != null} />
+      {reviewedToday > 0 && (
+        <ThemedText type="caption">
+          {STRINGS.TODAY_REVIEWED_TODAY.replace('{words}', formatWordCount(reviewedToday))}
+        </ThemedText>
+      )}
     </BaseCard>
   );
 }
 
 WeekAheadCard.displayName = 'WeekAheadCard';
 
-// Padding and footer are `PracticeSummaryCard`'s, shared with `MemoryHorizonCard`
-// directly below: the two cards keep one left edge, label line and chevron column.
 const styles = StyleSheet.create({
-  valueRow: {
+  // On the page, not on a card. The outset gives the press wash some air around
+  // the text while the text itself stays on the page gutter.
+  panel: {
+    backgroundColor: 'transparent',
+    marginHorizontal: -LAYOUT.SPACING.SMALL,
+  },
+  content: {
+    padding: LAYOUT.SPACING.SMALL,
+    gap: LAYOUT.SPACING.TINY,
+  },
+  figure: {
     alignItems: 'flex-end',
     flexDirection: 'row',
-    gap: LAYOUT.SPACING.MEDIUM,
+    gap: LAYOUT.SPACING.LARGE,
     justifyContent: 'space-between',
   },
-  // The screen's one headline numeral. Everything else steps down from it:
-  // the recall count is `heading2`, the habit tiles smaller again. Size, weight
-  // and tracking are `heading1`'s own; this used to restate the first two and
-  // override the third with the 16pt value, so the largest numeral on the
-  // screen was the most loosely set.
-  value: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.HUGE * 1.15,
-    includeFontPadding: false,
+  stackedFigure: {
+    alignItems: 'flex-start',
+    flexDirection: 'column',
+    gap: LAYOUT.SPACING.SMALL,
   },
-  // Lifts the bars' baseline onto the numeral's, which sits above the bottom of
-  // its own line box. Measured on device: at a full SMALL the bars floated 2dp
-  // above the digits.
-  bars: {
-    paddingBottom: LAYOUT.SPACING.SMALL - LAYOUT.SPACING.HALF_TINY,
+  value: {
+    flexShrink: 1,
+    includeFontPadding: false,
+    // Sets the digits on the bars' baseline, so the initials hang below both.
+    marginBottom: LAYOUT.SPACING.SMALL,
+  },
+  week: { width: BARS_WIDTH },
+  // Seven equal cells with the bars' own gap, so each initial sits under its bar.
+  days: {
+    flexDirection: 'row',
+    gap: BARS_GAP,
+    marginTop: LAYOUT.SPACING.TINY,
+  },
+  day: {
+    flex: 1,
+    fontSize: LAYOUT.TYPOGRAPHY.SCALE.TINY,
+    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.TINY * LINE_HEIGHT_MULTIPLIERS.TIGHT,
   },
 });

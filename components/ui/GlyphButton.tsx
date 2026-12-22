@@ -4,7 +4,7 @@ import { Pressable as RNPressable } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { LAYOUT } from '@/constants/layout';
+import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress, type UseButtonPressOptions } from '@/hooks/ui/useButtonPress';
 import type { PressableLikeProps } from '@/types/ui/base.types';
@@ -27,7 +27,10 @@ interface GlyphButtonProps {
   /** Defaults to the tertiary ink: the quietest control on its surface. */
   color?: string;
   size?: number;
-  /** The glyph is small; the target should not be. */
+  /**
+   * The glyph is small; the target should not be. Defaults to whatever makes it
+   * 44pt; pass 0 where `style` already gives the control its full size.
+   */
   hitSlop?: number | Insets;
   /** Defaults to none, like the hand-written glyph buttons this replaced. */
   hapticType?: UseButtonPressOptions['hapticType'];
@@ -56,7 +59,7 @@ export function GlyphButton({
   onPress,
   color,
   size = LAYOUT.BUTTON.ICON_SIZE.SMALL,
-  hitSlop = LAYOUT.HIT_SLOP.MEDIUM,
+  hitSlop = Math.max(0, (MIN_TOUCH_TARGET.MEDIUM - size) / 2),
   hapticType = 'none',
   style,
   PressableComponent = RNPressable,

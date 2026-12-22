@@ -85,6 +85,13 @@ const styles = StyleSheet.create({
     letterSpacing: LETTER_SPACING.SLIGHT_POSITIVE, // 0.1 - MD3 body-small standard for mixed-case
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.LOOSE,
   },
+  display: {
+    fontFamily: FONTS.ENGLISH_BOLD,
+    fontSize: LAYOUT.TYPOGRAPHY.SCALE.LEAD,
+    letterSpacing: LETTER_SPACING.LEAD,
+    // 60. One line of digits: no descenders, and nothing ever wraps under it.
+    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.LEAD + LAYOUT.SPACING.TINY,
+  },
   heading1: {
     fontFamily: FONTS.ENGLISH_BOLD,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.HUGE,
@@ -96,6 +103,14 @@ const styles = StyleSheet.create({
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE,
     letterSpacing: TEXT_STYLES.SECTION_HEADER.letterSpacing,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE * TEXT_STYLES.SECTION_HEADER.lineHeightMultiplier,
+  },
+  // Over the titles it groups by size AND weight. As `heading3` a section
+  // title was set exactly like the playlist rows beneath it.
+  sectionTitle: {
+    fontFamily: FONTS.ENGLISH_BOLD,
+    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SECTION,
+    letterSpacing: TEXT_STYLES.SECTION_TITLE.letterSpacing,
+    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SECTION * TEXT_STYLES.SECTION_TITLE.lineHeightMultiplier,
   },
   heading3: {
     fontFamily: FONTS.ENGLISH_SEMIBOLD,
@@ -117,6 +132,8 @@ const BASE_STYLE_MAP = {
   bodyBold: styles.bodyBold,
   summary: styles.summary,
   caption: styles.caption,
+  display: styles.display,
+  sectionTitle: styles.sectionTitle,
   heading1: styles.heading1,
   heading2: styles.heading2,
   heading3: styles.heading3,

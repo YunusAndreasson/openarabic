@@ -1,21 +1,25 @@
-import { useTextLayout } from '@/hooks/ui/useTextLayout';
-import { BaseCard, ProgressBar } from '@/components/common';
 import { memo, type ComponentType, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { EnhancedImage, GlyphButton } from '@/components/ui';
+import { BaseCard, ProgressBar } from '@/components/common';
 import { ThemedText } from '@/components/primitives/ThemedText';
-
-import { DragHandle, type DragHandleProps } from './DragHandle';
+import { EnhancedImage, GlyphButton } from '@/components/ui';
 import { TIMING_CONSTANTS } from '@/constants/animation';
+import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
-import { FONTS } from '@/constants/fonts';
-import { LAYOUT, MIN_TOUCH_TARGET, TEXT_STYLES } from '@/constants/layout';
 import { useDragLift } from '@/hooks/cards';
 import { useColors } from '@/hooks/theme/useColors';
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import type { PressableLikeProps } from '@/types/ui/base.types';
 import { fillTemplate } from '@/utils/fillTemplate';
+
+import { DragHandle, type DragHandleProps } from './DragHandle';
+import { NowPlayingLevels } from './NowPlayingLevels';
+
+const TITLE_LINES = 2;
+/** A touch target's empty margin around its glyph, so the glyph ends on the gutter. */
+const CONTROL_INSET = (MIN_TOUCH_TARGET.MEDIUM - LAYOUT.BUTTON.ICON_SIZE.MEDIUM) / 2;
 
 interface PlaylistItemCardProps {
   title: string;
@@ -26,22 +30,25 @@ interface PlaylistItemCardProps {
   onDelete?: () => void;
   dragHandleProps?: DragHandleProps;
   isBeingDragged?: boolean;
-  // Image for bookmarks-style display
-  imageUrl?: string;
-  // Unique article ID for recycling key
+  imageUrl: string | number;
   articleId?: number;
-  // Reading progress - always shown (0% = not started)
+  /** How far the learner has read. Nothing is drawn at 0. */
   progressPercentage?: number;
-  // Compact mode — smaller title for constrained widths (e.g. horizontal scroll cards)
-  compact?: boolean;
-  // Pressable implementation, forwarded to BaseCard. Rows rendered inside the
-  // article reader must pass react-native-gesture-handler's — see BaseCardProps.
+  /** Rows inside the article reader must pass `ReaderPressable` — see BaseCardProps. */
   PressableComponent?: ComponentType<PressableLikeProps>;
-  /** The article the audio player is on: its title lights up. */
+  /** The article the audio player is on: its title lights up under the level bars. */
   isNowPlaying?: boolean;
   trailingAction?: ReactNode;
 }
 
+/**
+ * A text in a list: its cover, title and byline, straight on the page.
+ *
+ * The row owns the screen gutter, so its press wash runs edge to edge; a list
+ * of these takes no horizontal padding of its own. There is no card and no
+ * divider: the column of covers is what holds the list together, and boxing
+ * every row made ten equal slabs of it.
+ */
 export const PlaylistItemCard = memo(
   ({
     title,
@@ -54,132 +61,106 @@ export const PlaylistItemCard = memo(
     isBeingDragged = false,
     imageUrl,
     articleId,
-    progressPercentage,
-    compact = false,
+    progressPercentage = 0,
     PressableComponent,
     isNowPlaying = false,
     trailingAction,
   }: PlaylistItemCardProps) => {
     const colors = useColors();
-    const { crowded, wrapArticleText: wrapText } = useTextLayout();
-    // In a narrow text column, put the cover and bookmark above the title.
-    const stacked = crowded && !!imageUrl;
-
-    const hasProgress = progressPercentage !== undefined && progressPercentage > 0;
-
+    const { crowded, wrapArticleText } = useTextLayout();
     const liftStyle = useDragLift(isBeingDragged);
+    // Two controls and a cover leave large text a column a few letters wide.
+    const showCover = !(crowded && editMode);
 
     return (
-      <Animated.View style={[styles.cardContainer, compact && styles.railContainer, liftStyle]}>
-        {/* Drag Handle - shows on left in edit mode */}
-        {editMode && dragHandleProps && (
-          <DragHandle
-            accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REORDER_ARTICLE, { title })}
-            {...dragHandleProps}
-          />
-        )}
-
-        <View style={styles.cardWrapper}>
-          <BaseCard
-            contentStyle={compact ? styles.railFill : undefined}
-            // A dragged card passes over its neighbours, which are the same surface.
-            style={[
-              compact && styles.railFill,
-              isBeingDragged && { backgroundColor: colors.elevation3 },
-            ]}
-            onPress={editMode ? undefined : onPress}
-            onPressIn={editMode ? undefined : onPressIn}
-            PressableComponent={PressableComponent}
-            trailingAction={
-              !editMode && trailingAction ? (
-                <View
-                  pointerEvents="box-none"
-                  style={[styles.actionContainer, stacked && styles.topAction]}
-                >
-                  {trailingAction}
-                </View>
-              ) : null
-            }
-          >
-            <View
-              style={[
-                styles.cardContent,
-                compact && styles.railFill,
-                hasProgress && styles.withProgress,
-                !imageUrl && !stacked && styles.textOnly,
-                !editMode && !!trailingAction && !stacked && styles.contentWithAction,
-                stacked && styles.stackedCard,
-              ]}
-            >
-              {/* Article thumbnail - bookmarks style */}
-              {imageUrl && (
-                <View style={styles.imageContainer}>
-                  <EnhancedImage
-                    source={imageUrl}
-                    style={styles.thumbnailImage}
-                    transition={TIMING_CONSTANTS.TRANSITION_DELAY}
-                    recyclingKey={articleId ? `article-${articleId}` : imageUrl}
-                  />
-                </View>
-              )}
-
-              <View style={!stacked && styles.contentWrapper}>
-                <View style={styles.textContent}>
-                  {/* Ink only, no opacity: a faded heading slips under AA. The
-                      `live` colour marks the article the player is on. */}
-                  <ThemedText
-                    colorName={isNowPlaying ? 'live' : 'text'}
-                    style={styles.titleText}
-                    type={compact ? 'body' : 'heading3'}
-                    weight={compact ? 'semibold' : undefined}
-                    numberOfLines={wrapText || editMode ? undefined : 2}
-                    ellipsizeMode="tail"
-                  >
-                    {title}
-                  </ThemedText>
-                  <View style={styles.secondaryRow}>
-                    <ThemedText
-                      skipDefaultColor
-                      colorName="secondaryText"
-                      numberOfLines={wrapText || editMode ? undefined : 1}
-                      ellipsizeMode="tail"
-                      style={styles.secondaryText}
-                      type="label"
-                    >
-                      {secondaryText}
-                    </ThemedText>
-                  </View>
-                </View>
-              </View>
+      <Animated.View
+        style={[
+          styles.row,
+          isBeingDragged && [styles.lifted, { backgroundColor: colors.elevation3 }],
+          liftStyle,
+        ]}
+      >
+        <BaseCard
+          contentStyle={[styles.content, isBeingDragged && styles.liftedContent]}
+          elevation="none"
+          pressFeedback="highlight"
+          style={styles.surface}
+          accessibilityState={isNowPlaying ? { selected: true } : undefined}
+          onPress={editMode ? undefined : onPress}
+          onPressIn={editMode ? undefined : onPressIn}
+          PressableComponent={PressableComponent}
+        >
+          {showCover && (
+            <View style={styles.cover}>
+              <EnhancedImage
+                source={imageUrl}
+                style={styles.image}
+                transition={TIMING_CONSTANTS.TRANSITION_DELAY}
+                recyclingKey={articleId ? `article-${articleId}` : String(imageUrl)}
+              />
+              {isNowPlaying && <NowPlayingLevels />}
             </View>
+          )}
 
-            {/* Reading progress, along the foot of the card */}
-            {hasProgress && (
+          <View style={styles.text}>
+            {/* Ink only, no opacity: a faded heading slips under AA. */}
+            <ThemedText
+              colorName={isNowPlaying ? 'live' : 'text'}
+              type="bodyBold"
+              style={styles.title}
+              numberOfLines={wrapArticleText ? undefined : TITLE_LINES}
+            >
+              {title}
+            </ThemedText>
+            <ThemedText type="caption" numberOfLines={wrapArticleText ? undefined : 1}>
+              {secondaryText}
+            </ThemedText>
+            {progressPercentage > 0 && (
               <ProgressBar
                 progress={progressPercentage}
-                height={LAYOUT.SPACING.TINY}
+                height={LAYOUT.SPACING.HALF_TINY}
                 fillColor={colors.readingProgressIndicator}
                 backgroundColor={colors.readingProgressBackground}
-                style={imageUrl ? styles.progressBar : styles.progressBarTextOnly}
+                style={styles.progress}
               />
             )}
-          </BaseCard>
-        </View>
+          </View>
 
-        {/* Delete Button - shows on right in edit mode */}
-        {editMode && onDelete && (
-          // A bare glyph. As a filled red disc it repeated down the list and was
-          // the loudest thing on the screen, for its least common action.
-          <GlyphButton
-            accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REMOVE_ARTICLE, { title })}
-            color={colors.error}
-            hapticType="selection"
-            hitSlop={0}
-            icon="trash-outline"
-            size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
-            style={styles.deleteButton}
-            onPress={onDelete}
-          />
+          {/* Holds the controls' room inside the row, which is the press target. */}
+          {(editMode || trailingAction) && (
+            <View style={editMode ? styles.editControlsRoom : styles.actionRoom} />
+          )}
+        </BaseCard>
+
+        {/* Both edit controls sit at the end, so the covers and titles stay where
+            they are when Edit is turned on and off. */}
+        {editMode ? (
+          <View style={[styles.controls, isBeingDragged && styles.liftedControls]}>
+            {onDelete && (
+              <GlyphButton
+                accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REMOVE_ARTICLE, { title })}
+                color={colors.secondaryText}
+                hapticType="selection"
+                hitSlop={0}
+                icon="trash-outline"
+                size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+                style={styles.control}
+                onPress={onDelete}
+              />
+            )}
+            {dragHandleProps && (
+              <DragHandle
+                accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REORDER_ARTICLE, { title })}
+                {...dragHandleProps}
+              />
+            )}
+          </View>
+        ) : (
+          trailingAction && (
+            <View pointerEvents="box-none" style={styles.controls}>
+              {trailingAction}
+            </View>
+          )
         )}
       </Animated.View>
     );
@@ -189,104 +170,61 @@ export const PlaylistItemCard = memo(
 PlaylistItemCard.displayName = 'PlaylistItemCard';
 
 const styles = StyleSheet.create({
-  cardContainer: {
-    flexDirection: 'row',
+  row: { justifyContent: 'center' },
+  // Off the gutters while it is carried, with its content held in place.
+  lifted: {
+    borderRadius: LAYOUT.BORDER_RADIUS.CONTROL,
+    marginHorizontal: LAYOUT.SPACING.SMALL,
+  },
+  liftedContent: { paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING - LAYOUT.SPACING.SMALL },
+  liftedControls: {
+    end: LAYOUT.SCREEN_HORIZONTAL_PADDING - CONTROL_INSET - LAYOUT.SPACING.SMALL,
+  },
+  surface: {
+    backgroundColor: 'transparent',
+    borderRadius: LAYOUT.BORDER_RADIUS.NONE,
+  },
+  content: {
     alignItems: 'center',
-    position: 'relative',
-  },
-  cardWrapper: {
-    flex: 1,
-  },
-  // A rail stretches every slot to its tallest card, but a card only takes that
-  // height if each layer down to its content agrees to grow. Without these a
-  // one-line title sat 4pt shorter than the two-line title beside it, and the
-  // row of cards had a ragged bottom edge.
-  railContainer: {
-    flexGrow: 1,
-    alignItems: 'stretch',
-  },
-  railFill: {
-    flexGrow: 1,
-  },
-  cardContent: {
     flexDirection: 'row',
-    minHeight: LAYOUT.CARD.HEIGHT.LIST_ITEM,
-    padding: LAYOUT.SPACING.SMALL, // 2025: tighter padding for compact list items
-    alignItems: 'center',
+    gap: LAYOUT.SPACING.MEDIUM,
+    minHeight: LAYOUT.CARD.HEIGHT.ARTICLE_ROW,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
+    paddingVertical: LAYOUT.SPACING.MEDIUM / 2,
   },
-  stackedCard: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: LAYOUT.SPACING.SMALL,
-    padding: LAYOUT.CARD.PADDING.COMPACT,
+  cover: {
+    borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
+    height: LAYOUT.CARD.IMAGE.ARTICLE_ROW,
+    overflow: 'hidden',
+    width: LAYOUT.CARD.IMAGE.ARTICLE_ROW,
   },
-  topAction: {
-    top: LAYOUT.SPACING.SMALL,
-    height: MIN_TOUCH_TARGET.MEDIUM,
+  image: {
+    borderRadius: LAYOUT.BORDER_RADIUS.NONE,
+    height: '100%',
+    width: '100%',
   },
-  // Room for the bar with the card's own padding under and over it.
-  withProgress: { paddingBottom: LAYOUT.SPACING.SMALL * 2 + LAYOUT.PROGRESS_BAR.HEIGHT },
-  // Text at the edge needs more air than a thumbnail nested in the corner.
-  textOnly: { paddingStart: LAYOUT.SPACING.LARGE },
-  contentWithAction: {
-    paddingEnd: MIN_TOUCH_TARGET.MEDIUM + LAYOUT.SPACING.SMALL,
-  },
-  contentWrapper: {
+  text: {
     flex: 1,
-    justifyContent: 'center',
+    gap: LAYOUT.SPACING.HALF_TINY,
   },
-  textContent: {
-    justifyContent: 'center',
-  },
-  titleText: {
-    marginBottom: LAYOUT.SPACING.TINY,
-  },
-  secondaryText: {
-    fontFamily: FONTS.ENGLISH,
-    letterSpacing: TEXT_STYLES.AUTHOR_BYLINE.letterSpacing,
-    flex: 1,
-  },
-  secondaryRow: {
-    flexDirection: 'row',
+  // Two lines and the byline fit the row's minimum, so every row is one height
+  // and a title that wraps beside the edit controls moves nothing below it.
+  title: { lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM + LAYOUT.SPACING.TINY },
+  progress: { marginTop: LAYOUT.SPACING.TINY },
+  actionRoom: { width: MIN_TOUCH_TARGET.MEDIUM - CONTROL_INSET - LAYOUT.SPACING.SMALL },
+  editControlsRoom: { width: MIN_TOUCH_TARGET.MEDIUM * 2 - CONTROL_INSET - LAYOUT.SPACING.SMALL },
+  controls: {
     alignItems: 'center',
-    gap: LAYOUT.SPACING.SMALL,
-  },
-  // Inside the card on its padding, under the text. On the bottom edge itself the
-  // corners cut the bar to a sliver, and on a light page it hung off the card.
-  progressBar: {
-    position: 'absolute',
-    bottom: LAYOUT.SPACING.SMALL,
-    left: LAYOUT.SPACING.SMALL,
-    right: LAYOUT.SPACING.SMALL,
-    width: 'auto',
-  },
-  progressBarTextOnly: {
-    position: 'absolute',
-    bottom: LAYOUT.SPACING.SMALL,
-    left: LAYOUT.SPACING.LARGE,
-    right: LAYOUT.SPACING.LARGE,
-    width: 'auto',
-  },
-  actionContainer: {
-    position: 'absolute',
-    end: LAYOUT.SPACING.TINY,
-    top: 0,
     bottom: 0,
-    justifyContent: 'center',
+    end: LAYOUT.SCREEN_HORIZONTAL_PADDING - CONTROL_INSET,
+    flexDirection: 'row',
+    position: 'absolute',
+    top: 0,
   },
-  // The glyph ends on the page gutter, as the drag handle starts on it.
-  deleteButton: {
-    alignItems: 'flex-end',
+  control: {
+    alignItems: 'center',
     height: MIN_TOUCH_TARGET.LARGE,
     justifyContent: 'center',
     width: MIN_TOUCH_TARGET.MEDIUM,
-  },
-  imageContainer: {
-    marginEnd: LAYOUT.SPACING.MEDIUM,
-  },
-  thumbnailImage: {
-    borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
-    height: LAYOUT.CARD.IMAGE.THUMBNAIL.HEIGHT,
-    width: LAYOUT.CARD.IMAGE.THUMBNAIL.WIDTH,
   },
 });

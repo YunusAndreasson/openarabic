@@ -13,6 +13,10 @@ export type TextTypeName =
   | 'heading1'
   | 'heading2'
   | 'heading3'
+  /** The title over a section of a screen */
+  | 'sectionTitle'
+  /** The one number a screen leads with */
+  | 'display'
   | 'label'
   | 'overline';
 /**

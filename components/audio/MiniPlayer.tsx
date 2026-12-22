@@ -24,7 +24,7 @@ import { useColors } from '@/hooks/theme/useColors';
 import { useIsTabBarHidden } from '@/hooks/ui/useTabBarAutoHide';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import { updateMiniPlayerHeight } from '@/hooks/audio/useMiniPlayerHeight';
-import { tonalSurface, withOpacity } from '@/utils/colorUtils';
+import { withOpacity } from '@/utils/colorUtils';
 import { formatSecondsToClock, safePercent } from '@/utils/dateTimeUtils';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { getAuthorDisplayName } from '@/utils/stringUtils';
@@ -147,8 +147,8 @@ const MiniPlayerComponent = ({
       : null;
 
   // Play/pause is what this card is for, so it alone takes the solid tint. The
-  // control beside it is a bare glyph on the card, until a timer is running:
-  // that is something happening now, and it lights up as the progress bar does.
+  // control beside it is a bare glyph on the card. A running timer is something
+  // happening now, so its glyph takes the colour the progress bar has.
   const containerStyle = useMemo(
     () => [styles.container, { bottom: containerBottom }],
     [containerBottom],
@@ -244,29 +244,17 @@ const MiniPlayerComponent = ({
             slot is the sleep timer while sound is playing, and Stop once it is
             paused — the moment a listener may want to put it away. */}
         <View style={styles.controlsContainer}>
-          {isPlaying && isTimerActive ? (
-            <IconButton
-              icon="timer"
-              onPress={onTimerPress}
-              backgroundColor={tonalSurface(colors.elevation2, colors.live).backgroundColor}
-              iconColor={colors.live}
-              iconSize={LAYOUT.BUTTON.ICON_SIZE.LARGE}
-              hapticType="light"
-              accessibilityLabel={STRINGS.SLEEP_TIMER}
-            />
-          ) : (
-            <GlyphButton
-              icon={isPlaying ? 'timer' : 'stop'}
-              onPress={isPlaying ? onTimerPress : onStop}
-              color={colors.secondaryText}
-              size={LAYOUT.BUTTON.ICON_SIZE.LARGE}
-              hapticType="light"
-              style={ICON_BUTTON_SIZES.medium.container}
-              accessibilityLabel={
-                isPlaying ? STRINGS.SLEEP_TIMER : STRINGS.ARTICLE_STOP_LISTENING_A11Y
-              }
-            />
-          )}
+          <GlyphButton
+            icon={isPlaying ? 'timer' : 'stop'}
+            onPress={isPlaying ? onTimerPress : onStop}
+            color={isPlaying && isTimerActive ? colors.live : colors.secondaryText}
+            size={LAYOUT.BUTTON.ICON_SIZE.LARGE}
+            hapticType="light"
+            style={ICON_BUTTON_SIZES.medium.container}
+            accessibilityLabel={
+              isPlaying ? STRINGS.SLEEP_TIMER : STRINGS.ARTICLE_STOP_LISTENING_A11Y
+            }
+          />
           <IconButton
             icon={isPlaying ? 'pause' : 'play'}
             onPress={onTogglePause}

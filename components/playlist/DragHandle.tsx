@@ -70,10 +70,9 @@ export const DragHandle = ({
 };
 
 const styles = StyleSheet.create({
-  // The glyph starts on the page gutter, in line with the title above the list.
   pressed: LAYOUT.COMMON_STYLES.PRESSED,
   container: {
-    alignItems: 'flex-start',
+    alignItems: 'center',
     height: MIN_TOUCH_TARGET.LARGE,
     justifyContent: 'center',
     width: MIN_TOUCH_TARGET.MEDIUM,

@@ -14,17 +14,20 @@ import {
 import type { JSX } from 'react';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { I18nManager, StyleSheet, View } from 'react-native';
-import {
+import Animated, {
   Easing,
+  useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
   withDelay,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { ChartBaseline } from '@/components/common/charts/ChartBaseline';
 import { bakeRasterSprite } from '@/components/common/charts/rasterSprite';
 import { useBaselineGrowth } from '@/components/common/charts/useBaselineGrowth';
+import { useMeasuredWidth } from '@/components/common/charts/useMeasuredWidth';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { HORIZON_TRAVEL, TIMING_CONFIG } from '@/constants/animation';
 import { CHART_OPACITY, getChartColors, getMeterTrackColor } from '@/constants/chartColors';
@@ -119,6 +122,9 @@ const AXIS_TICKS = HORIZON_BAND_KEYS.map(key => {
   };
 });
 
+const RTL = I18nManager.isRTL;
+/** Closest the median label comes to the card's edge: the card's own text inset. */
+const LABEL_INSET = LAYOUT.SPACING.LARGE;
 const GROW_ORIGIN = vec(0, PLOT_HEIGHT);
 const MEDIAN_DASH_INTERVALS = [3, 4];
 const MEDIAN_TOP = vec(0, 0);
@@ -138,23 +144,25 @@ const DOT_TEXTURE_DIMENSIONS = { width: DOT_TEXTURE_SIZE, height: DOT_TEXTURE_SI
 /**
  * A single dot in `color`, baked once per colour into a raster image
  * (`bakeRasterSprite`) and stamped N times by Atlas. Null until it lands, and
- * where it could not be made: the field then draws no dots.
+ * where it could not be made: the field then draws no dots. Null too while the
+ * one in hand is another colour: after a theme change `PracticeCanvas` could
+ * otherwise keep a snapshot of the old theme's dots.
  */
 function useDotSprite(color: string): SkImage | null {
-  const [sprite, setSprite] = useState<SkImage | null>(null);
+  const [sprite, setSprite] = useState<{ color: string; image: SkImage | null }>();
   useEffect(() => {
     let live = true;
     void bakeRasterSprite(
       <Circle c={vec(DOT_RADIUS, DOT_RADIUS)} r={DOT_RADIUS} color={color} />,
       DOT_TEXTURE_DIMENSIONS,
     ).then(image => {
-      if (live) setSprite(image);
+      if (live) setSprite({ color, image });
     });
     return () => {
       live = false;
     };
   }, [color]);
-  return sprite;
+  return sprite?.color === color ? sprite.image : null;
 }
 
 /**
@@ -175,6 +183,8 @@ interface MemoryHorizonBandProps {
   medianFraction: number;
   /** False when nothing has been practised: draw the empty axis only. */
   hasDistribution: boolean;
+  /** The median horizon in words, set on its own rule. */
+  medianLabel: string;
   /** Each practised word's horizon, so a change can be traced to its dots. */
   horizonByRootId: ReadonlyMap<RootId, number>;
 }
@@ -214,6 +224,7 @@ function MemoryHorizonBandComponent({
   bins,
   wordsPerDot,
   medianFraction,
+  medianLabel,
   hasDistribution,
   horizonByRootId,
 }: MemoryHorizonBandProps): JSX.Element {
@@ -251,6 +262,7 @@ function MemoryHorizonBandComponent({
       travels={fieldState.travels}
       redraws={fieldState.redraws}
       medianFraction={medianFraction}
+      medianLabel={medianLabel}
       hasDistribution={hasDistribution}
     />
   );
@@ -262,6 +274,7 @@ interface HorizonBandCanvasProps {
   travels: number;
   redraws: number;
   medianFraction: number;
+  medianLabel: string;
   hasDistribution: boolean;
 }
 
@@ -271,6 +284,7 @@ function HorizonBandCanvasComponent({
   travels,
   redraws,
   medianFraction,
+  medianLabel,
   hasDistribution,
 }: HorizonBandCanvasProps): JSX.Element {
   const colors = useColors();
@@ -281,6 +295,7 @@ function HorizonBandCanvasComponent({
     ? AXIS_TICKS.filter(tick => tick.key === 'days' || tick.key === 'year')
     : AXIS_TICKS;
   const axisHeight = LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.LOOSE * fontScale;
+  const medianRowStyle = StyleSheet.flatten({ height: axisHeight });
   const axisStyle = StyleSheet.flatten([styles.axis, { height: axisHeight }]);
   // This component also needs the base card colour. Derive chart tokens from
   // the same palette rather than mounting a second theme subscription through
@@ -420,6 +435,12 @@ function HorizonBandCanvasComponent({
 
   return (
     <View>
+      {/* The rule names itself, over the plot where no dot can reach it. */}
+      <View style={medianRowStyle} pointerEvents="none">
+        {hasDistribution && medianFraction > 0 && (
+          <MedianLabel label={medianLabel} position={medianPosition} settle={settle} />
+        )}
+      </View>
       <PracticeCanvas
         style={I18nManager.isRTL ? RTL_CANVAS_STYLE : styles.canvas}
         revision={`${travels}|${redraws}|${medianX}|${hasDistribution}|${trackColor}|${chartColors.ui.dataLine}|${chartColors.ui.threshold}|${chartColors.ui.grid}|${!!dotSprite}`}
@@ -493,12 +514,50 @@ export const MemoryHorizonBand = memo(MemoryHorizonBandComponent);
 
 MemoryHorizonBand.displayName = 'MemoryHorizonBand';
 
+interface MedianLabelProps {
+  label: string;
+  /** The rule's x, which this follows. */
+  position: SharedValue<number>;
+  /** The rule's own fade. */
+  settle: SharedValue<number>;
+}
+
+/**
+ * What the median rule stands at, riding over it. Centred on the rule until that
+ * would push it past the card's own inset.
+ */
+function MedianLabel({ label, position, settle }: MedianLabelProps): JSX.Element {
+  const { ref, onLayout, width: labelWidth } = useMeasuredWidth();
+  const follow = useAnimatedStyle(() => {
+    const width = labelWidth ?? 0;
+    const start = Math.min(
+      BAND_WIDTH - LABEL_INSET - width,
+      Math.max(LABEL_INSET, position.get() - width / 2),
+    );
+    return {
+      opacity: labelWidth === null ? 0 : settle.get(),
+      transform: [{ translateX: RTL ? -start : start }],
+    };
+  });
+
+  return (
+    <View ref={ref} style={styles.medianLabel} onLayout={onLayout}>
+      <Animated.View style={follow}>
+        <ThemedText type="caption" colorName="secondaryText">
+          {label}
+        </ThemedText>
+      </Animated.View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   rtlCanvas: { transform: [{ scaleX: -1 }] },
   canvas: {
     height: BAND_HEIGHT,
     width: BAND_WIDTH,
   },
+  medianLabel: { position: 'absolute', start: 0, top: 0 },
   axis: {
     marginTop: LAYOUT.SPACING.TINY,
   },

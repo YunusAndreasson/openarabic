@@ -4,7 +4,7 @@ import { FlatList } from 'react-native';
 import { EmptyState } from '@/components/common';
 import { ScreenStateHandler } from '@/components/common/ScreenStateHandler';
 import { ArticleBookmarkButton } from '@/components/explore/ArticleBookmarkButton';
-import { ArticleRowSeparator, useArticleListContentStyle } from '@/components/explore/ArticleRow';
+import { useArticleListContentStyle } from '@/components/explore/ArticleRow';
 import { PlaylistItemCard } from '@/components/playlist';
 import { ThemedView } from '@/components/primitives/ThemedView';
 import { LAYOUT } from '@/constants/layout';
@@ -60,7 +60,6 @@ export default function ReadLaterScreen() {
           testID="read-later-list"
           data={saved}
           keyExtractor={keyExtractor}
-          ItemSeparatorComponent={ArticleRowSeparator}
           contentContainerStyle={listContentStyle}
           renderItem={({ item }) => {
             const articleId = item.article_id as ArticleId;
