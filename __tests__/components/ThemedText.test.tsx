@@ -8,9 +8,9 @@
  */
 
 import { render } from '@testing-library/react-native';
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { BottomSheetHeader } from '@/components/common/BottomSheetHeader';
@@ -49,6 +49,42 @@ describe('ThemedText', () => {
     jest.clearAllMocks();
     mockHookCalls.arabicFontSize = 0;
     mockHookCalls.store = 0;
+  });
+
+  describe('Truncated text on Android', () => {
+    const originalOS = Platform.OS;
+    afterEach(() => {
+      Platform.OS = originalOS;
+    });
+
+    // Android sizes the gap for the "…" from the outer style, in the system font.
+    test('reserves room for the ellipsis and keeps the text its real size', async () => {
+      Platform.OS = 'android';
+      const { getByText } = await render(
+        <ThemedText type="body" numberOfLines={1}>
+          Teaching the Quran
+        </ThemedText>,
+      );
+      const inner = getByText('Teaching the Quran');
+      const size = StyleSheet.flatten(inner.props.style).fontSize;
+      expect(size).toBe(BODY_TEXT_METRICS.fontSize);
+      const outer = StyleSheet.flatten(inner.parent?.props.style);
+      expect(outer.fontSize).toBeGreaterThanOrEqual(size * 1.5);
+    });
+
+    test.each([
+      ['untruncated text', {}],
+      ['text that shrinks to fit', { numberOfLines: 1, adjustsFontSizeToFit: true }],
+    ])('leaves %s alone', async (_name, props) => {
+      Platform.OS = 'android';
+      const { toJSON } = await render(
+        <ThemedText type="body" {...props}>
+          Teaching
+        </ThemedText>,
+      );
+      // One text node, not a nested pair.
+      expect(toJSON()).toMatchObject({ children: ['Teaching'] });
+    });
   });
 
   describe('Basic Rendering', () => {

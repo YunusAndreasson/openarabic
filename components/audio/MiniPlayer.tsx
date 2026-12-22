@@ -165,7 +165,7 @@ const MiniPlayerComponent = ({
       <View style={styles.artworkContainer}>
         <EnhancedImage
           source={imageUrl}
-          style={getArtworkStyle(colors.elevation3)}
+          style={getArtworkStyle(colors.elevation0)}
           transition={TIMING_CONSTANTS.TRANSITION_DELAY}
           recyclingKey={`miniplayer-${article.id}`}
         />
@@ -173,7 +173,14 @@ const MiniPlayerComponent = ({
 
       {/* Text Content Column */}
       <View style={styles.textColumn}>
-        <ThemedText type="bodyBold" numberOfLines={crowded ? 2 : 1} ellipsizeMode="tail">
+        <ThemedText
+          type="bodyBold"
+          numberOfLines={crowded ? 2 : 1}
+          ellipsizeMode="tail"
+          // Android's default evens the lines out, which left "Teaching" alone on
+          // the first one and cut the title sooner.
+          textBreakStrategy="simple"
+        >
           {article.title}
         </ThemedText>
 

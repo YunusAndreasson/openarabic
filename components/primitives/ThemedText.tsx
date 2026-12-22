@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import type { StyleProp, TextStyle } from 'react-native';
-import { Platform, StyleSheet, Text } from 'react-native';
+import type { StyleProp, TextProps, TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions } from 'react-native';
 
 import type { SolidColorName } from '@/constants/colors';
 import { FONTS } from '@/constants/fonts';
@@ -133,12 +133,38 @@ const BASE_STYLE_MAP = {
 
 /** Maps semantic weight names to the Inter families bundled in assets/fonts. */
 /**
- * Android measures a line it is about to truncate without its tracking, so the
- * type scale's negative tracking cut the ellipsis short ("N.." and a sliver).
- * Text that may truncate is set untracked there.
+ * How much wider Inter's "…" is than the one Android makes room for, with some
+ * to spare: 1.00em in Bold against 0.67em in the system font.
  */
-const UNTRACKED = { letterSpacing: 0 } as const;
-const CLIPS_TRACKED_ELLIPSIS = Platform.OS === 'android';
+const ELLIPSIS_ROOM = 1.6;
+
+/**
+ * Android truncates with the text view's own paint. That paint has the outer
+ * style's size but the system typeface, and it ignores the reader's text size,
+ * so the room it left for the "…" was too small and the last dot was cut off.
+ *
+ * Here the outer size only reserves that room. The text itself is nested and
+ * keeps its real size, so it looks the same.
+ */
+function AndroidTruncatedText({ children, style, ...rest }: TextProps) {
+  const { fontScale } = useWindowDimensions();
+  const fontSize = StyleSheet.flatten(style)?.fontSize;
+  if (fontSize === undefined) {
+    return (
+      <Text style={style} {...rest}>
+        {children}
+      </Text>
+    );
+  }
+  const cap = rest.maxFontSizeMultiplier || Infinity;
+  const scale = rest.allowFontScaling === false ? 1 : Math.min(fontScale, cap);
+
+  return (
+    <Text style={[style, { fontSize: fontSize * scale * ELLIPSIS_ROOM }]} {...rest}>
+      <Text style={{ fontSize }}>{children}</Text>
+    </Text>
+  );
+}
 
 const WEIGHT_FONT_MAP = {
   bold: FONTS.ENGLISH_BOLD,
@@ -270,15 +296,18 @@ function LatinThemedText({
     return [
       baseStyle,
       textColor && { color: textColor },
-      CLIPS_TRACKED_ELLIPSIS && numberOfLines !== undefined && UNTRACKED,
       weight && { fontFamily: WEIGHT_FONT_MAP[weight] },
       align && { textAlign: align },
       style,
     ].filter(Boolean);
-  }, [colors, colorName, skipDefaultColor, type, numberOfLines, weight, align, style]);
+  }, [colors, colorName, skipDefaultColor, type, weight, align, style]);
+
+  // Text that shrinks to fit is never truncated.
+  const truncates = numberOfLines !== undefined && !rest.adjustsFontSizeToFit;
+  const TextComponent = Platform.OS === 'android' && truncates ? AndroidTruncatedText : Text;
 
   return (
-    <Text
+    <TextComponent
       ellipsizeMode={ellipsizeMode}
       numberOfLines={numberOfLines}
       style={finalStyle}

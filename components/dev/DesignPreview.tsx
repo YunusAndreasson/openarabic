@@ -416,7 +416,11 @@ function States() {
         toggleValue={loading}
         onToggleChange={setLoading}
       />
-      <EmptyState icon="bookmark" title="No saved articles" hint="Save a text to read it later." />
+      <EmptyState
+        icon="bookmark-outline"
+        title="No saved articles"
+        hint="Save a text to read it later."
+      />
       <ErrorState message="Couldn’t load your reading list." onRetry={noop} />
       {[ToastType.SUCCESS, ToastType.ERROR].map(type => (
         <View key={type} style={styles.toast}>
