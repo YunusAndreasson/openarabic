@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
 
 import { useToast } from '@/components/providers';
 import { fsrsQueries } from '@/constants/queries';
@@ -12,6 +11,7 @@ import { ToastType } from '@/types/enums';
 import { handleError } from '@/utils/errorHandling';
 import { createResetFSRSUpdate } from '@/utils/fsrsInitializers';
 import { managedRequest } from '@/utils/supabaseHelpers';
+import { showAlert } from '@/utils/showAlert';
 
 interface UseResetWordProgressResult {
   /** Confirm with the user (destructive), then reset the word's FSRS progress. */
@@ -56,7 +56,7 @@ export function useResetWordProgress(): UseResetWordProgressResult {
 
   const confirmReset = useCallback(
     (rootId: RootId) => {
-      Alert.alert(
+      showAlert(
         STRINGS.RESET_WORD_PROGRESS,
         STRINGS.RESET_WORD_PROGRESS_CONFIRM,
         [

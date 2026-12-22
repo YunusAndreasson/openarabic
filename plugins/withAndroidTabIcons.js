@@ -33,12 +33,19 @@ const vector = pathData => `<vector xmlns:android="http://schemas.android.com/ap
 </vector>
 `;
 
+// Looked up by name at run time, so resource shrinking would see them as unused.
+const KEEP = `<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/tab_*" />
+`;
+
 module.exports = function withAndroidTabIcons(config) {
   return withDangerousMod(config, [
     'android',
     mod => {
-      const dir = path.join(mod.modRequest.platformProjectRoot, 'app/src/main/res/drawable');
+      const res = path.join(mod.modRequest.platformProjectRoot, 'app/src/main/res');
+      const dir = path.join(res, 'drawable');
       fs.mkdirSync(dir, { recursive: true });
+      fs.mkdirSync(path.join(res, 'raw'), { recursive: true });
+      fs.writeFileSync(path.join(res, 'raw/keep_tab_icons.xml'), KEEP);
       for (const [name, pathData] of Object.entries(TAB_ICON_PATHS)) {
         fs.writeFileSync(path.join(dir, `${name}.xml`), vector(pathData));
       }

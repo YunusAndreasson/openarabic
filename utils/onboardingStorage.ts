@@ -47,6 +47,7 @@ const progressStore = (storageKey: string) =>
         listenToAudio: 'boolean',
         practiceFirstWord: 'boolean',
         completedAt: 'string',
+        checklistShown: 'boolean',
       }),
     empty: () => createState(),
     // FAIL-SAFE: a dismissed state, so the checklist and welcome intro never
@@ -183,6 +184,11 @@ export async function initializeOnboarding(options: { dismissed: boolean }): Pro
     dismissed: options.dismissed,
     initializedAt: new Date().toISOString(),
   }));
+}
+
+/** Remember that the checklist has been on screen on this device. */
+export async function markChecklistShown(): Promise<void> {
+  await updateState(state => (state.checklistShown ? null : { ...state, checklistShown: true }));
 }
 
 /** Persist that the checklist finished (all steps done, card collapsed). */

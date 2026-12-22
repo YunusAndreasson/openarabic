@@ -1,8 +1,9 @@
 import * as ImagePicker from 'expo-image-picker';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 
 import { STRINGS } from '@/constants/strings';
 import { clearFlag, readFlag, setFlag } from '@/utils/createJsonStore';
+import { showAlert } from '@/utils/showAlert';
 
 interface PhotoLibraryAccessRequest {
   /** Storage key remembering that the OS refused — iOS never re-prompts. */
@@ -46,7 +47,7 @@ export async function requestPhotoLibraryAccess({
   if (isStillDenied) {
     // User is trying to use feature after denying permission - show informational alert
     // This is explicitly allowed by both Apple and Google Play policies
-    Alert.alert(
+    showAlert(
       STRINGS.PERMISSION_REQUIRED,
       deniedMessage,
       [
@@ -61,7 +62,7 @@ export async function requestPhotoLibraryAccess({
   // Show prominent disclosure BEFORE requesting permissions (Google Play requirement)
   // Note: No "Cancel" button per Apple guideline 5.1.1 - user must proceed to system dialog
   await new Promise<void>(resolve => {
-    Alert.alert(disclosureTitle, disclosureMessage, [
+    showAlert(disclosureTitle, disclosureMessage, [
       { text: STRINGS.CONTINUE, onPress: () => resolve() },
     ]);
   });

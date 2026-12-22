@@ -23,6 +23,7 @@ import { Alert } from 'react-native';
 
 import { useAccountScreen } from '@/hooks/account/useAccountScreen';
 import { reminderClockSet, remindersToggled } from '@/store/settingsSlice';
+import { pendingAlerts } from '@/utils/showAlert';
 
 const mockClearCache = jest.fn(async (..._args: unknown[]) => undefined);
 const mockGetCacheSize = jest.fn(async (..._args: unknown[]) => 1024);
@@ -222,8 +223,12 @@ describe('useAccountScreen', () => {
     const view = await renderHook(() => useAccountScreen());
     await act(() => view.result.current.handleSignOut());
     await act(async () => {
-      await alertSpy.mock.calls[0]?.[2]?.find(b => b.style === 'destructive')?.onPress?.();
+      pendingAlerts
+        .get()[0]
+        ?.buttons.find(b => b.style === 'destructive')
+        ?.onPress?.();
     });
+    pendingAlerts.set([]);
     await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
     host.queued = ''; // process death before the queued rich render
     platform.restore();

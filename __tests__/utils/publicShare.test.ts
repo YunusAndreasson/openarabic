@@ -65,6 +65,7 @@ describe('native sharing', () => {
   });
 
   test('reports a native presentation failure', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
     jest.spyOn(Share, 'share').mockRejectedValueOnce(new Error('Unavailable'));
     await sharePublicLink(link);
     expect(Alert.alert).toHaveBeenCalledWith(STRINGS.SHARE_FAILED, STRINGS.PLEASE_TRY_AGAIN);

@@ -61,6 +61,7 @@ import {
 } from '@/utils/memoryHorizon';
 
 import { VoiceBenchmarkPanel } from './VoiceBenchmarkPanel';
+import { showAlert } from '@/utils/showAlert';
 
 const title = 'Design preview';
 const passage = loadFirstPage();
@@ -401,6 +402,21 @@ function Controls() {
         <IconButton icon="trash" tone="destructive" accessibilityLabel="Delete" onPress={toggle} />
         <IconButton icon="play" disabled accessibilityLabel="Play, unavailable" onPress={toggle} />
       </View>
+      <ThemedButton
+        title="Ask before deleting"
+        variant="outlined"
+        onPress={() =>
+          showAlert(
+            'Remove word?',
+            'Your progress on it is deleted too.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Remove', style: 'destructive' },
+            ],
+            { cancelable: true },
+          )
+        }
+      />
     </>
   );
 }

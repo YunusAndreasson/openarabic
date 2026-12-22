@@ -616,7 +616,7 @@
       "count": 7
     },
     "mobile/compiler-memoization": {
-      "count": 7
+      "count": 6
     }
   },
   "hooks/articles/useArticleWordInteractions.ts": {

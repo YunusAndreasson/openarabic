@@ -142,8 +142,9 @@ export const useReadingListMutations = (): ReadingListMutationsResult => {
         }
         return true;
       } catch {
-        // The mutation callbacks already report operational failures. Returning
-        // false lets the optimistic UI roll back without claiming success.
+        // The mutation callbacks report the failure; this tells the learner, whose
+        // button and toast have already said yes (see useReadLaterToggle).
+        showToast(STRINGS.READ_LATER_FAILED, undefined, ToastType.ERROR);
         return false;
       }
     },

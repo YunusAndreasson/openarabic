@@ -1,10 +1,11 @@
 import { Icon } from '@/components/ui';
-import { Alert, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { TIMING_CONFIG } from '@/constants/animation';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
+import { showAlert } from '@/utils/showAlert';
 
 export interface DragHandleProps {
   onLongPress: () => void;
@@ -28,7 +29,7 @@ export const DragHandle = ({
   const colors = useColors();
 
   function showReorderActions() {
-    Alert.alert(
+    showAlert(
       accessibilityLabel,
       undefined,
       [

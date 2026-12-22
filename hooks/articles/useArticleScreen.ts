@@ -13,7 +13,7 @@ import { STRINGS } from '@/constants/strings';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { analytics } from '@/services/analytics';
 import { useArticleData } from '@/hooks/articles/useArticleData';
-import { useReadingListMutations } from '@/hooks/articles/useReadingListMutations';
+import { useReadLaterToggle } from '@/hooks/articles/useReadLaterToggle';
 import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import { useArticleWordInteractions } from '@/hooks/articles/useArticleWordInteractions';
 import { useReadingProgress } from '@/hooks/articles/useReadingProgress';
@@ -96,7 +96,11 @@ export function useArticleScreen({
   }, [article, source]);
 
   // Article mutations - using focused hooks directly
-  const { handleToggleReadingList } = useReadingListMutations();
+  const { saved: isSavedForLater, toggle: handleToggleReadLater } = useReadLaterToggle(
+    articleId,
+    isInReadingList,
+    article ?? undefined,
+  );
   const { handleRootPress } = useStudyWordMutations(
     async () => {
       await refetchStudyWords();
@@ -150,19 +154,6 @@ export function useArticleScreen({
     },
     [closeTooltipOnScroll],
   );
-
-  // Handlers with feedback. No haptic here: the GlassIconButton that calls this
-  // fires the press's own selection tick, and one decision gets one haptic.
-  const handleToggleReadingListWithFeedback = useCallback(async () => {
-    if (!articleId) return;
-    const succeeded = await handleToggleReadingList(articleId, isInReadingList, article);
-    if (!succeeded) return;
-    showToast(
-      isInReadingList ? STRINGS.REMOVED_FROM_BOOKMARKS : STRINGS.ADDED_TO_BOOKMARKS,
-      3000,
-      isInReadingList ? ToastType.INFO : ToastType.SUCCESS,
-    );
-  }, [articleId, article, isInReadingList, handleToggleReadingList, showToast]);
 
   const handleClose = useCallback(async () => {
     try {
@@ -390,7 +381,7 @@ export function useArticleScreen({
     sortedSentences,
     sentenceWordsMap,
     selectedWordIds,
-    isInReadingList,
+    isInReadingList: isSavedForLater,
     scrollViewRef,
     activeTooltip,
     wordDetailsModal,
@@ -400,7 +391,7 @@ export function useArticleScreen({
     // Handlers
     handleScroll,
     handleViewableItemsChanged,
-    handleToggleReadingListWithFeedback,
+    handleToggleReadLater,
     handleClose,
     handleWordPress,
     handleWordLongPress,

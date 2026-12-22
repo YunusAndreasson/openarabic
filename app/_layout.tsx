@@ -44,6 +44,7 @@ import interSemiBold from '@/assets/fonts/Inter-SemiBold.ttf';
 import interBold from '@/assets/fonts/Inter-Bold.ttf';
 import { AudioErrorBoundary, GlobalMiniPlayer } from '@/components/audio';
 import { AppErrorFallback, ScreenErrorFallback } from '@/components/common';
+import { AlertDialogHost } from '@/components/ui/AlertDialog';
 import { TabSheetHost } from '@/components/ui/TabSheet';
 import {
   AuthProvider,
@@ -712,6 +713,7 @@ function AppContent() {
               {/* Audio overlays are isolated to prevent root re-renders on audio ticks */}
               <AudioOverlays />
               <TabSheetHost />
+              <AlertDialogHost />
               {DesignPreview && <DesignPreview />}
 
               <StatusBar style={isDark ? 'light' : 'dark'} />

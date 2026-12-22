@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as Sentry from '@sentry/react-native';
 import { memo, useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedInput } from '@/components/primitives/ThemedInput';
@@ -22,6 +22,7 @@ import {
 import { handleError } from '@/utils/errorHandling';
 import { isKnownOffline } from '@/utils/network';
 import { fillTemplate } from '@/utils/fillTemplate';
+import { showAlert } from '@/utils/showAlert';
 
 const MIN_CHARACTERS = 10;
 
@@ -62,12 +63,12 @@ export const FeedbackForm = memo(() => {
 
   const handleSubmit = useCallback(async () => {
     if (!message || message.trim().length === 0) {
-      Alert.alert(STRINGS.FEEDBACK_EMPTY_TITLE);
+      showAlert(STRINGS.FEEDBACK_EMPTY_TITLE);
       return;
     }
 
     if (message.trim().length < MIN_CHARACTERS) {
-      Alert.alert(
+      showAlert(
         STRINGS.FEEDBACK_SHORT_TITLE,
         fillTemplate(STRINGS.FEEDBACK_SHORT_MESSAGE, { minCharacters: MIN_CHARACTERS }),
       );
@@ -144,7 +145,7 @@ export const FeedbackForm = memo(() => {
 
       // Keep the draft on screen. The native acknowledgement dismisses this
       // message; Send remains the explicit way to try again.
-      Alert.alert(STRINGS.FEEDBACK_ERROR_TITLE, STRINGS.FEEDBACK_ERROR_MESSAGE);
+      showAlert(STRINGS.FEEDBACK_ERROR_TITLE, STRINGS.FEEDBACK_ERROR_MESSAGE);
     } finally {
       setIsSubmitting(false);
     }

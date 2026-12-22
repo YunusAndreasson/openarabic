@@ -16,6 +16,7 @@ import {
   initializeOnboarding,
   loadOnboardingState,
   markChecklistCompleted,
+  markChecklistShown,
   setOnboardingStorageUser,
   subscribeOnboarding,
 } from '@/utils/onboardingStorage';
@@ -62,7 +63,11 @@ export function useOnboardingChecklist(articlesData: Article[]) {
   const { studyWords, isLoading: isFSRSLoading, error: fsrsError } = useFSRSData();
 
   const articleIds = useMemo(() => articlesData.map(a => a.id), [articlesData]);
-  const { data: progressMap, isLoading: isProgressLoading } = useBulkReadingProgress(articleIds);
+  const progressQuery = useBulkReadingProgress(articleIds);
+  const { data: progressMap } = progressQuery;
+  // The query opens on an empty placeholder, which counts as success: `isLoading`
+  // alone read it as "has never read anything".
+  const isProgressLoading = progressQuery.isLoading || progressQuery.isPlaceholderData;
 
   const userId = user?.id ?? null;
   const state = useSyncExternalStore(subscribeOnboarding, () => getCachedOnboardingState(userId));
@@ -151,7 +156,17 @@ export function useOnboardingChecklist(articlesData: Article[]) {
 
   // The intro and checklist share the eligibility decision
   const isEligible = Boolean(state?.initializedAt && !state.dismissed);
-  const isChecklistVisible = isEligible && !state?.completedAt;
+  const isOpen = isEligible && !state?.completedAt;
+  const wasShown = Boolean(state?.checklistShown);
+  // The first time, not before the saved words and the reading history are in: the
+  // card opened on "1 of 4", then learned it was finished and took the page up with
+  // it. From then on the steps done here are on record, and it opens at once.
+  const isSettled = !isFSRSLoading && !isProgressLoading;
+  const isChecklistVisible = isOpen && (wasShown || (isSettled && !allDone));
+
+  useEffect(() => {
+    if (isChecklistVisible) void markChecklistShown();
+  }, [isChecklistVisible]);
 
   // Shown once per session, reported by the card itself once it is on screen:
   // eligibility alone is not enough, since the card waits behind the welcome
@@ -188,6 +203,11 @@ export function useOnboardingChecklist(articlesData: Article[]) {
     void analytics.track(ANALYTICS_EVENTS.ONBOARDING_CHECKLIST_COMPLETED);
     void markChecklistCompleted();
   }, []);
+
+  useEffect(() => {
+    // Finished before it was ever seen: put away without showing it.
+    if (isOpen && !wasShown && isSettled && allDone) finalizeCompletion();
+  }, [isOpen, wasShown, isSettled, allDone, finalizeCompletion]);
 
   // Stable identity so consumers can use the whole object as a memo dependency
   return useMemo(

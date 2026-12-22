@@ -3,7 +3,7 @@ import { accountTeardown } from '@/services/accountLifecycle';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 
 import { useToast } from '@/components/providers';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
@@ -27,10 +27,11 @@ import { fillTemplate } from '@/utils/fillTemplate';
 import { lightFeedback } from '@/utils/haptics';
 import { recordAccepted } from '@/utils/notificationPromptStorage';
 import { flushPersistedQueryCache } from '@/utils/queryPersistence';
+import { showAlert } from '@/utils/showAlert';
 
 /** iOS never re-prompts, so a refused reminder toggle can only point at Settings. */
 function showEnableNotificationsAlert(): void {
-  Alert.alert(
+  showAlert(
     STRINGS.ENABLE_NOTIFICATIONS,
     STRINGS.TURN_ON_NOTIFICATIONS,
     [
@@ -74,7 +75,7 @@ export const useAccountScreen = () => {
   const handleClearCache = useCallback(async () => {
     if (cacheSize === 0) return;
 
-    Alert.alert(
+    showAlert(
       STRINGS.CLEAR_CACHE,
       fillTemplate(STRINGS.CLEAR_CACHE_CONFIRMATION, { size: formatBytes(cacheSize) }),
       [
@@ -108,7 +109,7 @@ export const useAccountScreen = () => {
                 // into "Nothing to clear", which is the confirmation.
                 lightFeedback();
               } catch (error) {
-                Alert.alert(STRINGS.ERROR, STRINGS.FAILED_TO_CLEAR_OFFLINE_CACHE);
+                showAlert(STRINGS.ERROR, STRINGS.FAILED_TO_CLEAR_OFFLINE_CACHE);
                 void handleError(error, { showToast: false });
               }
             })(),
@@ -124,7 +125,7 @@ export const useAccountScreen = () => {
       .getMutationCache()
       .getAll()
       .some(mutation => mutation.state.isPaused);
-    Alert.alert(
+    showAlert(
       STRINGS.SIGN_OUT,
       unsynced ? STRINGS.SIGN_OUT_UNSYNCED : STRINGS.SIGN_OUT_CONFIRMATION,
       [
@@ -141,7 +142,7 @@ export const useAccountScreen = () => {
                 if (!user) return;
                 await accountTeardown.begin(user.id, 'signOut');
               } catch (error) {
-                Alert.alert(
+                showAlert(
                   STRINGS.ERROR,
                   error instanceof Error ? error.message : STRINGS.FAILED_TO_SIGN_OUT,
                 );
@@ -156,7 +157,7 @@ export const useAccountScreen = () => {
   const handleResetReadingProgress = () => {
     // No haptic here: opening a confirmation is not an error. The alert's red
     // button carries the warning.
-    Alert.alert(
+    showAlert(
       STRINGS.RESET_READING_PROGRESS,
       STRINGS.THIS_WILL_DELETE_ALL_READING_PROGRESS,
       [
@@ -210,7 +211,7 @@ export const useAccountScreen = () => {
                   ToastType.SUCCESS,
                 );
               } catch (error) {
-                Alert.alert(STRINGS.ERROR, STRINGS.FAILED_TO_RESET_READING_PROGRESS);
+                showAlert(STRINGS.ERROR, STRINGS.FAILED_TO_RESET_READING_PROGRESS);
                 void handleError(error, { showToast: false });
               }
             })(),

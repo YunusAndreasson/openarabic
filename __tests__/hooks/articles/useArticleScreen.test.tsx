@@ -29,7 +29,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/hooks/auth/useAuth');
 jest.mock('@/hooks/articles/useArticleData');
-jest.mock('@/hooks/articles/useReadingListMutations');
+jest.mock('@/hooks/articles/useReadLaterToggle');
 jest.mock('@/hooks/articles/useStudyWordMutations');
 jest.mock('@/hooks/articles/useArticleWordInteractions');
 jest.mock('@/hooks/articles/useReadingProgress');
@@ -59,7 +59,7 @@ import { createSentenceMock } from '@/__tests__/helpers/serviceMocks';
 const { router } = require('expo-router');
 const { useAuth } = require('@/hooks/auth/useAuth');
 const { useArticleData } = require('@/hooks/articles/useArticleData');
-const { useReadingListMutations } = require('@/hooks/articles/useReadingListMutations');
+const { useReadLaterToggle } = require('@/hooks/articles/useReadLaterToggle');
 const { useStudyWordMutations } = require('@/hooks/articles/useStudyWordMutations');
 const { useArticleWordInteractions } = require('@/hooks/articles/useArticleWordInteractions');
 const { useReadingProgress } = require('@/hooks/articles/useReadingProgress');
@@ -102,7 +102,6 @@ function createMockSentences(count: number): Tables<'article_sentences'>[] {
 describe('useArticleScreen Hook', () => {
   const mockShowToast = jest.fn();
   const mockUpdateProgress = jest.fn();
-  const mockHandleToggleReadingList = jest.fn(async (..._args: unknown[]) => true);
   const mockHandleRootPress = jest.fn();
   const mockHandleWordPress = jest.fn();
   const mockHandleCloseTooltip = jest.fn();
@@ -134,10 +133,7 @@ describe('useArticleScreen Hook', () => {
       isInReadingList: false,
     } as any);
 
-    jest.mocked(useReadingListMutations).mockReturnValue({
-      handleToggleReadingList: mockHandleToggleReadingList,
-    } as any);
-    mockHandleToggleReadingList.mockResolvedValue(true);
+    jest.mocked(useReadLaterToggle).mockReturnValue({ saved: false, toggle: jest.fn() } as any);
 
     jest.mocked(useStudyWordMutations).mockReturnValue({
       handleRootPress: mockHandleRootPress,
@@ -249,7 +245,6 @@ describe('useArticleScreen Hook', () => {
       );
 
       expect(result.current.article).toBe(mockArticle);
-      expect(result.current.isInReadingList).toBeTruthy();
       expect(result.current.sortedSentences).toHaveLength(5);
     });
 
@@ -301,127 +296,18 @@ describe('useArticleScreen Hook', () => {
     });
   });
 
-  describe('Reading List Toggle', () => {
-    test('toggles reading list and shows toast', async () => {
-      const { result } = await renderHook(() =>
-        useArticleScreen({
-          id: '1',
-          showToast: mockShowToast,
-        }),
-      );
+  // The press itself is covered by useReadLaterToggle.test.tsx.
+  test('takes the Read later button from useReadLaterToggle', async () => {
+    const toggle = jest.fn(async () => undefined);
+    jest.mocked(useReadLaterToggle).mockReturnValue({ saved: true, toggle });
 
-      await act(async () => {
-        await result.current.handleToggleReadingListWithFeedback();
-      });
+    const { result } = await renderHook(() =>
+      useArticleScreen({ id: '1', showToast: mockShowToast }),
+    );
 
-      expect(mockHandleToggleReadingList).toHaveBeenCalledWith(
-        1,
-        false,
-        expect.objectContaining({ id: 1 }),
-      );
-      expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), 3000, ToastType.SUCCESS);
-      // The button that calls this fires the press haptic; a second one here
-      // would buzz the same decision twice.
-      expect(selectionFeedback).not.toHaveBeenCalled();
-    });
-
-    test('does not toggle without article ID', async () => {
-      jest.mocked(useArticleData).mockReturnValue({
-        article: null,
-        isLoadingArticle: false,
-        sortedSentences: [],
-        sentenceWordsMap: new Map(),
-        refetchStudyWords: mockRefetchStudyWords,
-        isInReadingList: false,
-      } as any);
-
-      const { result } = await renderHook(() =>
-        useArticleScreen({
-          id: 'invalid',
-          showToast: mockShowToast,
-        }),
-      );
-
-      await act(async () => {
-        await result.current.handleToggleReadingListWithFeedback();
-      });
-
-      expect(mockHandleToggleReadingList).not.toHaveBeenCalled();
-      expect(mockShowToast).not.toHaveBeenCalled();
-    });
-
-    test('shows correct toast when adding to reading list', async () => {
-      jest.mocked(useArticleData).mockReturnValue({
-        article: createMockArticle(),
-        isLoadingArticle: false,
-        sortedSentences: createMockSentences(10),
-        sentenceWordsMap: new Map(),
-        refetchStudyWords: mockRefetchStudyWords,
-        isInReadingList: false, // Not in list
-      } as any);
-
-      const { result } = await renderHook(() =>
-        useArticleScreen({
-          id: '1',
-          showToast: mockShowToast,
-        }),
-      );
-
-      await act(async () => {
-        await result.current.handleToggleReadingListWithFeedback();
-      });
-
-      expect(mockShowToast).toHaveBeenCalledWith(
-        expect.stringContaining('Read later'),
-        3000,
-        ToastType.SUCCESS,
-      );
-    });
-
-    test('shows correct toast when removing from reading list', async () => {
-      jest.mocked(useArticleData).mockReturnValue({
-        article: createMockArticle(),
-        isLoadingArticle: false,
-        sortedSentences: createMockSentences(10),
-        sentenceWordsMap: new Map(),
-        refetchStudyWords: mockRefetchStudyWords,
-        isInReadingList: true, // In list
-      } as any);
-
-      const { result } = await renderHook(() =>
-        useArticleScreen({
-          id: '1',
-          showToast: mockShowToast,
-        }),
-      );
-
-      await act(async () => {
-        await result.current.handleToggleReadingListWithFeedback();
-      });
-
-      expect(mockShowToast).toHaveBeenCalledWith(
-        expect.stringContaining('Removed'),
-        3000,
-        ToastType.INFO,
-      );
-    });
-
-    test('does not show a success toast when the mutation fails', async () => {
-      mockHandleToggleReadingList.mockResolvedValue(false);
-
-      const { result } = await renderHook(() =>
-        useArticleScreen({
-          id: '1',
-          showToast: mockShowToast,
-        }),
-      );
-
-      await act(async () => {
-        await result.current.handleToggleReadingListWithFeedback();
-      });
-
-      expect(mockShowToast).not.toHaveBeenCalled();
-    });
+    expect(useReadLaterToggle).toHaveBeenCalledWith(1, false, expect.objectContaining({ id: 1 }));
+    expect(result.current.isInReadingList).toBe(true);
+    expect(result.current.handleToggleReadLater).toBe(toggle);
   });
 
   describe('Navigation & Close', () => {

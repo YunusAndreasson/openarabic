@@ -99,7 +99,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     handleScroll,
     handleViewableItemsChanged,
     handleScrollEnd,
-    handleToggleReadingListWithFeedback,
+    handleToggleReadLater,
     handleClose,
     handleWordPress,
     handleWordLongPress,
@@ -409,7 +409,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
       <FloatingActionButtons
         onShare={shareLink ? () => void sharePublicLink(shareLink) : undefined}
         isInReadingList={isInReadingList}
-        onToggleReadingList={handleToggleReadingListWithFeedback}
+        onToggleReadingList={handleToggleReadLater}
         isListening={isListeningToThisArticle}
         isListenLoading={isListenLoading}
         onToggleListen={() => void handleToggleListen()}

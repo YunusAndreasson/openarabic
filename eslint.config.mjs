@@ -428,6 +428,11 @@ export default defineConfig([
         'error',
         // No `object`, so it matches every receiver, `a?.toSorted()` and
         // `const { toSorted } = a` included.
+        {
+          object: 'Alert',
+          property: 'alert',
+          message: 'Use showAlert from @/utils/showAlert; Android draws its own.',
+        },
         { property: 'toSorted', message: `${HERMES_V1_MISSING} use [...array].sort().` },
         {
           object: 'Array',

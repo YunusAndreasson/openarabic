@@ -536,6 +536,7 @@ export const STRINGS = {
   READ_LATER_TITLE: 'Read later',
   READ_LATER_EMPTY_TITLE: 'No saved articles',
   READ_LATER_SAVE: 'Save {title} for later',
+  READ_LATER_FAILED: "Couldn't update Read later. " + tryAgain,
   READ_LATER_REMOVE: 'Remove {title} from Read later',
   EDIT_MODE_START_A11Y: 'Edit list',
   EDIT_MODE_DONE_A11Y: 'Done editing',

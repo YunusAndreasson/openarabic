@@ -1,8 +1,9 @@
-import { Alert, Platform, Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 
 import { STRINGS } from '@/constants/strings';
 import type { Article } from '@/types/articles.types';
 import type { Tables } from '@/types/database.types';
+import { showAlert } from '@/utils/showAlert';
 
 const SITE_URL = 'https://openarabic.io';
 
@@ -50,6 +51,6 @@ export async function sharePublicLink({ title, url }: PublicLink): Promise<void>
   try {
     await Share.share(Platform.OS === 'ios' ? { url, title } : { message: `${title}\n${url}` });
   } catch {
-    Alert.alert(STRINGS.SHARE_FAILED, STRINGS.PLEASE_TRY_AGAIN);
+    showAlert(STRINGS.SHARE_FAILED, STRINGS.PLEASE_TRY_AGAIN);
   }
 }

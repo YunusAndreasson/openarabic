@@ -58,6 +58,7 @@ import { analytics } from '@/services/analytics';
 import {
   loadOnboardingState,
   markOnboardingStep,
+  resetOnboarding,
   setOnboardingStorageUser,
 } from '@/utils/onboardingStorage';
 
@@ -104,6 +105,45 @@ describe('useOnboardingChecklist', () => {
         [ANALYTICS_EVENTS.ONBOARDING_CHECKLIST_SHOWN, { done_count: 1 }],
       ]);
     });
+  });
+
+  // It opened on "1 of 4", learned it was finished, and took the page up with it.
+  it('never opens on a list that turns out to be finished', async () => {
+    // "Show tutorials again" on an account that has done everything but listen.
+    await loadOnboardingState();
+    setOnboardingStorageUser('user-1');
+    await resetOnboarding();
+    await markOnboardingStep(OnboardingStep.LISTEN_AUDIO);
+
+    // Listening is known at once, the rest is on its way.
+    mockFSRSLoading = true;
+    const seen: boolean[] = [];
+    const { result, rerender } = await renderHook(() => {
+      const checklist = useOnboardingChecklist(ARTICLES);
+      seen.push(checklist.isChecklistVisible);
+      return checklist;
+    });
+    expect(result.current.isEligible).toBe(true);
+
+    mockFSRSLoading = false;
+    mockProgressMap = new Map([[1, { progress: 10 }]]);
+    mockStudyWords = [{ root_id: 1, fsrs_reps: 3 } as Partial<StudyWord>];
+    await rerender({});
+
+    expect(result.current.allDone).toBe(true);
+    expect(seen).not.toContain(true);
+    await waitFor(async () => expect((await loadOnboardingState()).completedAt).toBeTruthy());
+  });
+
+  it('opens at once on a device it has been on before', async () => {
+    const first = await renderHook(() => useOnboardingChecklist(ARTICLES));
+    await waitFor(() => expect(first.result.current.isChecklistVisible).toBe(true));
+    await waitFor(async () => expect((await loadOnboardingState()).checklistShown).toBe(true));
+    await first.unmount();
+
+    mockFSRSLoading = true;
+    const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
+    expect(result.current.isChecklistVisible).toBe(true);
   });
 
   describe('eligibility', () => {

@@ -81,7 +81,6 @@ const GetStartedChecklistComponent = ({
   // FlashList ListHeaderComponent where exit animations are unreliable.
   const [measuredHeight, setMeasuredHeight] = useState(0);
   const collapseProgress = useSharedValue(0);
-  const wasAllDoneAtMountRef = useRef(allDone);
   const hasStartedCollapseRef = useRef(false);
 
   useEffect(() => {
@@ -89,18 +88,11 @@ const GetStartedChecklistComponent = ({
     // stayed mounted; without this it came back at zero height.
     if (!allDone) {
       hasStartedCollapseRef.current = false;
-      wasAllDoneAtMountRef.current = false;
       collapseProgress.set(0);
       return;
     }
     if (!isChecklistVisible || hasStartedCollapseRef.current) return;
     hasStartedCollapseRef.current = true;
-
-    // Completed off-screen (e.g. via playlist tab): hide without ceremony
-    if (wasAllDoneAtMountRef.current) {
-      finalizeCompletion();
-      return;
-    }
 
     const timeout = setTimeout(() => {
       collapseProgress.set(

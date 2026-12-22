@@ -1,0 +1,132 @@
+import {
+  Modal,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type AlertButton,
+} from 'react-native';
+
+import { ThemedButton } from '@/components/primitives/ThemedButton';
+import { ThemedText } from '@/components/primitives/ThemedText';
+import { getElevation } from '@/constants/elevation';
+import { LAYOUT } from '@/constants/layout';
+import { useColors } from '@/hooks/theme/useColors';
+import { closeAlert, pendingAlerts, type AppAlert } from '@/utils/showAlert';
+
+const MAX_WIDTH = 360;
+/** Past this, two labels no longer share a row on a narrow phone. */
+const ROW_LABEL_LENGTH = 10;
+const ROW_FONT_SCALE = 1.3;
+
+const isCancel = (button: AlertButton) => button.style === 'cancel';
+
+/** The Android alert `showAlert` asked for. Mounted once, at the root. */
+export function AlertDialogHost() {
+  const [alert] = pendingAlerts.useValue();
+  return alert ? <AlertDialog key={alert.id} alert={alert} /> : null;
+}
+
+function AlertDialog({ alert: { id, title, message, buttons, options } }: { alert: AppAlert }) {
+  const colors = useColors();
+  const { height, width, fontScale } = useWindowDimensions();
+
+  const dismiss = () => {
+    if (!options?.cancelable) return;
+    closeAlert(id);
+    options.onDismiss?.();
+  };
+
+  const actions = buttons.filter(button => !isCancel(button));
+  const isRow =
+    buttons.length === 2 &&
+    fontScale <= ROW_FONT_SCALE &&
+    buttons.every(({ text = '' }) => text.length <= ROW_LABEL_LENGTH);
+  // Side by side the answer sits last, under the thumb; stacked it comes first.
+  const cancels = buttons.filter(isCancel);
+  const ordered = isRow ? [...cancels, ...actions] : [...actions, ...cancels];
+
+  return (
+    <Modal
+      visible
+      transparent
+      navigationBarTranslucent
+      statusBarTranslucent
+      animationType="fade"
+      onRequestClose={dismiss}
+    >
+      {/* Sized to the window: see TutorialOverlay. */}
+      <Pressable
+        accessible={false}
+        style={[styles.backdrop, { height, backgroundColor: colors.backdropOverlay }]}
+        onPress={dismiss}
+      >
+        <Pressable
+          accessible={false}
+          style={[
+            styles.card,
+            getElevation(colors, 'MODAL'),
+            {
+              backgroundColor: colors.elevation2,
+              width: Math.min(width - LAYOUT.SPACING.XLARGE * 2, MAX_WIDTH),
+            },
+          ]}
+        >
+          <View style={styles.copy}>
+            <ThemedText accessibilityRole="header" type="heading3">
+              {title}
+            </ThemedText>
+            {message ? (
+              <ThemedText colorName="secondaryText" type="body">
+                {message}
+              </ThemedText>
+            ) : null}
+          </View>
+          <View style={isRow ? styles.row : styles.stack}>
+            {ordered.map(button => (
+              <ThemedButton
+                key={button.text}
+                allowTitleWrap
+                fullWidth={!isRow}
+                style={isRow && styles.rowButton}
+                title={button.text ?? ''}
+                tone={button.style === 'destructive' ? 'destructive' : 'default'}
+                variant={isCancel(button) ? 'outlined' : actions.length > 1 ? 'tonal' : 'filled'}
+                onPress={() => {
+                  closeAlert(id);
+                  button.onPress?.();
+                }}
+              />
+            ))}
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  card: {
+    borderRadius: LAYOUT.BORDER_RADIUS.SHEET,
+    gap: LAYOUT.SPACING.XLARGE,
+    padding: LAYOUT.SPACING.XLARGE,
+  },
+  copy: {
+    gap: LAYOUT.SPACING.SMALL,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: LAYOUT.SPACING.SMALL,
+  },
+  rowButton: {
+    flex: 1,
+    paddingHorizontal: LAYOUT.SPACING.SMALL,
+  },
+  stack: {
+    gap: LAYOUT.SPACING.SMALL,
+  },
+});

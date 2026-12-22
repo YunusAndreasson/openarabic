@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import * as StoreReview from 'expo-store-review';
@@ -13,6 +13,7 @@ import { errorFeedback, successFeedback } from '@/utils/haptics';
 import { resetOnboarding } from '@/utils/onboardingStorage';
 import { openExternalUrl } from '@/utils/openExternalUrl';
 import { fillTemplate } from '@/utils/fillTemplate';
+import { showAlert } from '@/utils/showAlert';
 
 /**
  * Where "Rate OpenArabic" goes: the App Store's write-a-review page on iOS (the
@@ -50,7 +51,7 @@ export const SupportSection = memo<SupportSectionProps>(({ onContactSupportPress
   const handleHelpPress = useCallback(() => router.push(ROUTE_PATHS.ACCOUNT_HELP), []);
 
   const handleResetTutorials = useCallback(() => {
-    Alert.alert(
+    showAlert(
       STRINGS.RESET_TUTORIALS_TITLE,
       STRINGS.RESET_TUTORIALS_MESSAGE,
       [

@@ -1,5 +1,4 @@
 import { memo, useCallback, useMemo } from 'react';
-import { Alert } from 'react-native';
 import { router } from 'expo-router';
 
 import { SettingsCard, SettingsSection } from '@/components/account';
@@ -26,6 +25,7 @@ import {
   selectVoiceHandsFree,
 } from '@/store/settingsSlice';
 import type { ReminderTime } from '@/types/notifications.types';
+import { showAlert } from '@/utils/showAlert';
 
 interface PracticeSectionProps {
   /** Open the new-words-per-day picker */
@@ -151,7 +151,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
     // model again within seconds and reclaim nothing. Turning "Speak the
     // answer" back on fetches it again.
     const handleRemoveModel = () => {
-      Alert.alert(
+      showAlert(
         STRINGS.ADVANCED_MODEL_REMOVE_CONFIRM_TITLE,
         STRINGS.ADVANCED_MODEL_REMOVE_CONFIRM_BODY,
         [

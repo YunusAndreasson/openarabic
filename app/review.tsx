@@ -12,15 +12,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import {
-  Alert,
-  AppState,
-  Linking,
-  Platform,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
@@ -75,6 +67,7 @@ import { useTutorial } from '@/hooks/tutorials/useTutorial';
 import { useAppSelectorShallow } from '@/store/hooks';
 import { selectVoiceDebugEnabled, selectVoiceHandsFree } from '@/store/settingsSlice';
 import { getDiagSnapshot, subscribeDiag } from '@/utils/reviewDiagnostics';
+import { showAlert } from '@/utils/showAlert';
 
 const baseStyles = StyleSheet.create({
   container: {
@@ -673,7 +666,7 @@ function ReviewContent({
 
   // The Wi-Fi status doubles as a button. Confirm the data cost before starting.
   const handleDownloadOverCellular = useCallback(() => {
-    Alert.alert(
+    showAlert(
       STRINGS.VOICE_DOWNLOAD_ON_CELLULAR,
       STRINGS.VOICE_CELLULAR_DETAIL,
       [

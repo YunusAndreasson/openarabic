@@ -1,10 +1,10 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 
 import { handleError, toError } from '@/utils/errorHandling';
 import { USER_STORAGE_KEYS } from '@/constants/storageKeys';
 import { requestPhotoLibraryAccess } from '@/utils/photoLibraryAccess';
+import { showAlert } from '@/utils/showAlert';
 
 interface UseScreenshotAttachmentOptions {
   /** User ID for permission caching (falls back to 'anonymous') */
@@ -77,7 +77,7 @@ export function useScreenshotAttachment({
         showToast: false,
         analyticsEventName: 'Screenshot_Picker_Error',
       });
-      Alert.alert('Couldn’t open photo library', 'Try again.');
+      showAlert('Couldn’t open photo library', 'Try again.');
     }
   }, [userId, quality]);
 

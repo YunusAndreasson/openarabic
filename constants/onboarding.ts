@@ -37,6 +37,8 @@ export interface OnboardingProgressState {
   listenToAudio: boolean;
   practiceFirstWord: boolean;
   completedAt?: string;
+  /** The checklist has been on screen here, so the steps done on this device are known */
+  checklistShown?: boolean;
 }
 
 export const ONBOARDING_STATE_VERSION = 1;

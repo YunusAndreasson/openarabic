@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SettingsCard } from '@/components/account/SettingsCard';
 import { GlyphButton } from '@/components/ui/GlyphButton';
 import { MIN_TOUCH_TARGET } from '@/constants/layout';
@@ -11,6 +11,7 @@ import {
   recordWidgetChoice,
   type WidgetSurface,
 } from '@/services/widgets/placement';
+import { showAlert } from '@/utils/showAlert';
 
 export function openWidgetGuide(surface: WidgetSurface) {
   const session = currentReminderSession();
@@ -19,7 +20,7 @@ export function openWidgetGuide(surface: WidgetSurface) {
 }
 
 function confirmHide() {
-  Alert.alert(
+  showAlert(
     STRINGS.HIDE_WIDGET_SUGGESTIONS,
     STRINGS.HIDE_WIDGET_CONFIRM,
     [
@@ -27,7 +28,7 @@ function confirmHide() {
       {
         text: STRINGS.HIDE_WIDGET_SUGGESTIONS,
         onPress: () => {
-          void hideWidgetOffers().catch(() => Alert.alert(STRINGS.HIDE_WIDGET_ERROR));
+          void hideWidgetOffers().catch(() => showAlert(STRINGS.HIDE_WIDGET_ERROR));
         },
       },
     ],

@@ -1,5 +1,5 @@
 import { GlassIconButton } from '@/components/ui';
-import { memo, startTransition, useOptimistic } from 'react';
+import { memo } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -95,22 +95,6 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
       gap: LAYOUT.SPACING.TINY,
     };
 
-    // React 19: Use native useOptimistic for immediate UI feedback
-    const [optimisticIsInReadingList, setOptimisticBookmark] = useOptimistic(
-      isInReadingList,
-      (_currentState, newValue: boolean) => newValue,
-    );
-
-    const handleOptimisticToggle = () => {
-      const newValue = !optimisticIsInReadingList;
-      // React 19: keep the async work inside the transition so the optimistic
-      // value stays committed until the parent prop has caught up.
-      startTransition(async () => {
-        setOptimisticBookmark(newValue);
-        await onToggleReadingList?.();
-      });
-    };
-
     // Listen only starts playback. Once this article is loading or playing, the
     // MiniPlayer at the foot of the reader is the control — it has the stop,
     // the progress and the sleep timer. This button used to turn into a second
@@ -149,16 +133,16 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
           {onToggleReadingList && (
             <GlassIconButton
               accessibilityLabel={
-                optimisticIsInReadingList
+                isInReadingList
                   ? STRINGS.ARTICLE_REMOVE_FROM_READ_LATER_A11Y
                   : STRINGS.ARTICLE_ADD_TO_READ_LATER_A11Y
               }
-              accessibilityState={{ selected: optimisticIsInReadingList }}
-              active={optimisticIsInReadingList}
-              icon={optimisticIsInReadingList ? 'bookmark' : 'bookmark-outline'}
+              accessibilityState={{ selected: isInReadingList }}
+              active={isInReadingList}
+              icon={isInReadingList ? 'bookmark' : 'bookmark-outline'}
               iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
               PressableComponent={ReaderPressable}
-              onPress={handleOptimisticToggle}
+              onPress={() => void onToggleReadingList()}
             />
           )}
         </View>

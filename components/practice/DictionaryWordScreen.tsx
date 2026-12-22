@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import type { JSX } from 'react';
 import { useCallback } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -47,6 +47,7 @@ import {
 import { firstLoadError } from '@/utils/firstLoadError';
 import { useRootIdParam } from '@/utils/routeParams';
 import { getWordUsage, type WordForm } from '@/utils/wordUsage';
+import { showAlert } from '@/utils/showAlert';
 
 const SENTENCE_EXAMPLES_LIMIT = 5;
 
@@ -140,7 +141,7 @@ function DictionaryWordDetail({
   const handleRemove = useCallback(() => {
     if (!word) return;
     const wordRootId = word.root_id;
-    Alert.alert(
+    showAlert(
       STRINGS.REMOVE_WORD_TITLE,
       STRINGS.REMOVE_WORD_CONFIRM,
       [
