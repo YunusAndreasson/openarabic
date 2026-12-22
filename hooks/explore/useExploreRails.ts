@@ -20,7 +20,8 @@ import { calculateProgressPercentage, getArticleProgressPercentage } from '@/uti
 const MAX_LEAD_ARTICLES = 5;
 const MAX_ARTICLES_PER_DISCOVERY_RAIL = 8;
 const SHORT_ARTICLE_MAX_SENTENCES = 10;
-const LONG_ARTICLE_MIN_SENTENCES = 15;
+/** Eight minutes and up. At 15 the "Deep dives" shelf held texts of four. */
+const LONG_ARTICLE_MIN_SENTENCES = 29;
 const BEGINNER_MAX_DIFFICULTY = 3;
 const ADVANCED_MIN_DIFFICULTY = 4;
 

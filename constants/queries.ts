@@ -568,6 +568,7 @@ export const audioQueries = {
           article_id,
           articles.audio_url,
           articles.audio_url_bilingual,
+          articles.image_url,
         ]),
       ] as const,
       enabled: enabled && items.length > 0,

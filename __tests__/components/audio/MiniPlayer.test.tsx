@@ -116,6 +116,13 @@ describe('MiniPlayer', () => {
       expect(getByText('0:30 / 3:00')).toBeTruthy();
     });
 
+    test('shows no clock while the track is still loading', async () => {
+      const { queryByText } = await render(
+        <MiniPlayer {...defaultProps} position={0} duration={0} />,
+      );
+      expect(queryByText('0:00 / 0:00')).toBeNull();
+    });
+
     test('renders artwork image', async () => {
       const { getByTestId } = await render(<MiniPlayer {...defaultProps} />);
       expect(getByTestId('enhanced-image')).toBeTruthy();

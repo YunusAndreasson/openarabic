@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 
 import type { StudyWord } from '@/types/vocabulary.types';
 import { normalizeForSearch } from '@/utils/searchNormalization';
@@ -248,6 +248,8 @@ interface UseDictionaryListReturn {
   totalCount: number;
   sortField: DictionarySortField;
   sortDirection: SortDirection;
+  /** The field `words` is ordered by now. Trails `sortField` while rows re-render. */
+  listSortField: DictionarySortField;
   /** Select a sort field; re-selecting the active field flips its direction */
   selectSortField: (field: DictionarySortField) => void;
   searchQuery: string;
@@ -284,6 +286,10 @@ export const useDictionaryList = ({
 
   const [sortField, setSortField] = useState<DictionarySortField>(initialSort.field);
   const [sortDirection, setSortDirection] = useState<SortDirection>(initialSort.direction);
+  // Re-sorting re-renders every buffered row, long enough to see. The heading
+  // answers the tap at once and the rows follow, rather than both waiting.
+  const listSortField = useDeferredValue(sortField);
+  const listSortDirection = useDeferredValue(sortDirection);
   const [searchQuery, setSearchQuery] = useState('');
   const [scope, setScope] = useState<DictionaryScope>(initialScope);
 
@@ -312,19 +318,19 @@ export const useDictionaryList = ({
   // Sorting is independent of scope and search. Prepare it only when data or
   // ordering changes, and parse each timestamp once rather than per comparison.
   const sortedWords = useMemo(() => {
-    const direction = sortDirection === 'asc' ? 1 : -1;
+    const direction = listSortDirection === 'asc' ? 1 : -1;
     return studyWords
       .map(word => ({
         word,
-        value: sortValue(word, sortField),
-        unmeasured: isUnmeasured(word, sortField),
+        value: sortValue(word, listSortField),
+        unmeasured: isUnmeasured(word, listSortField),
       }))
       .sort((a, b) => {
         if (a.unmeasured !== b.unmeasured) return a.unmeasured ? 1 : -1;
         return direction * (a.value - b.value) || a.word.root_id - b.word.root_id;
       })
       .map(entry => entry.word);
-  }, [studyWords, sortField, sortDirection]);
+  }, [studyWords, listSortField, listSortDirection]);
 
   const query = normalizeForSearch(searchQuery.trim());
   const hasSearch = query.length > 0;
@@ -368,6 +374,7 @@ export const useDictionaryList = ({
     totalCount: studyWords?.length ?? 0,
     sortField,
     sortDirection,
+    listSortField,
     selectSortField,
     searchQuery,
     setSearchQuery,

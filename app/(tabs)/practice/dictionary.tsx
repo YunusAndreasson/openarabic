@@ -118,6 +118,7 @@ function SavedWords({
     totalCount,
     sortField,
     sortDirection,
+    listSortField,
     selectSortField,
     searchQuery,
     setSearchQuery,
@@ -259,7 +260,7 @@ function SavedWords({
       <DictionaryWordRow
         word={props.item}
         openRowRef={openRowRef}
-        sortField={sortField}
+        sortField={listSortField}
         nowMs={now}
         onPress={handleWordPress}
         // Explicit intent: a delete must never flip into a re-add when the
@@ -269,7 +270,7 @@ function SavedWords({
         onResetProgress={handleResetProgress}
       />
     ),
-    [sortField, now, handleWordPress, handleRootPress, handleResetProgress],
+    [listSortField, now, handleWordPress, handleRootPress, handleResetProgress],
   );
 
   // A hairline rule, not a gap: the rows are flat, so the line is what

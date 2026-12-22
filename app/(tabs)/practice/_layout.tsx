@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 
 import { DictionaryButton } from '@/components/practice/DictionaryButton';
 import { ReviewButton } from '@/components/practice/ReviewButton';
+import { TabThemeProvider } from '@/components/providers/PaintedTheme';
 import { STRINGS } from '@/constants/strings';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useColors } from '@/hooks/theme/useColors';
@@ -14,7 +15,7 @@ const renderReviewButton = () => <ReviewButton />;
 
 export const unstable_settings = { anchor: 'index' };
 
-export default function StudyLayout(): JSX.Element {
+function StudyStack(): JSX.Element {
   const colors = useColors();
   const { user } = useAuth();
 
@@ -43,5 +44,13 @@ export default function StudyLayout(): JSX.Element {
         })}
       />
     </Stack>
+  );
+}
+
+export default function StudyLayout(): JSX.Element {
+  return (
+    <TabThemeProvider>
+      <StudyStack />
+    </TabThemeProvider>
   );
 }

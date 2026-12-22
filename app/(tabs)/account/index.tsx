@@ -25,7 +25,7 @@ import { STRINGS } from '@/constants/strings';
 import { THEME_OPTIONS } from '@/constants/themeOptions';
 import { useAccountScreen } from '@/hooks/account';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
-import { useCurrentTheme } from '@/hooks/theme/useThemeDetection';
+import { useSelectedTheme } from '@/hooks/theme/useThemeDetection';
 import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
 import { useAppDispatch, useAppSelectorShallow } from '@/store/hooks';
 import {
@@ -64,7 +64,7 @@ const AccountScreen = () => {
   const tabBarAutoHide = useTabBarAutoHide();
   const miniPlayerClearance = useMiniPlayerClearance();
 
-  const currentTheme = useCurrentTheme();
+  const currentTheme = useSelectedTheme();
   const playbackRate = useAppSelectorShallow(selectArticlePlaybackRate);
   const currentAudioLanguage = useAppSelectorShallow(selectAudioLanguage);
 

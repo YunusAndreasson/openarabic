@@ -22,6 +22,7 @@ import { STRINGS } from '@/constants/strings';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useFirstReview } from '@/hooks/onboarding/useFirstReview';
 import { useColors } from '@/hooks/theme/useColors';
+import { useSkiaFonts } from '@/hooks/theme/useSkiaFonts';
 import {
   chooseFirstGrade,
   confirmFirstGrade,
@@ -44,6 +45,9 @@ export function FirstReviewScreen({ rootId }: { rootId: RootId }) {
 
 function GuidedCard({ owner, root }: { owner: string; root: RootId }) {
   const colors = useColors();
+  // Load the Arabic face while the question is up, so the first answer doesn't
+  // open in plain text and swap.
+  useSkiaFonts();
   const size = useAppSelector(selectArabicFontSize);
   const { fontScale } = useWindowDimensions();
   const { review, error, busy, run, reload, exit } = useFirstReview(owner, root);

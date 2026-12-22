@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef } from 'react';
 
+import { useToast } from '@/components/providers';
+import { STRINGS } from '@/constants/strings';
 import { useReadingListMutations } from '@/hooks/articles/useReadingListMutations';
 import { useStartArticlePlayback } from '@/hooks/audio/useStartArticlePlayback';
 // Use direct service access to avoid frequent parent re-renders from time updates
@@ -13,6 +15,7 @@ import { guestArticleRemoved } from '@/store/guestLibrarySlice';
 import { removeFromCustomOrder } from '@/store/playlistSlice';
 import { selectAudioLanguage } from '@/store/settingsSlice';
 import type { ArticleId } from '@/types/branded.types';
+import { ToastType } from '@/types/enums';
 import { isAudioBusy, stopNonPlaylistAudioSafely } from '@/utils/audioUtils';
 import { selectionFeedback } from '@/utils/haptics';
 
@@ -40,6 +43,7 @@ export const usePlaylistScreen = () => {
   const dispatch = useAppDispatch();
   const audioPreference = useAppSelector(selectAudioLanguage);
   const startArticlePlayback = useStartArticlePlayback();
+  const { showToast } = useToast();
 
   const { readingListQuery, sortedReadingList, enhancedTracksQuery, sortedEnhancedTracks } =
     useSortedEnhancedTracks();
@@ -84,8 +88,8 @@ export const usePlaylistScreen = () => {
       await removeFromReadingListMutation.mutateAsync({ userId: user.id, articleId });
       dispatch(removeFromCustomOrder(articleId));
     } catch {
-      // Already reported, once: the request's own failure by the mutation
-      // cache, and the mutation's by its onError.
+      // The mutation has reported it. This tells the learner why the row is back.
+      showToast(STRINGS.READ_LATER_FAILED, undefined, ToastType.ERROR);
     }
   };
 

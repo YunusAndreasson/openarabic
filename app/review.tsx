@@ -63,6 +63,7 @@ import {
   useVoiceReview,
 } from '@/hooks/review';
 import { useColors } from '@/hooks/theme/useColors';
+import { useSkiaFonts } from '@/hooks/theme/useSkiaFonts';
 import { useTutorial } from '@/hooks/tutorials/useTutorial';
 import { useAppSelectorShallow } from '@/store/hooks';
 import { selectVoiceDebugEnabled, selectVoiceHandsFree } from '@/store/settingsSlice';
@@ -449,6 +450,9 @@ function ReviewContent({
   // it and picks it up when it lands, so a slow or failed lookup can never hold
   // up a session.
   const examples = useReviewExamples(enrichmentBatches);
+  // Load the Arabic face while the question is up, so the first answer doesn't
+  // open in plain text and swap.
+  useSkiaFonts();
   const currentExample = currentWord ? (examples.get(currentWord.root_id) ?? null) : null;
 
   // Root stories share the example lane's batch-level, non-blocking fetch. A

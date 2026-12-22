@@ -14,8 +14,15 @@ import { View } from 'react-native';
 jest.mock('@/components/ui/Toast', () => {
   const { Text } = require('react-native');
   return {
-    Toast: ({ visible, message }: { visible: boolean; message: string }) =>
-      visible ? <Text>{message}</Text> : null,
+    Toast: ({
+      visible,
+      message,
+      position,
+    }: {
+      visible: boolean;
+      message: string;
+      position: string;
+    }) => (visible ? <Text accessibilityHint={position}>{message}</Text> : null),
   };
 });
 
@@ -70,6 +77,29 @@ describe('ToastProvider', () => {
     await reportError('Still reaches the learner');
 
     expect(getByText('Still reaches the learner')).toBeTruthy();
+  });
+
+  test('a toast keeps the dock it was shown at while the screen under it changes', async () => {
+    let show: (message: string) => void = () => undefined;
+    const Capture = () => {
+      show = useToast().showToast;
+      return null;
+    };
+    const Docked = ({ dock }: { dock: 'top' | 'bottom' }) => (
+      <ToastProvider defaultPosition={dock}>
+        <Capture />
+      </ToastProvider>
+    );
+    const { getByText, rerender } = await render(<Docked dock="top" />);
+    const first = show;
+    await act(async () => show('Signed in'));
+    await rerender(<Docked dock="bottom" />);
+
+    expect(getByText('Signed in').props.accessibilityHint).toBe('top');
+    // Stable across screens, or every `useToast` caller re-renders on navigation.
+    expect(show).toBe(first);
+    await act(async () => show('Saved'));
+    expect(getByText('Saved').props.accessibilityHint).toBe('bottom');
   });
 
   test('useToast outside a provider names the missing provider', async () => {

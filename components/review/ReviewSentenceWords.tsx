@@ -1,7 +1,8 @@
-import { Fragment, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Canvas, Group, Paragraph, Rect } from 'react-native-skia';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
+import { Group, Paragraph, Rect } from 'react-native-skia';
 
+import { StillCanvas } from '@/components/common/StillCanvas';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { getCompactArabicFontSize, LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
@@ -56,6 +57,14 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
   const size = getCompactArabicFontSize(readingSize || LAYOUT.TYPOGRAPHY.SCALE.LARGE);
   const fontSize = Math.round(size * fontScale);
   const [width, setWidth] = useState(0);
+  const container = useRef<HostInstance>(null);
+  // `onLayout` answers a frame late: the block would open without its sentence
+  // and push the translation down. Read the width before the first paint. The
+  // card is mid-turn here, and `offsetWidth` ignores transforms.
+  useLayoutEffect(() => {
+    const measured = container.current?.offsetWidth;
+    if (measured) setWidth(measured);
+  }, []);
   const tokens = words?.length ? words : splitWords(sentence, runs, colors);
   // Share one GPU surface across the example. Each word still shapes with its
   // own colours and ink reserve, and the rows use the original centred wrap.
@@ -86,9 +95,11 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
     painted.length && painted.every(word => word.paragraph)
       ? layoutSentenceWords(painted, width, COLUMN_GAP, { centered: true, rowGap: ROW_GAP })
       : null;
+  const revision = JSON.stringify([tokens, fontSize, fontFamily, colors.arabicText, colors.tint]);
 
   return (
     <View
+      ref={container}
       accessible
       accessibilityRole="text"
       accessibilityLanguage="ar"
@@ -97,7 +108,7 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
       onLayout={event => setWidth(event.nativeEvent.layout.width)}
     >
       {layout ? (
-        <Canvas style={{ width, height: layout.height }} pointerEvents="none">
+        <StillCanvas width={width} height={layout.height} revision={revision}>
           {painted.map(({ word, paragraph, canvas, scale, height, outerWidth }, index) => {
             const box = layout.words[index];
             if (!box || !paragraph) return null;
@@ -123,7 +134,7 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
               </Fragment>
             );
           })}
-        </Canvas>
+        </StillCanvas>
       ) : (
         width > 0 &&
         tokens.map(word => (

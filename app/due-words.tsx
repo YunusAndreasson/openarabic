@@ -5,6 +5,7 @@ import { ChartSheetScreen } from '@/components/practice/ChartSheetContent';
 import { DueWordsPrognosisChart } from '@/components/practice/charts/DueWordsPrognosisChart';
 import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
 import { dueTimestampMs } from '@/utils/wordClassification';
+import { SHORT_SHEET_DETENTS } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useMemoryInsights, type MemoryInsights } from '@/hooks/vocabulary/useMemoryInsights';
 import type { StudyWord } from '@/types/vocabulary.types';
@@ -72,5 +73,11 @@ function DueWordsContent({ studyWords }: { studyWords: StudyWord[] }): JSX.Eleme
 }
 
 export default function DueWordsScreen(): JSX.Element {
-  return <ChartSheetScreen title={STRINGS.DUE_WORDS_FORECAST} ChartComponent={DueWordsContent} />;
+  return (
+    <ChartSheetScreen
+      title={STRINGS.DUE_WORDS_FORECAST}
+      ChartComponent={DueWordsContent}
+      largeTextDetents={SHORT_SHEET_DETENTS}
+    />
+  );
 }

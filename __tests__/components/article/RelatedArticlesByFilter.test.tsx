@@ -136,7 +136,7 @@ describe('RelatedArticlesByFilter', () => {
 
     const subtitle = String(firstCardProps().secondaryText);
     expect(subtitle).toMatch(/Tafs/i);
-    expect(subtitle).toMatch(/2 min$/);
+    expect(subtitle).toMatch(/2\u00A0min$/);
     expect(subtitle).not.toMatch(/Kath/);
   });
 

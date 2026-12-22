@@ -87,7 +87,8 @@ export default function SearchScreen(): JSX.Element {
   }, []);
 
   return (
-    <ThemedView style={styles.container}>
+    // The header above has cleared the status bar already.
+    <ThemedView useSafeArea={false} style={styles.container}>
       <HeaderSearchBar
         ref={searchBarRef}
         autoFocus

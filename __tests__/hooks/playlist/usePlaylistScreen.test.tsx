@@ -83,9 +83,10 @@ jest.mock('@/services/analytics', () => ({
   },
 }));
 
+const mockShowToast = jest.fn();
 // The delete goes through the reading-list mutation hook, which reads the toast.
 jest.mock('@/components/providers', () => ({
-  useToast: () => ({ showToast: jest.fn() }),
+  useToast: () => ({ showToast: mockShowToast }),
 }));
 
 // Mock haptics
@@ -581,6 +582,44 @@ describe('usePlaylistScreen', () => {
       expect(analytics.track).toHaveBeenCalledWith(
         'Article Bookmarked',
         expect.objectContaining({ article_id: 1, action: 'remove' }),
+      );
+    });
+
+    test('takes the row out at once, and hands it back when the server refuses', async () => {
+      const item = (id: number) => ({
+        id,
+        article_id: id,
+        added_at: '2025-01-01T00:00:00Z',
+        articles: { id, title: `Article ${id}` },
+      });
+      queryClient.setQueryData(['readingList', mockUser.id], [item(1), item(2)]);
+      let refuse: (error: Error) => void = () => undefined;
+      jest.mocked(mockBookmarkService.removeFromReadingList).mockReturnValueOnce(
+        new Promise<never>((_resolve, reject) => {
+          refuse = reject;
+        }),
+      );
+      const { result } = await renderHook(() => usePlaylistScreen(), {
+        wrapper: createWrapper(),
+      });
+      const shown = () => result.current.sortedReadingList.map(row => row.article_id);
+      expect(shown()).toEqual([1, 2]);
+
+      let deleting: Promise<void> | undefined;
+      await act(async () => {
+        deleting = result.current.handleDelete(1 as ArticleId);
+      });
+      await waitFor(() => expect(shown()).toEqual([2]));
+
+      await act(async () => {
+        refuse(new Error('Delete failed'));
+        await deleting;
+      });
+      await waitFor(() => expect(shown()).toEqual([1, 2]));
+      expect(mockShowToast).toHaveBeenCalledWith(
+        expect.stringContaining("Couldn't update"),
+        undefined,
+        'error',
       );
     });
 

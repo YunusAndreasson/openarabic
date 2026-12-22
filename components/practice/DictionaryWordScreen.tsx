@@ -54,7 +54,7 @@ const SENTENCE_EXAMPLES_LIMIT = 5;
 /** Stands in for the word while there is none to show: a spinner, or why not. */
 function WordPlaceholder({ message }: { readonly message?: string }): JSX.Element {
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView useSafeArea={false} style={styles.container}>
       <View style={styles.loadingContainer}>
         {message === undefined ? (
           <LoadingState />
@@ -171,7 +171,7 @@ function DictionaryWordDetail({
     if (isLoading) return <WordPlaceholder />;
     if (loadError)
       return (
-        <ThemedView style={styles.container}>
+        <ThemedView useSafeArea={false} style={styles.container}>
           <ErrorState
             message={loadError}
             onRetry={publicEntry ? () => void entryQuery.refetch() : saved.retry}
@@ -269,7 +269,9 @@ function DictionaryWordDetail({
 
         {enrichment && (
           <RootExplanation
-            canOpenFamilyMember={publicEntry ? undefined : saved.canOpenFamilyMember}
+            canOpenFamilyMember={
+              publicEntry ? memberRootId => memberRootId !== rootId : saved.canOpenFamilyMember
+            }
             enrichment={enrichment}
             onOpenFamilyMember={handleOpenFamilyMember}
           />

@@ -5,7 +5,7 @@ import { useWidgetOffer } from '@/hooks/onboarding/useWidgetOffer';
 import { SettingsCard, SettingsSection } from '@/components/account';
 import { THEME_MODE_LABELS } from '@/constants/themeOptions';
 import { STRINGS } from '@/constants/strings';
-import { useCurrentTheme } from '@/hooks/theme/useThemeDetection';
+import { useSelectedTheme } from '@/hooks/theme/useThemeDetection';
 import { useAppDispatch, useAppSelectorShallow } from '@/store/hooks';
 import { selectHapticsEnabled, setHapticsEnabled } from '@/store/settingsSlice';
 
@@ -31,7 +31,7 @@ export const AppSection = memo<AppSectionProps>(
     const dispatch = useAppDispatch();
     const surface = guest ? 'guest_settings' : 'settings';
     const widget = useWidgetOffer(surface);
-    const currentTheme = useCurrentTheme();
+    const currentTheme = useSelectedTheme();
     // Through the selector, not the raw field: the flag is absent from state
     // persisted before it existed, and reading it directly rendered this toggle
     // as off for every such install (while haptics were, correctly, on).

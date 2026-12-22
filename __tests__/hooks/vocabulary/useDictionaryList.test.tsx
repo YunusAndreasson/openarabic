@@ -103,6 +103,24 @@ describe('dictionary search preparation', () => {
     expect(ids(studyWords)).toEqual([4, 3, 2, 1]);
   });
 
+  test('the chosen sort shows before the rows are ordered by it', async () => {
+    const studyWords = [
+      measured(1, { fsrs_difficulty: 3 }),
+      measured(2, { fsrs_difficulty: 8 }),
+      unmeasured(3),
+    ];
+    const seen: string[] = [];
+    const { result } = await renderHook(() => {
+      const list = useDictionaryList({ studyWords });
+      seen.push(`${list.sortField}/${list.listSortField}`);
+      return list;
+    });
+    const before = result.current.sortField;
+    await act(() => result.current.selectSortField('difficulty'));
+    expect(seen).toContain(`difficulty/${before}`);
+    expect(result.current.listSortField).toBe('difficulty');
+  });
+
   test('refreshes search text when cached words with the same IDs are replaced', async () => {
     const original = withRoot(mastered(1), 'التَّوْفِيق', 'Ṣayd');
     const { result, rerender } = await renderHook(

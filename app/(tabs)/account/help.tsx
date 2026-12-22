@@ -142,7 +142,8 @@ const HelpScreen = () => {
   const showEmptyState = !hasResults && Boolean(searchQuery.trim());
 
   return (
-    <ThemedView safeAreaEdges={['left', 'right', 'bottom']} style={styles.container}>
+    // The tab bar below has cleared the bottom edge already.
+    <ThemedView safeAreaEdges={['left', 'right']} style={styles.container}>
       {/* Search Bar */}
       <View style={styles.searchContainer}>
         <SearchInput

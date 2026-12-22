@@ -13,9 +13,12 @@ interface ChartSheetContentProps {
 }
 
 /** Fitted chart sheets at standard text; bounded scrolling when content needs more room. */
-export function ChartSheetScreen(props: ChartSheetContentProps) {
+export function ChartSheetScreen({
+  largeTextDetents,
+  ...props
+}: ChartSheetContentProps & { largeTextDetents?: number[] }) {
   return (
-    <ResponsiveSheetScreen testID="practice-chart-sheet">
+    <ResponsiveSheetScreen largeTextDetents={largeTextDetents} testID="practice-chart-sheet">
       <ChartSheetContent {...props} />
     </ResponsiveSheetScreen>
   );

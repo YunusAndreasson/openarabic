@@ -1,10 +1,29 @@
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { Appearance, Platform } from 'react-native';
 
 import { useColors } from '@/hooks/theme/useColors';
 import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
 import { handleError } from '@/utils/errorHandling';
+
+/**
+ * Gives the Android activity the app's appearance back before the system draws
+ * something in its accent.
+ *
+ * The app's first network request opens the WebView cookie store, and loading
+ * WebView resets the activity to the phone's own setting. On a phone set to
+ * Light that left Dark's search cursor in Light's green. AppCompat ignores a
+ * mode it already holds, so the mode is let go of first.
+ */
+export function useAndroidAccentRefresh(): void {
+  const colorScheme = useNativeColorScheme();
+
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'android') return;
+    Appearance.setColorScheme('unspecified');
+    Appearance.setColorScheme(colorScheme);
+  }, [colorScheme]);
+}
 
 /**
  * Centralized system UI theme management

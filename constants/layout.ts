@@ -37,6 +37,8 @@ export const INLINE_VALUE_MIN_WIDTH = BASE_UNIT * 80;
 export const AUTH_CONTENT_MAX_WIDTH = 440;
 /** Scrollable practice detail sheets reserve a visible strip of the screen above. */
 export const SCROLLABLE_SHEET_DETENT = 0.85;
+/** A short sheet at large text: half the screen holds it, and the rest scrolls or drags up. */
+export const SHORT_SHEET_DETENTS = [0.5, 1];
 export const TOPIC_GRID_MIN_COLUMN_WIDTH = BASE_UNIT * 36;
 
 /** One corner treatment for both native form sheets and Gorhom bottom sheets. */

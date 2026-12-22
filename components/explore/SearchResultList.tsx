@@ -26,8 +26,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
   emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    paddingTop: LAYOUT.SPACING.XXLARGE,
   },
 });
 

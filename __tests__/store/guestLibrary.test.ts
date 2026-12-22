@@ -4,6 +4,7 @@ import { articleId } from '@/__tests__/helpers/ids';
 import { accountSwitched } from '@/store/accountActions';
 import {
   guestArticlesAdded,
+  guestArticlesRefreshed,
   guestArticleRemoved,
   guestImportRecorded,
   guestOrderChanged,
@@ -11,8 +12,10 @@ import {
 } from '@/store/guestLibrarySlice';
 import { rootReducer } from '@/store/rootReducer';
 import { setArabicFontSize, setDailyWordLimit } from '@/store/settingsSlice';
+import type { Article } from '@/types/articles.types';
 import type { BookmarkItem } from '@/types/bookmark.types';
 import {
+  guestBookmark,
   guestProgressRow,
   mergePlaylist,
   pendingGuestBookmarks,
@@ -74,4 +77,26 @@ test('device reading settings survive the account boundary and only forward prog
   expect(
     pendingGuestProgress(state.guestLibrary.progress, state.guestLibrary.imported['learner-a']),
   ).toMatchObject([{ article_id: id, last_sentence_read: 8 }]);
+});
+
+test('a new cover reaches a text saved before it, and an unchanged one is left alone', () => {
+  const article = (id: number, image_url: string) =>
+    ({ id: articleId(id), image_url, article_sentences: [{ id: 1 }] }) as unknown as Article;
+  const before = rootReducer(
+    undefined,
+    guestArticlesAdded([
+      guestBookmark(article(1, 'old.jpg'), addedAt),
+      guestBookmark(article(2, 'same.jpg'), addedAt),
+    ]),
+  );
+  const catalogue = [article(1, 'new.jpg'), article(2, 'same.jpg'), article(3, 'other.jpg')];
+  const after = rootReducer(before, guestArticlesRefreshed(catalogue));
+  expect(after.guestLibrary.bookmarks.map(row => row.articles.image_url)).toEqual([
+    'new.jpg',
+    'same.jpg',
+  ]);
+  expect(after.guestLibrary.bookmarks[0]?.added_at).toBe(addedAt);
+  expect(rootReducer(after, guestArticlesRefreshed(catalogue)).guestLibrary).toBe(
+    after.guestLibrary,
+  );
 });

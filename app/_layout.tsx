@@ -1,6 +1,8 @@
 import type * as PreviewModule from '@/components/dev/DesignPreview';
 import { registerAccountStorageReset } from '@/services/accountLifecycle';
 import { AccountTeardownGate } from '@/components/providers/AccountTeardownGate';
+import { PaintedThemeProvider } from '@/components/providers/PaintedTheme';
+import { RootToastProvider } from '@/components/providers/RootToastProvider';
 import { resetAccountPersistence } from '@/store/resetAccountPersistence';
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import * as Sentry from '@sentry/react-native';
@@ -49,7 +51,6 @@ import { TabSheetHost } from '@/components/ui/TabSheet';
 import {
   AuthProvider,
   FSRSDataProvider,
-  ToastProvider,
   TutorialProvider,
   VoiceGradingProvider,
 } from '@/components/providers';
@@ -767,28 +768,30 @@ export default Sentry.wrap(function RootLayout() {
     <GestureHandlerRootView style={styles.gestureRoot}>
       <Provider store={store}>
         <PersistGate loading={PERSIST_GATE_LOADING} persistor={persistor}>
-          <AccountTeardownGate>
-            <PersistQueryClientProvider
-              client={queryClient}
-              persistOptions={PERSISTENCE_OPTIONS}
-              onSuccess={resumePausedMutationsOnRestore}
-            >
-              <AuthProvider>
-                {/* initialMetrics seeds the insets synchronously from the native side,
-                  so the first frame is laid out with real safe areas instead of
-                  zeros that get corrected a frame later. */}
-                <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-                  <TutorialProvider>
-                    <ToastProvider>
-                      <Sentry.ErrorBoundary fallback={renderSentryFallback}>
-                        <AppContent />
-                      </Sentry.ErrorBoundary>
-                    </ToastProvider>
-                  </TutorialProvider>
-                </SafeAreaProvider>
-              </AuthProvider>
-            </PersistQueryClientProvider>
-          </AccountTeardownGate>
+          <PaintedThemeProvider>
+            <AccountTeardownGate>
+              <PersistQueryClientProvider
+                client={queryClient}
+                persistOptions={PERSISTENCE_OPTIONS}
+                onSuccess={resumePausedMutationsOnRestore}
+              >
+                <AuthProvider>
+                  {/* initialMetrics seeds the insets synchronously from the native side,
+                    so the first frame is laid out with real safe areas instead of
+                    zeros that get corrected a frame later. */}
+                  <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+                    <TutorialProvider>
+                      <RootToastProvider>
+                        <Sentry.ErrorBoundary fallback={renderSentryFallback}>
+                          <AppContent />
+                        </Sentry.ErrorBoundary>
+                      </RootToastProvider>
+                    </TutorialProvider>
+                  </SafeAreaProvider>
+                </AuthProvider>
+              </PersistQueryClientProvider>
+            </AccountTeardownGate>
+          </PaintedThemeProvider>
         </PersistGate>
       </Provider>
     </GestureHandlerRootView>

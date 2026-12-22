@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react-native';
-import { Appearance } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 
 import { Theme } from '@/constants/colors';
-import { useSystemUITheme } from '@/hooks/theme/useSystemUITheme';
+import { useAndroidAccentRefresh, useSystemUITheme } from '@/hooks/theme/useSystemUITheme';
 
 let mockStoredTheme: Theme = Theme.Dark;
 jest.mock('@/store/hooks', () => ({
@@ -19,5 +19,16 @@ describe('useSystemUITheme', () => {
     mockStoredTheme = Theme.Sepia;
     await rerender({});
     expect(setColorScheme).toHaveBeenLastCalledWith('light');
+  });
+
+  test('a search field gets its accent back after WebView reset the activity', async () => {
+    const setColorScheme = jest.mocked(Appearance.setColorScheme);
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    mockStoredTheme = Theme.Dark;
+    setColorScheme.mockClear();
+    await renderHook(() => useAndroidAccentRefresh());
+    // Asking for the mode Android already holds does nothing; it is let go of first.
+    expect(setColorScheme.mock.calls).toEqual([['unspecified'], ['dark']]);
+    os.restore();
   });
 });

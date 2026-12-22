@@ -19,7 +19,7 @@ export default function AuthScreen(): JSX.Element {
   const { saveIntent, mode } = useLocalSearchParams<{ saveIntent?: string; mode?: string }>();
   const creating = mode === 'sign-up';
   const choiceTitle = creating ? STRINGS.CREATE_ACCOUNT_TITLE : STRINGS.SIGN_IN_TITLE;
-  const formTitle = form === 'sign-up' ? STRINGS.SIGN_UP_TITLE : STRINGS.SIGN_IN_TITLE;
+  const formTitle = form === 'sign-up' ? STRINGS.CREATE_ACCOUNT_TITLE : STRINGS.SIGN_IN_TITLE;
   const pending = usePendingReaderSave();
   const matchingIntent =
     pending?.phase === 'auth' && pending.id === saveIntent ? pending.id : undefined;

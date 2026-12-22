@@ -60,12 +60,19 @@ export interface FirstReview {
 const queue = createSerialQueue();
 const key = (owner: string) => scopedKey(STORAGE_KEYS.FIRST_REVIEWS, owner);
 
+// What the last read found, for a first frame that cannot wait for storage.
+const latest = new Map<string, FirstReview | undefined>();
+
 async function read(owner: string): Promise<FirstReview[]> {
   const raw = await AsyncStorage.getItem(key(owner));
-  if (!raw) return [];
-  const rows = JSON.parse(raw) as FirstReview[];
-  return rows.filter(r => r.owner === owner);
+  const rows = raw ? (JSON.parse(raw) as FirstReview[]).filter(r => r.owner === owner) : [];
+  latest.set(owner, rows[0]);
+  return rows;
 }
+
+/** The newest first review if storage has been read, `undefined` while it has not. */
+export const peekFirstReview = (owner: string) =>
+  latest.has(owner) ? { review: latest.get(owner) } : undefined;
 export const resumeFirstReview = (owner: string, root?: RootId) =>
   queue(async () => (await read(owner)).find(r => !root || r.word.rootId === root));
 
@@ -98,6 +105,7 @@ export async function startFirstReview(save: ReaderSave) {
     if (existing) return existing;
     const next: FirstReview = { id: save.id, owner, word, version: 0, step: 'recall' };
     await AsyncStorage.setItem(key(owner), JSON.stringify([next, ...rows]));
+    latest.set(owner, next);
     event(next, EVENTS.REVIEW_SESSION_STARTED, { word_count: 1, $insert_id: next.id + '-started' });
     return next;
   });
@@ -118,6 +126,7 @@ async function change(review: FirstReview, patch: Partial<FirstReview>) {
     const next = { ...current, ...patch, version: current.version + 1 };
     rows[i] = next;
     await AsyncStorage.setItem(key(review.owner), JSON.stringify(rows));
+    latest.set(review.owner, rows[0]);
     return next;
   });
 }
@@ -231,5 +240,6 @@ export async function leaveFirstReview(review: FirstReview) {
     const remaining = rows.filter(r => r.id !== review.id || r.version !== review.version);
     if (remaining.length) await AsyncStorage.setItem(key(review.owner), JSON.stringify(remaining));
     else await AsyncStorage.removeItem(key(review.owner));
+    latest.set(review.owner, remaining[0]);
   });
 }

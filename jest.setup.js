@@ -596,6 +596,7 @@ jest.mock('react-native', () => {
       removeListener: jest.fn(),
       removeAllListeners: jest.fn(),
       dismiss: jest.fn(),
+      isVisible: () => false,
     },
 
     // Layout measurement

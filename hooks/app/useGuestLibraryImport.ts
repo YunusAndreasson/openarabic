@@ -1,11 +1,11 @@
-import { useMutation, useQueryClient, onlineManager } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, onlineManager } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 import { AppState } from 'react-native';
 
-import { readingProgressQueries } from '@/constants/queries';
+import { articleQueries, readingProgressQueries } from '@/constants/queries';
 import { ReadingProgressService } from '@/services/readingProgress';
 import { checkAuthentication } from '@/services/supabase';
-import { guestImportRecorded } from '@/store/guestLibrarySlice';
+import { guestArticlesRefreshed, guestImportRecorded } from '@/store/guestLibrarySlice';
 import { useAppSelector } from '@/store/hooks';
 import { setCustomOrder } from '@/store/playlistSlice';
 import { store } from '@/store/store';
@@ -109,6 +109,11 @@ export function GuestLibraryImport({ owner }: { owner?: string }) {
   });
 
   const { bookmarks, progress } = library;
+  const { data: catalogue } = useQuery({ ...articleQueries.all(), enabled: bookmarks.length > 0 });
+  useEffect(() => {
+    if (catalogue) store.dispatch(guestArticlesRefreshed(catalogue));
+  }, [catalogue]);
+
   useEffect(() => {
     if (!owner) return;
     const lifetime = new AbortController();

@@ -197,9 +197,12 @@ const MiniPlayerComponent = ({
             {getAuthorDisplayName(article.author) || article.category}
           </ThemedText>
           <View style={styles.playback}>
-            <ThemedText colorName="secondaryText" style={styles.clock} type="caption">
-              {timeDisplay}
-            </ThemedText>
+            {/* A track still loading has no length: "0:00 / 0:00" said it was empty. */}
+            {duration > 0 && (
+              <ThemedText colorName="secondaryText" style={styles.clock} type="caption">
+                {timeDisplay}
+              </ThemedText>
+            )}
             {queueDisplay && (
               <ThemedText colorName="secondaryText" style={styles.clock} type="caption">
                 {queueDisplay}

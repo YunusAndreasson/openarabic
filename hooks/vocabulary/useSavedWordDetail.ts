@@ -112,7 +112,9 @@ export function useSavedWordDetail(
   const { arabicText, englishText } = getRootLemma({ root });
 
   const savedRootIds = new Set((allWords ?? []).map(saved => saved.root_id));
-  const canOpenFamilyMember = (memberRootId: RootId) => savedRootIds.has(memberRootId);
+  // Never the word itself: its own family lists it, and that row reopened the page.
+  const canOpenFamilyMember = (memberRootId: RootId) =>
+    memberRootId !== rootId && savedRootIds.has(memberRootId);
 
   return {
     word,

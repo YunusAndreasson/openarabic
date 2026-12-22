@@ -164,4 +164,12 @@ describe('useExploreRails', () => {
 
     expect(result.current).toEqual({ lead: null, featured: [], discovery: [] });
   });
+
+  test('a deep dive takes eight minutes or more', async () => {
+    const texts = [article(1, 5, 28), article(2, 5, 29), article(3, 5, 60), article(4, 5, 16)];
+    mockProgress.set(4, { last_sentence_read: 4, total_sentences: 16, updated_at: '2026-10-01' });
+    const { result } = await renderHook(() => useExploreRails(texts, 1, false));
+    const deepDives = result.current.discovery.find(rail => rail.key === 'long-reads');
+    expect(deepDives?.items.map(item => item.article.id).sort()).toEqual([2, 3]);
+  });
 });

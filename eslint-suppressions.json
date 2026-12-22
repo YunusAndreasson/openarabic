@@ -738,11 +738,6 @@
       "count": 2
     }
   },
-  "hooks/playlist/useSortedEnhancedTracks.ts": {
-    "mobile/compiler-memoization": {
-      "count": 2
-    }
-  },
   "hooks/practice/useAddCommonWords.ts": {
     "mobile/compiler-memoization": {
       "count": 1

@@ -3,13 +3,18 @@ import { useCallback, useEffect, useState, type JSX } from 'react';
 
 import { HeaderTextButton } from '@/components/ui';
 import { PRACTICE_DUE_WORDS_LIMIT } from '@/constants/queries';
-import { resumeFirstReview } from '@/services/firstReview';
+import { peekFirstReview, resumeFirstReview, type FirstReview } from '@/services/firstReview';
 import { getSingleWordReviewRoute } from '@/utils/routeBuilders';
 import type { RootId } from '@/types/branded.types';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useAuth } from '@/hooks/auth';
 import { useDueWordsCount, useHasStudyWords } from '@/hooks/vocabulary/useFSRSQueries';
+
+const lookedUp = (owner: string, review: FirstReview | undefined) => ({
+  owner,
+  root: review && review.step !== 'complete' ? review.word.rootId : undefined,
+});
 
 /**
  * The Practice tab's `headerRight` — starts a review session.
@@ -27,18 +32,18 @@ export function ReviewButton(): JSX.Element | null {
   const userId = session?.user?.id;
 
   const focused = useIsFocused();
-  const [pending, setPending] = useState<{ owner: string; root?: RootId }>();
+  // The app preloader has usually read this by now. Waiting for storage here
+  // put Start in the header a moment after the rest of the screen.
+  const [pending, setPending] = useState<{ owner: string; root?: RootId } | undefined>(() => {
+    const known = userId ? peekFirstReview(userId) : undefined;
+    return userId && known ? lookedUp(userId, known.review) : undefined;
+  });
   useEffect(() => {
     if (!focused || !userId) return;
     let active = true;
     void resumeFirstReview(userId)
       .then(review => {
-        if (active) {
-          setPending({
-            owner: userId,
-            root: review && review.step !== 'complete' ? review.word.rootId : undefined,
-          });
-        }
+        if (active) setPending(lookedUp(userId, review));
       })
       .catch(() => {
         if (active) setPending({ owner: userId });

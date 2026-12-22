@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useCallback } from 'react';
 
+import { TabThemeProvider } from '@/components/providers/PaintedTheme';
 import { STRINGS } from '@/constants/strings';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useColors } from '@/hooks/theme/useColors';
@@ -9,7 +10,7 @@ import { createNavigationOptions, createTabHeaderOptions } from '@/utils/navigat
 
 export const unstable_settings = { anchor: 'index' };
 
-export default function AccountLayout() {
+function AccountStack() {
   const colors = useColors();
   const { user } = useAuth();
 
@@ -43,5 +44,13 @@ export default function AccountLayout() {
       <Stack.Screen name="privacy" options={screenOptions(STRINGS.PRIVACY_POLICY)} />
       <Stack.Screen name="legal" options={screenOptions(STRINGS.LEGAL_ATTRIBUTIONS)} />
     </Stack>
+  );
+}
+
+export default function AccountLayout() {
+  return (
+    <TabThemeProvider>
+      <AccountStack />
+    </TabThemeProvider>
   );
 }

@@ -67,6 +67,7 @@ jest.mock('@/hooks/theme/useColors', () => ({
   useColors: () => ({ background: '#000' }),
 }));
 
+jest.mock('@/hooks/theme/useSkiaFonts', () => ({ useSkiaFonts: jest.fn() }));
 jest.mock('@/store/hooks', () => ({
   useAppSelectorShallow: () => false,
 }));

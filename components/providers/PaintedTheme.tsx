@@ -1,0 +1,42 @@
+import { useIsFocused } from 'expo-router';
+import {
+  startTransition,
+  use,
+  useDeferredValue,
+  useEffect,
+  useState,
+  type PropsWithChildren,
+} from 'react';
+
+import type { Theme } from '@/constants/colors';
+import { PaintedThemeContext, useSelectedTheme } from '@/hooks/theme/useThemeDetection';
+
+/**
+ * Repaints the app in the chosen theme without blocking the tap that chose it.
+ *
+ * Every themed component used to subscribe to the store, and a store change
+ * renders synchronously: the picker froze on its pressed row until every mounted
+ * screen had repainted. The deferred value renders in slices instead, so the
+ * picker's own tick moves at once and the new theme lands in one piece.
+ */
+export function PaintedThemeProvider({ children }: PropsWithChildren) {
+  const theme = useDeferredValue(useSelectedTheme());
+  return <PaintedThemeContext value={theme}>{children}</PaintedThemeContext>;
+}
+
+/**
+ * One tab's theme. A tab out of sight repaints after the one in view, so the
+ * learner waits for a single screen rather than four. Opening it before then
+ * paints it at once.
+ */
+export function TabThemeProvider({ children }: PropsWithChildren) {
+  const focused = useIsFocused();
+  const painted = use(PaintedThemeContext);
+  const [held, setHeld] = useState<Theme | null>(painted);
+
+  useEffect(() => {
+    startTransition(() => setHeld(painted));
+  }, [painted]);
+
+  return <PaintedThemeContext value={focused ? painted : held}>{children}</PaintedThemeContext>;
+}

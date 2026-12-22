@@ -1,7 +1,9 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type { ReadingProgress } from '@/services/readingProgress';
+import type { Article } from '@/types/articles.types';
 import type { BookmarkItem } from '@/types/bookmark.types';
+import { guestBookmark } from '@/utils/guestLibrary';
 
 export interface GuestImportReceipt {
   bookmarks: Record<number, string>;
@@ -34,6 +36,20 @@ const guestLibrary = createSlice({
         return true;
       });
       state.bookmarks.unshift(...additions);
+    },
+    /**
+     * A guest's save carries its own copy of the article, so it opens offline.
+     * Renewed from the catalogue, or a new cover or title would never reach it.
+     */
+    guestArticlesRefreshed(state, { payload }: PayloadAction<readonly Article[]>) {
+      const catalogue = new Map<number, Article>(payload.map(article => [article.id, article]));
+      for (const item of state.bookmarks) {
+        const article = catalogue.get(item.article_id);
+        if (!article) continue;
+        const { articles } = guestBookmark(article, item.added_at);
+        // Left alone when nothing changed, so a launch does not rewrite storage.
+        if (JSON.stringify(articles) !== JSON.stringify(item.articles)) item.articles = articles;
+      }
     },
     guestArticleRemoved(state, { payload }: PayloadAction<number>) {
       state.bookmarks = state.bookmarks.filter(item => item.article_id !== payload);
@@ -71,6 +87,7 @@ const guestLibrary = createSlice({
 
 export const {
   guestArticlesAdded,
+  guestArticlesRefreshed,
   guestArticleRemoved,
   guestOrderChanged,
   guestProgressAdvanced,

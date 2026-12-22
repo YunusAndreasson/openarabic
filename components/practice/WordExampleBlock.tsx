@@ -94,33 +94,38 @@ const WordExampleBlockComponent = ({
     </>
   );
 
-  const blockStyle = [
-    styles.block,
-    showDivider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  ];
-
-  if (!canOpen) {
-    return <View style={blockStyle}>{body}</View>;
-  }
-
   return (
-    <Pressable
-      accessibilityLabel={STRINGS.WORD_EXAMPLE_OPEN_A11Y.replace('{title}', article.title)}
-      accessibilityRole="link"
-      style={({ pressed }) => [
-        blockStyle,
-        pressed && { backgroundColor: pressedWash(colors.text) },
-      ]}
-      onPress={handlePress}
-    >
-      {body}
-    </Pressable>
+    <>
+      {showDivider ? <View style={[styles.divider, { backgroundColor: colors.border }]} /> : null}
+      {canOpen ? (
+        <Pressable
+          accessibilityLabel={STRINGS.WORD_EXAMPLE_OPEN_A11Y.replace('{title}', article.title)}
+          accessibilityRole="link"
+          style={({ pressed }) => [
+            styles.block,
+            pressed && { backgroundColor: pressedWash(colors.text) },
+          ]}
+          onPress={handlePress}
+        >
+          {body}
+        </Pressable>
+      ) : (
+        <View style={styles.block}>{body}</View>
+      )}
+    </>
   );
 };
 
 const styles = StyleSheet.create({
+  // Outset by the inset its own lines carry, so they start on the same column as
+  // the section title above and the pressed wash still has room around them.
   block: {
+    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    marginHorizontal: -LAYOUT.SPACING.MEDIUM,
     paddingVertical: LAYOUT.SPACING.MEDIUM,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
   },
   source: {
     flexDirection: 'row',

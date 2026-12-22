@@ -452,9 +452,7 @@ export const STRINGS = {
   // Sign In screen
   SIGN_IN_TITLE: 'Sign in',
   AUTH_BACK_TO_OPTIONS: 'Back to account options',
-  // Sign Up screen
   CREATE_ACCOUNT_TITLE: 'Create account',
-  SIGN_UP_TITLE: 'Sign up',
   CATEGORY: 'Category',
   // Category display names with proper transliteration and English subtitles
   CATEGORIES: {
@@ -510,7 +508,7 @@ export const STRINGS = {
   // Article section headings (for progress-based sorting)
   CONTINUE_READING: 'Continue reading',
   /** An article's estimated reading time, in its metadata line. */
-  READING_TIME_MINUTES: '{minutes} min',
+  READING_TIME_MINUTES: '{minutes}\u00A0min',
   MORE_FROM_AUTHOR: 'More from {author}',
   MORE_FROM_CATEGORY: 'More in {category}',
   SOURCE_BOOK: 'Source: {book}',

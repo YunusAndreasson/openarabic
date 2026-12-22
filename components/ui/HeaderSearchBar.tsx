@@ -3,6 +3,7 @@ import type { JSX, RefObject } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
 
 import { useColors } from '@/hooks/theme/useColors';
+import { useAndroidAccentRefresh } from '@/hooks/theme/useSystemUITheme';
 
 interface HeaderSearchBarProps {
   readonly placeholder: string;
@@ -29,6 +30,7 @@ export function HeaderSearchBar({
   autoFocus,
 }: HeaderSearchBarProps): JSX.Element {
   const colors = useColors();
+  useAndroidAccentRefresh();
 
   return (
     <Stack.SearchBar

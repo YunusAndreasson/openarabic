@@ -16,12 +16,17 @@ jest.mock('@/hooks/vocabulary/useFSRSQueries', () => ({
   useDueWordsCount: () => mockDue,
   useHasStudyWords: () => mockSaved,
 }));
-jest.mock('@/services/firstReview', () => ({ resumeFirstReview: () => mockResume() }));
+let mockKnown: { review: undefined } | undefined;
+jest.mock('@/services/firstReview', () => ({
+  peekFirstReview: () => mockKnown,
+  resumeFirstReview: () => mockResume(),
+}));
 
 describe('Practice header', () => {
   beforeEach(() => {
     mockDue = 0;
     mockSaved = true;
+    mockKnown = undefined;
     mockResume.mockResolvedValue(undefined);
   });
 
@@ -30,6 +35,14 @@ describe('Practice header', () => {
     const view = await render(<ReviewButton />);
     await fireEvent.press(await view.findByLabelText('Start'));
     expect(router.push).toHaveBeenCalledWith(ROUTE_PATHS.REVIEW);
+  });
+
+  test('Start is there from the first frame once the preloader has looked', async () => {
+    mockDue = 3;
+    mockKnown = { review: undefined };
+    mockResume.mockReturnValue(new Promise(() => undefined));
+    const view = await render(<ReviewButton />);
+    expect(view.getByLabelText('Start')).toBeTruthy();
   });
 
   test('Continue resumes the unfinished first word even with no other words due', async () => {

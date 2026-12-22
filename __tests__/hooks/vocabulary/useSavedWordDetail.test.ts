@@ -114,5 +114,7 @@ describe('useSavedWordDetail', () => {
 
     expect(result.current.canOpenFamilyMember(rootId(7))).toBe(true);
     expect(result.current.canOpenFamilyMember(rootId(8))).toBe(false);
+    // The word itself is in its own family; its row must not reopen this page.
+    expect(result.current.canOpenFamilyMember(rootId(42))).toBe(false);
   });
 });

@@ -19,6 +19,7 @@ import { useAppSelector } from '@/store/hooks';
 import { selectArabicFont } from '@/store/settingsSlice';
 import type { TextTypeName, ThemedTextProps } from '@/types/ui/text.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
+import { androidLineHeight } from '@/utils/androidLineHeight';
 
 /**
  * The ink a type takes when the caller names none.
@@ -183,6 +184,24 @@ function AndroidTruncatedText({ children, style, ...rest }: TextProps) {
   );
 }
 
+/** Large text on Android keeps the line height it was designed with. */
+function useScaledLineHeight(
+  style: StyleProp<TextStyle>,
+  { allowFontScaling, maxFontSizeMultiplier }: TextProps,
+): StyleProp<TextStyle> {
+  const { fontScale } = useWindowDimensions();
+  if (Platform.OS !== 'android' || fontScale <= 1 || allowFontScaling === false) return style;
+  const { fontSize, lineHeight } = StyleSheet.flatten(style) ?? {};
+  if (!fontSize || !lineHeight) return style;
+  const scaled = androidLineHeight(
+    fontSize,
+    lineHeight,
+    fontScale,
+    maxFontSizeMultiplier || undefined,
+  );
+  return [style, { lineHeight: scaled }];
+}
+
 const WEIGHT_FONT_MAP = {
   bold: FONTS.ENGLISH_BOLD,
   normal: FONTS.ENGLISH,
@@ -276,13 +295,14 @@ function ArabicThemedText({
     align,
     style,
   ]);
+  const scaledStyle = useScaledLineHeight(finalStyle, rest);
 
   return (
     <Text
       accessibilityLanguage="ar"
       ellipsizeMode={ellipsizeMode}
       numberOfLines={numberOfLines}
-      style={finalStyle}
+      style={scaledStyle}
       {...rest}
     />
   );
@@ -318,6 +338,7 @@ function LatinThemedText({
       style,
     ].filter(Boolean);
   }, [colors, colorName, skipDefaultColor, type, weight, align, style]);
+  const scaledStyle = useScaledLineHeight(finalStyle, rest);
 
   // Text that shrinks to fit is never truncated.
   const truncates = numberOfLines !== undefined && !rest.adjustsFontSizeToFit;
@@ -327,7 +348,7 @@ function LatinThemedText({
     <TextComponent
       ellipsizeMode={ellipsizeMode}
       numberOfLines={numberOfLines}
-      style={finalStyle}
+      style={scaledStyle}
       {...rest}
     />
   );

@@ -5,7 +5,6 @@ import { memo, useCallback, useEffect, useMemo } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import type { RenderItemParams } from 'react-native-draggable-flatlist';
 import DraggableFlatList from 'react-native-draggable-flatlist';
-import Animated, { FadeOut } from 'react-native-reanimated';
 
 import { SavedEmptyState, PlaylistItemCard } from '@/components/playlist';
 import { useToast } from '@/components/providers';
@@ -84,21 +83,19 @@ const PlaylistListItem = memo(
       : getArticleMetadata(item.articles);
 
     return (
-      <Animated.View exiting={FadeOut.duration(TIMING_CONFIG.FAST.duration)}>
-        <PlaylistItemCard
-          title={item.articles.title}
-          secondaryText={authorCategoryText}
-          editMode={editMode}
-          isBeingDragged={_isBeingDragged}
-          onDelete={handleDelete}
-          // Entire row triggers article navigation when not in edit mode
-          onPress={!editMode ? handlePress : undefined}
-          imageUrl={generateStorageUrl('images', item.articles.image_url)}
-          articleId={item.article_id}
-          dragHandleProps={dragHandleProps}
-          isNowPlaying={isNowPlaying}
-        />
-      </Animated.View>
+      <PlaylistItemCard
+        title={item.articles.title}
+        secondaryText={authorCategoryText}
+        editMode={editMode}
+        isBeingDragged={_isBeingDragged}
+        onDelete={handleDelete}
+        // Entire row triggers article navigation when not in edit mode
+        onPress={!editMode ? handlePress : undefined}
+        imageUrl={generateStorageUrl('images', item.articles.image_url)}
+        articleId={item.article_id}
+        dragHandleProps={dragHandleProps}
+        isNowPlaying={isNowPlaying}
+      />
     );
   },
   (prevProps, nextProps) => {

@@ -27,6 +27,7 @@ import { SearchInput } from '@/components/primitives/SearchInput';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedInput } from '@/components/primitives/ThemedInput';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { PaintedThemeProvider } from '@/components/providers/PaintedTheme';
 import { ReviewActionButton } from '@/components/review/ReviewActionButton';
 import { ReviewGradeBar } from '@/components/review/ReviewGradeBar';
 import { VoiceListeningIndicator } from '@/components/review/VoiceListeningIndicator';
@@ -150,7 +151,9 @@ function PreviewSession({ close }: { close: () => void }) {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
       <Provider store={store}>
-        <Gallery close={close} />
+        <PaintedThemeProvider>
+          <Gallery close={close} />
+        </PaintedThemeProvider>
       </Provider>
     </SafeAreaView>
   );

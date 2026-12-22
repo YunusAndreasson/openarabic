@@ -8,7 +8,7 @@ import { ResponsiveSheetScreen } from '@/components/common/ResponsiveSheetScreen
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
-import { LAYOUT } from '@/constants/layout';
+import { LAYOUT, SHORT_SHEET_DETENTS } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useGlobalAudioState } from '@/hooks/audio/useGlobalAudioState';
 import { analytics } from '@/services/analytics';
@@ -16,8 +16,6 @@ import { formatSecondsToClock } from '@/utils/dateTimeUtils';
 
 const TIMER_OPTIONS = [5, 10, 15, 30, 45, 60] as const;
 const DEFAULT_SELECTED_MINUTES = 15;
-/** Six options and a button: half the screen holds them, and the rest scrolls or drags up. */
-const LARGE_TEXT_DETENTS = [0.5, 1];
 const COUNTDOWN_INTERVAL = 1000;
 
 function getRemainingSeconds(endTime: number): number {
@@ -81,7 +79,7 @@ export default function SleepTimerScreen(): JSX.Element {
   );
 
   return (
-    <ResponsiveSheetScreen largeTextDetents={LARGE_TEXT_DETENTS} testID="sleep-timer-sheet">
+    <ResponsiveSheetScreen largeTextDetents={SHORT_SHEET_DETENTS} testID="sleep-timer-sheet">
       <BottomSheetHeader title={STRINGS.SLEEP_TIMER} />
 
       {!showsCountdown ? (

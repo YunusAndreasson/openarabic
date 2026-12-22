@@ -10,6 +10,7 @@ import {
   PRACTICE_DUE_WORDS_LIMIT,
   readingProgressQueries,
 } from '@/constants/queries';
+import { resumeFirstReview } from '@/services/firstReview';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { articlesService } from '@/services/articles';
 import type { Article } from '@/types/articles.types';
@@ -127,6 +128,10 @@ export const useAppPreloader = (): AppPreloaderResult => {
     // Lock is handled by preloadAppData, no need to check here
 
     try {
+      // Local, so it costs nothing here: the Practice header knows whether to say
+      // Start or Continue before the tab first opens.
+      if (user?.id) void resumeFirstReview(user.id).catch(() => undefined);
+
       // Load static data first (categories, basic articles list).
       // `query()` with `staleTime: 'static'` serves an entry that already has
       // data and fetches one that does not — what the deprecated

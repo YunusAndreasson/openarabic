@@ -1,13 +1,28 @@
-import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMutationState, useQuery } from '@tanstack/react-query';
 
 import { audioQueries, gated } from '@/constants/queries';
 import { useReadingList } from '@/hooks/playlist/useReadingList';
 import { mergePlaylist } from '@/utils/guestLibrary';
+import { readingListRemoveMutation, type ReadingListVariables } from '@/utils/mutationDefaults';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useAppSelector } from '@/store/hooks';
 import { selectAudioLanguage } from '@/store/settingsSlice';
 import { sortByCustomOrder, sortByDateDesc } from '@/utils/sortingUtils';
+
+/** The first entry of each article, leaving out the `removed` ones. */
+function uniqueByArticle<T>(
+  items: readonly T[],
+  articleOf: (item: T) => number | string,
+  removed: readonly number[],
+): T[] {
+  const seen = new Set<number | string>(removed);
+  return items.filter(item => {
+    const article = articleOf(item);
+    if (seen.has(article)) return false;
+    seen.add(article);
+    return true;
+  });
+}
 
 /**
  * The reading list and its audio tracks, in the order the Playlist screen
@@ -34,26 +49,28 @@ export function useSortedEnhancedTracks() {
   // the account's. Falling back to it pinned old items above newer saves.
   const resolvedOrder = user ? customOrder : guestOrder;
 
-  const sortedReadingList = useMemo(() => {
-    if (!readingList.length) return [];
+  // A removed text leaves at once, not when the server and the refetch behind it
+  // have answered. The mutation is pending until both have, offline included, and
+  // a failed one hands the row back.
+  const removing = useMutationState({
+    filters: { mutationKey: readingListRemoveMutation.mutationKey, status: 'pending' },
+    select: mutation => mutation.state.variables as ReadingListVariables | undefined,
+  });
+  const removedIds = removing.flatMap(variables =>
+    variables && variables.userId === user?.id ? [variables.articleId] : [],
+  );
 
-    // Deduplicate while preserving order
-    const seen = new Set<number>();
-    const deduped = readingList.filter(item => {
-      if (seen.has(item.article_id)) return false;
-      seen.add(item.article_id);
-      return true;
-    });
-
-    // Sort by custom order with date fallback
-    const sorted = sortByCustomOrder(
-      deduped,
-      resolvedOrder,
-      item => item.article_id,
-      (a, b) => sortByDateDesc(a.added_at, b.added_at),
-    );
-    return user && pending.length ? mergePlaylist(pending, guestOrder, sorted) : sorted;
-  }, [readingList, resolvedOrder, pending, guestOrder, user]);
+  // By custom order, then newest first.
+  const sortedAccountList = sortByCustomOrder(
+    uniqueByArticle(readingList, item => item.article_id, removedIds),
+    resolvedOrder,
+    item => item.article_id,
+    (a, b) => sortByDateDesc(a.added_at, b.added_at),
+  );
+  const sortedReadingList =
+    user && pending.length && readingList.length
+      ? mergePlaylist(pending, guestOrder, sortedAccountList)
+      : sortedAccountList;
 
   const accountTracks = useQuery(
     gated(userId => audioQueries.tracks(userId, audioPreference), user?.id),
@@ -64,26 +81,20 @@ export function useSortedEnhancedTracks() {
   const enhancedTracksQuery = user && pending.length === 0 ? accountTracks : guestTracks;
   const { data: enhancedTracks = [] } = enhancedTracksQuery;
 
-  const sortedEnhancedTracks = useMemo(() => {
-    if (!enhancedTracks.length || !sortedReadingList.length) return enhancedTracks;
-
-    // Create position map from sorted reading list order
-    const readingListOrder = sortedReadingList.map(item => item.article_id);
-
-    // One track per article, like the list itself: the tracks are built from
-    // the raw reading list, which can hold an article twice.
-    const seen = new Set<number | string>();
-    return sortByCustomOrder(
-      enhancedTracks,
-      readingListOrder,
-      track => track.articleId || 0,
-    ).filter(track => {
-      const article = track.articleId ?? track.id;
-      if (seen.has(article)) return false;
-      seen.add(article);
-      return true;
-    });
-  }, [enhancedTracks, sortedReadingList]);
+  // One track per article, like the list itself: the tracks are built from the
+  // raw reading list, which can hold an article twice.
+  const uniqueTracks = uniqueByArticle(
+    enhancedTracks,
+    track => track.articleId ?? track.id,
+    removedIds,
+  );
+  const sortedEnhancedTracks = sortedReadingList.length
+    ? sortByCustomOrder(
+        uniqueTracks,
+        sortedReadingList.map(item => item.article_id),
+        track => track.articleId || 0,
+      )
+    : uniqueTracks;
 
   return { readingListQuery, sortedReadingList, enhancedTracksQuery, sortedEnhancedTracks };
 }

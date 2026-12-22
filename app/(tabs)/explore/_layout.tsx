@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import { useCallback, type JSX } from 'react';
 
 import { ExploreSearchButton } from '@/components/explore/ExploreSearchButton';
+import { TabThemeProvider } from '@/components/providers/PaintedTheme';
 import { TransparentHeaderButton } from '@/components/ui';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
@@ -41,7 +42,7 @@ const renderReadLaterButton = () => (
 
 export const unstable_settings = { anchor: 'index' };
 
-export default function LibraryLayout(): JSX.Element {
+function LibraryStack(): JSX.Element {
   const colors = useColors();
 
   return (
@@ -83,5 +84,13 @@ export default function LibraryLayout(): JSX.Element {
         )}
       />
     </Stack>
+  );
+}
+
+export default function LibraryLayout(): JSX.Element {
+  return (
+    <TabThemeProvider>
+      <LibraryStack />
+    </TabThemeProvider>
   );
 }

@@ -1,6 +1,19 @@
+import { createContext, use } from 'react';
+
 import { Theme } from '@/constants/colors';
 import { useAppSelector } from '@/store/hooks';
 import { selectTheme } from '@/store/themeSlice';
+
+/** The theme on screen, handed down by `PaintedThemeProvider`. */
+export const PaintedThemeContext = createContext<Theme | null>(null);
+
+/**
+ * The theme the learner has chosen. It leads the painted one by the moment a
+ * repaint takes, so only the controls that show the choice itself read it.
+ */
+export function useSelectedTheme(): Theme {
+  return useAppSelector(selectTheme);
+}
 
 /**
  * The theme the app is currently painting in.
@@ -19,7 +32,10 @@ import { selectTheme } from '@/store/themeSlice';
  * @returns the current theme (light/dark/sepia)
  */
 export function useCurrentTheme(): Theme {
-  return useAppSelector(selectTheme);
+  const painted = use(PaintedThemeContext);
+  // Under the provider the store must not answer: a store change renders every
+  // reader synchronously, which is what the provider exists to avoid.
+  return useAppSelector(state => painted ?? selectTheme(state));
 }
 
 /**

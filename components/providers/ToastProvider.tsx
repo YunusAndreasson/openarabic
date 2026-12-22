@@ -1,5 +1,14 @@
 import { Toast } from '@/components/ui/Toast';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Keyboard } from 'react-native';
 
 import { ToastType } from '@/types/enums';
 import { createRequiredContext } from '@/utils/createRequiredContext';
@@ -46,12 +55,19 @@ export const ToastProvider = ({
     key: 0,
   });
 
+  // Read when a toast is shown, not when the dock moves: `showToast` keeps its
+  // identity as the learner navigates, and a toast on screen stays where it is.
+  const dock = useRef(defaultPosition);
+  useLayoutEffect(() => {
+    dock.current = defaultPosition;
+  }, [defaultPosition]);
+
   const showToast = useCallback(
     (
       message: string,
       duration?: number,
       type: ToastType = ToastType.INFO,
-      position: 'top' | 'bottom' = defaultPosition,
+      position: 'top' | 'bottom' = Keyboard.isVisible() ? 'top' : dock.current,
     ) => {
       setToastState(prev => ({
         visible: true,
@@ -71,7 +87,7 @@ export const ToastProvider = ({
         key: prev.visible ? prev.key : prev.key + 1,
       }));
     },
-    [defaultPosition],
+    [],
   );
 
   const handleClose = useCallback(() => {
