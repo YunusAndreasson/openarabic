@@ -2,6 +2,7 @@ import { TransparentHeaderButton } from '@/components/ui';
 import { memo } from 'react';
 
 import { STRINGS } from '@/constants/strings';
+import { useColors } from '@/hooks/theme/useColors';
 import { useEditMode } from '@/hooks/ui/useEditMode';
 import type { EditModeType } from '@/store/editModeSlice';
 
@@ -23,12 +24,14 @@ const EditModeButtonComponent = ({ type }: EditModeButtonProps) => {
   // the toggle is a synchronous Redux dispatch: the store value is already the
   // new one on the next render, so there was nothing to be optimistic about.
   const { editMode, toggle } = useEditMode(type);
+  const colors = useColors();
 
   return (
     <TransparentHeaderButton
       accessibilityLabel={editMode ? STRINGS.EDIT_MODE_DONE_A11Y : STRINGS.EDIT_MODE_START_A11Y}
       // Icon: checkmark-circle when in edit mode, pencil when not
       icon={editMode ? 'checkmark-circle' : 'pencil'}
+      iconColor={editMode ? colors.tint : undefined}
       onPress={toggle}
     />
   );

@@ -341,7 +341,7 @@ function Controls() {
     <>
       <SettingsSection title="Reading">
         <SettingsCard
-          icon="notifications"
+          icon="notifications-outline"
           label="Daily reminder"
           subtitle="A nudge at the time you usually read"
           rightType="toggle"

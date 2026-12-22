@@ -1,7 +1,7 @@
-import { router, usePathname } from 'expo-router';
+import { router, usePathname, useSegments } from 'expo-router';
 import { memo } from 'react';
 
-import { ARTICLE_ROUTE_PREFIX, SHEET_ROUTE_PATHS } from '@/constants/routes';
+import { ARTICLE_ROUTE_PREFIX } from '@/constants/routes';
 import type { ArticleId } from '@/types/branded.types';
 import { getArticleRoute } from '@/utils/routeBuilders';
 import { useAudioProgress, useGlobalAudioState } from '@/hooks/audio/useGlobalAudioState';
@@ -25,32 +25,19 @@ export const GlobalMiniPlayer = memo(function GlobalMiniPlayer({
   const { position, duration } = useAudioProgress();
   const shouldShow = useShouldShowMiniPlayer();
   const pathname = usePathname();
+  const segments = useSegments();
 
-  // The article reader is `presentation: 'modal'`, so on iOS it is a separate
-  // view controller presented *above* the whole React root view. No zIndex can
-  // lift the root overlay over it, and the glass surface would sample the
-  // covered tab screen rather than what the user is looking at. The article
-  // screen therefore mounts its own `placement="screen"` instance, and the root
-  // one stands down so the two never overlap mid-dismiss.
-  const hostedByArticleScreen = placement === 'root' && pathname.startsWith(ARTICLE_ROUTE_PREFIX);
+  // The root overlay belongs to the tabs: it floats above their bar. Every other
+  // root route stands it down.
+  //   - The article reader mounts its own `placement="screen"` instance. On iOS a
+  //     modal is a view controller above the whole React root view, so no zIndex
+  //     could lift this one over it.
+  //   - On Android a modal or form sheet does not get a window of its own, so this
+  //     drew over the sheet's buttons, and over a review it hung in mid-air above
+  //     a tab bar that was not there.
+  const isOutsideTabs = placement === 'root' && segments[0] !== '(tabs)';
 
-  // The root-level `formSheet` routes (SHEET_ROUTES). Unlike the article
-  // reader's full `modal`, a formSheet does NOT get its own isolated view
-  // controller/window on Android, so the root overlay's zIndex still wins and
-  // draws on top of the sheet instead of behind it — e.g. the sleep timer's
-  // "Set timer" button sits right where the root card renders and becomes
-  // unreadable and hard to tap. All of these are reachable from a screen the
-  // root instance already covers (the mini player itself, or a Practice stat
-  // card), so there is nothing lost by standing the root instance down while
-  // one is open.
-  const hostedByFormSheet = placement === 'root' && SHEET_ROUTE_PATHS.has(pathname);
-
-  if (
-    hostedByArticleScreen ||
-    hostedByFormSheet ||
-    !shouldShow ||
-    !globalAudioState.currentArticle
-  ) {
+  if (isOutsideTabs || !shouldShow || !globalAudioState.currentArticle) {
     return null;
   }
 

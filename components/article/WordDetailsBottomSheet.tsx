@@ -362,11 +362,9 @@ export function WordDetailsBottomSheet({
                 <View style={styles.practiceAction}>
                   <ThemedButton
                     title={
-                      isStudyStateLoading || isToggling
-                        ? STRINGS.LOADING_GENERIC
-                        : optimisticIsInStudyList
-                          ? STRINGS.REMOVE_FROM_PRACTICE
-                          : STRINGS.ADD_TO_PRACTICE
+                      optimisticIsInStudyList
+                        ? STRINGS.REMOVE_FROM_PRACTICE
+                        : STRINGS.ADD_TO_PRACTICE
                     }
                     variant={optimisticIsInStudyList ? 'outlined' : 'filled'}
                     // ThemedButton fires the press haptic itself — its default,
@@ -374,7 +372,7 @@ export function WordDetailsBottomSheet({
                     // manual selectionFeedback() on top of the button's own, so
                     // one save buzzed twice.
                     onPress={handleAddToStudy}
-                    disabled={isStudyStateLoading || isToggling}
+                    loading={isStudyStateLoading || isToggling}
                     fullWidth
                     allowTitleWrap
                   />
@@ -423,7 +421,7 @@ WordDetailsBottomSheet.displayName = 'WordDetailsBottomSheet';
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: LAYOUT.SPACING.XLARGE,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     paddingTop: LAYOUT.SPACING.MEDIUM,
   },
   titleSection: {

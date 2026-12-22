@@ -44,6 +44,7 @@ import interSemiBold from '@/assets/fonts/Inter-SemiBold.ttf';
 import interBold from '@/assets/fonts/Inter-Bold.ttf';
 import { AudioErrorBoundary, GlobalMiniPlayer } from '@/components/audio';
 import { AppErrorFallback, ScreenErrorFallback } from '@/components/common';
+import { TabSheetHost } from '@/components/ui/TabSheet';
 import {
   AuthProvider,
   FSRSDataProvider,
@@ -102,10 +103,12 @@ import { retryWhileOnline } from '@/utils/queryRetry';
 export const unstable_settings = { anchor: '(tabs)' };
 
 const FADE_ROUTE_OPTIONS = { animation: 'fade' } as const;
-const AUTH_ROUTE_OPTIONS: NativeStackNavigationOptions =
-  Platform.OS === 'android'
-    ? { presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }
-    : { presentation: 'modal' };
+// A page of its own on both platforms. As a full-height form sheet, Android
+// cleared the status bar twice: once for the sheet, once for the header in it.
+const AUTH_ROUTE_OPTIONS: NativeStackNavigationOptions = {
+  presentation: 'modal',
+  ...(Platform.OS === 'android' && { animation: 'slide_from_bottom' }),
+};
 
 // The expo-font config plugin (app.json) embeds all fonts natively on both
 // platforms, so useFonts gets an empty map that resolves immediately and the
@@ -425,9 +428,10 @@ function AppContent() {
         primary: colors.tint,
         card: colors.background,
         background: colors.background,
+        text: colors.text,
       },
     };
-  }, [isDark, colors.tint, colors.background]);
+  }, [isDark, colors.tint, colors.background, colors.text]);
 
   // Handle preloading app data - start when auth is ready
   useEffect(() => {
@@ -664,8 +668,7 @@ function AppContent() {
                       headerShown: false,
                     })}
                   />
-                  {/* The form sheets, from the one table that also tells the
-                      MiniPlayer to stand down (SHEET_ROUTES). Stack.Protected
+                  {/* The form sheets, from one table (SHEET_ROUTES). Stack.Protected
                       walks its children with Children.forEach, so the array
                       flattens like any other children. */}
                   {Object.entries(SHEET_ROUTES)
@@ -694,6 +697,7 @@ function AppContent() {
 
               {/* Audio overlays are isolated to prevent root re-renders on audio ticks */}
               <AudioOverlays />
+              <TabSheetHost />
               {DesignPreview && <DesignPreview />}
 
               <StatusBar style={isDark ? 'light' : 'dark'} />

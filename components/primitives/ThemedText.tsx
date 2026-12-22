@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { StyleProp, TextStyle } from 'react-native';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
 import type { SolidColorName } from '@/constants/colors';
 import { FONTS } from '@/constants/fonts';
@@ -132,6 +132,14 @@ const BASE_STYLE_MAP = {
 } as const;
 
 /** Maps semantic weight names to the Inter families bundled in assets/fonts. */
+/**
+ * Android measures a line it is about to truncate without its tracking, so the
+ * type scale's negative tracking cut the ellipsis short ("N.." and a sliver).
+ * Text that may truncate is set untracked there.
+ */
+const UNTRACKED = { letterSpacing: 0 } as const;
+const CLIPS_TRACKED_ELLIPSIS = Platform.OS === 'android';
+
 const WEIGHT_FONT_MAP = {
   bold: FONTS.ENGLISH_BOLD,
   normal: FONTS.ENGLISH,
@@ -262,11 +270,12 @@ function LatinThemedText({
     return [
       baseStyle,
       textColor && { color: textColor },
+      CLIPS_TRACKED_ELLIPSIS && numberOfLines !== undefined && UNTRACKED,
       weight && { fontFamily: WEIGHT_FONT_MAP[weight] },
       align && { textAlign: align },
       style,
     ].filter(Boolean);
-  }, [colors, colorName, skipDefaultColor, type, weight, align, style]);
+  }, [colors, colorName, skipDefaultColor, type, numberOfLines, weight, align, style]);
 
   return (
     <Text

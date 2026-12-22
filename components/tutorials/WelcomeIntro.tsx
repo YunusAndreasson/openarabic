@@ -84,7 +84,7 @@ function VoiceChoice() {
   return (
     <View style={styles.voiceChoice}>
       <SettingsCard
-        icon="mic"
+        icon="mic-outline"
         label={STRINGS.SPEAK_ANSWER}
         subtitle={STRINGS.ONBOARDING_VOICE_DOWNLOAD}
         rightType="toggle"

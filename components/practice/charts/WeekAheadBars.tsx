@@ -7,9 +7,9 @@ import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanim
 import { TIMING_CONFIG, TIMING_CONSTANTS } from '@/constants/animation';
 // Direct paths rather than through a barrel: these are the only chart parts the
 // practice canvases share, and they are all they need.
-import { ChartBaseline } from '@/components/common/charts/ChartBaseline';
 import { useBaselineGrowth } from '@/components/common/charts/useBaselineGrowth';
-import { CHART_OPACITY, useChartColors } from '@/constants/chartColors';
+import { CHART_OPACITY, getMeterTrackColor, useChartColors } from '@/constants/chartColors';
+import { useColors } from '@/hooks/theme/useColors';
 import { appendRoundedTopBar, BAR_TOP_RADIUS, columnGeometry } from '@/utils/barChartPath';
 import { withOpacity } from '@/utils/colorUtils';
 
@@ -50,6 +50,8 @@ const MIN_SCALE = 4;
 const SPARK_WIDTH = 96;
 const SPARK_HEIGHT = 28;
 const SPARK_GAP = 3;
+/** A day with nothing due. */
+const EMPTY_DAY_HEIGHT = 2;
 
 interface WeekBarGeometry {
   width: number;
@@ -100,6 +102,25 @@ const scaleFor = (counts: readonly number[]): number =>
 const todayOnly = (counts: readonly number[]): number[] =>
   counts.map((count, index) => (index === 0 ? count : 0));
 
+/**
+ * A stub on every day that has nothing, so the row reads as seven days with some
+ * of them clear rather than as a few bars floating in a gap.
+ */
+function buildEmptyDaysPath(counts: readonly number[], geometry: WeekBarGeometry): SkPath {
+  const builder = Skia.PathBuilder.Make();
+  const { barWidth, pitch } = columnGeometry(geometry.width, DAYS, geometry.gap);
+  for (let index = 0; index < DAYS; index++) {
+    if ((counts[index] ?? 0) > 0) continue;
+    appendRoundedTopBar(builder, {
+      x: index * pitch,
+      width: barWidth,
+      height: EMPTY_DAY_HEIGHT,
+      baseline: geometry.height,
+    });
+  }
+  return builder.build();
+}
+
 type PathPair = [SkPath, SkPath];
 
 /** The whole week and today's column alone, on one shared vertical scale. */
@@ -143,7 +164,11 @@ export function WeekAheadBars({
   gap = SPARK_GAP,
 }: WeekAheadBarsProps): JSX.Element {
   const chartColors = useChartColors();
+  const colors = useColors();
   const geometry: WeekBarGeometry = { width, height, gap };
+  const emptyDaysPath = buildEmptyDaysPath(counts, geometry);
+  // The memory chart's rail, so an empty place looks the same on both cards.
+  const trackColor = getMeterTrackColor(colors.card, chartColors.ui.accent, CHART_OPACITY.ZONE);
 
   // A primitive signature, because every path object is a fresh identity: an
   // effect keyed on the path itself would set state, re-render, build a new
@@ -200,7 +225,7 @@ export function WeekAheadBars({
   return (
     <View>
       <PracticeCanvas
-        revision={`${signature}|${revision}|${chartColors.ui.dataLine}|${chartColors.ui.grid}`}
+        revision={`${signature}|${revision}|${chartColors.ui.dataLine}|${trackColor}`}
         isSettled={isSettled}
         settleAfter={TIMING_CONFIG.COUNT.duration + TIMING_CONSTANTS.STAGGER.BASE}
         style={{ width, height, transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}
@@ -216,9 +241,7 @@ export function WeekAheadBars({
           <Path path={todayPath} color={chartColors.ui.dataLine} />
         </Group>
 
-        {/* Baseline, so a fully caught-up week still reads as a chart rather
-            than as a blank rectangle. */}
-        <ChartBaseline width={width} y={height} color={chartColors.ui.grid} />
+        <Path path={emptyDaysPath} color={trackColor} />
       </PracticeCanvas>
     </View>
   );

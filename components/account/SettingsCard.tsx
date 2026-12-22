@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { BaseCard } from '@/components/common';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { Icon, type IconName, Toggle } from '@/components/ui';
+import { DisclosureChevron, Icon, type IconName, Toggle } from '@/components/ui';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
@@ -86,11 +86,15 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
   // edge down the list.
   const navigationIndicator = (
     <View style={styles.chevron}>
-      <Icon
-        color={colors.textTertiary}
-        name={props.rightType === 'external' ? 'open-outline' : 'chevron-forward'}
-        size={LAYOUT.BUTTON.ICON_SIZE.SMALL}
-      />
+      {props.rightType === 'external' ? (
+        <Icon
+          color={colors.textTertiary}
+          name="open-outline"
+          size={LAYOUT.BUTTON.ICON_SIZE.SMALL}
+        />
+      ) : (
+        <DisclosureChevron />
+      )}
     </View>
   );
 

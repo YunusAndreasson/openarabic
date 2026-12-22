@@ -1,9 +1,9 @@
 import type { JSX } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { BrandRing } from '@/components/ui/BrandRing';
-import { AUTH_CONTENT_MAX_WIDTH_RATIO, LAYOUT } from '@/constants/layout';
+import { AUTH_CONTENT_MAX_WIDTH, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useAppleAuth } from '@/hooks/auth/useAppleAuth';
 import { useGoogleAuth } from '@/hooks/auth/useGoogleAuth';
@@ -35,7 +35,6 @@ export function Auth({
   // Auth hooks lifted here for unified loading state
   const appleAuth = useAppleAuth();
   const googleAuth = useGoogleAuth();
-  const { width } = useWindowDimensions();
 
   return (
     <View style={styles.container}>
@@ -50,7 +49,7 @@ export function Auth({
       </View>
 
       {/* Content Container */}
-      <View style={[styles.contentContainer, { maxWidth: width * AUTH_CONTENT_MAX_WIDTH_RATIO }]}>
+      <View style={styles.contentContainer}>
         {/* Social Authentication Buttons */}
         <SocialAuthButtons
           appleAuth={appleAuth}
@@ -75,7 +74,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   contentContainer: {
-    paddingHorizontal: LAYOUT.SPACING.LARGE,
+    maxWidth: AUTH_CONTENT_MAX_WIDTH,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     width: '100%',
   },
   headerContainer: {

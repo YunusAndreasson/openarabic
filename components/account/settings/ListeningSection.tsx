@@ -41,7 +41,7 @@ export const ListeningSection = memo<ListeningSectionProps>(
     return (
       <SettingsSection title={STRINGS.LISTENING_SECTION}>
         <SettingsCard
-          icon="volume-high"
+          icon="volume-high-outline"
           label={STRINGS.AUDIO_LANGUAGE}
           rightType="text-chevron"
           rightText={currentAudioLanguageText}

@@ -67,7 +67,7 @@ export const ReadingSection = memo(({ onReset }: { onReset?: () => void }) => {
         onPress={handleFontPress}
       />
       <SettingsCard
-        icon="chatbubble-ellipses"
+        icon="chatbubble-ellipses-outline"
         label={STRINGS.WORD_TAP_PREVIEW}
         subtitle={STRINGS.WORD_TAP_PREVIEW_SUBTITLE}
         rightType="toggle"

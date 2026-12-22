@@ -58,18 +58,15 @@ type SheetDetents = NonNullable<NativeStackNavigationOptions['sheetAllowedDetent
 /**
  * Every root-level `formSheet` route, by screen name, with its detents.
  *
- * The one list of which routes are sheets. `app/_layout.tsx` declares a
- * `createSheetOptions` screen for each entry, and the root MiniPlayer stands
- * down while one is open (`SHEET_ROUTE_PATHS`). Those used to be two lists kept
- * by hand, and `review-depth` reached the layout but not the MiniPlayer's, so
- * on Android the MiniPlayer drew over the "Reviews done" sheet.
+ * The one list of which routes are sheets: `app/_layout.tsx` declares a
+ * `createSheetOptions` screen for each entry.
  *
  * See `createSheetOptions` for what `'fitToContents'` requires of a screen.
  */
 export const SHEET_ROUTES = {
-  'sleep-timer': [0.5, 1],
-  // These four fit their contents: fixed-height charts, or a handful of rows,
+  // These fit their contents: fixed-height charts, or a handful of rows,
   // under a short header — no scrolling.
+  'sleep-timer': 'fitToContents',
   'due-words': 'fitToContents',
   'memory-retention': 'fitToContents',
   'study-streak': 'fitToContents',
@@ -86,8 +83,3 @@ export const SHEET_ROUTES = {
   // that requires.
   'word-detail': [0.6, 1],
 } satisfies Readonly<Record<string, SheetDetents>>;
-
-/** The sheets' pathnames, as `usePathname` reports them. */
-export const SHEET_ROUTE_PATHS: ReadonlySet<string> = new Set(
-  Object.keys(SHEET_ROUTES).map(name => `/${name}`),
-);

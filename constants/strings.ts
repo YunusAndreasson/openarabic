@@ -105,6 +105,7 @@ export const STRINGS = {
   OPEN_NOTIFICATION_SETTINGS: 'Open notification settings',
   DISMISS_REMINDER: 'Dismiss',
   REMINDER_TIME: 'Time',
+  REMINDER_TIME_TITLE: 'Reminder time',
   THEME: 'Theme',
   // The row shows the plain mode; the poetic names live in the picker, where
   // there is room for them. From a row alone, "Birches in Spring" never told
@@ -421,6 +422,7 @@ export const STRINGS = {
   // Timer controls
   SLEEP_TIMER: 'Sleep timer',
   SET_TIMER: 'Set timer',
+  TURN_OFF_TIMER: 'Turn off timer',
   SLEEP_TIMER_MINUTES: '{minutes} min',
   // Welcome & onboarding
   WELCOME_TITLE: 'OpenArabic',
@@ -524,7 +526,8 @@ export const STRINGS = {
   DICTIONARY_A11Y: 'Your words',
   PUBLIC_DICTIONARY_TITLE: 'Dictionary',
   PUBLIC_DICTIONARY_SEARCH: 'Search Arabic or English',
-  PUBLIC_DICTIONARY_IDLE_TITLE: 'Minimum 2 letters',
+  PUBLIC_DICTIONARY_IDLE_TITLE: 'Look up a word',
+  PUBLIC_DICTIONARY_TOO_SHORT_TITLE: 'Minimum 2 letters',
   PUBLIC_DICTIONARY_EMPTY_TITLE: 'No matching words',
   PUBLIC_DICTIONARY_ERROR: "Couldn't load dictionary entries. " + tryAgain,
   PUBLIC_DICTIONARY_WORD_MISSING: 'Word unavailable',

@@ -24,10 +24,14 @@ interface ChartBaselineProps {
  * were tuned against, and it is what "hairline" means everywhere else in the app.
  */
 export function ChartBaseline({ width, y, color }: ChartBaselineProps): JSX.Element {
+  // A stroke straddles its path, so a rule on the canvas's own edge lost half its
+  // weight and drew nothing. The rule sits just above `y` instead.
+  const centre = y - StyleSheet.hairlineWidth / 2;
+
   return (
     <Line
-      p1={vec(0, y)}
-      p2={vec(width, y)}
+      p1={vec(0, centre)}
+      p2={vec(width, centre)}
       color={color}
       strokeWidth={StyleSheet.hairlineWidth}
       style="stroke"

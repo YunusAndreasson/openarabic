@@ -2,7 +2,7 @@
 // builders produce rather than the shape of the object.
 import { resolveHref } from 'expo-router/build/link/href';
 
-import { ROUTE_PATHS, SHEET_ROUTE_PATHS } from '@/constants/routes';
+import { ROUTE_PATHS } from '@/constants/routes';
 import { articleId, categoryId, rootId } from '@/__tests__/helpers/ids';
 import {
   getArticleRoute,
@@ -11,25 +11,6 @@ import {
   getPracticeWordRoute,
   getWordDetailRoute,
 } from '@/utils/routeBuilders';
-
-describe('SHEET_ROUTE_PATHS', () => {
-  // The root MiniPlayer stands down on exactly these. `review-depth` was once
-  // declared as a sheet in the layout and missing here, so the MiniPlayer drew
-  // over the "Reviews done" sheet on Android.
-  test('lists every root-level sheet route', () => {
-    expect([...SHEET_ROUTE_PATHS].sort()).toEqual(
-      [
-        ROUTE_PATHS.SLEEP_TIMER,
-        ROUTE_PATHS.PRACTICE_DUE_WORDS,
-        ROUTE_PATHS.PRACTICE_MEMORY_RETENTION,
-        ROUTE_PATHS.PRACTICE_STUDY_STREAK,
-        ROUTE_PATHS.PRACTICE_REVIEW_DEPTH,
-        ROUTE_PATHS.PRACTICE_WORDS_TO_REVISIT,
-        ROUTE_PATHS.WORD_DETAIL,
-      ].sort(),
-    );
-  });
-});
 
 describe('ROUTE_PATHS - /(tabs) prefix', () => {
   test('ensures tab routes include /(tabs) prefix', () => {

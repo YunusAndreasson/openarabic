@@ -16,22 +16,18 @@ export const DAILY_WORD_LIMIT_OPTIONS: SettingsPickerOption<number>[] = [
     id: 10,
     title: STRINGS.DAILY_LIMIT_LOW,
     subtitle: STRINGS.DAILY_LIMIT_LOW_SUBTITLE,
-    icon: 'school',
   },
   {
     id: 20,
     title: STRINGS.DAILY_LIMIT_MEDIUM,
-    icon: 'trending-up',
   },
   {
     id: 30,
     title: STRINGS.DAILY_LIMIT_HIGH,
-    icon: 'flash',
   },
   {
     id: DAILY_WORD_LIMIT_UNLIMITED,
     title: STRINGS.DAILY_LIMIT_UNLIMITED,
     subtitle: STRINGS.DAILY_LIMIT_UNLIMITED_SUBTITLE,
-    icon: 'infinite',
   },
 ];

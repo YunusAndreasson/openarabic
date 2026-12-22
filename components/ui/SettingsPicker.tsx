@@ -1,20 +1,21 @@
-import { BrandedBottomSheet } from '@/components/ui/BrandedBottomSheet';
+import { BrandedBottomSheet, SheetBottomInset } from '@/components/ui/BrandedBottomSheet';
+import { TabSheet } from '@/components/ui/TabSheet';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomSheetHeader } from '@/components/common/BottomSheetHeader';
 import { OptionCard } from '@/components/common/OptionCard';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { LAYOUT, LINE_HEIGHT_MULTIPLIERS, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 
 export interface SettingsPickerOption<T> {
   id: T;
   title: string;
   subtitle?: string;
-  icon: IconName;
+  /** Only where the picture tells the options apart. */
+  icon?: IconName;
 }
 
 export interface SettingsPickerProps<T> {
@@ -37,69 +38,69 @@ function SettingsPickerComponent<T>({
   onSelect,
 }: SettingsPickerProps<T>) {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
 
   // Get the current value - with proper fallback to first option if undefined
   const currentValue =
     selectedValue !== undefined && selectedValue !== null ? selectedValue : options[0]?.id;
 
   return (
-    <BrandedBottomSheet isVisible={isVisible} onClose={onClose}>
-      <BottomSheetScrollView bounces={false}>
-        <BottomSheetHeader title={title} />
+    <TabSheet>
+      <BrandedBottomSheet isVisible={isVisible} onClose={onClose}>
+        <BottomSheetScrollView bounces={false}>
+          <BottomSheetHeader title={title} />
 
-        {/* Options */}
-        <View
-          accessibilityRole="radiogroup"
-          accessibilityLabel={title}
-          style={[styles.optionsContainer, { paddingBottom: insets.bottom + LAYOUT.SPACING.LARGE }]}
-        >
-          {options.map(option => {
-            const isSelected = currentValue === option.id;
+          {/* Options */}
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={title}
+            style={styles.optionsContainer}
+          >
+            {options.map(option => {
+              const isSelected = currentValue === option.id;
 
-            return (
-              <OptionCard
-                key={String(option.id)}
-                accessibilityLabel={
-                  option.subtitle ? `${option.title}. ${option.subtitle}` : option.title
-                }
-                selected={isSelected}
-                contentStyle={styles.optionCard}
-                onPress={() => onSelect(option.id)}
-              >
-                <View style={styles.cardContent}>
-                  <View style={styles.cardIconContainer}>
-                    <Icon
-                      name={option.icon}
-                      size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
-                      color={colors.text}
-                    />
-                  </View>
-                  <View style={styles.optionContent}>
-                    {/* Body ink whether or not it is selected. The selected title
+              return (
+                <OptionCard
+                  key={String(option.id)}
+                  accessibilityLabel={
+                    option.subtitle ? `${option.title}. ${option.subtitle}` : option.title
+                  }
+                  selected={isSelected}
+                  contentStyle={styles.optionCard}
+                  onPress={() => onSelect(option.id)}
+                >
+                  <View style={styles.cardContent}>
+                    {option.icon && (
+                      <Icon
+                        name={option.icon}
+                        size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+                        color={colors.secondaryText}
+                      />
+                    )}
+                    <View style={styles.optionContent}>
+                      {/* Body ink whether or not it is selected. The selected title
                         used to turn tint, which on the card's own tinted fill
                         was 4.4:1 — and a fourth mark for one state that the
                         border, the fill and the check already carry. */}
-                    <ThemedText type="body" style={styles.optionTitle}>
-                      {option.title}
-                    </ThemedText>
-                    {option.subtitle && (
-                      <ThemedText
-                        type="caption"
-                        colorName="secondaryText"
-                        style={styles.optionSubtitle}
-                      >
-                        {option.subtitle}
-                      </ThemedText>
-                    )}
+                      <ThemedText type="body">{option.title}</ThemedText>
+                      {option.subtitle && (
+                        <ThemedText
+                          type="caption"
+                          colorName="secondaryText"
+                          style={styles.optionSubtitle}
+                        >
+                          {option.subtitle}
+                        </ThemedText>
+                      )}
+                    </View>
                   </View>
-                </View>
-              </OptionCard>
-            );
-          })}
-        </View>
-      </BottomSheetScrollView>
-    </BrandedBottomSheet>
+                </OptionCard>
+              );
+            })}
+          </View>
+          <SheetBottomInset />
+        </BottomSheetScrollView>
+      </BrandedBottomSheet>
+    </TabSheet>
   );
 }
 
@@ -109,27 +110,20 @@ export const SettingsPicker = SettingsPickerComponent;
 const styles = StyleSheet.create({
   optionsContainer: {
     paddingHorizontal: LAYOUT.SPACING.LARGE,
-    gap: LAYOUT.SPACING.MEDIUM,
+    gap: LAYOUT.SPACING.SMALL,
   },
-  // A roomier inset for options with supporting text.
+  // One line or two, the row keeps the same insets and grows only by the line.
   optionCard: {
-    paddingVertical: LAYOUT.SPACING.LARGE,
+    minHeight: MIN_TOUCH_TARGET.LARGE + LAYOUT.SPACING.SMALL,
+    paddingHorizontal: LAYOUT.SPACING.LARGE,
   },
   cardContent: {
     alignItems: 'center',
     flexDirection: 'row',
-  },
-  cardIconContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: LAYOUT.SPACING.SMALL,
+    gap: LAYOUT.SPACING.MEDIUM,
   },
   optionContent: {
     flex: 1,
-    marginLeft: LAYOUT.SPACING.SMALL,
-  },
-  optionTitle: {
-    marginBottom: LAYOUT.SPACING.TINY,
   },
   optionSubtitle: {
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL,

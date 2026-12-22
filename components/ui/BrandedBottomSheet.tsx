@@ -1,9 +1,11 @@
 import BottomSheet, { useBottomSheetSpringConfigs } from '@gorhom/bottom-sheet';
 import { useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandedBottomSheetHandle } from '@/components/ui/BrandedBottomSheetHandle';
 import { SPRING_CONFIG } from '@/constants/animation';
+import { LAYOUT } from '@/constants/layout';
 import { useBottomSheetDynamicStyles } from '@/hooks/ui/useBottomSheetDynamicStyles';
 import { useBottomSheetVisibility } from '@/hooks/ui/useBottomSheetVisibility';
 import {
@@ -27,6 +29,16 @@ interface BrandedBottomSheetProps {
   sizing?: 'content' | 'large';
   onClose: () => void;
   children: ReactNode;
+}
+
+/**
+ * The room under a sheet's last control. A component, so that the inset is read
+ * where the sheet is drawn: a tab's sheet is drawn by the host at the app root,
+ * and on iOS the tab's own inset would add the height of a tab bar it covers.
+ */
+export function SheetBottomInset() {
+  const { bottom } = useSafeAreaInsets();
+  return <View style={{ height: bottom + LAYOUT.SPACING.LARGE }} />;
 }
 
 /** Shared branded shell and visibility lifecycle for app-owned bottom sheets. */

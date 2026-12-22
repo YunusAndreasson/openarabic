@@ -1,8 +1,8 @@
 import type { JSX, ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { KEYBOARD_AWARE_SCROLL_PROPS, ThemedView } from '@/components/primitives/ThemedView';
-import { AUTH_CONTENT_MAX_WIDTH_RATIO, LAYOUT } from '@/constants/layout';
+import { AUTH_CONTENT_MAX_WIDTH, LAYOUT } from '@/constants/layout';
 
 interface AuthScreenShellProps {
   children: ReactNode;
@@ -12,8 +12,6 @@ interface AuthScreenShellProps {
  * Keyboard-aware scroll view and centered form column for the email step.
  */
 export function AuthScreenShell({ children }: AuthScreenShellProps): JSX.Element {
-  const { width } = useWindowDimensions();
-
   return (
     <ThemedView
       scrollable
@@ -23,9 +21,7 @@ export function AuthScreenShell({ children }: AuthScreenShellProps): JSX.Element
       scrollViewProps={KEYBOARD_AWARE_SCROLL_PROPS}
     >
       <View style={styles.content}>
-        <View style={[styles.formContainer, { maxWidth: width * AUTH_CONTENT_MAX_WIDTH_RATIO }]}>
-          {children}
-        </View>
+        <View style={styles.formContainer}>{children}</View>
       </View>
     </ThemedView>
   );
@@ -41,6 +37,8 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     marginBottom: LAYOUT.SPACING.XLARGE,
+    maxWidth: AUTH_CONTENT_MAX_WIDTH,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     width: '100%',
   },
   scrollContent: {

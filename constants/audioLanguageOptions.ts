@@ -13,7 +13,7 @@ export const AUDIO_LANGUAGE_OPTIONS: SettingsPickerOption<AudioLanguage>[] = [
     id: AudioLanguage.ARABIC_ONLY,
     title: STRINGS.AUDIO_LANGUAGE_ARABIC,
     subtitle: STRINGS.AUDIO_LANGUAGE_ARABIC_SUBTITLE,
-    icon: 'volume-high',
+    icon: 'volume-high-outline',
   },
   {
     id: AudioLanguage.ENGLISH_ARABIC,

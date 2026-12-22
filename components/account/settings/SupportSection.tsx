@@ -84,19 +84,19 @@ export const SupportSection = memo<SupportSectionProps>(({ onContactSupportPress
   return (
     <SettingsSection title={STRINGS.HELP_SECTION}>
       <SettingsCard
-        icon="help-circle"
+        icon="help-circle-outline"
         label={STRINGS.HELP_CENTER}
         rightType="chevron"
         onPress={handleHelpPress}
       />
       <SettingsCard
-        icon="mail"
+        icon="mail-outline"
         label={STRINGS.CONTACT_SUPPORT}
         rightType="chevron"
         onPress={onContactSupportPress}
       />
       <SettingsCard
-        icon="school"
+        icon="school-outline"
         label={STRINGS.RESET_TUTORIALS}
         rightType="none"
         onPress={handleResetTutorials}
@@ -107,7 +107,7 @@ export const SupportSection = memo<SupportSectionProps>(({ onContactSupportPress
           a button for exactly that reason — so a tap could do nothing at all. */}
       {WRITE_REVIEW_URL && (
         <SettingsCard
-          icon="star"
+          icon="star-outline"
           label={STRINGS.RATE_APP}
           rightType="external"
           onPress={() => void handleRateApp(WRITE_REVIEW_URL)}

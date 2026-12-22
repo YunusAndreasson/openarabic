@@ -1,17 +1,21 @@
-import { BrandedBottomSheet } from '@/components/ui/BrandedBottomSheet';
+import { BottomSheetHeader } from '@/components/common/BottomSheetHeader';
+import {
+  BrandedBottomSheet,
+  SheetBottomInset,
+  type BrandedBottomSheetMethods,
+} from '@/components/ui/BrandedBottomSheet';
+import { TabSheet } from '@/components/ui/TabSheet';
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedButton } from '@/components/primitives/ThemedButton';
-import { ThemedText } from '@/components/primitives/ThemedText';
-import { LAYOUT, LETTER_SPACING, MIN_TOUCH_TARGET } from '@/constants/layout';
+import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
-import { format24HourTime, todayAt } from '@/utils/dateTimeUtils';
+import { todayAt } from '@/utils/dateTimeUtils';
 
 export interface TimePickerProps {
   isVisible: boolean;
@@ -30,8 +34,11 @@ export function TimePicker({
 }: TimePickerProps) {
   const colors = useColors();
   const colorScheme = useNativeColorScheme();
-  const insets = useSafeAreaInsets();
 
+  const sheetRef = useRef<BrandedBottomSheetMethods>(null);
+
+  // Read once per opening: the caller mounts this only while it is open, so a
+  // time that was scrolled to and then dismissed is not waiting next time.
   const [selectedDate, setSelectedDate] = useState(() => todayAt(initialHour, initialMinute));
 
   const handleDateChange = (_event: unknown, date: Date) => {
@@ -40,49 +47,44 @@ export function TimePicker({
 
   const handleConfirm = () => {
     onTimeSet(selectedDate.getHours(), selectedDate.getMinutes());
-    onClose();
+    // `onClose` follows once the sheet is down, which is when the caller unmounts it.
+    sheetRef.current?.close();
   };
 
   return (
-    <BrandedBottomSheet isVisible={isVisible} onClose={onClose}>
-      <BottomSheetView
-        style={[styles.container, { paddingBottom: insets.bottom + LAYOUT.SPACING.LARGE }]}
-      >
-        <View style={styles.timeDisplay}>
-          <ThemedText colorName="subtitleText" style={styles.timeText} type="heading1">
-            {format24HourTime(selectedDate.getHours(), selectedDate.getMinutes())}
-          </ThemedText>
-        </View>
+    <TabSheet>
+      <BrandedBottomSheet ref={sheetRef} isVisible={isVisible} onClose={onClose}>
+        <BottomSheetView>
+          <BottomSheetHeader title={STRINGS.REMINDER_TIME_TITLE} />
 
-        <View style={styles.pickerContainer}>
-          {/* No textColor equivalent in @expo/ui — themeVariant carries the same
+          <View style={styles.pickerContainer}>
+            {/* No textColor equivalent in @expo/ui — themeVariant carries the same
               intent, pinning the wheel to the app's theme rather than the
               system's (the two diverge whenever the user forces a theme). */}
-          <DateTimePicker
-            value={selectedDate}
-            mode="time"
-            display="spinner"
-            onValueChange={handleDateChange}
-            style={styles.picker}
-            accentColor={colors.tint}
-            themeVariant={colorScheme}
-          />
-        </View>
+            <DateTimePicker
+              value={selectedDate}
+              mode="time"
+              display="spinner"
+              onValueChange={handleDateChange}
+              style={styles.picker}
+              accentColor={colors.tint}
+              themeVariant={colorScheme}
+            />
+          </View>
 
-        <View style={styles.actions}>
-          <ThemedButton title={STRINGS.SET_TIME} onPress={handleConfirm} />
-        </View>
-      </BottomSheetView>
-    </BrandedBottomSheet>
+          <View style={styles.actions}>
+            <ThemedButton fullWidth title={STRINGS.SET_TIME} onPress={handleConfirm} />
+          </View>
+          <SheetBottomInset />
+        </BottomSheetView>
+      </BrandedBottomSheet>
+    </TabSheet>
   );
 }
 
 TimePicker.displayName = 'TimePicker';
 
 const styles = StyleSheet.create({
-  container: {
-    paddingTop: LAYOUT.SPACING.SMALL,
-  },
   actions: {
     paddingHorizontal: LAYOUT.SPACING.LARGE,
     marginTop: LAYOUT.SPACING.LARGE,
@@ -97,17 +99,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: LAYOUT.SPACING.LARGE,
-  },
-  timeDisplay: {
-    alignItems: 'center',
-    marginBottom: LAYOUT.SPACING.LARGE,
-    paddingVertical: LAYOUT.SPACING.MEDIUM,
-  },
-  // The top of the type scale, with the tracking that size takes. It was 48pt,
-  // a size no token names, under `heading1`'s 32pt tracking.
-  timeText: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MASSIVE,
-    letterSpacing: LETTER_SPACING.HERO,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.HUGE + LAYOUT.SPACING.XXXLARGE,
   },
 });

@@ -1,8 +1,6 @@
 import type { NativeStackNavigationOptions } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { LAYOUT } from '@/constants/layout';
-
 interface TabHeaderOptions {
   readonly title: string;
   /**
@@ -30,7 +28,6 @@ const styles = StyleSheet.create({
   androidActions: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: LAYOUT.SPACING.SMALL,
   },
 });
 

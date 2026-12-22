@@ -231,16 +231,7 @@ const AccountScreen = () => {
         <BrandFooter showDetails />
       </ScrollView>
 
-      {/* Time Picker Modal */}
-      <TimePicker
-        initialHour={reminderTime.hour}
-        initialMinute={reminderTime.minute}
-        isVisible={showTimePicker}
-        onClose={handleTimePickerClose}
-        onTimeSet={handleTimeSet}
-      />
-
-      {/* onClose runs after dismissal. Release the closed sheet so a tab-bar
+      {/* Both are mounted only while open. onClose runs after dismissal. Release the closed sheet so a tab-bar
           resize cannot expose its handle or leave a touch target behind. */}
       {activePicker && (
         <SettingsPicker
@@ -248,6 +239,15 @@ const AccountScreen = () => {
           onClose={handlePickerClose}
           onSelect={handlePickerSelect}
           {...pickerConfigs[activePicker]}
+        />
+      )}
+      {showTimePicker && (
+        <TimePicker
+          initialHour={reminderTime.hour}
+          initialMinute={reminderTime.minute}
+          isVisible
+          onClose={handleTimePickerClose}
+          onTimeSet={handleTimeSet}
         />
       )}
     </>

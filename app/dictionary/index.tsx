@@ -36,7 +36,16 @@ export default function DictionaryScreen() {
 
   let content;
   if (!term && !isDebouncing) {
-    content = <EmptyState icon="book-outline" title={STRINGS.PUBLIC_DICTIONARY_IDLE_TITLE} />;
+    content = (
+      <EmptyState
+        icon="book-outline"
+        title={
+          input.trim()
+            ? STRINGS.PUBLIC_DICTIONARY_TOO_SHORT_TITLE
+            : STRINGS.PUBLIC_DICTIONARY_IDLE_TITLE
+        }
+      />
+    );
   } else if (isDebouncing || query.isLoading) {
     content = <LoadingState />;
   } else if (query.data === undefined) {

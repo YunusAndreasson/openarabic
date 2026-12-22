@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SheetGrabber } from '@/components/common/SheetGrabber';
 import { LAYOUT } from '@/constants/layout';
 
 interface SheetScreenProps {
@@ -49,7 +50,12 @@ interface SheetScreenProps {
  */
 export function SheetScreen({ children }: SheetScreenProps) {
   const { bottom } = useSafeAreaInsets();
-  return <View style={getSheetContentStyle(bottom)}>{children}</View>;
+  return (
+    <View style={getSheetContentStyle(bottom)}>
+      <SheetGrabber />
+      {children}
+    </View>
+  );
 }
 
 /** The same form-sheet insets apply whether the content scrolls or fits. */
@@ -65,7 +71,7 @@ const SHEET_BOTTOM_PADDING = LAYOUT.SPACING.MEDIUM;
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    // Clears the iOS sheet grabber; Android draws none (see the token).
+    // Clears the iOS sheet grabber; Android's arrives with `SheetGrabber`.
     paddingTop: LAYOUT.BOTTOM_SHEET.GRABBER_CLEARANCE,
     paddingBottom: SHEET_BOTTOM_PADDING,
   },

@@ -240,7 +240,6 @@ const styles = StyleSheet.create({
   },
   titleText: {
     marginBottom: LAYOUT.SPACING.TINY,
-    letterSpacing: TEXT_STYLES.CARD_TITLE.letterSpacing,
   },
   secondaryText: {
     fontFamily: FONTS.ENGLISH,

@@ -4,7 +4,7 @@
 
 import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInUp, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { BaseCard } from '@/components/common';
@@ -32,7 +32,7 @@ interface TutorialCardProps {
 export function TutorialCard({ children, dismissText, onDismiss, onSkip }: TutorialCardProps) {
   return (
     <Animated.View
-      entering={FadeInUp.duration(TUTORIAL_ANIMATION.FADE_IN_DURATION)}
+      entering={FadeInDown.duration(TUTORIAL_ANIMATION.FADE_IN_DURATION)}
       exiting={FadeOutDown.duration(TUTORIAL_ANIMATION.FADE_OUT_DURATION)}
     >
       <BaseCard elevation="modal" style={styles.card} contentStyle={styles.cardContent}>

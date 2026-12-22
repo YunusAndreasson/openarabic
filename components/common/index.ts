@@ -36,6 +36,7 @@ export { ScreenScaffold } from './ScreenScaffold';
 export { SeededContentEmptyState } from './SeededContentEmptyState';
 export { SectionLabel } from './SectionLabel';
 export { SnapRail } from './SnapRail';
+export { SheetGrabber } from './SheetGrabber';
 export { ShareWordRow } from './ShareWordRow';
 export { SheetExplainer } from './SheetExplainer';
 

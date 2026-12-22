@@ -7,6 +7,7 @@ import {
   ListRow,
   RootExplanation,
   ShareWordRow,
+  SheetGrabber,
 } from '@/components/common';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { DisclosureChevron, TransparentHeaderButton } from '@/components/ui';
@@ -76,10 +77,12 @@ export const WordDetailContent = ({
   return (
     <>
       <View collapsable={false} style={styles.header}>
+        <SheetGrabber />
         {onBack ? (
           <View style={styles.backRow}>
             <TransparentHeaderButton
               accessibilityLabel={STRINGS.WORDS_TO_REVISIT_BACK_A11Y}
+              edge="leading"
               icon="chevron-back"
               size="small"
               onPress={onBack}
@@ -188,7 +191,7 @@ const styles = StyleSheet.create({
   header: {
     // Clears the OS grabber pill, which otherwise draws through the hero.
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    paddingTop: LAYOUT.SPACING.XLARGE,
+    paddingTop: LAYOUT.BOTTOM_SHEET.GRABBER_CLEARANCE,
   },
   backRow: {
     alignSelf: 'flex-start',

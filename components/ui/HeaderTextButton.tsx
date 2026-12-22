@@ -1,10 +1,13 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { Spinner } from '@/components/ui/Spinner';
 import { LAYOUT } from '@/constants/layout';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
+
+/** The bar's own title stops growing about here, and the action should not outgrow it. */
+const MAX_FONT_SCALE = 1.2;
 
 export interface HeaderTextButtonProps {
   /** The label. It IS the affordance — keep it to one or two words. */
@@ -63,6 +66,7 @@ export const HeaderTextButton = memo<HeaderTextButtonProps>(
         ) : (
           <ThemedText
             colorName={disabled ? 'disabled' : 'tint'}
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
             numberOfLines={1}
             skipDefaultColor
             type="bodyBold"
@@ -83,6 +87,9 @@ const styles = StyleSheet.create({
     // than padding: the text alone is well under the 44pt minimum.
     minHeight: LAYOUT.BUTTON.HEIGHT.MEDIUM,
     paddingHorizontal: LAYOUT.SPACING.SMALL,
+    // On Android the label itself meets the gutter, as the header icons do, and
+    // the touch padding is on its inner side.
+    ...(Platform.OS === 'android' && { paddingStart: LAYOUT.SPACING.XLARGE, paddingEnd: 0 }),
   },
   pressed: LAYOUT.COMMON_STYLES.PRESSED,
 });

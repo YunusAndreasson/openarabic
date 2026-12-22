@@ -16,19 +16,19 @@ export const THEME_OPTIONS: ThemeOption[] = [
     id: Theme.Light,
     title: STRINGS.THEME_BIRCHES,
     subtitle: STRINGS.THEME_SUBTITLE_LIGHT,
-    icon: 'sunny',
+    icon: 'sunny-outline',
   },
   {
     id: Theme.Dark,
     title: STRINGS.THEME_MIDNIGHT,
     subtitle: STRINGS.THEME_SUBTITLE_DARK,
-    icon: 'moon',
+    icon: 'moon-outline',
   },
   {
     id: Theme.Sepia,
     title: STRINGS.THEME_AUTUMN,
     subtitle: STRINGS.THEME_SUBTITLE_SEPIA,
-    icon: 'leaf',
+    icon: 'leaf-outline',
   },
 ];
 

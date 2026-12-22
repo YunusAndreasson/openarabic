@@ -58,8 +58,9 @@ const STATIC_STYLES = StyleSheet.create({
   },
   track: { flex: 1 },
   count: { maxWidth: '60%', fontVariant: ['tabular-nums'] },
+  // The glyph sits at the box's outer edge, which is the card's edge below it.
   close: {
-    alignItems: 'center',
+    alignItems: 'flex-end',
     height: MIN_TOUCH_TARGET.MEDIUM,
     justifyContent: 'center',
     width: MIN_TOUCH_TARGET.MEDIUM,
@@ -99,9 +100,9 @@ export const ReviewHeader = ({
   // to mark the grade.
   //
   // No scale on press, the same call `HeaderIconButton` makes: a control that
-  // shrinks inside the header reads as loose. Pressed opacity and the Android
-  // ripple answer the tap.
-  const { handlePress: handleClose, rippleConfig } = useButtonPress({
+  // shrinks inside the header reads as loose. Pressed opacity answers
+  // the tap; a ripple, centred on the box, would miss the glyph at its edge.
+  const { handlePress: handleClose } = useButtonPress({
     onPress: () => onClose?.(),
     hapticType: 'selection',
   });
@@ -146,7 +147,6 @@ export const ReviewHeader = ({
         <Pressable
           accessibilityLabel={STRINGS.REVIEW_CLOSE_A11Y}
           accessibilityRole="button"
-          android_ripple={rippleConfig}
           style={({ pressed }) => [STATIC_STYLES.close, pressed && STATIC_STYLES.closePressed]}
           onPress={handleClose}
         >

@@ -29,25 +29,25 @@ export const AboutSection = memo(() => {
     <>
       <SettingsSection title={STRINGS.ABOUT_SECTION}>
         <SettingsCard
-          icon="document-text"
+          icon="document-text-outline"
           label={STRINGS.TERMS_OF_SERVICE}
           rightType="chevron"
           onPress={handleTermsPress}
         />
         <SettingsCard
-          icon="shield-checkmark"
+          icon="shield-checkmark-outline"
           label={STRINGS.PRIVACY_POLICY}
           rightType="chevron"
           onPress={handlePrivacyPress}
         />
         <SettingsCard
-          icon="documents"
+          icon="documents-outline"
           label={STRINGS.LEGAL_ATTRIBUTIONS}
           rightType="chevron"
           onPress={handleLegalPress}
         />
         <SettingsCard
-          icon="person-circle"
+          icon="person-circle-outline"
           label={STRINGS.MAKER_BYLINE}
           rightType="external"
           onPress={() => void openSocialLink(STRINGS.MAKER_PROJECTS_URL)}

@@ -76,7 +76,7 @@ function AuthEmailInput({
         autoCapitalize="none"
         autoComplete="email"
         error={error}
-        icon="mail"
+        icon="mail-outline"
         importantForAutofill="yes"
         keyboardType="email-address"
         placeholder={STRINGS.YOUR_EMAIL}
@@ -130,11 +130,11 @@ function AuthPasswordInput({
         autoCapitalize="none"
         autoComplete={isSignUp ? 'password-new' : 'password'}
         error={error}
-        icon="lock-closed"
+        icon="lock-closed-outline"
         importantForAutofill="yes"
         placeholder={STRINGS.YOUR_PASSWORD}
         returnKeyType="done"
-        rightIcon={showPassword ? 'eye-off' : 'eye'}
+        rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
         rightIconAccessibilityLabel={showPassword ? STRINGS.HIDE_PASSWORD : STRINGS.SHOW_PASSWORD}
         secureTextEntry={!showPassword}
         textAlignVertical="center"

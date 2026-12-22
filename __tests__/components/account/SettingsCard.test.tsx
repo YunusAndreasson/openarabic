@@ -80,7 +80,11 @@ describe('SettingsCard', () => {
     // Reset, which pass "none") both promised a destination they don't have.
     test('draws no affordance when rightType is omitted', async () => {
       const { queryByTestId } = await render(
-        <SettingsCard icon="person-circle" label="Signed in as" subtitle="me@example.com" />,
+        <SettingsCard
+          icon="person-circle-outline"
+          label="Signed in as"
+          subtitle="me@example.com"
+        />,
       );
       expect(queryByTestId('mock-icon-chevron-forward')).toBeNull();
       expect(queryByTestId('mock-icon-open-outline')).toBeNull();
@@ -121,7 +125,7 @@ describe('SettingsCard', () => {
 
       const { getByTestId } = await render(
         <SettingsCard
-          icon="star"
+          icon="star-outline"
           label="Custom"
           rightType="custom"
           rightComponent={CustomComponent}

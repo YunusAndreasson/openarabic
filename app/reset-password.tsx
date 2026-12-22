@@ -222,12 +222,12 @@ export default function ResetPasswordScreen(): JSX.Element {
               autoCapitalize="none"
               autoComplete="password-new"
               error={passwordError}
-              icon="lock-closed"
+              icon="lock-closed-outline"
               importantForAutofill="yes"
               placeholder={STRINGS.RESET_PASSWORD_NEW_PLACEHOLDER}
               returnKeyType="next"
               submitBehavior="submit"
-              rightIcon={showPassword ? 'eye-off' : 'eye'}
+              rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
               rightIconAccessibilityLabel={
                 showPassword ? STRINGS.HIDE_PASSWORD : STRINGS.SHOW_PASSWORD
               }
@@ -251,11 +251,11 @@ export default function ResetPasswordScreen(): JSX.Element {
               autoCapitalize="none"
               autoComplete="password-new"
               error={confirmPasswordError}
-              icon="lock-closed"
+              icon="lock-closed-outline"
               importantForAutofill="yes"
               placeholder={STRINGS.RESET_PASSWORD_CONFIRM_PLACEHOLDER}
               returnKeyType="done"
-              rightIcon={showConfirmPassword ? 'eye-off' : 'eye'}
+              rightIcon={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
               rightIconAccessibilityLabel={
                 showConfirmPassword ? STRINGS.HIDE_PASSWORD : STRINGS.SHOW_PASSWORD
               }

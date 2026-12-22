@@ -1,4 +1,3 @@
-import type { BottomSheetHandleProps } from '@gorhom/bottom-sheet';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,7 +8,7 @@ const PILL_WIDTH = 36;
 const PILL_HEIGHT = 4;
 
 /**
- * Drag handle for every app-owned BottomSheet: a plain pill in the theme's
+ * Drag handle for every sheet that has to draw its own: a plain pill in the theme's
  * `modalIndicator` ink.
  *
  * It used to be a Skia canvas painting the pill over a tint halo blurred with a
@@ -18,7 +17,7 @@ const PILL_HEIGHT = 4;
  * now the pill's own, not the 14pt of transparent canvas the halo needed above
  * and below it.
  */
-const BrandedBottomSheetHandleComponent = (_props: BottomSheetHandleProps) => {
+const BrandedBottomSheetHandleComponent = () => {
   const colors = useColors();
 
   return (

@@ -33,8 +33,8 @@ export const READING_COLUMN_WIDTH = 720;
 
 /** Minimum screen width in unscaled text points for inline label/value rows. */
 export const INLINE_VALUE_MIN_WIDTH = BASE_UNIT * 80;
-/** The auth screens' content keeps a margin of the window on narrow phones. */
-export const AUTH_CONTENT_MAX_WIDTH_RATIO = 0.9;
+/** The auth screens' column on a wide window; phones use the ordinary screen gutter. */
+export const AUTH_CONTENT_MAX_WIDTH = 440;
 /** Scrollable practice detail sheets reserve a visible strip of the screen above. */
 export const SCROLLABLE_SHEET_DETENT = 0.85;
 export const TOPIC_GRID_MIN_COLUMN_WIDTH = BASE_UNIT * 36;
@@ -261,11 +261,11 @@ export const LAYOUT = {
       // Dynamic heights based on content
       LIST_ITEM: TOUCH_TARGETS.LARGE + SPACING_SCALE.LARGE * 2, // 48 + 32 = 80
       AUDIO_ITEM: TOUCH_TARGETS.LARGE + SPACING_SCALE.XLARGE * 2, // 48 + 48 = 96
-      MINI_PLAYER: TOUCH_TARGETS.LARGE + SPACING_SCALE.XXLARGE * 2, // 48 + 64 = 112 (taller for 2-line title)
+      MINI_PLAYER: TOUCH_TARGETS.LARGE + SPACING_SCALE.MEDIUM * 2, // 48 + 24 = 72 (one row: artwork, two lines, controls)
       VOCABULARY_ITEM: TOUCH_TARGETS.MEDIUM + SPACING_SCALE.MEDIUM, // 44 + 12 = 56 (compact hairline dictionary row)
     },
     IMAGE: {
-      MINI_PLAYER_ARTWORK: BASE_UNIT * 14, // 56 - MiniPlayer album artwork (modern compact thumb)
+      MINI_PLAYER_ARTWORK: TOUCH_TARGETS.LARGE, // 48 - the height of the controls it shares a row with
       THUMBNAIL: {
         WIDTH: BASE_UNIT * 20, // 80 - bookmark/list thumbnails (2025: larger for visual prominence)
         HEIGHT: BASE_UNIT * 15, // 60 - 4:3 aspect ratio
@@ -376,11 +376,10 @@ export const LAYOUT = {
      * Top padding that clears the OS sheet grabber (`sheetGrabberVisible: true`).
      * iOS draws a pill a few points below the sheet's top edge; at `MEDIUM` (12)
      * it landed on the first line of the header, which read as garbled text.
-     * Android never draws one for the `presentation: 'formSheet'` path —
-     * react-native-screens only reads `sheetGrabberVisible` on its standalone
-     * `<FormSheet>` — so the same space there would be dead space.
+     * Android draws none, so `SheetGrabber` puts the app's own handle there and
+     * brings this same space with it.
      */
-    GRABBER_CLEARANCE: Platform.OS === 'android' ? SPACING_SCALE.MEDIUM : SPACING_SCALE.XLARGE,
+    GRABBER_CLEARANCE: Platform.OS === 'android' ? 0 : SPACING_SCALE.XLARGE,
     /** The error fallback a sheet shows in place of content that threw. */
     ERROR_MIN_HEIGHT: BASE_UNIT * 25, // 100
     HEADER: {

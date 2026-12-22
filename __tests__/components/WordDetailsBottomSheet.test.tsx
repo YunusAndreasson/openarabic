@@ -99,6 +99,9 @@ jest.mock('@/hooks/vocabulary/useRootEnrichment', () => ({
   useRootEnrichment: (id: number | undefined) => mockEnrichment(id),
 }));
 
+/** The practice button names itself only while it works: its visible title gives way to a spinner. */
+const BUSY_PRACTICE_BUTTON = /^(Add to|In) practice$/;
+
 describe('WordDetailsBottomSheet - Optimistic State Management', () => {
   const mockWord: SentenceWord = {
     id: 1,
@@ -253,7 +256,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
     });
 
     test('does not offer an add/remove action before persisted study state loads', async () => {
-      const { getByText } = await render(
+      const { getByLabelText, getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -264,7 +267,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         />,
       );
 
-      const loadingButton = getByText('Loading…');
+      const loadingButton = getByLabelText(BUSY_PRACTICE_BUTTON);
       await fireEvent.press(loadingButton);
 
       expect(mockOnAddToStudy).not.toHaveBeenCalled();
@@ -485,7 +488,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
           }),
       );
 
-      const { getByText } = await render(
+      const { getByLabelText, getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -507,7 +510,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // guard, `optimisticIsInStudyList` has already flipped to `false`, so
       // this would compute newValue=true and re-add the word the user just
       // asked to remove — a duplicate mutation that also inverts intent.
-      await fireEvent.press(getByText('Loading…'));
+      await fireEvent.press(getByLabelText(BUSY_PRACTICE_BUTTON));
 
       resolveMutation?.(true);
       await waitFor(() => {
@@ -843,7 +846,9 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
           onAddToStudy: mockOnAddToStudy,
           isInStudyList: false,
         };
-        const { getByText, rerender } = await render(<WordDetailsBottomSheet {...props} />);
+        const { getByLabelText, getByText, rerender } = await render(
+          <WordDetailsBottomSheet {...props} />,
+        );
         await act(async () => {
           await fireEvent.press(getByText('Add to practice'));
         });
@@ -866,7 +871,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         await act(async () => {
           finishFirst(false);
         });
-        await fireEvent.press(getByText(STRINGS.LOADING_GENERIC));
+        await fireEvent.press(getByLabelText(BUSY_PRACTICE_BUTTON));
         expect(mockOnAddToStudy).toHaveBeenCalledTimes(2);
         await act(async () => {
           finishSecond(false);

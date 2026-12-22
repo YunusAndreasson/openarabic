@@ -43,7 +43,7 @@ export const AccountSection = memo<AccountSectionProps>(
 
     return (
       <SettingsSection title={STRINGS.ACCOUNT}>
-        <SettingsCard icon="person-circle" label={STRINGS.SIGNED_IN_AS} subtitle={email} />
+        <SettingsCard icon="person-circle-outline" label={STRINGS.SIGNED_IN_AS} subtitle={email} />
         <SettingsCard
           icon="log-out"
           label={STRINGS.SIGN_OUT}
@@ -61,7 +61,7 @@ export const AccountSection = memo<AccountSectionProps>(
         {/* This one pushes a whole screen, so it says so. It used to render with
             no right-hand affordance at all. */}
         <SettingsCard
-          icon="trash"
+          icon="trash-outline"
           label={STRINGS.DELETE_ACCOUNT}
           rightType="chevron"
           iconColor={colors.error}

@@ -42,17 +42,17 @@ describe('ThemedInput', () => {
     test('handles focus event', async () => {
       const onFocus = jest.fn();
       const { getByPlaceholderText, getByTestId } = await render(
-        <ThemedInput icon="mail" placeholder="Focus me" onFocus={onFocus} />,
+        <ThemedInput icon="mail-outline" placeholder="Focus me" onFocus={onFocus} />,
       );
       const input = getByPlaceholderText('Focus me');
 
-      const restingInk = getByTestId('mock-icon-mail').props.color;
+      const restingInk = getByTestId('mock-icon-mail-outline').props.color;
 
       await fireEvent(input, 'focus');
 
       expect(onFocus).toHaveBeenCalledTimes(1);
       // The ring carries the state; the icon keeps its resting ink.
-      expect(getByTestId('mock-icon-mail')).toHaveProp('color', restingInk);
+      expect(getByTestId('mock-icon-mail-outline')).toHaveProp('color', restingInk);
     });
 
     test('handles blur event', async () => {
@@ -107,9 +107,9 @@ describe('ThemedInput', () => {
 
   describe('Icons', () => {
     test('renders the requested left icon', async () => {
-      const { getByTestId } = await render(<ThemedInput icon="mail" placeholder="Email" />);
+      const { getByTestId } = await render(<ThemedInput icon="mail-outline" placeholder="Email" />);
 
-      expect(getByTestId('mock-icon-mail')).toHaveProp('name', 'mail');
+      expect(getByTestId('mock-icon-mail-outline')).toHaveProp('name', 'mail-outline');
     });
 
     test('exposes the right-icon action to screen readers', async () => {

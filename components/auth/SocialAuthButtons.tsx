@@ -1,12 +1,12 @@
 import type { StartReaderAuth } from '@/services/readerSaveAuth';
 import type { JSX } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { NativeAppleSignIn } from './NativeAppleSignIn';
 import { ListSeparator } from '@/components/common';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { AUTH_CONTENT_MAX_WIDTH_RATIO, LAYOUT } from '@/constants/layout';
+import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import type { UseAppleAuthReturn } from '@/hooks/auth/useAppleAuth';
 import type { UseGoogleAuthReturn } from '@/hooks/auth/useGoogleAuth';
@@ -30,10 +30,9 @@ export function SocialAuthButtons({
   const { signInWithApple, loading: appleLoading } = appleAuth;
   const { signInWithGoogle, loading: googleLoading } = googleAuth;
   const colors = useColors();
-  const { width } = useWindowDimensions();
 
   return (
-    <View style={[styles.container, { maxWidth: width * AUTH_CONTENT_MAX_WIDTH_RATIO }]}>
+    <View style={styles.container}>
       {/* Apple Sign In Button - iOS only */}
       {isIOS && (
         <NativeAppleSignIn

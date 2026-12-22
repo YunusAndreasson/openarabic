@@ -37,6 +37,7 @@ export default function AuthScreen(): JSX.Element {
           headerLeft: form
             ? () => (
                 <TransparentHeaderButton
+                  edge="leading"
                   icon="chevron-back"
                   accessibilityLabel={STRINGS.AUTH_BACK_TO_OPTIONS}
                   onPress={() => setForm(undefined)}

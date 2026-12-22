@@ -175,7 +175,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
     return (
       <SettingsSection title={STRINGS.PRACTICE_SECTION}>
         <SettingsCard
-          icon="book"
+          icon="book-outline"
           label={STRINGS.DAILY_WORD_LIMIT}
           subtitle={dailyLimitSummary ?? undefined}
           rightType="text-chevron"
@@ -191,7 +191,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
           onToggleChange={handleAdaptivePacingToggle}
         />
         <SettingsCard
-          icon="mic"
+          icon="mic-outline"
           label={STRINGS.SPEAK_ANSWER}
           subtitle={voiceSubtitle}
           rightType="toggle"
@@ -200,7 +200,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
         />
         {voiceEnabled && (
           <SettingsCard
-            icon="ear"
+            icon="ear-outline"
             label={STRINGS.VOICE_HANDS_FREE}
             subtitle={STRINGS.VOICE_HANDS_FREE_SUBTITLE}
             rightType="toggle"
@@ -213,7 +213,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
             values whatever is stored. */}
         {__DEV__ && voiceEnabled && (
           <SettingsCard
-            icon="construct"
+            icon="construct-outline"
             label={STRINGS.ADVANCED_VOICE_GRADING}
             rightType="chevron"
             onPress={handleAdvancedPress}
@@ -223,7 +223,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
             storage back. Only while the model is actually on disk. */}
         {model.state === 'ready' && (
           <SettingsCard
-            icon="trash"
+            icon="trash-outline"
             label={STRINGS.ADVANCED_MODEL_REMOVE}
             iconColor={colors.error}
             textColor="error"
@@ -231,7 +231,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
           />
         )}
         <SettingsCard
-          icon="notifications"
+          icon="notifications-outline"
           label={STRINGS.STUDY_REMINDERS}
           subtitle={STRINGS.SMART_REMINDERS_SUBTITLE}
           rightType="toggle"
@@ -240,7 +240,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
         />
         {reminderTime.enabled && (
           <SettingsCard
-            icon="time"
+            icon="time-outline"
             label={STRINGS.REMINDER_TIME}
             rightType="text-chevron"
             rightText={formatReminderTime(reminderTime.hour, reminderTime.minute)}

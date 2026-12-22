@@ -1,28 +1,33 @@
 import { BaseCard, ProgressBar } from '@/components/common';
 import { memo, useMemo } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   View,
   type LayoutChangeEvent,
   type PressableStateCallbackType,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
-import Animated, { FadeInUp, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
-import { EnhancedImage, IconButton } from '@/components/ui';
+import { EnhancedImage, GlyphButton, IconButton } from '@/components/ui';
 import { TIMING_CONFIG, TIMING_CONSTANTS } from '@/constants/animation';
+import { ICON_BUTTON_SIZES } from '@/constants/iconButton';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import { useIsTabBarHidden } from '@/hooks/ui/useTabBarAutoHide';
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import { updateMiniPlayerHeight } from '@/hooks/audio/useMiniPlayerHeight';
-import { mixColors, tonalSurface } from '@/utils/colorUtils';
+import { tonalSurface, withOpacity } from '@/utils/colorUtils';
 import { formatSecondsToClock, safePercent } from '@/utils/dateTimeUtils';
 import { generateStorageUrl } from '@/utils/storageUtils';
-import { formatArticleMetadata } from '@/utils/stringUtils';
+import { getAuthorDisplayName } from '@/utils/stringUtils';
 
 /**
  * Where the player card is mounted.
@@ -77,9 +82,6 @@ export interface MiniPlayerProps {
 const MINI_PLAYER_HEIGHT = LAYOUT.CARD.HEIGHT.MINI_PLAYER;
 const PROGRESS_HEIGHT = LAYOUT.PROGRESS_BAR.HEIGHT / 2;
 
-// How much tint goes into the quiet control fill.
-const QUIET_CONTROL_TINT = 0.12;
-
 function handleMiniPlayerLayout(event: LayoutChangeEvent): void {
   updateMiniPlayerHeight(event.nativeEvent.layout.height);
 }
@@ -120,6 +122,7 @@ const MiniPlayerComponent = ({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const isTabBarHidden = useIsTabBarHidden();
+  const { crowded } = useTextLayout();
   const { handlePress: handleOpenArticle } = useButtonPress({ onPress: onOpenArticle });
 
   // Float above the native tab bar. `insets.bottom` covers the home-indicator
@@ -144,23 +147,17 @@ const MiniPlayerComponent = ({
       : null;
 
   // Play/pause is what this card is for, so it alone takes the solid tint. The
-  // control above it is quiet, until a timer is running: that is something
-  // happening now, and it lights up as the progress bar does.
-  //
-  // The quiet fill is mixed into elevation2, the card surface these controls
-  // sit on, rather than laid on as alpha. An alpha fill composites over
-  // whatever happens to be behind it — over the near-black dark page a
-  // low-alpha tint collapses to near-black — while the mix is the same colour
-  // resolved up front, opaque, wherever the control ends up.
-  const quietButtonColor = mixColors(colors.elevation2, colors.tint, QUIET_CONTROL_TINT);
-  const timerButtonColor = isTimerActive
-    ? tonalSurface(colors.elevation2, colors.live).backgroundColor
-    : quietButtonColor;
-  const timerIconColor = isTimerActive ? colors.live : colors.secondaryText;
+  // control beside it is a bare glyph on the card, until a timer is running:
+  // that is something happening now, and it lights up as the progress bar does.
   const containerStyle = useMemo(
     () => [styles.container, { bottom: containerBottom }],
     [containerBottom],
   );
+
+  // The page goes on scrolling under the player and showed in slices through the
+  // gap below it. It fades into the page instead. Not over an iOS tab bar, which
+  // is glass and expects the page underneath.
+  const hasScrim = Platform.OS === 'android' || !hasTabBarBelow;
 
   const nowPlaying = (
     <>
@@ -168,7 +165,7 @@ const MiniPlayerComponent = ({
       <View style={styles.artworkContainer}>
         <EnhancedImage
           source={imageUrl}
-          style={styles.artwork}
+          style={getArtworkStyle(colors.elevation3)}
           transition={TIMING_CONSTANTS.TRANSITION_DELAY}
           recyclingKey={`miniplayer-${article.id}`}
         />
@@ -176,33 +173,32 @@ const MiniPlayerComponent = ({
 
       {/* Text Content Column */}
       <View style={styles.textColumn}>
-        <ThemedText style={styles.title} type="heading3" numberOfLines={2} ellipsizeMode="tail">
+        <ThemedText type="bodyBold" numberOfLines={crowded ? 2 : 1} ellipsizeMode="tail">
           {article.title}
         </ThemedText>
 
-        <ThemedText
-          colorName="secondaryText"
-          style={styles.artist}
-          type="caption"
-          numberOfLines={1}
-          ellipsizeMode="tail"
-        >
-          {formatArticleMetadata(article.author, article.category)}
-        </ThemedText>
-
-        {/* Time and queue position */}
-        <View style={styles.timeAndQueueRow}>
-          <ThemedText style={styles.timeDisplay} type="caption">
-            {timeDisplay}
+        {/* One line: what is playing gives way first, the clock never does. At
+            large text sizes there is no room for both, and they stack. */}
+        <View style={crowded ? styles.metadataStacked : styles.metadata}>
+          <ThemedText
+            colorName="secondaryText"
+            style={!crowded && styles.byline}
+            type="caption"
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {getAuthorDisplayName(article.author) || article.category}
           </ThemedText>
-          {queueDisplay && (
-            <View style={styles.queueInfo}>
-              <ThemedText type="caption">•</ThemedText>
-              <ThemedText style={styles.queuePosition} type="caption">
+          <View style={styles.playback}>
+            <ThemedText colorName="secondaryText" style={styles.clock} type="caption">
+              {timeDisplay}
+            </ThemedText>
+            {queueDisplay && (
+              <ThemedText colorName="secondaryText" style={styles.clock} type="caption">
                 {queueDisplay}
               </ThemedText>
-            </View>
-          )}
+            )}
+          </View>
         </View>
       </View>
     </>
@@ -237,29 +233,31 @@ const MiniPlayerComponent = ({
           <View style={styles.nowPlaying}>{nowPlaying}</View>
         )}
 
-        {/* Controls. The bottom slot is always the play/pause toggle. The top
+        {/* Controls. The outer slot is always the play/pause toggle. The inner
             slot is the sleep timer while sound is playing, and Stop once it is
             paused — the moment a listener may want to put it away. */}
         <View style={styles.controlsContainer}>
-          {isPlaying ? (
+          {isPlaying && isTimerActive ? (
             <IconButton
               icon="timer"
               onPress={onTimerPress}
-              backgroundColor={timerButtonColor}
-              iconColor={timerIconColor}
+              backgroundColor={tonalSurface(colors.elevation2, colors.live).backgroundColor}
+              iconColor={colors.live}
               iconSize={LAYOUT.BUTTON.ICON_SIZE.LARGE}
               hapticType="light"
               accessibilityLabel={STRINGS.SLEEP_TIMER}
             />
           ) : (
-            <IconButton
-              icon="stop"
-              onPress={onStop}
-              backgroundColor={quietButtonColor}
-              iconColor={colors.secondaryText}
-              iconSize={LAYOUT.BUTTON.ICON_SIZE.LARGE}
+            <GlyphButton
+              icon={isPlaying ? 'timer' : 'stop'}
+              onPress={isPlaying ? onTimerPress : onStop}
+              color={colors.secondaryText}
+              size={LAYOUT.BUTTON.ICON_SIZE.LARGE}
               hapticType="light"
-              accessibilityLabel={STRINGS.ARTICLE_STOP_LISTENING_A11Y}
+              style={ICON_BUTTON_SIZES.medium.container}
+              accessibilityLabel={
+                isPlaying ? STRINGS.SLEEP_TIMER : STRINGS.ARTICLE_STOP_LISTENING_A11Y
+              }
             />
           )}
           <IconButton
@@ -288,13 +286,22 @@ const MiniPlayerComponent = ({
 
   return (
     <Animated.View
-      entering={FadeInUp.delay(TIMING_CONSTANTS.TRANSITION_DELAY).duration(
+      entering={FadeInDown.delay(TIMING_CONSTANTS.TRANSITION_DELAY).duration(
         TIMING_CONFIG.GENTLE.duration,
       )}
       exiting={FadeOutDown.duration(TIMING_CONFIG.MEDIUM.duration)}
       style={containerStyle}
       onLayout={handleMiniPlayerLayout}
     >
+      {hasScrim && (
+        <View
+          pointerEvents="none"
+          style={getScrimStyle(
+            colors.background,
+            hasTabBarBelow ? LAYOUT.SPACING.TINY : containerBottom,
+          )}
+        />
+      )}
       {inner}
     </Animated.View>
   );
@@ -304,25 +311,26 @@ export const MiniPlayer = memo<MiniPlayerProps>(MiniPlayerComponent, MiniPlayerC
 
 MiniPlayer.displayName = 'MiniPlayer';
 
-const playbackMetrics = {
-  fontSize: LAYOUT.TYPOGRAPHY.SCALE.TINY,
-  lineHeight: LAYOUT.TYPOGRAPHY.SCALE.TINY + LAYOUT.SPACING.HALF_TINY,
-};
-
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
     left: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     right: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    zIndex: LAYOUT.Z_INDEX.HEADER,
+  },
+
+  scrim: {
+    position: 'absolute',
+    top: 0,
+    left: -LAYOUT.SCREEN_HORIZONTAL_PADDING,
+    right: -LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
 
   contentRow: {
     minHeight: MINI_PLAYER_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: LAYOUT.SPACING.SMALL,
-    paddingVertical: LAYOUT.SPACING.SMALL,
+    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    paddingVertical: LAYOUT.SPACING.MEDIUM,
   },
 
   nowPlaying: {
@@ -340,49 +348,43 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
 
-  title: {
-    marginBottom: LAYOUT.SPACING.TINY,
+  metadata: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: LAYOUT.SPACING.SMALL,
   },
 
-  artist: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL + LAYOUT.SPACING.HALF_TINY,
-    marginBottom: LAYOUT.SPACING.TINY,
+  metadataStacked: {
+    alignItems: 'flex-start',
   },
 
-  queuePosition: playbackMetrics,
+  byline: {
+    flexShrink: 1,
+  },
 
-  timeDisplay: {
-    ...playbackMetrics,
+  playback: {
+    flexDirection: 'row',
+    gap: LAYOUT.SPACING.SMALL,
+  },
+
+  clock: {
     fontVariant: ['tabular-nums'],
-    textAlign: 'left',
-  },
-
-  timeAndQueueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: LAYOUT.SPACING.SMALL,
-    flexWrap: 'wrap',
-  },
-
-  queueInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: LAYOUT.SPACING.SMALL,
   },
 
   controlsContainer: {
-    flexDirection: 'column',
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: LAYOUT.SPACING.SMALL,
+    gap: LAYOUT.SPACING.TINY,
+    marginLeft: LAYOUT.SPACING.SMALL,
   },
 
-  // Inside the card along its foot, between the corners: a bar running into a
-  // rounded corner is cut to a sliver there.
+  // Along the card's foot, from the artwork's edge to the button's: a bar that
+  // ran on into a rounded corner would be cut to a sliver there.
   progressContainer: {
     position: 'absolute',
     bottom: LAYOUT.SPACING.TINY,
-    left: LAYOUT.CARD.RADIUS,
-    right: LAYOUT.CARD.RADIUS,
+    left: LAYOUT.SPACING.MEDIUM,
+    right: LAYOUT.SPACING.MEDIUM,
     height: PROGRESS_HEIGHT,
   },
 
@@ -393,8 +395,24 @@ const styles = StyleSheet.create({
   artwork: {
     width: LAYOUT.CARD.IMAGE.MINI_PLAYER_ARTWORK,
     height: LAYOUT.CARD.IMAGE.MINI_PLAYER_ARTWORK,
+    borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
   },
 });
+
+/** The slot shows its own shade while a cover loads, or when a text has none. */
+const getArtworkStyle = (slot: string): StyleProp<ViewStyle> => [
+  styles.artwork,
+  { backgroundColor: slot },
+];
+
+/** `drop` is how far below the player the page still shows. */
+const getScrimStyle = (page: string, drop: number): StyleProp<ViewStyle> => [
+  styles.scrim,
+  {
+    bottom: -drop,
+    backgroundImage: `linear-gradient(to bottom, ${withOpacity(page, 0)}, ${page} 60%)`,
+  },
+];
 
 const nowPlayingPressableStyle = ({ pressed }: PressableStateCallbackType) => [
   styles.nowPlaying,

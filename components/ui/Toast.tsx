@@ -129,10 +129,12 @@ export function Toast({
 
   if (!visible) return null;
 
+  // Reanimated names these for where the view starts: `FadeInDown` rises into
+  // place. A toast arrives from the edge it is docked to, and leaves by it.
   const enterAnimation =
     position === 'bottom'
-      ? FadeInUp.duration(TOAST_ANIMATION_DURATION)
-      : FadeInDown.duration(TOAST_ANIMATION_DURATION);
+      ? FadeInDown.duration(TOAST_ANIMATION_DURATION)
+      : FadeInUp.duration(TOAST_ANIMATION_DURATION);
   const exitAnimation =
     position === 'bottom'
       ? FadeOutDown.duration(TOAST_ANIMATION_DURATION)

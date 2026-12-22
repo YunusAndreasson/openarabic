@@ -132,7 +132,7 @@ const AdvancedScreen = () => {
     <ScreenScaffold>
       <SettingsSection title={STRINGS.ADVANCED_MODELS_SECTION}>
         <SettingsCard
-          icon="mic"
+          icon="mic-outline"
           label={model.qwen ? STRINGS.ADVANCED_MODEL_QWEN : STRINGS.ADVANCED_MODEL_PARAKEET}
           rightType="custom"
           rightComponent={modelRight}
@@ -141,7 +141,7 @@ const AdvancedScreen = () => {
 
       <SettingsSection title={STRINGS.ADVANCED_RECORDING_SECTION}>
         <SettingsCard
-          icon="ear"
+          icon="ear-outline"
           label={STRINGS.ADVANCED_ENERGY_GATE}
           subtitle={STRINGS.ADVANCED_ENERGY_GATE_SUBTITLE}
           rightType="toggle"

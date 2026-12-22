@@ -5,6 +5,7 @@ import { Platform, useWindowDimensions } from 'react-native';
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { ScreenErrorFallback } from '@/components/common';
+import { InsideTabsContext } from '@/components/ui/TabSheet';
 import { LAYOUT } from '@/constants/layout';
 import { PRACTICE_DUE_WORDS_LIMIT } from '@/constants/queries';
 import { TAB_SCREENS } from '@/constants/tabs';
@@ -62,84 +63,86 @@ export default function TabLayout(): JSX.Element {
   );
 
   return (
-    <NativeTabs
-      backBehavior="initialRoute"
-      // Android shows the retained native view before React Activity reconnects
-      // its theme subscriptions. Keep mounted tabs updated so their first frame
-      // matches the system bars and header after a palette change.
-      activityEnabled={Platform.OS !== 'android'}
-      // A tab that throws shows a Refresh state in place of itself while the
-      // tab bar and the other tabs keep working.
-      unstable_screenErrorBoundary={ScreenErrorFallback}
-      tintColor={colors.tint}
-      // Scrolled-away tab bar. Two mechanisms for one behaviour, because only
-      // iOS has a native one:
-      //   iOS 26+ — UIKit watches the screen's primary scroll view and
-      //     minimizes the bar to a pill on the way down. Re-introduced
-      //     deliberately: this prop was removed once alongside `blurEffect`
-      //     and `disableTransparentOnScrollEdge` when one of the three was
-      //     killing the top nav bar's large-title collapse. The other two set
-      //     `scrollEdgeAppearance` and are the far likelier culprits, so only
-      //     this one comes back — verify the large title still collapses on
-      //     the next iOS build before assuming it is innocent.
-      //   Android — no equivalent exists, so `hidden` is driven from JS by
-      //     the scroll-direction hook the tab roots spread onto their lists.
-      minimizeBehavior={Platform.OS === 'ios' ? 'onScrollDown' : undefined}
-      hidden={isTabBarHidden}
-      badgeBackgroundColor={Platform.OS === 'ios' ? undefined : colors.error}
-      // iOS has NO API for badge text color — UIKit always paints system white
-      // on whatever background you set. badgeTextColor is Android/Web only
-      // (verified in react-native-screens TabsScreen.ios.types.d.ts: only
-      // tabBarItemBadgeBackgroundColor is exposed). Gate explicitly so the
-      // limitation is obvious in code.
-      badgeTextColor={Platform.OS === 'android' ? colors.onError : undefined}
-      // UIKit adapts inactive symbols and labels to the glass underneath.
-      // NativeTabs uses tintColor for both parts of the selected iOS tab.
-      // Material needs explicit colors for contrast on our themed surfaces.
-      iconColor={Platform.OS === 'ios' ? undefined : iconColor}
-      labelStyle={Platform.OS === 'ios' ? undefined : labelStyle}
-      // Material hides the labels of unselected tabs by default, which left
-      // three of the four destinations as a bare compass, headphones and
-      // graduation cap. With four tabs there is room for every name, and a
-      // name is what tells a new learner that the cap is where practice lives.
-      labelVisibilityMode="labeled"
-      // `blurEffect` and `disableTransparentOnScrollEdge` stay unset on iOS:
-      // both write `scrollEdgeAppearance`, which is what killed the top nav
-      // bar's large-title collapse and scroll-edge fade when the three iOS
-      // props were set together. Leaving them at their iOS defaults is what
-      // makes Mail / Photos behave correctly, so we do the same.
-      // Android-only: explicit background because there's no system blur to
-      // fall back on (otherwise the bar reads as bright white in dark mode).
-      backgroundColor={Platform.OS === 'android' ? colors.elevation1 : undefined}
-      // Android Material 3 expressive theming (no-op on iOS)
-      indicatorColor={indicatorColor}
-      rippleColor={colors.navigationRipple}
-    >
-      {TAB_SCREENS.map(screen => (
-        <NativeTabs.Trigger
-          key={screen.name}
-          testID={`tab-${screen.name}`}
-          name={screen.name}
-          accessibilityLabel={screen.title}
-          contentStyle={tabContentStyle}
-        >
-          {/* These three must be *direct* children and the exact element
+    <InsideTabsContext value>
+      <NativeTabs
+        backBehavior="initialRoute"
+        // Android shows the retained native view before React Activity reconnects
+        // its theme subscriptions. Keep mounted tabs updated so their first frame
+        // matches the system bars and header after a palette change.
+        activityEnabled={Platform.OS !== 'android'}
+        // A tab that throws shows a Refresh state in place of itself while the
+        // tab bar and the other tabs keep working.
+        unstable_screenErrorBoundary={ScreenErrorFallback}
+        tintColor={colors.tint}
+        // Scrolled-away tab bar. Two mechanisms for one behaviour, because only
+        // iOS has a native one:
+        //   iOS 26+ — UIKit watches the screen's primary scroll view and
+        //     minimizes the bar to a pill on the way down. Re-introduced
+        //     deliberately: this prop was removed once alongside `blurEffect`
+        //     and `disableTransparentOnScrollEdge` when one of the three was
+        //     killing the top nav bar's large-title collapse. The other two set
+        //     `scrollEdgeAppearance` and are the far likelier culprits, so only
+        //     this one comes back — verify the large title still collapses on
+        //     the next iOS build before assuming it is innocent.
+        //   Android — no equivalent exists, so `hidden` is driven from JS by
+        //     the scroll-direction hook the tab roots spread onto their lists.
+        minimizeBehavior={Platform.OS === 'ios' ? 'onScrollDown' : undefined}
+        hidden={isTabBarHidden}
+        badgeBackgroundColor={Platform.OS === 'ios' ? undefined : colors.error}
+        // iOS has NO API for badge text color — UIKit always paints system white
+        // on whatever background you set. badgeTextColor is Android/Web only
+        // (verified in react-native-screens TabsScreen.ios.types.d.ts: only
+        // tabBarItemBadgeBackgroundColor is exposed). Gate explicitly so the
+        // limitation is obvious in code.
+        badgeTextColor={Platform.OS === 'android' ? colors.onError : undefined}
+        // UIKit adapts inactive symbols and labels to the glass underneath.
+        // NativeTabs uses tintColor for both parts of the selected iOS tab.
+        // Material needs explicit colors for contrast on our themed surfaces.
+        iconColor={Platform.OS === 'ios' ? undefined : iconColor}
+        labelStyle={Platform.OS === 'ios' ? undefined : labelStyle}
+        // Material hides the labels of unselected tabs by default, which left
+        // three of the four destinations as a bare compass, headphones and
+        // graduation cap. With four tabs there is room for every name, and a
+        // name is what tells a new learner that the cap is where practice lives.
+        labelVisibilityMode="labeled"
+        // `blurEffect` and `disableTransparentOnScrollEdge` stay unset on iOS:
+        // both write `scrollEdgeAppearance`, which is what killed the top nav
+        // bar's large-title collapse and scroll-edge fade when the three iOS
+        // props were set together. Leaving them at their iOS defaults is what
+        // makes Mail / Photos behave correctly, so we do the same.
+        // Android-only: explicit background because there's no system blur to
+        // fall back on (otherwise the bar reads as bright white in dark mode).
+        backgroundColor={Platform.OS === 'android' ? colors.elevation1 : undefined}
+        // Android Material 3 expressive theming (no-op on iOS)
+        indicatorColor={indicatorColor}
+        rippleColor={colors.navigationRipple}
+      >
+        {TAB_SCREENS.map(screen => (
+          <NativeTabs.Trigger
+            key={screen.name}
+            testID={`tab-${screen.name}`}
+            name={screen.name}
+            accessibilityLabel={screen.title}
+            contentStyle={tabContentStyle}
+          >
+            {/* These three must be *direct* children and the exact element
                 types expo-router exports: NativeTabTrigger reads its own
                 `props.children` and keeps only elements whose `type ===`
                 NativeTabsTriggerIcon / Label / Badge (identity check in
                 `filterAllowedChildrenElements`). It never renders them, so a
                 wrapper component — even one that returns the right element —
                 is silently dropped and the tab loses its icon entirely. */}
-          <NativeTabs.Trigger.Icon sf={screen.icon.sf} md={screen.icon.md} />
-          <NativeTabs.Trigger.Label>{screen.title}</NativeTabs.Trigger.Label>
-          {/* Spelled by the same function as the practice screen's lead card,
+            <NativeTabs.Trigger.Icon sf={screen.icon.sf} md={screen.icon.md} />
+            <NativeTabs.Trigger.Label>{screen.title}</NativeTabs.Trigger.Label>
+            {/* Spelled by the same function as the practice screen's lead card,
                 so the number a learner follows into the tab is the number they
                 find there — including the "+" once the due query clips. */}
-          {screen.name === 'practice' && dueWordsCount > 0 && (
-            <NativeTabs.Trigger.Badge>{formatDueCount(dueWordsCount)}</NativeTabs.Trigger.Badge>
-          )}
-        </NativeTabs.Trigger>
-      ))}
-    </NativeTabs>
+            {screen.name === 'practice' && dueWordsCount > 0 && (
+              <NativeTabs.Trigger.Badge>{formatDueCount(dueWordsCount)}</NativeTabs.Trigger.Badge>
+            )}
+          </NativeTabs.Trigger>
+        ))}
+      </NativeTabs>
+    </InsideTabsContext>
   );
 }

@@ -66,6 +66,8 @@ export function ArticleBookmarkButton({
     },
   );
   const icon = optimisticSaved ? 'bookmark' : 'bookmark-outline';
+  // Selected takes the tint, as the reader's own bookmark does.
+  const iconColor = optimisticSaved ? colors.tint : colors.icon;
 
   if (overImage) {
     return (
@@ -75,7 +77,7 @@ export function ArticleBookmarkButton({
         backgroundColor={colors.elevation2}
         disabled={pending}
         icon={icon}
-        iconColor={colors.icon}
+        iconColor={iconColor}
         onPress={toggle}
       />
     );
@@ -85,7 +87,7 @@ export function ArticleBookmarkButton({
     <GlyphButton
       accessibilityLabel={label}
       accessibilityState={{ selected: optimisticSaved }}
-      color={colors.icon}
+      color={iconColor}
       disabled={pending}
       hapticType="selection"
       hitSlop={0}

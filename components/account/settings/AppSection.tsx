@@ -49,7 +49,7 @@ export const AppSection = memo<AppSectionProps>(
     return (
       <SettingsSection title={STRINGS.APP_SECTION}>
         <SettingsCard
-          icon="color-palette"
+          icon="color-palette-outline"
           label={STRINGS.THEME}
           rightType="text-chevron"
           rightText={currentThemeText}

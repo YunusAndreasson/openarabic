@@ -3,7 +3,12 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BottomSheetHeader, BottomSheetStateHandler, ListRow } from '@/components/common';
+import {
+  BottomSheetHeader,
+  BottomSheetStateHandler,
+  ListRow,
+  SheetGrabber,
+} from '@/components/common';
 import { WordListRow } from '@/components/practice';
 import { WordDetailContent } from '@/components/practice/WordDetailContent';
 import { ThemedText } from '@/components/primitives/ThemedText';
@@ -171,6 +176,7 @@ export default function WordsToRevisitScreen(): JSX.Element {
   return (
     <>
       <View collapsable={false} style={styles.header}>
+        <SheetGrabber />
         <BottomSheetHeader title={STRINGS.WORDS_TO_REVISIT} />
       </View>
 

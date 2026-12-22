@@ -32,7 +32,7 @@ export function DictionaryButton(): JSX.Element | null {
   return (
     <TransparentHeaderButton
       accessibilityLabel={STRINGS.DICTIONARY_A11Y}
-      icon="book"
+      icon="book-outline"
       onPress={handlePressAction}
     />
   );
