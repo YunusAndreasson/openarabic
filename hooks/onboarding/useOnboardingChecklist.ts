@@ -17,6 +17,7 @@ import {
   loadOnboardingState,
   markChecklistCompleted,
   markChecklistShown,
+  markOnboardingStep,
   setOnboardingStorageUser,
   subscribeOnboarding,
 } from '@/utils/onboardingStorage';
@@ -167,6 +168,13 @@ export function useOnboardingChecklist(articlesData: Article[]) {
   useEffect(() => {
     if (isChecklistVisible) void markChecklistShown();
   }, [isChecklistVisible]);
+
+  // Steps only the server knew of (another device, a reinstall) go on record here
+  // too, or the next launch would open on a lower count and correct itself.
+  useEffect(() => {
+    if (!state || !isOpen || !isSettled) return;
+    for (const { step, done } of items) if (done && !state[step]) void markOnboardingStep(step);
+  }, [isOpen, isSettled, items, state]);
 
   // Shown once per session, reported by the card itself once it is on screen:
   // eligibility alone is not enough, since the card waits behind the welcome

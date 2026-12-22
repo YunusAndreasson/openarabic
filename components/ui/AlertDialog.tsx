@@ -1,6 +1,7 @@
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -15,6 +16,7 @@ import { useColors } from '@/hooks/theme/useColors';
 import { closeAlert, pendingAlerts, type AppAlert } from '@/utils/showAlert';
 
 const MAX_WIDTH = 360;
+const MAX_HEIGHT_RATIO = 0.8;
 /** Past this, two labels no longer share a row on a narrow phone. */
 const ROW_LABEL_LENGTH = 10;
 const ROW_FONT_SCALE = 1.3;
@@ -68,11 +70,17 @@ function AlertDialog({ alert: { id, title, message, buttons, options } }: { aler
             getElevation(colors, 'MODAL'),
             {
               backgroundColor: colors.elevation2,
+              maxHeight: height * MAX_HEIGHT_RATIO,
               width: Math.min(width - LAYOUT.SPACING.XLARGE * 2, MAX_WIDTH),
             },
           ]}
         >
-          <View style={styles.copy}>
+          {/* Long copy scrolls, so large text can never push the answers off screen. */}
+          <ScrollView
+            alwaysBounceVertical={false}
+            style={styles.copy}
+            contentContainerStyle={styles.copyContent}
+          >
             <ThemedText accessibilityRole="header" type="heading3">
               {title}
             </ThemedText>
@@ -81,7 +89,7 @@ function AlertDialog({ alert: { id, title, message, buttons, options } }: { aler
                 {message}
               </ThemedText>
             ) : null}
-          </View>
+          </ScrollView>
           <View style={isRow ? styles.row : styles.stack}>
             {ordered.map(button => (
               <ThemedButton
@@ -116,6 +124,10 @@ const styles = StyleSheet.create({
     padding: LAYOUT.SPACING.XLARGE,
   },
   copy: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  copyContent: {
     gap: LAYOUT.SPACING.SMALL,
   },
   row: {

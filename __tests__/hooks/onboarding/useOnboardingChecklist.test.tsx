@@ -136,14 +136,18 @@ describe('useOnboardingChecklist', () => {
   });
 
   it('opens at once on a device it has been on before', async () => {
+    mockStudyWords = [{ root_id: 1, fsrs_reps: 3 } as Partial<StudyWord>];
     const first = await renderHook(() => useOnboardingChecklist(ARTICLES));
     await waitFor(() => expect(first.result.current.isChecklistVisible).toBe(true));
     await waitFor(async () => expect((await loadOnboardingState()).checklistShown).toBe(true));
     await first.unmount();
 
+    // Without the saved words, which only the server had.
     mockFSRSLoading = true;
+    mockStudyWords = [];
     const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
     expect(result.current.isChecklistVisible).toBe(true);
+    expect(result.current.doneCount).toBe(2);
   });
 
   describe('eligibility', () => {
