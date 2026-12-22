@@ -589,8 +589,8 @@ function ReviewContent({
   // the phase alone cannot tell a downloading model from a failed one, and those
   // two want opposite treatment. See its doc.
   //
-  // Both suppressed during an advance so a transient phase can't flash while
-  // the next card is handed over.
+  // The indicator is suppressed during an advance so a transient phase can't
+  // flash while the next card is handed over.
   const voiceActive = voiceEnabled && !isUpdating;
   const readiness = voiceReadiness({
     voiceEnabled,
@@ -619,7 +619,12 @@ function ReviewContent({
   // microphone" and "this card's window already heard nobody", and both are
   // states where the button is the learner's only way forward. See its doc for
   // what re-deriving it cost.
-  const voiceMode = voiceActive ? voiceButtonMode(voicePhase, readiness, handsFreeActive) : null;
+  //
+  // While a grade is landing it reads as busy instead of leaving: the card is
+  // still up for its verdict, and "Show answer" would grow into the empty half.
+  const voiceMode = voiceEnabled
+    ? voiceButtonMode(isUpdating ? 'checking' : voicePhase, readiness, handsFreeActive)
+    : null;
 
   // Count actual recall opportunities, including silent sessions. Ignore
   // loading screens, empty queues and models that finish after a reveal.

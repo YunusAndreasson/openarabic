@@ -264,9 +264,10 @@ const TRANSITION_DELAYS = {
    * by the next card's arrival (see `pendingFadeInRef`). The release is a
    * layout effect on `currentWordKey`, so it cannot fire if the queue hands
    * back the same key or hands back nothing at all; this is the floor that
-   * guarantees the card is never left invisible.
+   * guarantees the card is never left invisible. Long, because on a slow phone
+   * an early one shows the graded card again before the next has arrived.
    */
-  fadeInWatchdog: TIMING_CONFIG.CARD_EXIT.duration + TIMING_CONFIG.MEDIUM.duration,
+  fadeInWatchdog: 1000,
 };
 
 export function useReview({
@@ -532,14 +533,19 @@ export function useReview({
     };
   }, [currentWordKey, supersedeAudio]);
 
-  // Bring the card back only once the new word is committed. A layout effect,
-  // not a passive one: this runs after the commit that carries the new content
-  // but BEFORE the frame is painted, so the card's return and the word it
-  // returns with are the same event. A passive effect would paint first, which
-  // is the whole class of bug this replaced.
+  // Bring the card back only once the new word is on screen. The commit alone
+  // is not enough: React Native hands its views to the UI thread when this JS
+  // task ends, while a shared value set here reaches it at once. Fading in from
+  // the layout effect itself therefore brought the card that had just been
+  // graded back to full strength, then swapped the word under it. By the next
+  // frame the new card's views are ahead of the fade in the UI thread's queue.
   useLayoutEffect(() => {
-    releasePendingFadeIn();
-  }, [currentWordKey, releasePendingFadeIn]);
+    if (!pendingFadeInRef.current) return;
+    // The card has arrived; the watchdog must not show the old one meanwhile.
+    clearTimer('fadeInWatchdog');
+    const frame = requestAnimationFrame(releasePendingFadeIn);
+    return () => cancelAnimationFrame(frame);
+  }, [currentWordKey, releasePendingFadeIn, clearTimer]);
 
   useEffect(() => {
     // Clear any pending translation timers

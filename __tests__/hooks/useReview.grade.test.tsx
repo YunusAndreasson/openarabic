@@ -172,6 +172,34 @@ describe('useReview Hook - Grading', () => {
       });
     });
 
+    test('the card fades back in a frame after the next word commits, never with it', async () => {
+      // The watchdog stays pending: only the next word's arrival may release the fade.
+      mocks.mockSetTimer.mockImplementation((name, callback) => {
+        if (name !== 'fadeInWatchdog') callback();
+      });
+      const frames: ((time: number) => void)[] = [];
+      const raf = jest.spyOn(global, 'requestAnimationFrame').mockImplementation(callback => {
+        frames.push(callback);
+        return frames.length;
+      });
+      const word = createMockWord({ fsrs_reps: 1 });
+      useFSRS.mockReturnValue(fsrsState(mocks, word));
+      const { result, rerender } = await renderHook(() => useReview(), {
+        wrapper: createWrapper(),
+      });
+      await act(() => result.current.revealAnswer());
+      await act(() => result.current.grade('known'));
+      frames.length = 0;
+
+      useFSRS.mockReturnValue(fsrsState(mocks, { ...word, fsrs_reps: 2 }));
+      await rerender(undefined);
+      expect(mocks.mockFadeIn).not.toHaveBeenCalled();
+
+      await act(() => frames.forEach(frame => frame(0)));
+      expect(mocks.mockFadeIn).toHaveBeenCalledTimes(1);
+      raf.mockRestore();
+    });
+
     test('a repeated root starts a fresh restudy hold under its new card key', async () => {
       const first = createMockWord({
         fsrs_last_review: '2026-08-01T00:00:00.000Z',
