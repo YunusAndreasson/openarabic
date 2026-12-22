@@ -8,10 +8,12 @@ import {
   useMultipleFeaturedArticles,
 } from '@/hooks/articles/useMultipleFeaturedArticles';
 import { useBulkReadingProgress } from '@/hooks/articles/useReadingProgress';
+import { useAuth } from '@/hooks/auth/useAuth';
 import type { ReadingProgress } from '@/services/readingProgress';
 import type { Article } from '@/types/articles.types';
 import { deduplicateArticlesByImage, pickStarterArticles } from '@/utils/articleUtils';
 import { seededRandom, shuffleArray } from '@/utils/list';
+import { getSavedReadingProgress } from '@/utils/savedReadingProgress';
 import { calculateProgressPercentage, getArticleProgressPercentage } from '@/utils/progressUtils';
 
 /** How many cards the lead rail ("Continue reading" / "Getting started") carries. */
@@ -142,7 +144,14 @@ export function useExploreRails(
   isChecklistVisible: boolean,
 ): ExploreRails {
   const articleIds = articlesData.map(article => article.id);
-  const { data: progressMap } = useBulkReadingProgress(articleIds);
+  const { user } = useAuth();
+  const { data: knownProgress, isPlaceholderData, isError } = useBulkReadingProgress(articleIds);
+  // Until the server answers, choose from what this device last knew. Guest rows
+  // not yet on the account are in `knownProgress` already and win.
+  const progressMap =
+    isPlaceholderData || isError
+      ? new Map([...getSavedReadingProgress(user?.id), ...knownProgress])
+      : knownProgress;
   const { articles: featuredPicks } = useMultipleFeaturedArticles(
     articlesData,
     refreshKey,

@@ -15,6 +15,7 @@ import type { FSRSWordUpdate, GradePrecondition } from '@/types/fsrs.types';
 import type { StudyWord, StudyWordIntent } from '@/types/vocabulary.types';
 import { isNetworkFailure } from '@/utils/networkErrors';
 import { isRetryableError } from '@/utils/queryRetry';
+import { saveReadingProgress } from '@/utils/savedReadingProgress';
 import { managedRequest } from '@/utils/supabaseHelpers';
 
 /** One review grade: the card's whole new FSRS state. */
@@ -77,7 +78,7 @@ export const readingProgressMutation = mutationOptions({
   mutationFn: async (variables: UpdateReadingProgressParams, { client }) => {
     await readingProgressService.updateProgress(variables, managedRequest());
     const { userId, articleId, lastSentenceRead, totalSentences } = variables;
-    client.setQueryData(readingProgressQueries.bulk(userId).queryKey, current => {
+    const progress = client.setQueryData(readingProgressQueries.bulk(userId).queryKey, current => {
       // A restored mutation may run before the full map has been fetched.
       if (!current) return undefined;
       const next = new Map(current);
@@ -96,6 +97,7 @@ export const readingProgressMutation = mutationOptions({
       });
       return next;
     });
+    if (progress) void saveReadingProgress(userId, progress);
   },
 });
 

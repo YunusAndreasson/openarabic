@@ -12,6 +12,7 @@ import { accountSwitched } from '@/store/accountActions';
 import type { AuthResult, UserSession } from '@/types/auth.types';
 import { claimDeviceForAccount } from '@/utils/accountSwitch';
 import { authBreadcrumb, handleError } from '@/utils/errorHandling';
+import { loadSavedReadingProgress } from '@/utils/savedReadingProgress';
 
 // UserSession and AuthResult types are defined in '@/types/auth.types'
 
@@ -51,6 +52,8 @@ export function useProvideAuth(): AuthResult {
           analyticsEventName: 'Account_Switch_Cleanup_Error',
         });
       }
+      // In memory before Explore first renders, so its rails open as they will stay.
+      await loadSavedReadingProgress(userId);
     },
     [dispatch],
   );

@@ -14,15 +14,23 @@ import { renderHook } from '@testing-library/react-native';
 
 import { STRINGS } from '@/constants/strings';
 import type { Article } from '@/types/articles.types';
+import type { ArticleId } from '@/types/branded.types';
 
 type ProgressRow = { last_sentence_read: number; total_sentences: number; updated_at: string };
 
 const mockProgress = new Map<number, ProgressRow>();
 let mockFeaturedPick: Article[] = [];
+let mockIsPlaceholder = false;
 
 jest.mock('@/hooks/articles/useReadingProgress', () => ({
-  useBulkReadingProgress: () => ({ data: mockProgress }),
+  useBulkReadingProgress: () => ({
+    data: mockProgress,
+    isPlaceholderData: mockIsPlaceholder,
+    isError: false,
+  }),
 }));
+
+jest.mock('@/hooks/auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'reader' } }) }));
 
 jest.mock('@/hooks/articles/useMultipleFeaturedArticles', () => ({
   MAX_FEATURED_ARTICLES: 10,
@@ -30,6 +38,7 @@ jest.mock('@/hooks/articles/useMultipleFeaturedArticles', () => ({
 }));
 
 import { useExploreRails } from '@/hooks/explore/useExploreRails';
+import { saveReadingProgress } from '@/utils/savedReadingProgress';
 
 const article = (id: number, difficulty: number, sentences: number) =>
   ({
@@ -59,6 +68,7 @@ describe('useExploreRails', () => {
   beforeEach(() => {
     mockProgress.clear();
     mockFeaturedPick = [];
+    mockIsPlaceholder = false;
   });
 
   test('shows every text at most once across the lead, featured and discovery rails', async () => {
@@ -85,6 +95,35 @@ describe('useExploreRails', () => {
     expect(lead?.items.map(item => item.article.id)).toEqual([1]);
     expect(featured.map(entry => entry.id)).not.toContain(1);
     expect(discovery.flatMap(rail => rail.items.map(item => item.article.id))).not.toContain(1);
+  });
+
+  // On a cold start the rails opened on "Getting started" and swapped to
+  // "Continue reading" when the server answered.
+  test('opens on what the device last knew, and stays there when the server agrees', async () => {
+    const row = {
+      article_id: 1,
+      user_id: 'reader',
+      last_sentence_read: 2,
+      total_sentences: 10,
+      created_at: null,
+      updated_at: '2026-10-01',
+    };
+    await saveReadingProgress('reader', new Map([[1 as ArticleId, row]]));
+    mockIsPlaceholder = true;
+
+    const { result, rerender } = await renderHook(() => useExploreRails(ARTICLES, 0, false));
+    const opened = allRailIds(result.current);
+    expect(result.current.lead?.title).toBe(STRINGS.CONTINUE_READING);
+
+    mockIsPlaceholder = false;
+    mockProgress.set(1, row);
+    await rerender({});
+    expect(allRailIds(result.current)).toEqual(opened);
+
+    // The server has the last word, including that there is nothing.
+    mockProgress.clear();
+    await rerender({});
+    expect(result.current.lead?.title).toBe(STRINGS.SECTION_GETTING_STARTED);
   });
 
   test('keeps a finished text out of the discovery rails', async () => {

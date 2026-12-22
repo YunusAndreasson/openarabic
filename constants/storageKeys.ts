@@ -29,6 +29,8 @@ export const STORAGE_KEYS = {
   WIDGET_WORDS: '@openarabic/widget/occurrences.v1',
   WIDGET_OFFERS: '@openarabic/widget/offers.v1',
   FIRST_REVIEWS: '@openarabic/reader/reviews.v1',
+  /** What Explore opens on before the server answers — see utils/savedReadingProgress. */
+  READING_PROGRESS: '@openarabic/reader/progress.v1',
   READER_SAVE: '@openarabic/reader/pendingSave.v1',
   ONBOARDING_PROGRESS: '@openarabic/onboarding/progress',
   NOTIFICATION_PROMPT_STATE: '@openarabic/notifications/promptState',
@@ -94,6 +96,7 @@ const STORAGE_KEY_SCOPES = {
   WIDGET_WORDS: 'account-scoped',
   WIDGET_OFFERS: 'device',
   FIRST_REVIEWS: 'account-scoped',
+  READING_PROGRESS: 'account-scoped',
   READER_SAVE: 'device',
   ONBOARDING_PROGRESS: 'account-scoped',
   TUTORIAL_WELCOME_INTRO: 'account-scoped',

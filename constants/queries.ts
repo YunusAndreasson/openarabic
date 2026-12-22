@@ -58,6 +58,7 @@ import type { ArticleId, RootId } from '@/types/branded.types';
 import type { AudioLanguage } from '@/types/enums';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { MILLISECONDS_PER_DAY, MILLISECONDS_PER_HOUR } from '@/utils/dateTimeUtils';
+import { saveReadingProgress } from '@/utils/savedReadingProgress';
 import { withPendingGrades } from '@/utils/pendingGrades';
 import { filterDueWords } from '@/utils/newWordPacing';
 import { retryWhileOnline } from '@/utils/queryRetry';
@@ -486,8 +487,15 @@ export const readingProgressQueries = {
   bulk: (userId: string) =>
     queryOptions({
       queryKey: ['reading-progress-bulk', userId] as const,
-      queryFn: ({ signal }) =>
-        readingProgressService.getBulkProgress(userId, managedRequest(signal)),
+      queryFn: async ({ signal }) => {
+        const progress = await readingProgressService.getBulkProgress(
+          userId,
+          managedRequest(signal),
+        );
+        // A cancelled fetch may belong to an account that is being removed.
+        if (!signal.aborted) void saveReadingProgress(userId, progress);
+        return progress;
+      },
       enabled: !!userId,
       staleTime: 10000, // 10 seconds
       gcTime: MILLISECONDS_PER_DAY,
