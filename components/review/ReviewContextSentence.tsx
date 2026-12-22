@@ -1,7 +1,7 @@
 import { Icon } from '@/components/ui';
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
@@ -79,11 +79,16 @@ interface Props {
 export const ReviewContextSentence = memo(({ example, onPlay }: Props) => {
   const colors = useColors();
   const { handlePress: handlePlay } = useButtonPress({ onPress: onPlay });
+  // Not an `entering` animation: that one can hold the block where it first
+  // mounted. A long sentence moves the block up as soon as it is measured, and
+  // the held one ended up under the grade bar.
+  const opacity = useSharedValue(0);
+  useEffect(() => {
+    opacity.set(withTiming(1, TIMING_CONFIG.MEDIUM));
+  }, [opacity]);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   return (
-    <Animated.View
-      entering={FadeIn.duration(TIMING_CONFIG.MEDIUM.duration)}
-      style={STATIC_STYLES.container}
-    >
+    <Animated.View style={[STATIC_STYLES.container, fadeStyle]}>
       <ReviewSentenceWords sentence={example.arabic} words={example.words} />
 
       {example.english ? (

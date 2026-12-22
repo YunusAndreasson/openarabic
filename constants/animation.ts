@@ -362,6 +362,9 @@ export const TIMING_CONSTANTS = {
   /** Animation transition delays */
   TRANSITION_DELAY: 150,
 
+  /** How long a session's last save may run before the screen says it is saving. */
+  REVIEW_SAVING_NOTICE_DELAY: 1500,
+
   /** Touch interaction delays */
   LONG_PRESS_DELAY: 500,
 

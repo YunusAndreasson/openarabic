@@ -1,5 +1,6 @@
 import { GuidedVoiceChoice } from '@/components/review/GuidedVoiceChoice';
 import { FirstReviewScreen } from '@/components/review/FirstReviewScreen';
+import { ReviewSavingState } from '@/components/review/ReviewSavingState';
 import type { RootId } from '@/types/branded.types';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import type { JSX } from 'react';
@@ -772,14 +773,7 @@ function ReviewContent({
   // queue refills itself from the backlog rather than stopping at the first
   // chunk, so reaching here is the real end and there is nothing left to offer.
   if (showingCompletion && (saveStatus === 'saving' || saveStatus === 'failed')) {
-    return (
-      <View style={[baseStyles.containerCentered, { backgroundColor: colors.background }]}>
-        <ThemedText align="center">
-          {saveStatus === 'saving' ? STRINGS.REVIEW_SAVING : STRINGS.REVIEW_UNSAVED}
-        </ThemedText>
-        <TextLink label={STRINGS.DONE} onPress={handleClose} />
-      </View>
-    );
+    return <ReviewSavingState failed={saveStatus === 'failed'} onDone={handleClose} />;
   }
   if (showingCompletion) {
     return (
