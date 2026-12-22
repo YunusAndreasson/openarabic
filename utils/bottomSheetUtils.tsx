@@ -1,8 +1,7 @@
 import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
 import { useBottomSheet } from '@gorhom/bottom-sheet';
-import { BlurView } from 'expo-blur';
 import { memo, useCallback, useMemo, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -13,32 +12,29 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useColors } from '@/hooks/theme/useColors';
-import { useBlurProps } from '@/hooks/ui/useBlurProps';
 import { withOpacity } from '@/utils/colorUtils';
 
 const SCRIM_OPACITY = 0.4;
-const IOS_BLUR_OPACITY = 0.4;
 const APPEARS_ON_INDEX = 0;
 const DISAPPEARS_ON_INDEX = -1;
 
 /**
  * The scrim behind every app-owned sheet, close to the one the system draws
- * behind a native form sheet. A light blur used to stand alone here: Android has
- * no blur, so the page behind barely dimmed and a sheet merged with the cards it
- * covered. iOS keeps the blur on top of the scrim.
+ * behind a native form sheet: a plain dim, with no blur. A blur at partial
+ * opacity shows the sharp page through its own blurred copy, which put a glow
+ * around every dimmed word on iOS, and Android never had one.
  *
  * Only calls close() on tap — parent state sync is handled by the BottomSheet's
  * onClose/onDismiss prop after the close animation completes. This prevents
  * content flash during close animation and avoids redundant re-renders.
  */
-const BlurBackdropComponent = ({
+const ScrimBackdrop = ({
   animatedIndex,
   style,
   dismissible = true,
 }: BottomSheetBackdropProps & { dismissible?: boolean }) => {
   const { close } = useBottomSheet();
   const colors = useColors();
-  const { intensity, tint } = useBlurProps('backdrop');
   /**
    * Whether the sheet is open far enough for the backdrop to exist at all.
    *
@@ -91,8 +87,13 @@ const BlurBackdropComponent = ({
   );
 
   const containerStyle = useMemo(
-    () => [styles.backdrop, style, animatedOpacity],
-    [style, animatedOpacity],
+    () => [
+      styles.backdrop,
+      { backgroundColor: withOpacity(colors.shadow, SCRIM_OPACITY) },
+      style,
+      animatedOpacity,
+    ],
+    [colors.shadow, style, animatedOpacity],
   );
 
   /**
@@ -115,31 +116,22 @@ const BlurBackdropComponent = ({
 
   return (
     <GestureDetector gesture={tapHandler}>
-      <Animated.View style={containerStyle}>
-        <View
-          style={[styles.layer, { backgroundColor: withOpacity(colors.shadow, SCRIM_OPACITY) }]}
-        />
-        {Platform.OS === 'ios' && (
-          <BlurView intensity={intensity} tint={tint} style={styles.blur} />
-        )}
-      </Animated.View>
+      <Animated.View style={containerStyle} />
     </GestureDetector>
   );
 };
 
 /**
- * Backdrop component for bottom sheets with blur effect.
+ * Backdrop component for bottom sheets.
  * Use directly as the backdropComponent prop on BottomSheet.
  */
-export const BottomSheetBackdrop = memo(BlurBackdropComponent);
+export const BottomSheetBackdrop = memo(ScrimBackdrop);
 export const FixedBottomSheetBackdrop = (props: BottomSheetBackdropProps) => (
-  <BlurBackdropComponent {...props} dismissible={false} />
+  <ScrimBackdrop {...props} dismissible={false} />
 );
 
 const styles = StyleSheet.create({
   backdrop: StyleSheet.absoluteFill,
-  layer: StyleSheet.absoluteFill,
-  blur: { ...StyleSheet.absoluteFill, opacity: IOS_BLUR_OPACITY },
 });
 
 /**

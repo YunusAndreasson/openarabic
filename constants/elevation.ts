@@ -52,34 +52,43 @@ export type ElevationRole = keyof typeof ELEVATION_SPEC;
 const NO_SHADOW: ViewStyle = { boxShadow: [] };
 
 /**
- * Dark mode has no shadows at all, and that is deliberate — separation there
- * comes from the surface colours, which step ~4% in lightness per level
- * (`elevation0` → `elevation3`). A shadow over a near-black page reads as a
- * smudge, not as height. Sepia keeps its shadows; it is a light theme.
+ * In Dark, surfaces in the page's flow cast no shadow: separation comes from the
+ * surface colours, which step ~4% in lightness per level (`elevation0` →
+ * `elevation3`). What floats over the page still needs one, because content of
+ * its own shade scrolls underneath: the mini player vanished into the option
+ * cards on the Arabic text screen. It is deep enough to show on a card, and on
+ * the near-black page there is nothing for it to darken.
  */
-const buildTheme = (colors: ThemeColors, suppressed: boolean): Record<ElevationRole, ViewStyle> => {
+const DARK_OPACITY: Record<ElevationRole, number> = {
+  NONE: 0,
+  HAIRLINE: 0,
+  CARD: 0,
+  FLOATING: 0.6,
+  MODAL: 0.6,
+};
+
+const buildTheme = (colors: ThemeColors, isDark: boolean): Record<ElevationRole, ViewStyle> => {
   const entries = Object.entries(ELEVATION_SPEC) as [
     ElevationRole,
     (typeof ELEVATION_SPEC)[ElevationRole],
   ][];
 
   return Object.fromEntries(
-    entries.map(([role, spec]) => [
-      role,
-      suppressed || spec.opacity === 0
-        ? NO_SHADOW
-        : {
-            boxShadow: [
-              {
-                offsetX: 0,
-                offsetY: spec.offsetY,
-                blurRadius: spec.blur,
-                spreadDistance: 0,
-                color: withOpacity(colors.shadow, spec.opacity),
-              },
-            ],
+    entries.map(([role, spec]) => {
+      const opacity = isDark ? DARK_OPACITY[role] : spec.opacity;
+      const shadow: ViewStyle = {
+        boxShadow: [
+          {
+            offsetX: 0,
+            offsetY: spec.offsetY,
+            blurRadius: spec.blur,
+            spreadDistance: 0,
+            color: withOpacity(colors.shadow, opacity),
           },
-    ]),
+        ],
+      };
+      return [role, opacity === 0 ? NO_SHADOW : shadow];
+    }),
   ) as Record<ElevationRole, ViewStyle>;
 };
 

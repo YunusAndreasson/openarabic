@@ -25,15 +25,6 @@ jest.mock('@gorhom/bottom-sheet', () => ({
   useBottomSheet: () => ({ close: mockClose }),
 }));
 
-jest.mock('@/hooks/ui/useBlurProps', () => ({
-  useBlurProps: () => ({ intensity: 20, tint: 'dark' }),
-}));
-
-jest.mock('expo-blur', () => {
-  const { View } = require('react-native');
-  return { BlurView: View };
-});
-
 /** A stand-in for the shared value gorhom hands the backdrop. */
 const animatedIndexAt = (value: number) => ({ value, get: () => value }) as never;
 

@@ -472,21 +472,6 @@ export const LAYOUT = {
     bottomDefault: SPACING_SCALE.SMALL, // 8px buffer above tab bar
   },
 
-  /** Blur effect configuration for translucent surfaces */
-  BLUR: {
-    // `as const` on the tint tables so the values stay the literals expo-blur's
-    // `BlurTint` accepts. Widened to `string` they could only reach `useBlurProps`
-    // through an assertion, which then also hid a missing theme.
-    TAB_BAR: {
-      intensity: 80,
-      tint: { light: 'light', dark: 'dark', sepia: 'light' } as const,
-    },
-    BACKDROP: {
-      intensity: 30,
-      tint: { light: 'light', dark: 'dark', sepia: 'light' } as const,
-    },
-  },
-
   /** Android Material Design 3 touch targets */
   ANDROID: {
     TOUCH_TARGET: {

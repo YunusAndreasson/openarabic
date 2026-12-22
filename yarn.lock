@@ -4960,7 +4960,6 @@ __metadata:
     expo-asset: "npm:~58.0.21"
     expo-audio: "npm:~58.0.12"
     expo-background-task: "npm:~58.0.15"
-    expo-blur: "npm:~58.0.7"
     expo-build-properties: "npm:~58.0.12"
     expo-constants: "npm:~58.0.16"
     expo-crypto: "npm:~58.0.9"
@@ -7358,17 +7357,6 @@ __metadata:
   peerDependencies:
     expo: "*"
   checksum: 10c0/48e282f75af38b519b768173d49bf64b7983d53f3bd4661095b8bf70d1e5414d6e15ae79ebfb9c86d454621989bce4bbbc1a50f85ca8d81d3abd27784878f6da
-  languageName: node
-  linkType: hard
-
-"expo-blur@npm:~58.0.7":
-  version: 58.0.7
-  resolution: "expo-blur@npm:58.0.7"
-  peerDependencies:
-    expo: "*"
-    react: "*"
-    react-native: "*"
-  checksum: 10c0/1102899ea761bd7d2dea210ae63a127d841a902a20f8342698697c7fa6ad9e14a7092cfba41ba254448c3a69fcd99e20224b4fa22c7675583fe7ae49d7ef4d8a
   languageName: node
   linkType: hard
 

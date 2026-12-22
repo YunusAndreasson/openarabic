@@ -134,7 +134,7 @@ const MiniPlayerComponent = ({
   // moves it.
   const hasTabBarBelow = placement !== 'screen' && !isTabBarHidden;
   const containerBottom = hasTabBarBelow
-    ? insets.bottom + LAYOUT.BOTTOM_BAR.HEIGHT + LAYOUT.SPACING.TINY
+    ? insets.bottom + LAYOUT.BOTTOM_BAR.HEIGHT + LAYOUT.SPACING.SMALL
     : insets.bottom + LAYOUT.SPACING.SMALL;
 
   // React Compiler auto-memoizes these derivations
@@ -216,8 +216,8 @@ const MiniPlayerComponent = ({
     // Native liquid glass and its tint are intentionally not used here:
     // UIGlassEffect can still resolve nearly clear depending on what it
     // samples, so only a real opaque surface provides a contrast guarantee —
-    // hence `elevation2` rather than the plain card fill, and a hairline border
-    // to keep that guarantee in dark mode, where shadows are suppressed.
+    // hence `elevation2` rather than the plain card fill, with a hairline border
+    // and a shadow to keep its edge over cards of the same shade.
     <BaseCard testID="mini-player-surface" surface="elevation2" elevation="floating" bordered>
       {/* Main Content Row */}
       <View style={styles.contentRow}>

@@ -25,6 +25,9 @@ const STATIC_STYLES = StyleSheet.create({
 /** How far ahead of the band the opaque layer starts fading in, in px. */
 const OPAQUE_FADE_DISTANCE = 80;
 
+/** The soft edge under the buttons, where text fades out rather than being cut. */
+const SOFT_EDGE = LAYOUT.SPACING.LARGE + LAYOUT.SPACING.SMALL;
+
 interface HeaderScrimProps {
   colors: ThemeColors;
   /** Live scroll offset of the article list. */
@@ -47,8 +50,9 @@ interface HeaderScrimProps {
  *   is the standard way to keep white icons legible on an arbitrary image.
  * - Past the hero, a solid fill in the list's own background colour. A gradient
  *   cannot do this job: body text read straight through it and collided with
- *   the close icon ("All✕h bless him"). Text now scrolls cleanly out of sight
- *   under an opaque band instead.
+ *   the close icon ("All✕h bless him"). Text now scrolls out of sight under a
+ *   band that is opaque behind the buttons and softens only below them, as the
+ *   system's own headers do: a hard edge sliced lines and cards in half.
  *
  * The gradient is the platform's own (`backgroundImage`), not a Skia canvas: it
  * never changes once drawn, and a canvas is a GPU surface of its own for it.
@@ -61,7 +65,8 @@ const HeaderScrimInternal = memo<HeaderScrimProps>(({ colors, scrollY, headerHei
   // See the note there on why iOS no longer hardcodes an offset: the reader is a
   // full-screen modal now, not a pageSheet inset below the status bar.
   const buttonTop = insets.top;
-  const scrimHeight = buttonTop + MIN_TOUCH_TARGET.MEDIUM + LAYOUT.SPACING.LARGE;
+  const solidHeight = buttonTop + MIN_TOUCH_TARGET.MEDIUM;
+  const scrimHeight = solidHeight + LAYOUT.SPACING.LARGE;
 
   const gradientLayerStyle = useMemo(() => {
     const base = colors.gradientOverlay;
@@ -93,8 +98,14 @@ const HeaderScrimInternal = memo<HeaderScrimProps>(({ colors, scrollY, headerHei
   });
 
   const opaqueLayerStyle = useMemo(
-    () => [STATIC_STYLES.container, { height: scrimHeight, backgroundColor: colors.background }],
-    [scrimHeight, colors.background],
+    () => [
+      STATIC_STYLES.container,
+      {
+        height: solidHeight + SOFT_EDGE,
+        backgroundImage: `linear-gradient(to bottom, ${colors.background} ${solidHeight}px, ${withOpacity(colors.background, 0)} 100%)`,
+      },
+    ],
+    [solidHeight, colors.background],
   );
 
   return (
