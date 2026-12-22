@@ -24,6 +24,7 @@ import { selectionFeedback } from '@/utils/haptics';
 
 import { WordDetailsBottomSheet } from '@/components/article/WordDetailsBottomSheet';
 import { STRINGS } from '@/constants/strings';
+import { ToastType } from '@/types/enums';
 import type { RootEnrichment } from '@/types/rootEnrichment.types';
 import type { SentenceWord, StudyWord } from '@/types/vocabulary.types';
 import { rootId } from '@/__tests__/helpers/ids';
@@ -187,12 +188,20 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       await fireEvent.press(getByText('Add to practice'));
 
       // Nothing is claimed while the write is still in flight.
-      expect(mockShowToast).not.toHaveBeenCalledWith(STRINGS.WORD_ADDED_TO_PRACTICE);
+      expect(mockShowToast).not.toHaveBeenCalledWith(
+        STRINGS.WORD_ADDED_TO_PRACTICE,
+        undefined,
+        ToastType.SUCCESS,
+      );
 
       resolveAdd(true);
 
       await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith(STRINGS.WORD_ADDED_TO_PRACTICE);
+        expect(mockShowToast).toHaveBeenCalledWith(
+          STRINGS.WORD_ADDED_TO_PRACTICE,
+          undefined,
+          ToastType.SUCCESS,
+        );
       });
     });
 
@@ -217,7 +226,11 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // …and the word goes back to being offerable, rather than reading as saved.
       expect(getByText('Add to practice')).toBeTruthy();
 
-      expect(mockShowToast).not.toHaveBeenCalledWith(STRINGS.WORD_ADDED_TO_PRACTICE);
+      expect(mockShowToast).not.toHaveBeenCalledWith(
+        STRINGS.WORD_ADDED_TO_PRACTICE,
+        undefined,
+        ToastType.SUCCESS,
+      );
     });
 
     test('a removal is still confirmed immediately — it cannot be refused', async () => {
@@ -413,7 +426,11 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // success toast can arrive after the next test has cleared the mocks,
       // making the suite depend on execution order.
       await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith(STRINGS.WORD_ADDED_TO_PRACTICE);
+        expect(mockShowToast).toHaveBeenCalledWith(
+          STRINGS.WORD_ADDED_TO_PRACTICE,
+          undefined,
+          ToastType.SUCCESS,
+        );
       });
     });
 

@@ -319,7 +319,7 @@ describe('useArticleScreen Hook', () => {
         false,
         expect.objectContaining({ id: 1 }),
       );
-      expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), 3000, ToastType.INFO);
+      expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), 3000, ToastType.SUCCESS);
       // The button that calls this fires the press haptic; a second one here
       // would buzz the same decision twice.
       expect(selectionFeedback).not.toHaveBeenCalled();
@@ -374,7 +374,7 @@ describe('useArticleScreen Hook', () => {
       expect(mockShowToast).toHaveBeenCalledWith(
         expect.stringContaining('Read later'),
         3000,
-        ToastType.INFO,
+        ToastType.SUCCESS,
       );
     });
 

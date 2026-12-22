@@ -56,10 +56,15 @@ export function useResetWordProgress(): UseResetWordProgressResult {
 
   const confirmReset = useCallback(
     (rootId: RootId) => {
-      Alert.alert(STRINGS.RESET_WORD_PROGRESS, STRINGS.RESET_WORD_PROGRESS_CONFIRM, [
-        { text: STRINGS.CANCEL, style: 'cancel' },
-        { text: STRINGS.RESET, style: 'destructive', onPress: () => mutate(rootId) },
-      ]);
+      Alert.alert(
+        STRINGS.RESET_WORD_PROGRESS,
+        STRINGS.RESET_WORD_PROGRESS_CONFIRM,
+        [
+          { text: STRINGS.CANCEL, style: 'cancel' },
+          { text: STRINGS.RESET, style: 'destructive', onPress: () => mutate(rootId) },
+        ],
+        { cancelable: true },
+      );
     },
     [mutate],
   );

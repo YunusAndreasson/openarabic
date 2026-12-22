@@ -52,6 +52,7 @@ import {
   TutorialProvider,
   VoiceGradingProvider,
 } from '@/components/providers';
+import { FONTS } from '@/constants/fonts';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { TIMING_CONSTANTS } from '@/constants/animation';
 import { QUERY_DEFAULTS, studyStreakQueries } from '@/constants/queries';
@@ -137,6 +138,15 @@ const RUNTIME_FONT_MAP = {
   'Inter-SemiBold': interSemiBold,
   'Inter-Bold': interBold,
 };
+
+// Every Inter file is registered as weight 400, so asking for more would embolden
+// it twice. Header titles take `medium`.
+const ANDROID_NAVIGATION_FONTS = {
+  regular: { fontFamily: FONTS.ENGLISH, fontWeight: '400' },
+  medium: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
+  bold: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
+  heavy: { fontFamily: FONTS.ENGLISH_BOLD, fontWeight: '400' },
+} as const;
 
 // Protect the local account restore. The native surface matches the default dark theme.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -419,10 +429,14 @@ function AppContent() {
   // `headerStyle.backgroundColor` unset and inherit the right color — which in
   // turn keeps scrollEdgeAppearance at the iOS default (transparent) so the bar
   // fades from transparent to opaque as content scrolls under the large title.
+  //
+  // Android's header titles are drawn from `fonts`, which is Roboto by default.
+  // iOS keeps the system face its large titles are built around.
   const navigationTheme = useMemo(() => {
     const baseTheme = isDark ? DarkTheme : DefaultTheme;
     return {
       ...baseTheme,
+      fonts: Platform.OS === 'android' ? ANDROID_NAVIGATION_FONTS : baseTheme.fonts,
       colors: {
         ...baseTheme.colors,
         primary: colors.tint,

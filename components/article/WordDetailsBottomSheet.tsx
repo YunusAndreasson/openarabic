@@ -22,6 +22,7 @@ import { preload } from 'expo-audio';
 
 import { audioCache } from '@/services/audioCache';
 import type { StudyWordPressOptions } from '@/hooks/articles/useStudyWordMutations';
+import { ToastType } from '@/types/enums';
 import type { SentenceWord, StudyWordIntent } from '@/types/vocabulary.types';
 import { handleError } from '@/utils/errorHandling';
 import { getWordShareLink, sharePublicLink } from '@/utils/publicShare';
@@ -242,7 +243,7 @@ export function WordDetailsBottomSheet({
 
         if (newValue) {
           if (succeeded) {
-            showToast(STRINGS.WORD_ADDED_TO_PRACTICE);
+            showToast(STRINGS.WORD_ADDED_TO_PRACTICE, undefined, ToastType.SUCCESS);
           } else {
             // Refused by a gate that has already said why (toast + warning
             // haptic). Put the optimistic state back so the word does not read

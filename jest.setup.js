@@ -500,6 +500,7 @@ jest.mock('react-native', () => {
 
     // Theme detection
     useColorScheme: mockStable(() => 'light'),
+    Appearance: { setColorScheme: jest.fn() },
     useWindowDimensions: mockStable(() => ({
       width: 375,
       height: 812,

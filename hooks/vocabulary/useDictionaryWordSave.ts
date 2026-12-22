@@ -12,6 +12,7 @@ import {
 import { canResumeReaderSave, readerSave } from '@/services/readerSave';
 import type { RootId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
+import { ToastType } from '@/types/enums';
 
 export function useDictionaryWordSave(rootId: RootId, enabled: boolean) {
   const { user } = useAuth();
@@ -31,7 +32,11 @@ export function useDictionaryWordSave(rootId: RootId, enabled: boolean) {
     if (!focused || !complete || save.owner !== user?.id) return;
     void readerSave
       .change(save.id, old => {
-        showToast(old.phase === 'saved' ? STRINGS.TRACK_WORD_SAVED : STRINGS.TRACK_WORD_EXISTING);
+        showToast(
+          old.phase === 'saved' ? STRINGS.TRACK_WORD_SAVED : STRINGS.TRACK_WORD_EXISTING,
+          undefined,
+          ToastType.SUCCESS,
+        );
         return null;
       })
       .catch(reportSaveError);

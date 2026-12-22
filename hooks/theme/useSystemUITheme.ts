@@ -1,18 +1,26 @@
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 
 import { useColors } from '@/hooks/theme/useColors';
+import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
 import { handleError } from '@/utils/errorHandling';
 
 /**
  * Centralized system UI theme management
- * Automatically synchronizes root background with the app's current theme
- * Uses expo-system-ui for cross-platform background color management
- * Note: On Android with edge-to-edge mode, this is a no-op as the API is not supported
+ *
+ * - Native appearance, both platforms: what the system draws for the app — alerts,
+ *   the keyboard, text selection — follows the phone's setting unless told
+ *   otherwise, so Dark on a phone set to Light confirmed in a bright white box.
+ * - Root background, iOS only: the API is not supported in Android's edge-to-edge mode.
  */
 export function useSystemUITheme(): void {
   const colors = useColors();
+  const colorScheme = useNativeColorScheme();
+
+  useEffect(() => {
+    Appearance.setColorScheme(colorScheme);
+  }, [colorScheme]);
 
   useEffect(() => {
     // Skip on Android - setBackgroundColorAsync not supported with edge-to-edge mode

@@ -40,6 +40,7 @@ import { useReaderKeepAwake } from '@/hooks/articles/useReaderKeepAwake';
 import { useFirstWordNotificationPriming } from '@/hooks/review/useNotificationPriming';
 import { useColors } from '@/hooks/theme/useColors';
 import type { Tables } from '@/types/database.types';
+import { ToastType } from '@/types/enums';
 import type { SentenceWord } from '@/types/vocabulary.types';
 import { getArticleShareLink, sharePublicLink } from '@/utils/publicShare';
 import { readArticleOpenSource } from '@/utils/routeBuilders';
@@ -135,6 +136,8 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     if (restored) {
       showToast(
         pendingSave.phase === 'saved' ? STRINGS.TRACK_WORD_SAVED : STRINGS.TRACK_WORD_EXISTING,
+        undefined,
+        ToastType.SUCCESS,
       );
       void readerSave.change(pendingSave.id, () => null).catch(reportSaveError);
     }

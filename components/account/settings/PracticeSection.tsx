@@ -169,6 +169,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
             },
           },
         ],
+        { cancelable: true },
       );
     };
 

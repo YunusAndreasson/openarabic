@@ -104,6 +104,10 @@
     "1448.6.40": {
       "ios": "68185d3c11453919ce2d50d9770fa42f500a1c0a",
       "android": "580eaf49026767690ec67988723f3cc68fcae228"
+    },
+    "1448.6.41": {
+      "ios": "e3b8beacbe745b6bbf7d5a62e314aa73f287c20e",
+      "android": "463963723a2da7adadc872f277cb01939880fd2f"
     }
   }
 }

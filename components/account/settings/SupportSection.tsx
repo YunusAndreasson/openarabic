@@ -50,27 +50,32 @@ export const SupportSection = memo<SupportSectionProps>(({ onContactSupportPress
   const handleHelpPress = useCallback(() => router.push(ROUTE_PATHS.ACCOUNT_HELP), []);
 
   const handleResetTutorials = useCallback(() => {
-    Alert.alert(STRINGS.RESET_TUTORIALS_TITLE, STRINGS.RESET_TUTORIALS_MESSAGE, [
-      { text: STRINGS.CANCEL, style: 'cancel' },
-      {
-        text: STRINGS.RESET,
-        onPress: () =>
-          void (async () => {
-            try {
-              await resetAllTutorials();
-              // Also re-enable the first-run intro + Get started checklist
-              await resetOnboarding();
-              successFeedback();
-            } catch (error) {
-              errorFeedback();
-              void handleError(error, {
-                toastMessage: STRINGS.RESET_TUTORIALS_FAILED,
-                analyticsEventName: 'Reset_Tutorials_Failed',
-              });
-            }
-          })(),
-      },
-    ]);
+    Alert.alert(
+      STRINGS.RESET_TUTORIALS_TITLE,
+      STRINGS.RESET_TUTORIALS_MESSAGE,
+      [
+        { text: STRINGS.CANCEL, style: 'cancel' },
+        {
+          text: STRINGS.RESET,
+          onPress: () =>
+            void (async () => {
+              try {
+                await resetAllTutorials();
+                // Also re-enable the first-run intro + Get started checklist
+                await resetOnboarding();
+                successFeedback();
+              } catch (error) {
+                errorFeedback();
+                void handleError(error, {
+                  toastMessage: STRINGS.RESET_TUTORIALS_FAILED,
+                  analyticsEventName: 'Reset_Tutorials_Failed',
+                });
+              }
+            })(),
+        },
+      ],
+      { cancelable: true },
+    );
   }, [resetAllTutorials]);
 
   const handleRateApp = (url: string) =>

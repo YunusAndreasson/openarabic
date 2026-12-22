@@ -140,21 +140,26 @@ function DictionaryWordDetail({
   const handleRemove = useCallback(() => {
     if (!word) return;
     const wordRootId = word.root_id;
-    Alert.alert(STRINGS.REMOVE_WORD_TITLE, STRINGS.REMOVE_WORD_CONFIRM, [
-      { text: STRINGS.CANCEL, style: 'cancel' },
-      {
-        text: STRINGS.REMOVE,
-        style: 'destructive',
-        onPress: () => {
-          // Explicit intent, so a stale cache can never turn this into a
-          // re-add. The optimistic cache update removes the word at once; a
-          // failure reverts it and is reported once, by the mutation's own
-          // onError (toast and Sentry).
-          void handleRootPress(wordRootId, 'remove');
-          router.back();
+    Alert.alert(
+      STRINGS.REMOVE_WORD_TITLE,
+      STRINGS.REMOVE_WORD_CONFIRM,
+      [
+        { text: STRINGS.CANCEL, style: 'cancel' },
+        {
+          text: STRINGS.REMOVE,
+          style: 'destructive',
+          onPress: () => {
+            // Explicit intent, so a stale cache can never turn this into a
+            // re-add. The optimistic cache update removes the word at once; a
+            // failure reverts it and is reported once, by the mutation's own
+            // onError (toast and Sentry).
+            void handleRootPress(wordRootId, 'remove');
+            router.back();
+          },
         },
-      },
-    ]);
+      ],
+      { cancelable: true },
+    );
   }, [word, handleRootPress, router]);
 
   if (publicEntry ? !entry : !word) {

@@ -160,7 +160,7 @@ export function useArticleScreen({
     showToast(
       isInReadingList ? STRINGS.REMOVED_FROM_BOOKMARKS : STRINGS.ADDED_TO_BOOKMARKS,
       3000,
-      ToastType.INFO,
+      isInReadingList ? ToastType.INFO : ToastType.SUCCESS,
     );
   }, [articleId, article, isInReadingList, handleToggleReadingList, showToast]);
 

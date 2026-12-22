@@ -19,15 +19,20 @@ export function openWidgetGuide(surface: WidgetSurface) {
 }
 
 function confirmHide() {
-  Alert.alert(STRINGS.HIDE_WIDGET_SUGGESTIONS, STRINGS.HIDE_WIDGET_CONFIRM, [
-    { text: STRINGS.CANCEL, style: 'cancel' },
-    {
-      text: STRINGS.HIDE_WIDGET_SUGGESTIONS,
-      onPress: () => {
-        void hideWidgetOffers().catch(() => Alert.alert(STRINGS.HIDE_WIDGET_ERROR));
+  Alert.alert(
+    STRINGS.HIDE_WIDGET_SUGGESTIONS,
+    STRINGS.HIDE_WIDGET_CONFIRM,
+    [
+      { text: STRINGS.CANCEL, style: 'cancel' },
+      {
+        text: STRINGS.HIDE_WIDGET_SUGGESTIONS,
+        onPress: () => {
+          void hideWidgetOffers().catch(() => Alert.alert(STRINGS.HIDE_WIDGET_ERROR));
+        },
       },
-    },
-  ]);
+    ],
+    { cancelable: true },
+  );
 }
 
 export function WidgetSettingsEntry({

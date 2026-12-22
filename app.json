@@ -354,7 +354,15 @@
         }
       ],
       "./plugins/withAndroidBuildResources",
-      ["./plugins/withAndroidAccentColor", { "day": "#5671D8", "night": "#809CF7" }],
+      "./plugins/withAndroidTabIcons",
+      ["./plugins/withAndroidAccentColor", { "day": "#507A60", "night": "#809CF7" }],
+      [
+        "./plugins/withAndroidDialogTheme",
+        {
+          "day": { "background": "#FCFFFD", "text": "#1A2B23" },
+          "night": { "background": "#1D202F", "text": "#EAECF5" }
+        }
+      ],
       "./plugins/withWordWidgetResources",
       [
         "expo-widgets",
@@ -425,7 +433,7 @@
       }
     },
     "owner": "edenmind",
-    "runtimeVersion": "1448.6.40",
+    "runtimeVersion": "1448.6.41",
     "updates": {
       "url": "https://u.expo.dev/644480e0-3ac0-4ce6-b6ca-b950f62ca438",
       "enableBsdiffPatchSupport": true,

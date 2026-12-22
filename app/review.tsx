@@ -673,15 +673,20 @@ function ReviewContent({
 
   // The Wi-Fi status doubles as a button. Confirm the data cost before starting.
   const handleDownloadOverCellular = useCallback(() => {
-    Alert.alert(STRINGS.VOICE_DOWNLOAD_ON_CELLULAR, STRINGS.VOICE_CELLULAR_DETAIL, [
-      { text: STRINGS.CANCEL, style: 'cancel' },
-      {
-        text: STRINGS.VOICE_CELLULAR_ACCEPT,
-        onPress: () => {
-          void allowMeteredVoiceModelDownload();
+    Alert.alert(
+      STRINGS.VOICE_DOWNLOAD_ON_CELLULAR,
+      STRINGS.VOICE_CELLULAR_DETAIL,
+      [
+        { text: STRINGS.CANCEL, style: 'cancel' },
+        {
+          text: STRINGS.VOICE_CELLULAR_ACCEPT,
+          onPress: () => {
+            void allowMeteredVoiceModelDownload();
+          },
         },
-      },
-    ]);
+      ],
+      { cancelable: true },
+    );
   }, []);
 
   // A refused microphone no longer turns the feature off, so it needs somewhere

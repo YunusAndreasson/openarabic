@@ -93,6 +93,7 @@ describe('useScreenshotAttachment', () => {
       'Permission required',
       expect.any(String),
       expect.any(Array),
+      { cancelable: true },
     );
     expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
     expect(AsyncStorage.removeItem).not.toHaveBeenCalled();

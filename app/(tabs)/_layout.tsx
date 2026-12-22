@@ -132,7 +132,7 @@ export default function TabLayout(): JSX.Element {
                 `filterAllowedChildrenElements`). It never renders them, so a
                 wrapper component — even one that returns the right element —
                 is silently dropped and the tab loses its icon entirely. */}
-            <NativeTabs.Trigger.Icon sf={screen.icon.sf} md={screen.icon.md} />
+            <NativeTabs.Trigger.Icon sf={screen.icon.sf} drawable={screen.icon.drawable} />
             <NativeTabs.Trigger.Label>{screen.title}</NativeTabs.Trigger.Label>
             {/* Spelled by the same function as the practice screen's lead card,
                 so the number a learner follows into the tab is the number they

@@ -1,4 +1,4 @@
-import { startTransition, useOptimistic } from 'react';
+import { useOptimistic, useTransition } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { useToast } from '@/components/providers';
@@ -38,15 +38,17 @@ export function ArticleBookmarkButton({
 }: ArticleBookmarkButtonProps) {
   const { user } = useAuth();
   const { data } = useReadingList(user?.id);
-  const { handleToggleReadingList, addToReadingListMutation, removeFromReadingListMutation } =
-    useReadingListMutations();
+  const { handleToggleReadingList } = useReadingListMutations();
   const { showToast } = useToast();
   const colors = useColors();
   const isSaved = data.some(item => item.article_id === articleId);
   const [optimisticSaved, setOptimisticSaved] = useOptimistic(isSaved);
-  const pending = addToReadingListMutation.isPending || removeFromReadingListMutation.isPending;
+  const [pending, startTransition] = useTransition();
 
   function toggle() {
+    // Ignored, not `disabled`: the icon has already answered the tap, and a
+    // disabled one went grey for as long as the save took.
+    if (pending) return;
     startTransition(async () => {
       setOptimisticSaved(!isSaved);
       const succeeded = await handleToggleReadingList(articleId, isSaved, article);
@@ -54,7 +56,7 @@ export function ArticleBookmarkButton({
         showToast(
           isSaved ? STRINGS.REMOVED_FROM_BOOKMARKS : STRINGS.ADDED_TO_BOOKMARKS,
           undefined,
-          ToastType.INFO,
+          isSaved ? ToastType.INFO : ToastType.SUCCESS,
         );
     });
   }
@@ -75,7 +77,6 @@ export function ArticleBookmarkButton({
         accessibilityLabel={label}
         accessibilitySelected={optimisticSaved}
         backgroundColor={colors.elevation2}
-        disabled={pending}
         icon={icon}
         iconColor={iconColor}
         onPress={toggle}
@@ -88,7 +89,6 @@ export function ArticleBookmarkButton({
       accessibilityLabel={label}
       accessibilityState={{ selected: optimisticSaved }}
       color={iconColor}
-      disabled={pending}
       hapticType="selection"
       hitSlop={0}
       icon={icon}

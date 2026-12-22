@@ -46,10 +46,15 @@ export async function requestPhotoLibraryAccess({
   if (isStillDenied) {
     // User is trying to use feature after denying permission - show informational alert
     // This is explicitly allowed by both Apple and Google Play policies
-    Alert.alert(STRINGS.PERMISSION_REQUIRED, deniedMessage, [
-      { text: STRINGS.CANCEL, style: 'cancel' },
-      { text: STRINGS.OPEN_SETTINGS, onPress: () => void Linking.openSettings() },
-    ]);
+    Alert.alert(
+      STRINGS.PERMISSION_REQUIRED,
+      deniedMessage,
+      [
+        { text: STRINGS.CANCEL, style: 'cancel' },
+        { text: STRINGS.OPEN_SETTINGS, onPress: () => void Linking.openSettings() },
+      ],
+      { cancelable: true },
+    );
     return false;
   }
 

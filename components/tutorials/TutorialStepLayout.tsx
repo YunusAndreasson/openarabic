@@ -116,8 +116,9 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     flexBasis: 'auto',
     width: '100%',
+    // From the top, not centred: centred, a body that wrapped to a second line
+    // pushed the icon and title up as you pressed Next.
     alignItems: 'center',
-    justifyContent: 'center',
   },
   iconHalo: {
     width: TUTORIAL_VISUALS.ICON_SIZE * 2,

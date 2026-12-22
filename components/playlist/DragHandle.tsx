@@ -28,11 +28,16 @@ export const DragHandle = ({
   const colors = useColors();
 
   function showReorderActions() {
-    Alert.alert(accessibilityLabel, undefined, [
-      { text: STRINGS.CANCEL, style: 'cancel' },
-      ...(moveEarlier ? [{ text: STRINGS.PLAYLIST_MOVE_EARLIER, onPress: moveEarlier }] : []),
-      ...(moveLater ? [{ text: STRINGS.PLAYLIST_MOVE_LATER, onPress: moveLater }] : []),
-    ]);
+    Alert.alert(
+      accessibilityLabel,
+      undefined,
+      [
+        { text: STRINGS.CANCEL, style: 'cancel' },
+        ...(moveEarlier ? [{ text: STRINGS.PLAYLIST_MOVE_EARLIER, onPress: moveEarlier }] : []),
+        ...(moveLater ? [{ text: STRINGS.PLAYLIST_MOVE_LATER, onPress: moveLater }] : []),
+      ],
+      { cancelable: true },
+    );
   }
 
   return (

@@ -30,10 +30,15 @@ import { flushPersistedQueryCache } from '@/utils/queryPersistence';
 
 /** iOS never re-prompts, so a refused reminder toggle can only point at Settings. */
 function showEnableNotificationsAlert(): void {
-  Alert.alert(STRINGS.ENABLE_NOTIFICATIONS, STRINGS.TURN_ON_NOTIFICATIONS, [
-    { text: STRINGS.CANCEL, style: 'cancel' },
-    { text: STRINGS.OPEN_SETTINGS, onPress: () => void Linking.openSettings() },
-  ]);
+  Alert.alert(
+    STRINGS.ENABLE_NOTIFICATIONS,
+    STRINGS.TURN_ON_NOTIFICATIONS,
+    [
+      { text: STRINGS.CANCEL, style: 'cancel' },
+      { text: STRINGS.OPEN_SETTINGS, onPress: () => void Linking.openSettings() },
+    ],
+    { cancelable: true },
+  );
 }
 
 export const useAccountScreen = () => {
@@ -109,6 +114,7 @@ export const useAccountScreen = () => {
             })(),
         },
       ],
+      { cancelable: true },
     );
   }, [cacheSize, clearCache, queryClient]);
 

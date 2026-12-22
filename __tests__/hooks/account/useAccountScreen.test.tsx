@@ -164,6 +164,7 @@ describe('useAccountScreen', () => {
       expect.any(String),
       expect.any(String),
       expect.any(Array),
+      { cancelable: true },
     );
   });
 

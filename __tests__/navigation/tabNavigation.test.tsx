@@ -66,7 +66,8 @@ jest.mock('expo-router/native-tabs', () => {
       const badgeChild = kids.find((c: any) => isChildOfType(c, Trigger.Badge)) as
         React.ReactElement<{ children: React.ReactNode }> | undefined;
       const iconChild = kids.find((c: any) => isChildOfType(c, Trigger.Icon)) as
-        React.ReactElement<{ sf?: { default: string }; md?: string }> | undefined;
+        | React.ReactElement<{ sf?: { default: string }; drawable?: { default: string } }>
+        | undefined;
 
       return React.createElement(
         TouchableOpacity,
@@ -81,7 +82,7 @@ jest.mock('expo-router/native-tabs', () => {
           ? React.createElement(
               Text,
               { testID: `tab-icon-${child.props.name}` },
-              `${iconChild.props.sf?.default ?? ''} ${iconChild.props.md ?? ''}`,
+              `${iconChild.props.sf?.default ?? ''} ${iconChild.props.drawable?.default ?? ''}`,
             )
           : null,
         badgeChild,
@@ -131,6 +132,7 @@ import { createHookTestWrapper } from '../helpers/hookMocks';
 
 import TabLayout from '../../app/(tabs)/_layout';
 import { PRACTICE_DUE_WORDS_LIMIT } from '../../constants/queries';
+import { TAB_SCREENS } from '@/constants/tabs';
 
 // The layout subscribes only to the primitive count its badge needs.
 const mockUseDueWordsCount = jest.fn();
@@ -298,15 +300,19 @@ jest.mock('../../services/readingProgress', () => ({
   updateReadingProgress: jest.fn(async (..._args: unknown[]) => undefined),
 }));
 
+const { TAB_ICON_PATHS } = jest.requireActual<{ TAB_ICON_PATHS: Record<string, string> }>(
+  '../../plugins/withAndroidTabIcons',
+);
+
 const createWrapper = () => createHookTestWrapper({ withRedux: true }).wrapper;
 
 // Asserted rather than read back from TAB_SCREENS: a test that looks up the same
 // table the layout does would pass even if the table itself were wrong.
 const TAB_ICONS_BY_TAB = {
-  explore: 'safari explore',
-  playlist: 'headphones headphones',
-  practice: 'graduationcap school',
-  account: 'gearshape settings',
+  explore: 'safari tab_explore',
+  playlist: 'headphones tab_playlist',
+  practice: 'graduationcap tab_practice',
+  account: 'gearshape tab_account',
 } as const;
 
 describe('Tab navigation', () => {
@@ -337,6 +343,12 @@ describe('Tab navigation', () => {
     expect(getByTestId('tab-icon-playlist')).toHaveTextContent(TAB_ICONS_BY_TAB.playlist);
     expect(getByTestId('tab-icon-practice')).toHaveTextContent(TAB_ICONS_BY_TAB.practice);
     expect(getByTestId('tab-icon-account')).toHaveTextContent(TAB_ICONS_BY_TAB.account);
+  });
+
+  test('names only Android drawables the app is built with', () => {
+    // A misspelt name is not an error anywhere: the tab just has no icon.
+    const names = TAB_SCREENS.flatMap(({ icon }) => Object.values(icon.drawable));
+    expect(new Set(names)).toEqual(new Set(Object.keys(TAB_ICON_PATHS)));
   });
 
   test('parks Account in the rightmost slot', async () => {

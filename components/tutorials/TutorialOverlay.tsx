@@ -4,7 +4,7 @@
  */
 
 import { type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { TUTORIAL_ANIMATION } from '@/constants/tutorials';
@@ -35,6 +35,7 @@ interface TutorialOverlayProps {
  */
 export function TutorialOverlay({ visible, onDismiss, children }: TutorialOverlayProps) {
   const colors = useColors();
+  const { height } = useWindowDimensions();
 
   if (!visible) return null;
 
@@ -54,7 +55,7 @@ export function TutorialOverlay({ visible, onDismiss, children }: TutorialOverla
           tutorial into ONE VoiceOver stop — Next, Skip and "open first text"
           were unreachable. The escape gesture dismisses, like the backdrop. */}
       <Pressable
-        style={styles.container}
+        style={[styles.container, { height }]}
         onPress={onDismiss}
         accessible={false}
         onAccessibilityEscape={onDismiss}
@@ -80,8 +81,9 @@ export function TutorialOverlay({ visible, onDismiss, children }: TutorialOverla
 TutorialOverlay.displayName = 'TutorialOverlay';
 
 const styles = StyleSheet.create({
+  // Sized to the window, not `flex: 1`: on Android a Modal's first layout stops
+  // above the gesture bar, so the centred card dropped a moment after it appeared.
   container: {
-    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: LAYOUT.Z_INDEX.POPUP,
