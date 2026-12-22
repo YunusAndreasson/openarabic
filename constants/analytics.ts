@@ -99,10 +99,6 @@ export const ANALYTICS_EVENTS = {
   BEGINNER_ARTICLES_ADDED: 'Beginner Articles Added',
 
   // Onboarding events
-  ONBOARDING_INTRO_VIEWED: 'Onboarding Intro Viewed',
-  ONBOARDING_INTRO_STEP_VIEWED: 'Onboarding Intro Step Viewed',
-  ONBOARDING_INTRO_COMPLETED: 'Onboarding Intro Completed',
-  ONBOARDING_INTRO_SKIPPED: 'Onboarding Intro Skipped',
   ONBOARDING_CHECKLIST_SHOWN: 'Onboarding Checklist Shown',
   ONBOARDING_CHECKLIST_ITEM_TAPPED: 'Onboarding Checklist Item Tapped',
   ONBOARDING_CHECKLIST_ITEM_COMPLETED: 'Onboarding Checklist Item Completed',

@@ -28,8 +28,6 @@ interface CoverCardProps {
   coverStyle: StyleProp<ViewStyle>;
   /** The text under the cover, set on the page. */
   children: ReactNode;
-  /** An independent control over the cover's top corner. */
-  action?: ReactNode;
   onPress: () => void;
   /** Fired the moment a press starts — a prefetch hint. */
   onPressIn?: () => void;
@@ -49,7 +47,6 @@ export function CoverCard({
   recyclingKey,
   coverStyle,
   children,
-  action,
   onPress,
   onPressIn,
   testID,
@@ -100,7 +97,6 @@ export function CoverCard({
         </View>
         {children}
       </Pressable>
-      {action && <View style={styles.action}>{action}</View>}
     </Animated.View>
   );
 }
@@ -135,10 +131,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -COVER_DRIFT,
     top: 0,
-  },
-  action: {
-    end: LAYOUT.SPACING.SMALL,
-    position: 'absolute',
-    top: LAYOUT.SPACING.SMALL,
   },
 });

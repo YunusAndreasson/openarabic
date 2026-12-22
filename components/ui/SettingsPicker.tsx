@@ -1,12 +1,14 @@
 import { BrandedBottomSheet, SheetBottomInset } from '@/components/ui/BrandedBottomSheet';
 import { TabSheet } from '@/components/ui/TabSheet';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { ThemeSwatch } from '@/components/ui/ThemeSwatch';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { StyleSheet, View } from 'react-native';
 
 import { BottomSheetHeader } from '@/components/common/BottomSheetHeader';
 import { OptionCard } from '@/components/common/OptionCard';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import type { Theme } from '@/constants/colors';
 import { LAYOUT, LINE_HEIGHT_MULTIPLIERS, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 
@@ -16,6 +18,10 @@ export interface SettingsPickerOption<T> {
   subtitle?: string;
   /** Only where the picture tells the options apart. */
   icon?: IconName;
+  /** The theme an option turns on, shown in its own colours. */
+  swatch?: readonly Theme[];
+  /** Spoken name, where the row shows part of it as a picture. */
+  accessibilityLabel?: string;
 }
 
 export interface SettingsPickerProps<T> {
@@ -62,13 +68,15 @@ function SettingsPickerComponent<T>({
                 <OptionCard
                   key={String(option.id)}
                   accessibilityLabel={
-                    option.subtitle ? `${option.title}. ${option.subtitle}` : option.title
+                    option.accessibilityLabel ??
+                    (option.subtitle ? `${option.title}. ${option.subtitle}` : option.title)
                   }
                   selected={isSelected}
                   contentStyle={styles.optionCard}
                   onPress={() => onSelect(option.id)}
                 >
                   <View style={styles.cardContent}>
+                    {option.swatch && <ThemeSwatch themes={option.swatch} />}
                     {option.icon && (
                       <Icon
                         name={option.icon}

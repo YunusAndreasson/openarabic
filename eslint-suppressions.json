@@ -87,11 +87,6 @@
       "count": 3
     }
   },
-  "app/study-streak.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "components/account/ArabicColoringExamples.tsx": {
     "mobile/compiler-memoization": {
       "count": 1
@@ -321,11 +316,6 @@
       "count": 3
     }
   },
-  "components/explore/StreakChart.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 2
-    }
-  },
   "components/explore/StreakMetrics.tsx": {
     "mobile/compiler-memoization": {
       "count": 2
@@ -495,16 +485,6 @@
       "count": 2
     }
   },
-  "components/tutorials/ReviewGradesTutorial.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 1
-    }
-  },
-  "components/tutorials/WelcomeIntro.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 2
-    }
-  },
   "components/ui/BrandedBottomSheetHandle.tsx": {
     "mobile/compiler-memoization": {
       "count": 1
@@ -611,7 +591,7 @@
       "count": 7
     },
     "mobile/compiler-memoization": {
-      "count": 6
+      "count": 5
     }
   },
   "hooks/articles/useArticleWordInteractions.ts": {
@@ -822,11 +802,6 @@
     },
     "mobile/compiler-memoization": {
       "count": 5
-    }
-  },
-  "hooks/tutorials/useTutorial.ts": {
-    "mobile/compiler-memoization": {
-      "count": 2
     }
   },
   "hooks/tutorials/useTutorialManager.ts": {

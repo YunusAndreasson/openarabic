@@ -3,7 +3,7 @@
  * `local flag || server signal` derivations.
  *
  * This hook decides, once and permanently, whether an account ever sees the
- * first-run intro and checklist. It had no test coverage; the storage blob
+ * first-run text and checklist. It had no test coverage; the storage blob
  * underneath it did.
  */
 
@@ -84,8 +84,7 @@ describe('useOnboardingChecklist', () => {
   });
 
   describe('Onboarding Checklist Shown', () => {
-    // The card reports itself once it is on screen (GetStartedChecklist): an
-    // eligible card can still be waiting behind the welcome intro.
+    // The card reports itself once it is on screen (GetStartedChecklist).
     it('is not sent for being eligible, and only once however often the card reports', async () => {
       const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
       await waitFor(() => expect(result.current.isChecklistVisible).toBe(true));

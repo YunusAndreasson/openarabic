@@ -57,12 +57,12 @@ describe('PracticeStatCards order', () => {
     // Document order of the three labels, read off the rendered tree.
     const tree = JSON.stringify(view.toJSON());
     const due = tree.indexOf(STRINGS.DUE_NOW_LABEL);
-    const recall = tree.indexOf(STRINGS.PRACTICE_RECALL_NOW_LABEL);
+    const memory = tree.indexOf(STRINGS.PRACTICE_TYPICAL_WORD_LABEL);
     const streak = tree.indexOf(STRINGS.STREAK_LABEL);
 
     expect(due).toBeGreaterThan(-1);
-    expect(due).toBeLessThan(recall);
-    expect(recall).toBeLessThan(streak);
+    expect(due).toBeLessThan(memory);
+    expect(memory).toBeLessThan(streak);
   });
 });
 
@@ -79,7 +79,6 @@ describe('PracticeStatCards memory constellation', () => {
           practisedCount: 120,
           hasDistribution: true,
         }}
-        recallableWords={100}
         {...handlers()}
       />,
     );
@@ -87,11 +86,23 @@ describe('PracticeStatCards memory constellation', () => {
     expect(view.getByText(STRINGS.PRACTICE_DOT_KEY.replace('{count}', '4'))).toBeTruthy();
   });
 
+  test('leads with the figure its own rule stands at', async () => {
+    const view = await render(
+      <PracticeStatCards
+        distribution={{ ...distribution, medianLabel: '3 weeks', hasDistribution: true }}
+        {...handlers()}
+      />,
+    );
+
+    expect(view.getByText(STRINGS.PRACTICE_TYPICAL_WORD_LABEL)).toBeTruthy();
+    expect(view.getAllByText('3 weeks').length).toBeGreaterThan(0);
+    expect(view.getByLabelText(/A typical word holds for 3 weeks/)).toBeTruthy();
+  });
+
   test('one word per dot needs no key', async () => {
     const view = await render(
       <PracticeStatCards
         distribution={{ ...distribution, medianLabel: '3 weeks', hasDistribution: true }}
-        recallableWords={10}
         {...handlers()}
       />,
     );
@@ -129,7 +140,7 @@ describe('PracticeStatCards habit row', () => {
       />,
     );
 
-    // Four pressable panels: the due card, the recall card, and the two habit
+    // Four pressable panels: the due card, the memory card, and the two habit
     // tiles. One signifier each, no more and no fewer.
     expect(view.getAllByText(CHEVRON)).toHaveLength(4);
   });
@@ -140,7 +151,7 @@ describe('PracticeStatCards habit row', () => {
     // invitation.
     // The numeral counts to its value, so it is hidden from a screen reader
     // and read through the tile's own label instead — which also scopes the
-    // query: the due and recall cards above render a hidden `0` of their own.
+    // query: the due card above renders a hidden `0` of its own.
     const view = await render(
       <PracticeStatCards
         distribution={distribution}

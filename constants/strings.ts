@@ -7,7 +7,6 @@ export const STRINGS = {
     'Sign in to review this word later. You can say the English meaning out loud in Practice.',
   PRACTICE_GATE_WORD: 'Save to Practice',
   PRACTICE_GATE_BACKLOG: 'Clear some reviews first',
-  PRACTICE_GATE_OPEN: 'Open Practice',
   GUEST_ACCOUNT_PROMPT: 'Account required to save words',
   TRACK_THIS_WORD: 'Track this word',
   SAVE_WORD_HINT: 'Save this word to practise its meaning.',
@@ -49,14 +48,16 @@ export const STRINGS = {
   CLEAR_SEARCH: 'Clear search',
   REFRESH: 'Refresh',
   CONTINUE: 'Continue',
-  PERMISSION_REQUIRED: 'Permission required',
 
   // Settings & preferences
   STUDY_REMINDERS: 'Review reminders',
   SMART_REMINDERS_SUBTITLE: 'Sent when words are due',
   ONE_WORD_DUE: '1 word due',
   SETTINGS: 'Settings',
+  REVIEW: 'Review',
+  UNDO: 'Undo',
   DONE: 'Done',
+  EDIT: 'Edit',
   WIDGET_TITLE: 'Word in context',
   HOME_WIDGET: 'Home Screen widget',
   HOME_WIDGETS: 'Home Screen widgets',
@@ -112,9 +113,9 @@ export const STRINGS = {
   THEME_MODE_LIGHT: 'Light',
   THEME_MODE_DARK: 'Dark',
   THEME_MODE_SEPIA: 'Sepia',
-  THEME_SUBTITLE_LIGHT: 'Light',
-  THEME_SUBTITLE_DARK: 'Dark',
-  THEME_SUBTITLE_SEPIA: 'Sepia',
+  THEME_MODE_SYSTEM: 'System',
+  /** Said for the half-light, half-dark swatch. */
+  THEME_SYSTEM_A11Y: 'Light or dark, like your phone',
   // "Arabic font" undersold the row: it opens face *and* reading size, and the
   // size is the setting people actually come looking for.
   ARABIC_FONT: 'Arabic text',
@@ -125,13 +126,11 @@ export const STRINGS = {
   // The small and the large letter either side of the font-size slider
   FONT_SIZE_SAMPLE_LETTER: 'A',
   // Shared bilingual label
-  BILINGUAL_LABEL: 'English + Arabic',
+  BILINGUAL_LABEL: 'English, then Arabic',
   AUDIO_LANGUAGE: 'Audio language',
   PLAYBACK_SPEED: 'Playback speed',
   PLAYBACK_SPEED_VALUE: '{rate}×',
   AUDIO_LANGUAGE_ARABIC: 'Arabic only',
-  AUDIO_LANGUAGE_ARABIC_SUBTITLE: 'For more fluent listeners',
-  AUDIO_LANGUAGE_BILINGUAL_SUBTITLE: 'Hear English first to prepare for Arabic',
   AUDIO_SHUFFLE: 'Shuffle',
   HAPTICS: 'Haptic feedback',
   // Voice grading
@@ -197,10 +196,6 @@ export const STRINGS = {
   /** Shown once the OS has refused the mic. Distinct from the download states
    *  on purpose: waiting fixes one of these and cannot fix the other. */
   VOICE_ENABLE_MICROPHONE: 'Enable microphone',
-  VOICE_MIC_PERMISSION_DENIED: 'Microphone access is off. Voice grading disabled.',
-  /** Replaces the old copy's second sentence. Denial no longer turns the
-   *  feature off, so promising that it did was both wrong and discouraging. */
-  VOICE_MIC_PERMISSION_BLOCKED: 'Microphone access is off. Turn it on to answer out loud.',
   /** The review header's close button — icon-only, so it needs a spoken name.
    *  It is the only control up there; the mic that used to sit beside it (with
    *  its pause / resume / preparing / offer labels) is gone, because the bottom
@@ -283,14 +278,13 @@ export const STRINGS = {
   DAILY_LIMIT_HIGH: '30 words',
   DAILY_LIMIT_UNLIMITED: 'Unlimited',
   DAILY_LIMIT_UNLIMITED_SUBTITLE: 'Reviews can pile up quickly',
-  DAILY_LIMIT_REACHED: 'Daily limit reached. You can increase it in Settings.',
+  DAILY_LIMIT_REACHED: 'Daily limit reached',
   /** Same message when a finite limit is set, so the number can be named. */
-  DAILY_LIMIT_REDUCED: "Adaptive pacing reduced today's limit to {count} words.",
-  DAILY_LIMIT_REACHED_COUNT:
-    'Daily limit of {count} words reached. You can increase it in Settings.',
+  DAILY_LIMIT_REDUCED: "Today's limit is {count} words while your recall recovers",
+  DAILY_LIMIT_REACHED_COUNT: 'Daily limit of {count} words reached',
   /** Summary value on the Daily-word-limit row for a finite limit. */
   DAILY_LIMIT_WORDS_COUNT: '{count} words',
-  DAILY_LIMIT_PAUSED_LOW_RECALL: 'New words paused until recall improves.',
+  DAILY_LIMIT_PAUSED_LOW_RECALL: 'New words paused until your recall improves',
   // The row's right-hand value already states the limit, so the subtitle only
   // has to report today's standing, and say why it is zero when adaptive pacing
   // has paused new words — which "0 remaining" never did.
@@ -298,47 +292,20 @@ export const STRINGS = {
   DAILY_LIMIT_PAUSED_SHORT: 'Paused until your recall improves',
   ADAPTIVE_PACING: 'Adaptive pacing',
   ADAPTIVE_PACING_SUBTITLE: 'Pauses new words when your recall drops',
-  WORD_TAP_PREVIEW: 'Word preview',
-  WORD_TAP_PREVIEW_SUBTITLE: 'Show a popup instead of the full word card',
+  WORD_TAP_PREVIEW: 'Tapping a word',
+  WORD_TAP_POPUP: 'Popup',
+  WORD_TAP_FULL_CARD: 'Full card',
   RESET_TUTORIALS: 'Show tutorials again',
   RESET_TUTORIALS_TITLE: 'Reset tutorials?',
   RESET_TUTORIALS_MESSAGE: 'Tips will show again as you use the app.',
   RESET_TUTORIALS_FAILED: 'Failed to reset tutorials',
-  // Tutorial copy
-  TUTORIAL_WORD_TAP_CTA: 'Tap the highlighted word to see its meaning.',
-  // Review tutorial - Intro
-  TUTORIAL_INTRO_TITLE: 'Review cards',
-  TUTORIAL_INTRO_DESCRIPTION: 'Tap the card to reveal the answer.',
-  TUTORIAL_VOICE_DESCRIPTION:
-    'When voice is ready, tap “Speak to answer” and say the English meaning. You can always tap “Show answer” instead.',
-  TUTORIAL_HANDS_FREE_DESCRIPTION:
-    'Say the English meaning when you see “Listening…”. Tap “Speak to answer” if prompted, or “Show answer” to check it yourself.',
-  // Review tutorial - the three grades. The LABELS are not duplicated here on
-  // purpose: the step reuses GRADE_FORGOT / GRADE_GUESSED / GRADE_KNEW_IT, the
-  // same strings ReviewGradeBar renders, so the tutorial cannot drift from the
-  // screen it is explaining (it previously taught a binary swipe for a ternary
-  // grade bar, and never mentioned "Guessed" at all).
-  TUTORIAL_GRADES_TITLE: 'Review timing',
-  TUTORIAL_GRADES_BODY: 'Your rating sets the next review.',
-  TUTORIAL_GRADE_FORGOT_HINT: 'Again this session',
-  TUTORIAL_GRADE_GUESSED_HINT: 'Sooner',
-  TUTORIAL_GRADE_KNEW_HINT: 'Later',
-  TUTORIAL_SRS_CTA: 'Start',
-  // Review tutorial navigation
-  TUTORIAL_NEXT: 'Next',
   // Contact email - single source of truth
   CONTACT_EMAIL: 'contact@openarabic.io',
   // Feedback form
   FEEDBACK_PLACEHOLDER: 'What happened?',
   FEEDBACK_MESSAGE_LABEL: 'Message',
-  FEEDBACK_CHARACTERS_NEEDED: '{count} more characters needed',
-  FEEDBACK_CHARACTER_NEEDED: '1 more character needed',
-  FEEDBACK_CHARACTER_COUNT: '{count} characters',
   FEEDBACK_EMAIL_INCLUDED: 'Your email ({email}) will be included',
   FEEDBACK_EMAIL_UNAVAILABLE: 'No email address is available for a reply',
-  FEEDBACK_EMPTY_TITLE: 'Add a message',
-  FEEDBACK_SHORT_TITLE: 'Message too short',
-  FEEDBACK_SHORT_MESSAGE: 'Minimum {minCharacters} characters',
   FEEDBACK_ERROR_TITLE: 'Couldn’t send feedback',
   FEEDBACK_ERROR_MESSAGE: 'Try again or email us directly.',
   FEEDBACK_SCREENSHOT_LABEL: 'Add screenshot (optional)',
@@ -426,20 +393,6 @@ export const STRINGS = {
   SLEEP_TIMER_MINUTES: '{minutes} min',
   // Welcome & onboarding
   WELCOME_TITLE: 'OpenArabic',
-  // Onboarding — welcome intro (shown once after first sign-in).
-  ONBOARDING_STEP_READ_TITLE: 'Bilingual texts',
-  ONBOARDING_STEP_READ_BODY: 'English appears above each Arabic line.',
-  ONBOARDING_STEP_SAVE_TITLE: 'Word meanings',
-  ONBOARDING_STEP_SAVE_BODY: 'Tap for meaning. Hold to save to Practice.',
-  ONBOARDING_STEP_REVIEW_TITLE: 'Review schedule',
-  ONBOARDING_STEP_REVIEW_BODY: 'Correct answers increase the time between reviews.',
-  ONBOARDING_STEP_SPEAK_TITLE: 'Answer out loud',
-  ONBOARDING_STEP_SPEAK_BODY:
-    'In Practice, say the English meaning of an Arabic word. The app checks your answer on this device.',
-  ONBOARDING_VOICE_DOWNLOAD: 'Downloads several hundred MB on Wi-Fi.',
-  ONBOARDING_NEXT: 'Next',
-  ONBOARDING_SKIP: 'Skip',
-  ONBOARDING_CTA: 'Open text',
   // Onboarding — Get started checklist on Explore
   CHECKLIST_TITLE: 'Get started',
   CHECKLIST_PROGRESS: '{done} of {total}',
@@ -592,12 +545,12 @@ export const STRINGS = {
   REMOVE_FROM_PRACTICE: 'In practice',
   WORD_ADDED_TO_PRACTICE: 'Saved to practice',
   // Due-backlog intake gate (adding words blocked while reviews pile up)
-  BACKLOG_CLEAR_REVIEWS_TOAST: 'Clear some reviews first — you have {count} words waiting',
-  // Long-press quick save (toggle: long-press again to undo)
-  WORD_QUICK_SAVED: 'Saved to practice — long-press to undo',
+  BACKLOG_CLEAR_REVIEWS_TOAST: '{count} words are waiting for review',
+  // Long-press quick save
+  WORD_QUICK_SAVED: 'Saved to practice',
   WORD_QUICK_REMOVED: 'Removed from practice',
   CHECK_EMAIL_CONFIRMATION: 'Check your email to confirm',
-  CONFIRMATION_SENT_TEMPLATE: 'We sent a confirmation link to {email}. Open it, then sign in here.',
+  CONFIRMATION_SENT_TEMPLATE: 'We sent a confirmation link to {email}',
   SELECTED_TO_HELP_PRACTICE_DUE: "Contains words you're practicing",
   CHOSEN_TO_REINFORCE_CHALLENGING: 'Helps reinforce challenging words',
   // Auth - shortened and clearer
@@ -752,36 +705,21 @@ export const STRINGS = {
   /** Tags the band the median word falls in — the hero's "typical", made locatable. */
   MEMORY_HORIZON_TYPICAL_TAG: 'typical',
   MEMORY_HORIZON_NOT_STARTED: 'Not started',
-  /**
-   * NOT the same caption as `DEPTH_BAND_HINT_NONE`, deliberately, because it is
-   * not the same set of words. `horizon-none` is "no measurable horizon", which
-   * also catches a practised word whose stability never landed; `depth-none` is
-   * strictly `fsrs_reps === 0` (see `useDictionaryList`). They were both reading
-   * "saved, never reviewed", so two rows in two sheets gave the identical reason
-   * for two different counts — which reads as a bug rather than as the honest
-   * distinction it is.
-   */
-  MEMORY_HORIZON_NOT_STARTED_HINT: 'no horizon yet',
   MEMORY_HORIZON_EMPTY: 'No reviews yet',
-  /** Plain-language span per band, so a label never has to be decoded. */
-  HORIZON_BAND_HINT_DAYS: 'under a week',
-  HORIZON_BAND_HINT_WEEKS: 'a week to a month',
-  HORIZON_BAND_HINT_MONTHS: 'a month to a year',
-  HORIZON_BAND_HINT_YEAR: 'over a year',
+  /** The two counts the sheet opens with. */
+  MEMORY_METRIC_RECALL_NOW: "You'd recall now",
+  MEMORY_METRIC_PRACTISED: 'Practised',
+  /** Each band named by its span, so a row says what it holds without a caption. */
+  HORIZON_BAND_RANGE_DAYS: 'Under a week',
+  HORIZON_BAND_RANGE_WEEKS: 'A week to a month',
+  HORIZON_BAND_RANGE_MONTHS: 'A month to a year',
+  HORIZON_BAND_RANGE_YEAR: 'Over a year',
   /**
-   * Shared by BOTH breakdown sheets, because they draw the same row and differ
-   * only in what goes in `{clause}`.
-   *
-   * `{clause}` is a whole clause, not the visible caption. A horizon caption
-   * reads as a fragment under its label ("under a week") and only the band rows
-   * can have "holds" put in front of it — "Not started" describes why a word has
-   * no horizon at all, so it supplies its own, or VoiceOver said "holds saved,
-   * never reviewed". A depth caption is already a full phrase, so it goes in
-   * unchanged.
+   * Shared by both breakdown sheets, because they draw the same row. `{clause}`
+   * is the row's caption with its own comma, or nothing.
    */
-  BREAKDOWN_ROW_A11Y: '{band}, {count} words, {clause}. Opens them in your dictionary.',
-  BREAKDOWN_ROW_A11Y_EMPTY: '{band}, no words, {clause}.',
-  HORIZON_ROW_HOLDS_A11Y: 'holds {hint}',
+  BREAKDOWN_ROW_A11Y: '{band}, {count} words{clause}. Opens them in your dictionary.',
+  BREAKDOWN_ROW_A11Y_EMPTY: '{band}, no words{clause}.',
   // Review-depth sheet — the breakdown one tap under the "Reviews done" tile.
   //
   // It answers the tile's own number: `Σ fsrs_reps` is grades given, and this
@@ -816,9 +754,8 @@ export const STRINGS = {
   DEPTH_BAND_ONCE: 'Once',
   DEPTH_BAND_NONE: 'Not yet',
   /**
-   * The band in plain words, and nothing more. The opposite of
-   * HORIZON_BAND_HINT_*, which have to spell out a span because "Weeks" does
-   * not: "5–9 times" already has, so these only say it as passes.
+   * The band in plain words, and nothing more: "5–9 times" already gives the
+   * range, so these only say it as passes.
    *
    * Deliberately neutral. `fsrs_reps` counts EVERY grade — ts-fsrs increments
    * it on Again as well as Good — so a word forgotten again and again climbs
@@ -873,19 +810,8 @@ export const STRINGS = {
    */
   TODAY_REVIEWED_TODAY: '{words} reviewed today',
   // Memory horizon hero
-  /**
-   * Conditional mood on purpose: this is an expectation summed over forgetting
-   * curves, not a tally of things the learner has done. Same voice as
-   * MEMORY_STRENGTH_SUBTITLE, which the sheet one tap deeper uses.
-   */
-  PRACTICE_RECALL_NOW_LABEL: "Words you'd recall right now",
-  /** Names the population the estimate is over, so it is never read as a grade. */
-  PRACTICE_RECALL_OF_TOTAL: 'of {total} practised',
-  /**
-   * Nothing reviewed yet. NOT "0" — that claims total loss where there is simply
-   * no measurement.
-   */
-  PRACTICE_RECALL_EMPTY: 'No reviews yet',
+  /** The label over the median horizon: "Typical word holds / 3 weeks". */
+  PRACTICE_TYPICAL_WORD_LABEL: 'Typical word holds',
   PRACTICE_SLIPPING_NOW: '{count} slipping',
   PRACTICE_NOTHING_SLIPPING: 'Nothing slipping',
   PRACTICE_SLIPPING_WEEK: '{count} more slip this week',
@@ -902,7 +828,7 @@ export const STRINGS = {
   HORIZON_BAND_YEAR: 'A year+',
   HORIZON_BAND_COUNT_A11Y: '{count} for {band}',
   HORIZON_BAND_A11Y:
-    'Memory horizon. You can recall about {recall} of {total} practised words right now. {breakdown}. Opens the breakdown by band.',
+    'Memory horizon. A typical word holds for {horizon}. {breakdown}. Opens the breakdown by band.',
   HORIZON_BAND_A11Y_EMPTY: 'Memory horizon. Nothing practised yet. Opens the breakdown by band.',
   /**
    * `{now}` is the due count; `{peak}` is the most that any LATER day adds — the
@@ -938,9 +864,9 @@ export const STRINGS = {
   // words") is on the tab badge and the "Due now" card directly below, now
   // that this is a navigation-bar action.
   REVIEW_CTA: 'Start',
-  // Streak chart axis captions
-  STREAK_CHART_START_LABEL: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} ago`,
   STREAK_CHART_TODAY_LABEL: 'Today',
+  /** The streak calendar, read out. */
+  STREAK_CHART_A11Y: 'Practised on {practised} of the last {days} days',
   // Study Streak
   STREAK_LABEL: 'Day streak',
   // Study Streak Bottom Sheet
@@ -958,15 +884,6 @@ export const STRINGS = {
    * third streak length, and the review-depth sheet's "Total" counts reviews.
    */
   STUDY_STREAK_TOTAL: 'Days practised',
-  /**
-   * The streak sheet's closing caption. It used to be the subtitle of a SECOND
-   * `BottomSheetHeader` mid-sheet, whose title read "Last 40 days" directly above
-   * a chart already captioned "40 days ago … Today" — so the title restated its
-   * own drawing and the sheet was the only one in the tab with two headers.
-   */
-  STUDY_STREAK_CHART_DESCRIPTION: 'Each bar is a day you practised',
-  /** Appended only while a run is live — it is the legend for the solid bars. */
-  STUDY_STREAK_CHART_CURRENT_RUN: 'Each bar is a day you practised; the current run is solid',
   LOADING_STREAK: 'Loading streak…',
   FAILED_TO_LOAD_STREAK: "Couldn't load streak. Try again",
   STUDY_STREAK_EMPTY_STATE: 'No reviews yet',
@@ -1005,7 +922,8 @@ export const STRINGS = {
    * the memory hero.
    */
   WORDS_TO_REVISIT_SEE_ALL: 'See all {count}',
-  WORDS_TO_REVISIT_SEE_ALL_HINT: 'the hardest {shown} are listed above',
+  /** Under the title, only when the list is cut short. */
+  WORDS_TO_REVISIT_SHOWN: '{shown} of {total}',
   WORDS_TO_REVISIT_SEE_ALL_A11Y: 'See all {count} words to revisit. Opens them in your dictionary.',
   /** The back control shown when a word's detail is opened inline over this list. */
   WORDS_TO_REVISIT_BACK_A11Y: 'Back to words to revisit',
@@ -1251,6 +1169,7 @@ export const STRINGS = {
     'Permanently deletes all reading positions and progress. This cannot be undone.',
   READING_PROGRESS_RESET_SUCCESSFULLY: 'Reading progress reset',
   FAILED_TO_RESET_READING_PROGRESS: "Couldn't reset reading progress. " + tryAgain,
+  RESET_READING_PROGRESS_FAILED_TITLE: "Couldn't reset reading progress",
   /** The reset's alert when no user is signed in. */
   NO_USER_ID_AVAILABLE: 'No user ID available',
   /** Toast when saving the reader's position fails. */
@@ -1344,7 +1263,6 @@ export const STRINGS = {
   ] as const,
   RECOMMENDED: 'Recommended',
   // Error messages - actionable with next steps
-  ERROR: 'Error',
   UNKNOWN_ERROR_OCCURRED: 'Something unexpected happened',
   PROVIDER_SIGN_IN_FAILED: (name: string) => `${name} sign-in failed. Try again or use email.`,
   PROVIDER_UNAVAILABLE: (name: string) => `${name} sign-in unavailable. Use email.`,
@@ -1394,10 +1312,10 @@ export const STRINGS = {
   FAILED_TO_START_SLEEP_TIMER: "Couldn't start timer. " + tryAgain,
   // Cache errors
   FAILED_TO_CLEAR_AUDIO_CACHE: "Couldn't clear audio cache. " + tryAgain,
-  FAILED_TO_CLEAR_OFFLINE_CACHE: "Couldn't clear cache. " + tryAgain,
+  FAILED_TO_CLEAR_OFFLINE_CACHE: "Couldn't clear cache",
   FAILED_TO_GET_CACHE_SIZE: "Couldn't check cache size. " + tryAgain,
   // Auth errors
-  FAILED_TO_SIGN_OUT: "Couldn't sign out. " + tryAgain,
+  FAILED_TO_SIGN_OUT: "Couldn't sign out",
   // Account deletion
   DELETE_ACCOUNT: 'Delete account',
   DELETE_ACCOUNT_WARNING:

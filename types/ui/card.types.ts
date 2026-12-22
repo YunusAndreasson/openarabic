@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import type { BaseComponentProps, PressableLikeProps } from './base.types';
@@ -44,8 +44,6 @@ export interface BaseCardProps extends Omit<BaseComponentProps, 'loading'> {
   /** Inner padding and child layout. Keep these here so the entire surface
    * remains tappable; `style` is for the outer surface and external layout. */
   contentStyle?: StyleProp<ViewStyle>;
-  /** Independent control inside the surface. Leave room for it in the card content. */
-  trailingAction?: ReactNode;
   /**
    * How the card answers a finger. `scale` is a free-standing card giving way.
    * `highlight` is for a row inside a grouped surface, where a shrinking row

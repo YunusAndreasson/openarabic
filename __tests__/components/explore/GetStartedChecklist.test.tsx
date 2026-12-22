@@ -104,18 +104,21 @@ describe('GetStartedChecklist', () => {
     );
   });
 
-  // Eligible is not on screen: the card waits behind the welcome intro, and
-  // Onboarding Checklist Shown used to fire while it did.
-  it('reports itself shown only once it is actually on screen', async () => {
+  it('reports itself shown once it is on screen', async () => {
     const trackShown = jest.fn();
-    const checklist = buildChecklist({ doneCount: 2, trackShown });
+    const hidden = buildChecklist({ doneCount: 2, trackShown, isChecklistVisible: false });
     const { rerender } = await render(
-      <GetStartedChecklist articlesData={ARTICLES} checklist={checklist} isSuppressedByIntro />,
+      <GetStartedChecklist articlesData={ARTICLES} checklist={hidden} />,
     );
 
     expect(trackShown).not.toHaveBeenCalled();
 
-    await rerender(<GetStartedChecklist articlesData={ARTICLES} checklist={checklist} />);
+    await rerender(
+      <GetStartedChecklist
+        articlesData={ARTICLES}
+        checklist={{ ...hidden, isChecklistVisible: true }}
+      />,
+    );
 
     expect(trackShown).toHaveBeenCalledWith(2);
   });
@@ -131,18 +134,6 @@ describe('GetStartedChecklist', () => {
     expect(dismiss).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
-  });
-
-  it('renders nothing while the welcome intro is on screen', async () => {
-    const { queryByText } = await render(
-      <GetStartedChecklist
-        articlesData={ARTICLES}
-        checklist={buildChecklist()}
-        isSuppressedByIntro={true}
-      />,
-    );
-
-    expect(queryByText('Get started')).toBeNull();
   });
 
   it('renders nothing once the checklist has been completed', async () => {

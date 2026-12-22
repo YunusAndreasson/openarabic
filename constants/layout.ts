@@ -191,8 +191,14 @@ export const TEXT_STYLES = TYPOGRAPHY_HIERARCHY.MICRO_ADJUSTMENTS.CONTENT_TYPES;
 
 // Dynamic word area height based on screen proportions and touch targets
 
-// Export touch targets for external use
-export const MIN_TOUCH_TARGET = TOUCH_TARGETS;
+/**
+ * Touch targets for controls. MEDIUM is each platform's own minimum: 44pt in
+ * Apple's guidelines, 48dp in Google's.
+ */
+export const MIN_TOUCH_TARGET = {
+  ...TOUCH_TARGETS,
+  MEDIUM: Platform.OS === 'android' ? TOUCH_TARGETS.LARGE : TOUCH_TARGETS.MEDIUM,
+};
 
 // Status indicator constants for consistent visual feedback
 export const STATUS_INDICATOR = {

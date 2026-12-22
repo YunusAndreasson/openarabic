@@ -7,6 +7,8 @@ import type { RenderItemParams } from 'react-native-draggable-flatlist';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 
 import { SavedEmptyState, PlaylistItemCard } from '@/components/playlist';
+import { EditModeButton } from '@/components/playlist/EditModeButton';
+import { PlayAllButton } from '@/components/playlist/PlayAllButton';
 import { useToast } from '@/components/providers';
 import { TIMING_CONFIG } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
@@ -228,45 +230,54 @@ export default function PlaylistScreen(): JSX.Element {
   );
 
   return (
-    <ScreenStateHandler
-      isLoading={shouldShowInitialLoading}
-      isError={readingListLoadFailed}
-      errorMessage={STRINGS.FAILED_TO_LOAD_BOOKMARKS}
-      onRetry={() => void retryReadingList()}
-      isEmpty={shouldShowEmpty}
-      empty={<SavedEmptyState />}
-    >
-      {/* Keep one scroll view mounted across Edit and Done, including at large text sizes. */}
-      <DraggableFlatList<BookmarkItem>
-        // NOT `{...tabBarAutoHide}`. DraggableFlatList renders its inner list as
-        // `{...props}` and then sets its own `onScroll` / `scrollEventThrottle`
-        // after it, so a spread handler is dropped on the floor — the code reads
-        // as working and the tab bar simply never hides in edit mode. This is the
-        // library's supported way in.
-        onScrollOffsetChange={tabBarAutoHide.onScrollOffset}
-        onContainerLayout={({ layout }) => tabBarAutoHide.onViewportHeightChange(layout.height)}
-        data={sortedReadingList}
-        // The now-playing row is not in `data`; this is what re-renders it.
-        extraData={editMode ? undefined : nowPlayingArticleId}
-        keyExtractor={keyExtractor}
-        renderItem={renderItem}
-        onDragEnd={handleDragEnd}
-        // iOS best practice: Allow natural bounce behavior for tactile feedback
-        bounces={true}
-        alwaysBounceVertical={true}
-        overScrollMode="always"
-        // `automatic` is required for the iOS large-title collapse-on-scroll
-        // animation that the parent Stack.Screen opts into.
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={true}
-        // The list is the route's primary scrollable — must fill the screen
-        // for UIKit to collapse the large title (per RN-Stack docs).
-        containerStyle={styles.container}
-        contentContainerStyle={listContainerStyle}
-        removeClippedSubviews={Platform.OS === 'android'}
-        initialNumToRender={6}
-        windowSize={7}
-      />
-    </ScreenStateHandler>
+    <>
+      {/* These draw nothing here: they add themselves to the header. */}
+      {hasArticles && Platform.OS === 'ios' && (
+        <>
+          <EditModeButton type="playlist" />
+          <PlayAllButton />
+        </>
+      )}
+      <ScreenStateHandler
+        isLoading={shouldShowInitialLoading}
+        isError={readingListLoadFailed}
+        errorMessage={STRINGS.FAILED_TO_LOAD_BOOKMARKS}
+        onRetry={() => void retryReadingList()}
+        isEmpty={shouldShowEmpty}
+        empty={<SavedEmptyState />}
+      >
+        {/* Keep one scroll view mounted across Edit and Done, including at large text sizes. */}
+        <DraggableFlatList<BookmarkItem>
+          // NOT `{...tabBarAutoHide}`. DraggableFlatList renders its inner list as
+          // `{...props}` and then sets its own `onScroll` / `scrollEventThrottle`
+          // after it, so a spread handler is dropped on the floor — the code reads
+          // as working and the tab bar simply never hides in edit mode. This is the
+          // library's supported way in.
+          onScrollOffsetChange={tabBarAutoHide.onScrollOffset}
+          onContainerLayout={({ layout }) => tabBarAutoHide.onViewportHeightChange(layout.height)}
+          data={sortedReadingList}
+          // The now-playing row is not in `data`; this is what re-renders it.
+          extraData={editMode ? undefined : nowPlayingArticleId}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          onDragEnd={handleDragEnd}
+          // iOS best practice: Allow natural bounce behavior for tactile feedback
+          bounces={true}
+          alwaysBounceVertical={true}
+          overScrollMode="always"
+          // `automatic` is required for the iOS large-title collapse-on-scroll
+          // animation that the parent Stack.Screen opts into.
+          contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={true}
+          // The list is the route's primary scrollable — must fill the screen
+          // for UIKit to collapse the large title (per RN-Stack docs).
+          containerStyle={styles.container}
+          contentContainerStyle={listContainerStyle}
+          removeClippedSubviews={Platform.OS === 'android'}
+          initialNumToRender={6}
+          windowSize={7}
+        />
+      </ScreenStateHandler>
+    </>
   );
 }

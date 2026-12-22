@@ -118,6 +118,7 @@ export function useArticleScreen({
     isInStudyList,
     handleWordPress,
     handleWordLongPress,
+    showWordTooltip,
     handleCloseTooltip,
     handleBackgroundPress,
     handleOpenWordDetails,
@@ -246,11 +247,6 @@ export function useArticleScreen({
     },
     [sortedSentences.length, scheduleProgressUpdate, restoringPosition],
   );
-
-  // Handle scroll end - placeholder for ArticleContent onMomentumScrollEnd prop
-  const handleScrollEnd = useCallback(() => {
-    // No-op: viewable items callback handles all position tracking
-  }, []);
 
   // Scroll to position effect - triggers when all conditions are met
   useEffect(() => {
@@ -387,7 +383,6 @@ export function useArticleScreen({
     wordDetailsModal,
     isInStudyList,
     isLoadingStudyWords,
-    handleScrollEnd,
     // Handlers
     handleScroll,
     handleViewableItemsChanged,
@@ -395,6 +390,7 @@ export function useArticleScreen({
     handleClose,
     handleWordPress,
     handleWordLongPress,
+    showWordTooltip,
     handleCloseTooltip,
     handleBackgroundPress,
     handleOpenWordDetails,

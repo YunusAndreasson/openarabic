@@ -198,7 +198,6 @@ export const ICON_SYMBOLS = {
   },
   'logo-apple': { ios: 'apple.logo', android: null },
   'logo-facebook': { ios: null, android: null },
-  'logo-google': { ios: null, android: null },
   'logo-instagram': { ios: null, android: null },
   'logo-x': { ios: null, android: null },
   'mail-outline': { ios: 'envelope', android: { name: 'mail', codepoint: 0xe158, filled: false } },

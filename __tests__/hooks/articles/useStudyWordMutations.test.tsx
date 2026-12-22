@@ -20,6 +20,7 @@ import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import { analytics } from '@/services/analytics';
 import { REFUSAL_TOAST_DURATION } from '@/constants/animation';
+import { STRINGS } from '@/constants/strings';
 import type { RootId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import { handleError } from '@/utils/errorHandling';
@@ -148,6 +149,7 @@ describe('useStudyWordMutations', () => {
         expect.stringContaining('5 words'),
         REFUSAL_TOAST_DURATION,
         ToastType.IMPORTANT,
+        expect.objectContaining({ label: STRINGS.SETTINGS }),
       );
     });
 
@@ -421,6 +423,7 @@ describe('useStudyWordMutations', () => {
         expect.stringContaining('20'),
         REFUSAL_TOAST_DURATION,
         ToastType.IMPORTANT,
+        expect.objectContaining({ label: STRINGS.REVIEW }),
       );
       expect(mockToggleFSRSStudyRoot).not.toHaveBeenCalled();
     });

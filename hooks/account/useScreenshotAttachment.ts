@@ -2,16 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState } from 'react';
 
 import { handleError, toError } from '@/utils/errorHandling';
-import { USER_STORAGE_KEYS } from '@/constants/storageKeys';
-import { requestPhotoLibraryAccess } from '@/utils/photoLibraryAccess';
 import { showAlert } from '@/utils/showAlert';
-
-interface UseScreenshotAttachmentOptions {
-  /** User ID for permission caching (falls back to 'anonymous') */
-  userId?: string;
-  /** Image quality (0-1), defaults to 0.8 */
-  quality?: number;
-}
 
 interface UseScreenshotAttachmentResult {
   /** The URI of the selected screenshot, or null if none selected */
@@ -23,49 +14,28 @@ interface UseScreenshotAttachmentResult {
 }
 
 /**
- * Hook for managing screenshot attachment with proper permission handling.
+ * The one screenshot a learner can attach to their feedback.
  *
- * Handles:
- * - Permission checking and caching of denial state
- * - Pre-disclosure alert for Google Play compliance
- * - Permission request with proper fallback
- * - Image picker launch and state management
+ * It opens the system photo picker and asks for no permission. The picker runs
+ * outside the app on both platforms and hands over only the chosen image, so
+ * library access would be more than the feature needs, and a learner who refused
+ * it could not attach anything at all.
  *
  * @example
  * ```tsx
  * const { screenshotUri, handleAddScreenshot, handleRemoveScreenshot } =
- *   useScreenshotAttachment({ userId: user?.id });
- *
- * // In render:
- * {screenshotUri ? (
- *   <ScreenshotPreview uri={screenshotUri} onRemove={handleRemoveScreenshot} />
- * ) : (
- *   <AddScreenshotButton onPress={handleAddScreenshot} />
- * )}
+ *   useScreenshotAttachment();
  * ```
  */
-export function useScreenshotAttachment({
-  userId,
-  quality = 0.8,
-}: UseScreenshotAttachmentOptions = {}): UseScreenshotAttachmentResult {
+export function useScreenshotAttachment(): UseScreenshotAttachmentResult {
   const [screenshotUri, setScreenshotUri] = useState<string | null>(null);
 
   const handleAddScreenshot = useCallback(async () => {
     try {
-      const canPick = await requestPhotoLibraryAccess({
-        deniedKey: USER_STORAGE_KEYS.screenshotPermissionDenied(userId),
-        deniedMessage: 'Allow photo access in Settings to attach screenshots.',
-        disclosureTitle: 'Share screenshot?',
-        disclosureMessage:
-          'OpenArabic uploads the screenshot with your feedback for our team to review.',
-      });
-      if (!canPick) return;
-
-      // Launch image picker
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: false,
-        quality,
+        quality: 0.8,
         exif: false,
       });
 
@@ -79,7 +49,7 @@ export function useScreenshotAttachment({
       });
       showAlert('Couldn’t open photo library', 'Try again.');
     }
-  }, [userId, quality]);
+  }, []);
 
   const handleRemoveScreenshot = useCallback(() => {
     setScreenshotUri(null);

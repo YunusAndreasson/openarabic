@@ -11,7 +11,7 @@ export interface BreakdownBand {
   /** React key. The band key from whichever distribution built this row. */
   key: string;
   label: string;
-  /** The caption under the label — what the band MEANS, in plain language. */
+  /** The caption under the label, for a band whose name does not say it all. */
   hint?: string;
   count: number;
   /**
@@ -26,12 +26,8 @@ export interface BreakdownBand {
   tag?: string;
   /** Which dictionary filter this row opens. */
   scope: DictionaryScope;
-  /**
-   * The caption as a full spoken clause. Only the caller knows whether its own
-   * hint needs a verb in front of it — "holds under a week" is right for a
-   * horizon band and wrong for "no horizon yet".
-   */
-  clause: string;
+  /** What the row says out loud after its count, when it has more to say. */
+  clause?: string;
 }
 
 interface BandBreakdownProps {

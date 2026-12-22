@@ -36,9 +36,9 @@ describe('Icon on iOS', () => {
   });
 
   test('keeps the Ionicons glyph for a brand logo, which has no SF Symbol', async () => {
-    const { getByTestId, queryByTestId } = await render(<Icon name="logo-google" size={20} />);
+    const { getByTestId, queryByTestId } = await render(<Icon name="logo-x" size={20} />);
 
-    expect(getByTestId('mock-icon-logo-google')).toBeTruthy();
+    expect(getByTestId('mock-icon-logo-x')).toBeTruthy();
     expect(queryByTestId('symbol-view')).toBeNull();
   });
 });

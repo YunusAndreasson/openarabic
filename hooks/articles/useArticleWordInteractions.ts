@@ -131,6 +131,8 @@ export function useArticleWordInteractions({
       }, 0);
 
       if (!showTooltipFirstRef.current) {
+        // The reader opens the first word's bubble by itself (useFirstWordMeaning).
+        setActiveTooltip(null);
         wordDetailsModal.open(word);
         trackWordCardOpened('tap', !!word.root_id && isRootInStudyListRef.current(word.root_id));
         return;
@@ -146,6 +148,11 @@ export function useArticleWordInteractions({
     },
     [wordDetailsModal.open], // open is a stable callback; refs cover the rest
   );
+
+  /** Open a word's tooltip without a tap on it. */
+  const showWordTooltip = (word: SentenceWord, layout: LayoutRectangle) => {
+    setActiveTooltip({ word, layout });
+  };
 
   /**
    * Close active tooltip
@@ -222,8 +229,8 @@ export function useArticleWordInteractions({
   });
 
   /**
-   * Long-press on a word: instant save to practice (toggle — long-press again
-   * to undo). Words without a root fall back to the regular tap behavior.
+   * Long-press on a word: instant save to practice, with Undo on the toast
+   * (a second long-press removes it too). Words without a root fall back to the regular tap behavior.
    * All guards (auth redirect, daily limit, due backlog) are inherited from
    * handleAddWordToStudy / handleRootPress.
    */
@@ -251,8 +258,14 @@ export function useArticleWordInteractions({
 
       showToast(
         wasInStudy ? STRINGS.WORD_QUICK_REMOVED : STRINGS.WORD_QUICK_SAVED,
-        3000,
+        undefined,
         wasInStudy ? ToastType.INFO : ToastType.SUCCESS,
+        wasInStudy
+          ? undefined
+          : {
+              label: STRINGS.UNDO,
+              onPress: () => void handleAddWordToStudyRef.current(word, 'remove'),
+            },
       );
     },
     [handleWordPress, showToast],
@@ -283,6 +296,7 @@ export function useArticleWordInteractions({
     // Handlers
     handleWordPress,
     handleWordLongPress,
+    showWordTooltip,
     handleCloseTooltip,
     handleBackgroundPress,
     handleOpenWordDetails,

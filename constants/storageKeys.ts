@@ -46,6 +46,7 @@ export const STORAGE_KEYS = {
 
   TUTORIAL_WELCOME_INTRO: '@openarabic/tutorials/welcomeIntroSeen',
   TUTORIAL_WORD_TAP: '@openarabic/tutorials/wordTapCompleted',
+  /** Nothing writes it any more; it stays so account deletion still sweeps old installs. */
   TUTORIAL_REVIEW_GRADES: '@openarabic/tutorials/reviewGradesCompleted.v2',
 
   /** Local day ledger behind the practice streak. */
@@ -142,7 +143,7 @@ export const scopedKey = (key: string, userId?: string | null): string =>
 export const USER_STORAGE_KEYS = {
   /** Locally cached avatar URI. Written by the picker, read by the header. */
   profilePhoto: (userId: string) => `profile_photo_${userId}`,
-  /** iOS never re-prompts, so a denial has to be remembered to route the user to Settings. */
+  /** No longer written: the photo picker needs no permission. Kept so older installs are swept. */
   photoPermissionDenied: (userId: string) => `photo_permission_denied_${userId}`,
   screenshotPermissionDenied: (userId?: string | null) =>
     `screenshot_permission_denied_${userId || 'anonymous'}`,

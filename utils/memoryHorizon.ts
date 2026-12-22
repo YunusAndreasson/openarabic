@@ -174,18 +174,18 @@ export const HORIZON_BAND_LABELS: Record<HorizonBandKey, string> = {
 };
 
 /**
- * The same four boundaries in plain language.
+ * The same four boundaries named by their span.
  *
- * On the practice card the labels sit on a drawn time axis, which says what
- * "Weeks" means. In a list of rows there is no axis, so each band has to carry
- * its own span — and it must be read off the SAME constants `getHorizonBand`
- * branches on, or a row will name a range it does not filter by.
+ * On the practice card the short labels sit on a drawn time axis, which says
+ * what "Weeks" means. In a list of rows there is no axis, so the span IS the
+ * row's name — and it must match the constants `getHorizonBand` branches on, or
+ * a row will name a range it does not filter by.
  */
-export const HORIZON_BAND_HINTS: Record<HorizonBandKey, string> = {
-  days: STRINGS.HORIZON_BAND_HINT_DAYS,
-  weeks: STRINGS.HORIZON_BAND_HINT_WEEKS,
-  months: STRINGS.HORIZON_BAND_HINT_MONTHS,
-  year: STRINGS.HORIZON_BAND_HINT_YEAR,
+export const HORIZON_BAND_RANGES: Record<HorizonBandKey, string> = {
+  days: STRINGS.HORIZON_BAND_RANGE_DAYS,
+  weeks: STRINGS.HORIZON_BAND_RANGE_WEEKS,
+  months: STRINGS.HORIZON_BAND_RANGE_MONTHS,
+  year: STRINGS.HORIZON_BAND_RANGE_YEAR,
 };
 
 export type HorizonBand = Band<HorizonBandKey>;

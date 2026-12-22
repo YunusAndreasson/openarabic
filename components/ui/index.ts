@@ -22,7 +22,7 @@ export { GlyphButton } from './GlyphButton';
 // consumers live inside components/ui and components/providers, which must import
 // by direct path (see the cycle note above).
 export { GlassIconButton } from './GlassIconButton';
-export { HeaderTextButton } from './HeaderTextButton';
+export { HeaderPrimaryAction } from './HeaderPrimaryAction';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { IconButton } from './IconButton';

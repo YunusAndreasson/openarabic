@@ -264,14 +264,14 @@ describe('useArticleScreen Hook', () => {
         useArticleScreen({
           id: '123',
           showToast: mockShowToast,
-          source: 'intro_cta',
+          source: 'first_run',
           onFirstWordSaved,
         }),
       );
 
       expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.ARTICLE_VIEWED, {
         article_id: 123,
-        source: 'intro_cta',
+        source: 'first_run',
       });
       expect(useStudyWordMutations).toHaveBeenCalledWith(expect.any(Function), {
         source: 'article',
@@ -389,18 +389,6 @@ describe('useArticleScreen Hook', () => {
       });
 
       expect(mockCloseTooltipOnScroll).toHaveBeenCalled();
-    });
-
-    test('handleScrollEnd is a no-op', async () => {
-      const { result } = await renderHook(() =>
-        useArticleScreen({
-          id: '1',
-          showToast: mockShowToast,
-        }),
-      );
-
-      // Should not throw
-      expect(() => result.current.handleScrollEnd()).not.toThrow();
     });
 
     test('handleFlashListLoad sets ready state', async () => {

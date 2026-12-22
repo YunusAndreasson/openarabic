@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { Spinner } from '@/components/ui/Spinner';
-import { LAYOUT } from '@/constants/layout';
+import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
 
 /** The bar's own title stops growing about here, and the action should not outgrow it. */
@@ -84,8 +84,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     // A label has no surface to pad against, so this is touch target rather
-    // than padding: the text alone is well under the 44pt minimum.
-    minHeight: LAYOUT.BUTTON.HEIGHT.MEDIUM,
+    // than padding: the text alone is well under the platform's minimum.
+    minHeight: MIN_TOUCH_TARGET.MEDIUM,
     paddingHorizontal: LAYOUT.SPACING.SMALL,
     // On Android the label itself meets the gutter, as the header icons do, and
     // the touch padding is on its inner side.

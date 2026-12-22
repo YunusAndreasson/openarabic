@@ -8,7 +8,6 @@ import type { Article } from '@/types/articles.types';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { getArticleTileMetadata } from '@/utils/stringUtils';
 
-import { ArticleBookmarkButton } from './ArticleBookmarkButton';
 import { CoverCard } from './CoverCard';
 
 const TITLE_LINES = 2;
@@ -24,14 +23,6 @@ export function ArticleTile({ article, onPress }: ArticleTileProps) {
 
   return (
     <CoverCard
-      action={
-        <ArticleBookmarkButton
-          overImage
-          article={article}
-          articleId={article.id}
-          title={article.title}
-        />
-      }
       coverStyle={styles.cover}
       imageUrl={generateStorageUrl('images', article.image_url)}
       recyclingKey={`article-${article.id}`}

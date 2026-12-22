@@ -321,7 +321,7 @@ describe('useAuthForm', () => {
         });
       });
 
-      test('shows email confirmation toast', async () => {
+      test('says where the confirmation went until the address is changed', async () => {
         const { result } = await renderHook(() => useAuthForm());
 
         await act(() => {
@@ -333,7 +333,14 @@ describe('useAuthForm', () => {
           await result.current.signUpWithEmail();
         });
 
-        expect(mockShowSuccessToast).toHaveBeenCalledWith(STRINGS.CHECK_EMAIL_CONFIRMATION, 5000);
+        expect(result.current.confirmationSentTo).toBe('confirmemail@example.com');
+        // The screen that replaces the form says it; a toast would only repeat it.
+        expect(mockShowSuccessToast).not.toHaveBeenCalled();
+
+        await act(() => result.current.changeEmailAddress());
+
+        expect(result.current.confirmationSentTo).toBe('');
+        expect(result.current.email).toBe('confirmemail@example.com');
       });
 
       test('does NOT navigate to library', async () => {

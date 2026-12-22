@@ -6,8 +6,13 @@
  * - Note: jest.mocked() used for type-safe mocking where needed
  */
 
-import reducer, { selectTheme, setTheme, type ThemeState } from '../../store/themeSlice';
-import { Theme } from '@/constants/colors';
+import reducer, {
+  selectTheme,
+  selectThemeChoice,
+  setTheme,
+  type ThemeState,
+} from '../../store/themeSlice';
+import { SYSTEM_THEME, Theme } from '@/constants/colors';
 
 describe('selectTheme', () => {
   test('a stored theme is read as stored', () => {
@@ -32,6 +37,7 @@ describe('themeSlice reducers', () => {
     test('defaults to Dark theme', () => {
       const state = reducer(undefined, { type: 'unknown' });
       expect(state.theme).toBe(Theme.Dark);
+      expect(selectThemeChoice({ theme: state })).toBe(Theme.Dark);
     });
   });
 
@@ -61,6 +67,20 @@ describe('themeSlice reducers', () => {
     test.each([Theme.Light, Theme.Dark, Theme.Sepia])('accepts valid theme value: %p', theme => {
       const state = reducer(initialState, setTheme(theme));
       expect(state.theme).toBe(theme);
+    });
+  });
+
+  describe('following the phone', () => {
+    test('"System" is remembered apart from the theme, which stays a real one', () => {
+      const state = reducer({ theme: Theme.Sepia }, setTheme(SYSTEM_THEME));
+      expect(selectThemeChoice({ theme: state })).toBe(SYSTEM_THEME);
+      expect(state.theme).toBe(Theme.Sepia);
+    });
+
+    test('picking a theme stops following the phone', () => {
+      const following = reducer(initialState, setTheme(SYSTEM_THEME));
+      const state = reducer(following, setTheme(Theme.Light));
+      expect(selectThemeChoice({ theme: state })).toBe(Theme.Light);
     });
   });
 

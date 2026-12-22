@@ -1,11 +1,11 @@
 import { useCallback, type JSX } from 'react';
 
-import { HeaderTextButton } from '@/components/ui';
+import { HeaderPrimaryAction } from '@/components/ui';
 import { STRINGS } from '@/constants/strings';
 import { usePlaylistHeaderActions } from '@/hooks/playlist/usePlaylistHeaderActions';
 
 /**
- * The Playlist tab's `headerRight` — starts the whole queue.
+ * The Playlist tab's primary header action — starts the whole queue.
  *
  * It used to be a full-width pill pinned above the tab bar, which spent a
  * thumb's worth of the screen and a Skia scrim on an action taken once per
@@ -27,5 +27,5 @@ export function PlayAllButton(): JSX.Element {
     void handlePlayAll();
   }, [handlePlayAll]);
 
-  return <HeaderTextButton title={STRINGS.PLAY_ALL} loading={isLoading} onPress={handlePress} />;
+  return <HeaderPrimaryAction title={STRINGS.PLAY_ALL} loading={isLoading} onPress={handlePress} />;
 }

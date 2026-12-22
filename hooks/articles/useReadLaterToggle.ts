@@ -8,7 +8,7 @@ import type { ArticleId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 
 /**
- * A Read later button's state and press, for the cards and the reader alike.
+ * A Read later button's state and press, for the Read later list and the reader alike.
  *
  * The button and the toast both answer the tap itself. The toast used to wait for
  * the server and the refetch behind it, so "Saved to Read later" arrived two

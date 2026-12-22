@@ -208,14 +208,14 @@ describe('PracticeDepthBreakdown', () => {
     const linked = view.getByLabelText(
       STRINGS.BREAKDOWN_ROW_A11Y.replace('{band}', STRINGS.DEPTH_BAND_FEW)
         .replace('{count}', '1')
-        .replace('{clause}', STRINGS.DEPTH_BAND_HINT_FEW),
+        .replace('{clause}', `, ${STRINGS.DEPTH_BAND_HINT_FEW}`),
     );
     expect(linked).toBeTruthy();
 
     const empty = view.getByLabelText(
       STRINGS.BREAKDOWN_ROW_A11Y_EMPTY.replace('{band}', STRINGS.DEPTH_BAND_DEEP).replace(
         '{clause}',
-        STRINGS.DEPTH_BAND_HINT_DEEP,
+        `, ${STRINGS.DEPTH_BAND_HINT_DEEP}`,
       ),
     );
     expect(empty).toBeTruthy();

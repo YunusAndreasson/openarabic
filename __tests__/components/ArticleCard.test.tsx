@@ -59,11 +59,6 @@ jest.mock('react-native-reanimated', () =>
   require('@/__tests__/helpers/componentMocks').createReanimatedMock(),
 );
 
-// Its own control, with its own account and reading-list queries.
-jest.mock('@/components/explore/ArticleBookmarkButton', () => ({
-  ArticleBookmarkButton: () => null,
-}));
-
 jest.mock('@/components/ui/EnhancedImage', () => {
   const React = require('react');
   const { View } = require('react-native');

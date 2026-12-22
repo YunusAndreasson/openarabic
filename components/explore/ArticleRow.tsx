@@ -1,5 +1,5 @@
-import { ArticleBookmarkButton } from './ArticleBookmarkButton';
 import type { ComponentType } from 'react';
+import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PlaylistItemCard } from '@/components/playlist';
@@ -17,7 +17,6 @@ interface ArticleRowProps {
   secondaryText?: string;
   progressPercentage?: number;
   onPress?: (article: Article) => void;
-  bookmarkable?: boolean;
   /** Forwarded to the card. Inside the article reader, pass `ReaderPressable`. */
   PressableComponent?: ComponentType<PressableLikeProps>;
 }
@@ -36,7 +35,6 @@ export function ArticleRow({
   secondaryText,
   progressPercentage,
   onPress,
-  bookmarkable,
   PressableComponent,
 }: ArticleRowProps) {
   const prefetchArticle = useArticlePrefetch();
@@ -50,11 +48,6 @@ export function ArticleRow({
       progressPercentage={progressPercentage}
       onPress={onPress ? () => onPress(article) : undefined}
       onPressIn={() => prefetchArticle(article.id)}
-      trailingAction={
-        bookmarkable && (
-          <ArticleBookmarkButton article={article} articleId={article.id} title={article.title} />
-        )
-      }
       PressableComponent={PressableComponent}
     />
   );
@@ -64,11 +57,18 @@ export function ArticleRow({
 export const ARTICLE_LIST_DRAW_DISTANCE =
   LAYOUT.CARD.HEIGHT.ARTICLE_ROW * LIST_DRAW_DISTANCE_MULTIPLIER;
 
-/** The content inset of a full-screen list of article rows, which own the gutter. */
-export function useArticleListContentStyle() {
+/**
+ * The content inset of a full-screen list of article rows, which own the gutter.
+ *
+ * Pass `automaticInset` with `contentInsetAdjustmentBehavior="automatic"`: UIKit
+ * then clears the bottom bars itself, and adding them here left a second one's
+ * worth of blank page under the last row.
+ */
+export function useArticleListContentStyle({ automaticInset = false } = {}) {
   const insets = useSafeAreaInsets();
+  const bottomInset = automaticInset && Platform.OS === 'ios' ? 0 : insets.bottom;
   return {
     paddingTop: LAYOUT.SPACING.TINY,
-    paddingBottom: LAYOUT.SCREEN_PADDING.bottomDefault + insets.bottom,
+    paddingBottom: LAYOUT.SCREEN_PADDING.bottomDefault + bottomInset,
   };
 }

@@ -91,13 +91,16 @@ export const AboutSection = memo(() => {
 
 AboutSection.displayName = 'AboutSection';
 
+/** A social link's empty margin around its glyph. */
+const SOCIAL_LINK_INSET = (MIN_TOUCH_TARGET.MEDIUM - LAYOUT.BUTTON.ICON_SIZE.MEDIUM) / 2;
+
 const styles = StyleSheet.create({
   // Off the row's padding by a target's empty margin, so the last glyph ends
   // where the chevrons above it do, and the targets do not make the row taller.
   social: {
     flexDirection: 'row',
-    marginEnd: -(MIN_TOUCH_TARGET.MEDIUM - LAYOUT.BUTTON.ICON_SIZE.MEDIUM) / 2,
-    marginVertical: -LAYOUT.SPACING.MEDIUM,
+    marginEnd: -SOCIAL_LINK_INSET,
+    marginVertical: -SOCIAL_LINK_INSET,
   },
   socialLink: {
     alignItems: 'center',

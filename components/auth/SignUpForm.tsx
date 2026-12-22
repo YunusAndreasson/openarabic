@@ -3,14 +3,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { AuthCredentialFields } from './AuthFormInputs';
 import { AuthSwitchPrompt } from './AuthSwitchPrompt';
+import { ConfirmationSent } from './ConfirmationSent';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
-import { ThemedText } from '@/components/primitives/ThemedText';
 import { LAYOUT } from '@/constants/layout';
 import type { StartReaderAuth } from '@/services/readerSaveAuth';
 import { STRINGS } from '@/constants/strings';
 import { useAuthFormFields } from '@/hooks/auth/useAuthFormFields';
-import { fillTemplate } from '@/utils/fillTemplate';
 
 /**
  * Sign Up Form Component
@@ -22,6 +21,7 @@ import { fillTemplate } from '@/utils/fillTemplate';
  * - Email and password inputs with validation
  * - Password strength meter
  * - Link to sign in screen
+ * - "Check your email" in place of the form once the account waits on its link
  * - Loading states
  * - Error handling
  */
@@ -30,7 +30,25 @@ export function SignUpForm({
   startAttempt,
 }: { onSignIn?: () => void; startAttempt?: StartReaderAuth } = {}): JSX.Element {
   const fields = useAuthFormFields(true, startAttempt);
-  const { password, passwordError, loading, confirmationSentTo, signUpWithEmail } = fields;
+  const {
+    password,
+    passwordError,
+    loading,
+    confirmationSentTo,
+    changeEmailAddress,
+    signUpWithEmail,
+  } = fields;
+
+  // The account waits on the emailed link, so there is nothing left to do here.
+  if (confirmationSentTo) {
+    return (
+      <ConfirmationSent
+        email={confirmationSentTo}
+        onChangeAddress={changeEmailAddress}
+        onSignIn={onSignIn}
+      />
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -55,12 +73,6 @@ export function SignUpForm({
         accessibilityLabel="Create account"
         onPress={() => void signUpWithEmail()}
       />
-
-      {confirmationSentTo ? (
-        <ThemedText align="center" accessibilityLiveRegion="polite" style={styles.button}>
-          {fillTemplate(STRINGS.CONFIRMATION_SENT_TEMPLATE, { email: confirmationSentTo })}
-        </ThemedText>
-      ) : null}
 
       {onSignIn && (
         <AuthSwitchPrompt

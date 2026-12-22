@@ -1,6 +1,3 @@
-import { Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { LAYOUT } from '@/constants/layout';
 import { useShouldShowMiniPlayer } from '@/hooks/audio/useShouldShowMiniPlayer';
 import { useMiniPlayerHeight } from '@/hooks/audio/useMiniPlayerHeight';
@@ -10,8 +7,8 @@ import { useMiniPlayerHeight } from '@/hooks/audio/useMiniPlayerHeight';
  * height plus the gap it floats at while it is showing, 0 while it is not.
  *
  * The player-only half of `useMiniPlayerClearance`, for a screen that accounts
- * for its own insets — the article reader, a modal with no tab bar to own the
- * Android inset, adds it to the full `insets.bottom`.
+ * for its own insets — the article reader, a modal with no tab bar, adds it to
+ * the full `insets.bottom`.
  */
 export function useMiniPlayerOverlap(): number {
   const shouldShowMiniPlayer = useShouldShowMiniPlayer();
@@ -30,17 +27,13 @@ export function useMiniPlayerOverlap(): number {
  * disappears mid-session, and a fixed padding would strand the last ~120pt of
  * content behind it the moment audio starts.
  *
- * A tab screen's content view already ends flush above the native tab bar, so
- * on Android `insets.bottom` reports a gesture-nav strip this view never
- * reaches — adding it double-counts clearance the tab bar owns and leaves a
- * dead gap (measured ~32dp on-device). iOS's UITabBarController-hosted content
- * reads correctly with the raw inset, so only Android needs the exclusion.
+ * No `insets.bottom` here: the tab bar and the strip under it are already
+ * cleared. On Android a tab's content view ends at the top of the bar. On iOS
+ * UIKit insets the scroll view past the bar itself, because every tab root sets
+ * `contentInsetAdjustmentBehavior="automatic"`, and inside a tab `insets.bottom`
+ * is that same distance. Adding it left a second tab bar's worth of blank page
+ * under the last row.
  */
 export function useMiniPlayerClearance(): number {
-  const insets = useSafeAreaInsets();
-  const miniPlayerOverlap = useMiniPlayerOverlap();
-
-  const bottomInsetClearance = Platform.OS === 'android' ? 0 : insets.bottom;
-
-  return bottomInsetClearance + miniPlayerOverlap + LAYOUT.SPACING.LARGE;
+  return useMiniPlayerOverlap() + LAYOUT.SPACING.LARGE;
 }

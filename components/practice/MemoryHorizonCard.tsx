@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AnimatedCount, BaseCard } from '@/components/common';
+import { BaseCard } from '@/components/common';
 import { SkiaDrawing } from '@/components/common/charts/SkiaDrawing';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { useChartColors } from '@/constants/chartColors';
@@ -9,44 +9,33 @@ import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import type { MemoryHorizonDistribution } from '@/hooks/vocabulary/useMemoryHorizonDistribution';
+import { fillTemplate } from '@/utils/fillTemplate';
 import { DOT_RADIUS, DOT_TEXTURE_SIZE } from '@/utils/horizonBandPath';
 import { getHorizonBandsAccessibilityLabel } from '@/utils/memoryHorizon';
-import { formatCount } from '@/utils/stringUtils';
 
 import { MemoryHorizonBand } from './charts/MemoryHorizonBand';
 import { PracticePanelHeader } from './PracticePanelHeader';
 
 interface MemoryHorizonCardProps {
-  /** Expected words recallable right now — Σ of every measured word's recall. */
-  recallableWords: number;
-  /** False until something has actually been reviewed. */
-  hasMeasuredMemory: boolean;
   distribution: MemoryHorizonDistribution;
   onPress?: () => void;
 }
 
 /**
- * What the learner can recall right now, and how deeply it sits.
+ * How long a typical word holds, over the drawing that says so: every practised
+ * word as a dot along time, with the typical one's rule standing at the same
+ * figure the card leads with.
  *
- * Second on the practice screen, under the due count. It led the screen until
- * the tab badge made the case against that: the badge promises a number, and
- * the first card a learner met answered a different question.
- *
- * This replaced a card that led with "Words in practice" — an inventory number
- * over a line built from `created_at` that contained no FSRS data at all, could
- * only ever rise, and rewarded ADDING words, which argues with the app's own
- * intake pacing. What is here instead is exact, forward-looking, and moves when
- * the learner reviews.
+ * Second on the practice screen, under the due count. It led with "Words you'd
+ * recall right now" for a while, a number the drawing under it did not show and
+ * a Help entry had to explain; that count now opens the sheet one tap down. The
+ * card before that led with "Words in practice", an inventory that could only
+ * rise and rewarded adding words.
  */
-export function MemoryHorizonCard({
-  recallableWords,
-  hasMeasuredMemory,
-  distribution,
-  onPress,
-}: MemoryHorizonCardProps): JSX.Element {
+export function MemoryHorizonCard({ distribution, onPress }: MemoryHorizonCardProps): JSX.Element {
   const { crowded: stackHeadline } = useTextLayout();
   const { dataLine } = useChartColors().ui;
-  const { bands, medianLabel, medianFraction, practisedCount, hasDistribution } = distribution;
+  const { bands, medianLabel, medianFraction, hasDistribution } = distribution;
 
   // The dot scale, whenever a dot stops meaning one word. A unit chart whose dot
   // has quietly started standing for four words tells "count the dots" as a
@@ -59,38 +48,31 @@ export function MemoryHorizonCard({
       ? ` ${STRINGS.PRACTICE_DOT_SCALE.replace('{count}', String(wordsPerDot))}.`
       : '';
 
-  const accessibilityLabel = hasMeasuredMemory
-    ? STRINGS.HORIZON_BAND_A11Y.replace('{recall}', String(recallableWords))
-        .replace('{total}', String(practisedCount))
-        .replace('{breakdown}', getHorizonBandsAccessibilityLabel(bands)) + dotScaleNote
+  const accessibilityLabel = hasDistribution
+    ? fillTemplate(STRINGS.HORIZON_BAND_A11Y, {
+        horizon: medianLabel,
+        breakdown: getHorizonBandsAccessibilityLabel(bands),
+      }) + dotScaleNote
     : STRINGS.HORIZON_BAND_A11Y_EMPTY;
 
   return (
     <BaseCard onPress={onPress} accessibilityLabel={accessibilityLabel}>
       <View style={styles.header}>
         <PracticePanelHeader
-          label={STRINGS.PRACTICE_RECALL_NOW_LABEL}
+          label={STRINGS.PRACTICE_TYPICAL_WORD_LABEL}
           showDisclosure={onPress != null}
         />
 
         <View style={[styles.headline, stackHeadline && styles.stackedHeadline]}>
-          <AnimatedCount
-            value={recallableWords}
-            // Nothing practised is not a measurement of zero. "0" here would
-            // tell someone who has just built a word list that they would
-            // remember none of it.
-            placeholder={hasMeasuredMemory ? undefined : STRINGS.EMPTY_METRIC}
-            type="heading2"
-            style={styles.value}
-            // The card announces the whole story in one sentence; a second
-            // reading of the bare number would only repeat part of it.
-            silent
-          />
-          <ThemedText type="caption" style={styles.denominator}>
-            {hasMeasuredMemory
-              ? STRINGS.PRACTICE_RECALL_OF_TOTAL.replace('{total}', formatCount(practisedCount))
-              : STRINGS.PRACTICE_RECALL_EMPTY}
+          {/* Nothing practised is not a measurement of zero, so it is a dash. */}
+          <ThemedText type="heading2" style={styles.value}>
+            {hasDistribution ? medianLabel : STRINGS.EMPTY_METRIC}
           </ThemedText>
+          {!hasDistribution && (
+            <ThemedText type="caption" style={styles.empty}>
+              {STRINGS.MEMORY_HORIZON_EMPTY}
+            </ThemedText>
+          )}
           {hasDistribution && wordsPerDot > 1 && (
             <View style={[styles.key, stackHeadline && styles.stackedKey]}>
               <View style={[styles.keyDot, { backgroundColor: dataLine }]} />
@@ -154,7 +136,7 @@ const styles = StyleSheet.create({
   value: {
     includeFontPadding: false,
   },
-  denominator: {
+  empty: {
     flexShrink: 1,
   },
   stackedHeadline: {

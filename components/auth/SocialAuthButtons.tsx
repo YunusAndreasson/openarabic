@@ -2,9 +2,9 @@ import type { StartReaderAuth } from '@/services/readerSaveAuth';
 import type { JSX } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { NativeAppleSignIn } from './NativeAppleSignIn';
 import { ListSeparator } from '@/components/common';
-import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
@@ -42,16 +42,9 @@ export function SocialAuthButtons({
       )}
 
       {/* Google Sign In Button */}
-      <ThemedButton
-        variant="outlined"
-        title={STRINGS.SIGN_IN_WITH_GOOGLE}
-        icon="logo-google"
+      <GoogleSignInButton
         loading={googleLoading}
         disabled={isIOS ? appleLoading || googleLoading : googleLoading}
-        allowTitleWrap
-        fullWidth
-        testID="google-sign-in-button"
-        accessibilityLabel="Sign in with Google"
         onPress={() => void signInWithGoogle(startAttempt, onCancel)}
       />
 

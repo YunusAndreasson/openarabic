@@ -4,15 +4,13 @@ import { BaseCard, ProgressBar } from '@/components/common';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { EnhancedImage } from '@/components/ui';
 import { TIMING_CONSTANTS } from '@/constants/animation';
-import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
+import { LAYOUT } from '@/constants/layout';
 import { useArticlePrefetch } from '@/hooks/articles/useArticlePrefetch';
 import { useColors } from '@/hooks/theme/useColors';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import type { Article } from '@/types/articles.types';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { getArticleMetadataWithoutCategory } from '@/utils/stringUtils';
-
-import { ArticleBookmarkButton } from './ArticleBookmarkButton';
 
 interface ContinueReadingCardProps {
   article: Article;
@@ -32,7 +30,7 @@ export function ContinueReadingCard({
 }: ContinueReadingCardProps) {
   const colors = useColors();
   const prefetchArticle = useArticlePrefetch();
-  // In a narrow text column, put the cover and bookmark above the title.
+  // In a narrow text column, put the cover above the title.
   const { crowded: stacked, wrapArticleText } = useTextLayout();
   const hasProgress = progressPercentage > 0;
 
@@ -44,11 +42,6 @@ export function ContinueReadingCard({
       style={styles.fill}
       onPress={() => onPress(article)}
       onPressIn={() => prefetchArticle(article.id)}
-      trailingAction={
-        <View pointerEvents="box-none" style={[styles.action, stacked && styles.topAction]}>
-          <ArticleBookmarkButton article={article} articleId={article.id} title={article.title} />
-        </View>
-      }
     >
       <View
         style={[
@@ -95,14 +88,12 @@ const styles = StyleSheet.create({
     gap: LAYOUT.SPACING.MEDIUM,
     minHeight: LAYOUT.CARD.HEIGHT.LIST_ITEM,
     padding: LAYOUT.SPACING.SMALL,
-    paddingEnd: MIN_TOUCH_TARGET.MEDIUM + LAYOUT.SPACING.SMALL,
   },
   stackedContent: {
     alignItems: 'stretch',
     flexDirection: 'column',
     gap: LAYOUT.SPACING.SMALL,
     padding: LAYOUT.CARD.PADDING.COMPACT,
-    paddingEnd: LAYOUT.CARD.PADDING.COMPACT,
   },
   // Room for the bar with the card's own padding under and over it.
   withProgress: { paddingBottom: LAYOUT.SPACING.SMALL * 2 + LAYOUT.PROGRESS_BAR.HEIGHT },
@@ -114,17 +105,6 @@ const styles = StyleSheet.create({
     borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
     height: LAYOUT.CARD.IMAGE.THUMBNAIL.HEIGHT,
     width: LAYOUT.CARD.IMAGE.THUMBNAIL.WIDTH,
-  },
-  action: {
-    bottom: 0,
-    end: LAYOUT.SPACING.TINY,
-    justifyContent: 'center',
-    position: 'absolute',
-    top: 0,
-  },
-  topAction: {
-    bottom: 'auto',
-    top: LAYOUT.SPACING.SMALL,
   },
   // Inside the card on its padding, under the text. On the bottom edge itself the
   // corners cut the bar to a sliver, and on a light page it hung off the card.

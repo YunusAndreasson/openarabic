@@ -57,7 +57,7 @@ function AlertDialog({ alert: { id, title, message, buttons, options } }: { aler
       animationType="fade"
       onRequestClose={dismiss}
     >
-      {/* Sized to the window: see TutorialOverlay. */}
+      {/* Sized to the window: `flex: 1` in an Android Modal stops short of the system bars. */}
       <Pressable
         accessible={false}
         style={[styles.backdrop, { height, backgroundColor: colors.backdropOverlay }]}

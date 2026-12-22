@@ -3,7 +3,7 @@
  */
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { act, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Text, useColorScheme } from 'react-native';
 import { Provider } from 'react-redux';
 
 let mockFocused = true;
@@ -11,7 +11,7 @@ jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
 
 import { setupTestStore } from '@/__tests__/helpers/testStore';
 import { PaintedThemeProvider, TabThemeProvider } from '@/components/providers/PaintedTheme';
-import { Theme } from '@/constants/colors';
+import { SYSTEM_THEME, Theme } from '@/constants/colors';
 import { useCurrentTheme, useSelectedTheme } from '@/hooks/theme/useThemeDetection';
 import { setTheme } from '@/store/themeSlice';
 
@@ -51,6 +51,17 @@ describe('PaintedThemeProvider', () => {
     });
     expect(painted).toContain(`${Theme.Sepia}/${Theme.Dark}`);
     expect(screen.getByText(Theme.Sepia)).toBeTruthy();
+  });
+
+  test('"System" paints the phone\'s own light or dark, and only when chosen', async () => {
+    jest.mocked(useColorScheme).mockReturnValue('light');
+    const { store } = await open();
+    expect(screen.getByText(Theme.Dark)).toBeTruthy();
+
+    await act(async () => {
+      store.dispatch(setTheme(SYSTEM_THEME));
+    });
+    expect(screen.getByText(Theme.Light)).toBeTruthy();
   });
 
   test('a tab out of sight is repainted too', async () => {

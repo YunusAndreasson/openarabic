@@ -44,23 +44,11 @@ jest.mock('@/components/review', () => {
   };
 });
 
-jest.mock('@/components/tutorials/ReviewGradesTutorial', () => ({
-  ReviewGradesTutorial: () => null,
-}));
-
 jest.mock('@/components/providers', () => ({
-  useTutorialContext: () => ({
-    isLoaded: true,
-    shouldShowTutorial: () => false,
-  }),
   useVoiceGrading: () => ({
     setPlaybackPriority: jest.fn(),
     isMicStreamOpen: () => false,
   }),
-}));
-
-jest.mock('@/hooks/tutorials/useTutorial', () => ({
-  useTutorial: () => ({ dismiss: jest.fn(), isVisible: false, trigger: jest.fn() }),
 }));
 
 jest.mock('@/hooks/theme/useColors', () => ({

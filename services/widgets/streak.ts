@@ -2,7 +2,8 @@ import { buildStudyHistory } from '@/services/studyStreak';
 import type { StudyStreakFace } from '@/widgets/streak';
 import { streakSeed } from '@/widgets/streak';
 
-const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+/** Sunday first, as `Date.getDay()` counts. */
+export const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 export function streakFace(keys: Set<string>, generation: string, now: Date): StudyStreakFace {
   const { dailyActivity, metrics } = buildStudyHistory(keys, 7, now);
@@ -39,7 +40,7 @@ export function streakFace(keys: Set<string>, generation: string, now: Date): St
     shortStatus: done ? 'Done' : count ? 'Practise' : restart ? 'Start again' : 'Start today',
     week: dailyActivity.map(({ date, hasActivity }, i) => ({
       date,
-      label: weekdays[(now.getDay() + i + 1) % 7] ?? '',
+      label: WEEKDAY_LETTERS[(now.getDay() + i + 1) % 7] ?? '',
       active: hasActivity,
     })),
   };

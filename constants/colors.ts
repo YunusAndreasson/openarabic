@@ -830,6 +830,10 @@ export const Theme = {
 
 export type Theme = (typeof Theme)[keyof typeof Theme];
 
+/** What the theme picker offers: a theme, or the phone's own light/dark setting. */
+export const SYSTEM_THEME = 'system';
+export type ThemeChoice = Theme | typeof SYSTEM_THEME;
+
 export type ColorName = keyof ThemeColors;
 
 /**

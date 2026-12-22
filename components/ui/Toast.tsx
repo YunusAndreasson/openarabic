@@ -1,15 +1,30 @@
 import { Icon } from '@/components/ui/Icon';
 import { useEffect, useEffectEvent } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { DEFAULT_TOAST_DURATION, TIMING_CONFIG } from '@/constants/animation';
 import { getElevation } from '@/constants/elevation';
-import { LAYOUT } from '@/constants/layout';
+import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { ToastType } from '@/types/enums';
+import { selectionFeedback } from '@/utils/haptics';
+
+/** The one thing to do about what the toast says. */
+export interface ToastAction {
+  /** One word: it sits beside the message. */
+  label: string;
+  onPress: () => void;
+}
 
 interface ToastProps {
   visible: boolean;
@@ -19,6 +34,7 @@ interface ToastProps {
   type?: ToastType;
   position?: 'top' | 'bottom';
   bottomOffset?: number;
+  action?: ToastAction;
 }
 
 const DEFAULT_DURATION = DEFAULT_TOAST_DURATION;
@@ -43,6 +59,17 @@ const TOAST_CONFIG = {
 } as const;
 
 const styles = StyleSheet.create({
+  // The label's own padding is the touch target: 44pt and 48dp tall with the
+  // slop, and it takes back the capsule's padding so the row keeps its height.
+  action: {
+    justifyContent: 'center',
+    marginEnd: -LAYOUT.SPACING.SMALL,
+    marginVertical: -LAYOUT.SPACING.SMALL,
+    minHeight: MIN_TOUCH_TARGET.MEDIUM,
+    paddingHorizontal: LAYOUT.SPACING.SMALL,
+    marginStart: LAYOUT.SPACING.SMALL,
+  },
+  actionPressed: LAYOUT.COMMON_STYLES.PRESSED,
   icon: {
     marginRight: LAYOUT.SPACING.SMALL,
   },
@@ -77,6 +104,7 @@ export function Toast({
   type = ToastType.INFO,
   position = 'top',
   bottomOffset = 0,
+  action,
 }: ToastProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -142,7 +170,8 @@ export function Toast({
 
   return (
     <Animated.View
-      pointerEvents="none"
+      // Only a toast with a button takes touches, and then only on its capsule.
+      pointerEvents={action ? 'box-none' : 'none'}
       entering={enterAnimation}
       exiting={exitAnimation}
       style={containerStyle}
@@ -169,6 +198,21 @@ export function Toast({
         >
           {message}
         </ThemedText>
+        {action && (
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+            onPress={() => {
+              selectionFeedback();
+              onClose();
+              action.onPress();
+            }}
+          >
+            <ThemedText colorName="tint" numberOfLines={1} skipDefaultColor type="bodyBold">
+              {action.label}
+            </ThemedText>
+          </Pressable>
+        )}
       </View>
     </Animated.View>
   );

@@ -109,7 +109,7 @@ export const useAccountScreen = () => {
                 // into "Nothing to clear", which is the confirmation.
                 lightFeedback();
               } catch (error) {
-                showAlert(STRINGS.ERROR, STRINGS.FAILED_TO_CLEAR_OFFLINE_CACHE);
+                showAlert(STRINGS.FAILED_TO_CLEAR_OFFLINE_CACHE, STRINGS.PLEASE_TRY_AGAIN);
                 void handleError(error, { showToast: false });
               }
             })(),
@@ -143,8 +143,8 @@ export const useAccountScreen = () => {
                 await accountTeardown.begin(user.id, 'signOut');
               } catch (error) {
                 showAlert(
-                  STRINGS.ERROR,
-                  error instanceof Error ? error.message : STRINGS.FAILED_TO_SIGN_OUT,
+                  STRINGS.FAILED_TO_SIGN_OUT,
+                  error instanceof Error ? error.message : STRINGS.PLEASE_TRY_AGAIN,
                 );
               }
             })(),
@@ -211,7 +211,7 @@ export const useAccountScreen = () => {
                   ToastType.SUCCESS,
                 );
               } catch (error) {
-                showAlert(STRINGS.ERROR, STRINGS.FAILED_TO_RESET_READING_PROGRESS);
+                showAlert(STRINGS.RESET_READING_PROGRESS_FAILED_TITLE, STRINGS.PLEASE_TRY_AGAIN);
                 void handleError(error, { showToast: false });
               }
             })(),

@@ -18,7 +18,7 @@
  * - Timer cleanup on unmount
  */
 
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 
@@ -105,6 +105,23 @@ describe('Toast', () => {
 
     await rerender(<Toast visible={true} message="Added to practice" onClose={mockOnClose} />);
     expect(announce).toHaveBeenCalledWith('Added to practice');
+  });
+
+  test('one tap on its action does the action and puts the toast away', async () => {
+    const onPress = jest.fn();
+    const { getByText } = await render(
+      <Toast
+        visible
+        message="Saved to practice"
+        action={{ label: 'Undo', onPress }}
+        onClose={mockOnClose}
+      />,
+    );
+
+    await fireEvent.press(getByText('Undo'));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
   test('should not render when visible is false', async () => {

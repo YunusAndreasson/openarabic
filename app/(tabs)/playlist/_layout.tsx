@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import type { JSX } from 'react';
+import { Platform } from 'react-native';
 
 import { EditModeButton } from '@/components/playlist/EditModeButton';
 import { PlayAllButton } from '@/components/playlist/PlayAllButton';
@@ -14,20 +15,20 @@ const renderPlayAllButton = () => <PlayAllButton />;
 
 function BookmarksStack(): JSX.Element {
   const { user } = useAuth();
-  // Only install native header items when they have content. A renderer
-  // returning null still reserves a glass button on iOS.
-  const hasItems = useReadingListCount(user?.id) > 0;
+  // Nothing to edit or play in an empty list.
+  const showHeaderViews = useReadingListCount(user?.id) > 0 && Platform.OS !== 'ios';
 
   return (
     <Stack>
       <Stack.Screen
         name="index"
         // Leading: the tab's own tool (reorder / remove). Trailing: the one
-        // action the tab exists for, in words rather than a glyph.
+        // action the tab exists for, in words rather than a glyph. On iOS both
+        // are native bar buttons that the screen adds itself.
         options={createTabHeaderOptions({
           title: AppTab.PLAYLIST,
-          leftComponent: hasItems ? renderEditModeButton : undefined,
-          rightComponent: hasItems ? renderPlayAllButton : undefined,
+          leftComponent: showHeaderViews ? renderEditModeButton : undefined,
+          rightComponent: showHeaderViews ? renderPlayAllButton : undefined,
         })}
       />
     </Stack>

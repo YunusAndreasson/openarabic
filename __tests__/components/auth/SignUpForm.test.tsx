@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import React from 'react';
 
 import { SignUpForm } from '@/components/auth/SignUpForm';
+import { STRINGS } from '@/constants/strings';
 
 // Use shared mock factories
 jest.mock('react-native-reanimated', () =>
@@ -38,6 +39,8 @@ const mockValidateEmail = jest.fn((..._args: unknown[]) => true);
 const mockValidatePassword = jest.fn((..._args: unknown[]) => true);
 
 let mockPassword = '';
+let mockConfirmationSentTo = '';
+const mockChangeEmailAddress = jest.fn();
 
 jest.mock('@/hooks/auth/useAuthForm', () => ({
   useAuthForm: () => ({
@@ -51,6 +54,8 @@ jest.mock('@/hooks/auth/useAuthForm', () => ({
     loading: false,
     emailError: '',
     passwordError: '',
+    confirmationSentTo: mockConfirmationSentTo,
+    changeEmailAddress: mockChangeEmailAddress,
     validateEmail: mockValidateEmail,
     validatePassword: mockValidatePassword,
     signUpWithEmail: mockSignUpWithEmail,
@@ -70,6 +75,26 @@ describe('SignUpForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockPassword = '';
+    mockConfirmationSentTo = '';
+  });
+
+  describe('once the confirmation is sent', () => {
+    test('the form gives way to the next step', async () => {
+      mockConfirmationSentTo = 'new@example.com';
+      const onSignIn = jest.fn();
+      const view = await render(<SignUpForm onSignIn={onSignIn} />);
+
+      expect(view.getByText(STRINGS.CHECK_YOUR_EMAIL)).toBeTruthy();
+      expect(view.getByText(/new@example\.com/)).toBeTruthy();
+      expect(view.queryByTestId('email-input')).toBeNull();
+      expect(view.queryByTestId('create-account-button')).toBeNull();
+
+      await fireEvent.press(view.getByTestId('confirmation-sign-in'));
+      expect(onSignIn).toHaveBeenCalledTimes(1);
+
+      await fireEvent.press(view.getByTestId('confirmation-change-address'));
+      expect(mockChangeEmailAddress).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Rendering', () => {

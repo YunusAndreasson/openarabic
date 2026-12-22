@@ -35,6 +35,7 @@ import { TutorialId } from '@/constants/tutorials';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useArticleListen } from '@/hooks/articles/useArticleListen';
 import { useArticleScreen } from '@/hooks/articles/useArticleScreen';
+import { useFirstWordMeaning } from '@/hooks/articles/useFirstWordMeaning';
 import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
 import { useReaderKeepAwake } from '@/hooks/articles/useReaderKeepAwake';
 import { useFirstWordNotificationPriming } from '@/hooks/review/useNotificationPriming';
@@ -98,11 +99,11 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     isLoadingStudyWords,
     handleScroll,
     handleViewableItemsChanged,
-    handleScrollEnd,
     handleToggleReadLater,
     handleClose,
     handleWordPress,
     handleWordLongPress,
+    showWordTooltip,
     handleCloseTooltip,
     handleBackgroundPress,
     handleOpenWordDetails,
@@ -169,12 +170,10 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
   // Tutorial management
   const { shouldShowTutorial, completeTutorial } = useTutorialContext();
 
-  // Freeze tutorial state on mount - keep showing card even after completing
-  const showWordTapTutorialRef = useRef(shouldShowTutorial(TutorialId.WORD_TAP));
-  const showWordTapTutorial = showWordTapTutorialRef.current;
-
-  // Track if user manually dismissed the tutorial card
-  const [isTutorialCardDismissed, setIsTutorialCardDismissed] = useState(false);
+  // Frozen on mount: whether this reader has yet to learn that words can be tapped
+  const [showWordTapTutorial] = useState(() => shouldShowTutorial(TutorialId.WORD_TAP));
+  const [hasTriedWord, setHasTriedWord] = useState(false);
+  const isWordTapNew = showWordTapTutorial && !hasTriedWord;
 
   // SharedValue for active word ID — each sentence narrows it to its own words
   // on the UI runtime, so the dim re-renders only the sentence it lands in
@@ -183,29 +182,30 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     activeWordIdSV.set(activeTooltip?.word.id ?? null);
   }, [activeTooltip?.word.id, activeWordIdSV]);
 
-  // Handle tutorial card dismissal
-  const handleDismissTutorial = useCallback(() => {
-    setIsTutorialCardDismissed(true);
+  // Touching a word or its bubble, or putting the bubble away: they have seen it.
+  const handleWordTried = useCallback(() => {
+    if (!isWordTapNew) return;
+    setHasTriedWord(true);
     completeTutorial(TutorialId.WORD_TAP);
-  }, [completeTutorial]);
+  }, [isWordTapNew, completeTutorial]);
+
+  // Off while a card is up: its bubble would open behind it.
+  const firstSentence = sortedSentences[0];
+  const lookForFirstWord = useFirstWordMeaning({
+    word:
+      isWordTapNew && firstSentence && !wordDetailsModal.isVisible
+        ? sentenceWordsMap.get(firstSentence.id)?.[0]
+        : undefined,
+    onShow: showWordTooltip,
+  });
 
   // Wrap word press handler to complete tutorial when ANY word is tapped
   const handleWordPressWithTutorial = useCallback(
     (word: SentenceWord, layout?: LayoutRectangle) => {
-      // Call original handler
       handleWordPress(word, layout);
-
-      // Tapping a word IS the instruction being followed, so the card retires
-      // itself. It used to only mark the tutorial done for next time and stay
-      // on screen, which left "Tap the highlighted word…" sitting above the
-      // tooltip it had just produced — still telling the learner to do the
-      // thing they had visibly just done.
-      if (showWordTapTutorial) {
-        setIsTutorialCardDismissed(true);
-        completeTutorial(TutorialId.WORD_TAP);
-      }
+      handleWordTried();
     },
-    [showWordTapTutorial, completeTutorial, handleWordPress],
+    [handleWordTried, handleWordPress],
   );
 
   // Keep the handler stable when a root changes. Otherwise every recycled
@@ -228,31 +228,15 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
         );
       else void handleWordLongPress(word, layout);
 
-      if (showWordTapTutorial) {
-        setIsTutorialCardDismissed(true);
-        completeTutorial(TutorialId.WORD_TAP);
-      }
+      handleWordTried();
     },
-    [
-      showWordTapTutorial,
-      completeTutorial,
-      article,
-      sentenceWordsMap,
-      handleWordLongPress,
-      guideSave,
-      id,
-    ],
+    [handleWordTried, article, sentenceWordsMap, handleWordLongPress, guideSave, id],
   );
 
   // Memoize renderSentenceItem to prevent unnecessary recreations
   const renderSentenceItem = useCallback(
     ({ item, index }: { item: Tables<'article_sentences'>; index: number }) => {
       const words = sentenceWordsMap.get(item.id) ?? [];
-
-      // Show tutorial card only on first sentence (unless manually dismissed)
-      const isFirstSentence = index === 0;
-      const showTutorialCard =
-        isFirstSentence && words.length > 0 && showWordTapTutorial && !isTutorialCardDismissed;
 
       // No key prop: FlashList recycles item views, and an identity key would
       // force a full remount per sentence instead of reuse (FlashList docs).
@@ -263,8 +247,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
           colors={colors}
           onWordPress={handleWordPressWithTutorial}
           onWordLongPress={handleWordLongPressWithTutorial}
-          showTutorialCard={showTutorialCard}
-          onDismissTutorial={handleDismissTutorial}
+          highlightFirstWord={index === 0 && isWordTapNew}
           activeWordIdSV={activeWordIdSV}
           selectedRootIds={selectedWordIds}
         />
@@ -275,9 +258,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
       colors,
       handleWordPressWithTutorial,
       handleWordLongPressWithTutorial,
-      showWordTapTutorial,
-      isTutorialCardDismissed,
-      handleDismissTutorial,
+      isWordTapNew,
       activeWordIdSV,
       selectedWordIds,
     ],
@@ -290,9 +271,12 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
       arabicWord: activeTooltip?.word.word_form,
       layout: activeTooltip?.layout ?? null,
       onClose: handleCloseTooltip,
-      onOpenWordDetails: handleOpenWordDetails,
+      onOpenWordDetails: () => {
+        handleOpenWordDetails();
+        handleWordTried();
+      },
     }),
-    [activeTooltip, handleCloseTooltip, handleOpenWordDetails],
+    [activeTooltip, handleCloseTooltip, handleOpenWordDetails, handleWordTried],
   );
 
   // Only create articleContentProps when article is defined to avoid TypeScript errors
@@ -305,10 +289,13 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
       renderSentenceItem,
       handleScroll,
       handleViewableItemsChanged,
-      handleScrollEnd,
+      handleScrollEnd: lookForFirstWord,
       colors,
       scrollViewRef,
-      onFlashListLoad: handleFlashListLoad,
+      onFlashListLoad: () => {
+        handleFlashListLoad();
+        lookForFirstWord();
+      },
       selectedRootIds: selectedWordIds,
     };
   }, [
@@ -317,7 +304,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     renderSentenceItem,
     handleScroll,
     handleViewableItemsChanged,
-    handleScrollEnd,
+    lookForFirstWord,
     colors,
     scrollViewRef,
     handleFlashListLoad,
@@ -332,7 +319,9 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
   const backgroundTap = useTapGesture({
     runOnJS: true,
     onDeactivate: event => {
-      if (!event.canceled) handleBackgroundPress();
+      if (event.canceled) return;
+      handleBackgroundPress();
+      if (activeTooltip) handleWordTried();
     },
   });
 
@@ -392,7 +381,6 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
           handleCloseTooltip) checks a same-tick ref handleWordPress sets, so
           the word still switches the tooltip instead of this closing what the
           word just opened. */}
-      {/* eslint-disable-next-line react-hooks/refs */}
       {articleContentProps ? (
         <GestureDetector gesture={backgroundTap}>
           <View style={FLEX_ONE_STYLE}>

@@ -815,7 +815,6 @@ export function useVoiceReview({
         if (outcome.reason === 'permission') {
           void analytics.track(ANALYTICS_EVENTS.VOICE_MIC_DENIED);
           voiceBreadcrumb('voice.mic.denied', undefined, 'warning');
-          showToast(STRINGS.VOICE_MIC_PERMISSION_BLOCKED);
           // Deliberately NOT `dispatch(setVoiceEnabled(false))` any more.
           //
           // That conflated two different facts: "this learner does not want to

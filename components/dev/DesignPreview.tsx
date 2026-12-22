@@ -316,7 +316,6 @@ function Practice() {
       <PracticeStatCards
         dueWords={24}
         reviewedToday={6}
-        recallableWords={182}
         distribution={SAMPLE_MEMORY}
         forecast={SAMPLE_FORECAST}
         currentStreak={7}

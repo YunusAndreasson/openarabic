@@ -5,9 +5,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { JSX } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ScreenStateHandler } from '@/components/common/ScreenStateHandler';
+import { ReviewButton } from '@/components/practice/ReviewButton';
 import { ReviewReminderPanel } from '@/components/practice/ReviewReminderPanel';
 import { PracticeEmptyState, PracticeStatCards } from '@/components/practice';
 import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
@@ -27,7 +28,6 @@ import { useFSRSQueries, usePracticeClock } from '@/hooks/vocabulary/useFSRSQuer
 import { useAppSelectorShallow } from '@/store/hooks';
 import { selectVoiceEnabled } from '@/store/settingsSlice';
 import { useMemoryHorizonDistribution } from '@/hooks/vocabulary/useMemoryHorizonDistribution';
-import { useRecallableMemory } from '@/hooks/vocabulary/useMemoryInsights';
 import { isDueCountCapped } from '@/utils/dueCountText';
 import { calculateDueWordsForecast } from '@/utils/fsrsUtils';
 import { runWhenIdle } from '@/utils/runWhenIdle';
@@ -43,16 +43,22 @@ export default function PracticeScreen(): JSX.Element {
   const { user } = useAuth();
   const root = Number(reviewedRoot);
   if (!user) return <PracticeGate />;
-  if (Number.isSafeInteger(root) && root > 0)
-    return (
-      <FirstReviewReceipt
-        key={user.id + '-' + root}
-        owner={user.id}
-        root={root as RootId}
-        fallback={PRACTICE_DASHBOARD}
-      />
-    );
-  return PRACTICE_DASHBOARD;
+  return (
+    <>
+      {/* Draws nothing here: it adds itself to the header. */}
+      {Platform.OS === 'ios' && <ReviewButton />}
+      {Number.isSafeInteger(root) && root > 0 ? (
+        <FirstReviewReceipt
+          key={user.id + '-' + root}
+          owner={user.id}
+          root={root as RootId}
+          fallback={PRACTICE_DASHBOARD}
+        />
+      ) : (
+        PRACTICE_DASHBOARD
+      )}
+    </>
+  );
 }
 function PracticeDashboard(): JSX.Element {
   const { user } = useAuth();
@@ -153,9 +159,6 @@ function PracticeDashboard(): JSX.Element {
 
   const now = usePracticeClock(userId, allWords);
 
-  // Only the due-words sheet also needs the end-of-week forecast.
-  const memory = useRecallableMemory(studyWords, now);
-
   // Don't show error if user is not authenticated yet - this is expected during auth flow
   const shouldShowError = !!user && !!loadError;
 
@@ -228,11 +231,7 @@ function PracticeDashboard(): JSX.Element {
   const shown = useHeldFigures(
     {
       cost: { dueWords: dueWordsCount, reviewedToday, forecast },
-      memory: {
-        recallableWords: memory.recallableWords,
-        hasMeasuredMemory: memory.measuredWords > 0,
-        distribution,
-      },
+      memory: { distribution },
       habit: { currentStreak, hasStreak, totalReviews },
     },
     !isFetching,
@@ -281,8 +280,6 @@ function PracticeDashboard(): JSX.Element {
           <PracticeStatCards
             dueWords={shown.cost.dueWords}
             reviewedToday={shown.cost.reviewedToday}
-            recallableWords={shown.memory.recallableWords}
-            hasMeasuredMemory={shown.memory.hasMeasuredMemory}
             distribution={shown.memory.distribution}
             forecast={shown.cost.forecast}
             currentStreak={shown.habit.currentStreak}

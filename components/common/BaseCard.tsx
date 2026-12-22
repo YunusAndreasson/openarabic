@@ -72,7 +72,6 @@ interface PressableCardProps {
   cardStyle: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   children?: ReactNode;
-  trailingAction?: ReactNode;
   onPress: () => void;
   onPressIn?: () => void;
   disabled: boolean;
@@ -98,7 +97,6 @@ const PressableCard = ({
   cardStyle,
   contentStyle,
   children,
-  trailingAction,
   onPress,
   onPressIn,
   disabled,
@@ -165,7 +163,6 @@ const PressableCard = ({
           />
         )}
       </PressableComponent>
-      {trailingAction}
     </Animated.View>
   );
 };
@@ -181,7 +178,6 @@ export const BaseCard = ({
   surface = 'card',
   bordered = false,
   contentStyle,
-  trailingAction,
   pressFeedback = 'scale',
   disabled = false,
   testID,
@@ -204,7 +200,6 @@ export const BaseCard = ({
       <PressableCard
         cardStyle={cardStyle}
         contentStyle={contentStyle}
-        trailingAction={trailingAction}
         onPress={onPress}
         onPressIn={onPressIn}
         disabled={disabled}
@@ -240,7 +235,6 @@ export const BaseCard = ({
       accessibilityState={accessibilityState}
     >
       <View style={contentStyle}>{children}</View>
-      {trailingAction}
     </View>
   );
 };

@@ -45,7 +45,7 @@ const dismissChecklist = () => {
 };
 
 /**
- * Drives the "Get started" checklist on Explore and gates the welcome intro.
+ * Drives the "Get started" checklist on Explore and gates the first-run text.
  *
  * Completion per item is `local flag || server signal` so progress survives
  * reinstalls: reading progress and study words are server-derived; listening
@@ -54,7 +54,7 @@ const dismissChecklist = () => {
  * Eligibility is evaluated exactly once (when no `initializedAt` exists yet):
  * established users — account older than ESTABLISHED_ACCOUNT_AGE_DAYS, or with
  * both study words and reading history — are permanently suppressed and never
- * see the intro or the checklist. While queries are still loading or erroring,
+ * see the checklist or have a text opened for them. While queries are still loading or erroring,
  * nothing is written, so the decision is retried next launch and neither
  * surface shows to an unknown cohort.
  */
@@ -155,7 +155,7 @@ export function useOnboardingChecklist(articlesData: Article[]) {
   const doneCount = items.filter(item => item.done).length;
   const allDone = doneCount === items.length;
 
-  // The intro and checklist share the eligibility decision
+  // The first-run text and the checklist share the eligibility decision
   const isEligible = Boolean(state?.initializedAt && !state.dismissed);
   const isOpen = isEligible && !state?.completedAt;
   const wasShown = Boolean(state?.checklistShown);
@@ -177,8 +177,8 @@ export function useOnboardingChecklist(articlesData: Article[]) {
   }, [isOpen, isSettled, items, state]);
 
   // Shown once per session, reported by the card itself once it is on screen:
-  // eligibility alone is not enough, since the card waits behind the welcome
-  // intro. Item completions are tracked below while it is visible.
+  // eligibility alone is not enough, since a finished list is never shown. Item
+  // completions are tracked below while it is visible.
   const hasTrackedShownRef = useRef(false);
   // A callback, because the returned object is memoised on it.
   const trackShown = useCallback((shownDoneCount: number): void => {
@@ -220,8 +220,10 @@ export function useOnboardingChecklist(articlesData: Article[]) {
   // Stable identity so consumers can use the whole object as a memo dependency
   return useMemo(
     () => ({
-      /** Eligibility resolved and not suppressed — the welcome intro may trigger */
+      /** Eligibility resolved and not suppressed — a new learner */
       isEligible,
+      /** The saved words and the reading history are in, so `items` can be believed */
+      isSettled,
       /** The checklist card should render */
       isChecklistVisible,
       items,
@@ -234,7 +236,16 @@ export function useOnboardingChecklist(articlesData: Article[]) {
       /** The card is on screen: Onboarding Checklist Shown, once per session */
       trackShown,
     }),
-    [isEligible, isChecklistVisible, items, doneCount, allDone, finalizeCompletion, trackShown],
+    [
+      isEligible,
+      isSettled,
+      isChecklistVisible,
+      items,
+      doneCount,
+      allDone,
+      finalizeCompletion,
+      trackShown,
+    ],
   );
 }
 

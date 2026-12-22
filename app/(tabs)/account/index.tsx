@@ -18,7 +18,7 @@ import {
 import { BrandFooter } from '@/components/explore';
 import { ARTICLE_PLAYBACK_RATES, resolveArticlePlaybackRate } from '@/constants/audio';
 import { AUDIO_LANGUAGE_OPTIONS } from '@/constants/audioLanguageOptions';
-import type { Theme } from '@/constants/colors';
+import type { ThemeChoice } from '@/constants/colors';
 import { DAILY_WORD_LIMIT_OPTIONS } from '@/constants/dailyWordLimitOptions';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
@@ -98,7 +98,7 @@ const AccountScreen = () => {
     (value: string | number) => {
       switch (activePicker) {
         case 'theme':
-          dispatch(setTheme(value as Theme));
+          dispatch(setTheme(value as ThemeChoice));
           break;
         case 'audioLanguage':
           dispatch(setAudioLanguagePreference(value as AudioLanguage));

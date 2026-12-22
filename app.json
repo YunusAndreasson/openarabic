@@ -25,8 +25,8 @@
       "infoPlist": {
         "UIBackgroundModes": ["audio", "processing"],
         "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "This app needs access to your photo library to select screenshots for issue reports or profile photos.",
-        "NSCameraUsageDescription": "This app needs access to your camera to let you take a profile photo for your account.",
+        "NSPhotoLibraryUsageDescription": "Open Arabic uses the photo you choose as a screenshot in the feedback you send.",
+        "NSCameraUsageDescription": "Open Arabic never takes photos. iOS requires this text because the screenshot picker includes camera code.",
         "NSMicrophoneUsageDescription": "Open Arabic uses the microphone to grade your spoken English answer. Audio is transcribed on your device and never leaves it.",
         "NSUserNotificationsUsageDescription": "This app sends study reminders to help you practice Arabic vocabulary at your scheduled times."
       },
@@ -128,11 +128,14 @@
         "android.permission.WAKE_LOCK",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.RECORD_AUDIO",
-        "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.VIBRATE",
         "com.google.android.gms.permission.AD_ID"
       ],
-      "blockedPermissions": ["android.permission.CAMERA"]
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -432,7 +435,7 @@
       }
     },
     "owner": "edenmind",
-    "runtimeVersion": "1448.6.43",
+    "runtimeVersion": "1448.6.44",
     "updates": {
       "url": "https://u.expo.dev/644480e0-3ac0-4ce6-b6ca-b950f62ca438",
       "enableBsdiffPatchSupport": true,

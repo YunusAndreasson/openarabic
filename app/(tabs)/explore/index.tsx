@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useIsFocused } from 'expo-router';
+import { router } from 'expo-router';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -14,17 +14,14 @@ import {
   HardestWordsSection,
   HorizontalFeaturedSection,
 } from '@/components/explore';
-import { WelcomeIntro } from '@/components/tutorials/WelcomeIntro';
 import { LAYOUT } from '@/constants/layout';
 import { articleQueries, readingProgressQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
-import { TutorialId } from '@/constants/tutorials';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useExploreCatalog } from '@/hooks/explore/useExploreCatalog';
 import { useExploreRails } from '@/hooks/explore/useExploreRails';
 import { useOnboardingChecklist } from '@/hooks/onboarding/useOnboardingChecklist';
-import { useOpenStarterArticle } from '@/hooks/onboarding/useOpenStarterArticle';
-import { useTutorial } from '@/hooks/tutorials/useTutorial';
+import { useOpenFirstText } from '@/hooks/onboarding/useOpenFirstText';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
 import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
 import type { CategoryId } from '@/types/branded.types';
@@ -72,23 +69,12 @@ export default function ExploreScreen(): JSX.Element {
   const { articlesData, isCatalogLoading, hasCatalogFailed, refetchCatalog } =
     useExploreCatalog(isRefreshing);
 
-  // First-run onboarding: "Get started" checklist + one-shot welcome intro
+  // A new learner starts inside a text, and finds the checklist on the way out
   const checklist = useOnboardingChecklist(articlesData);
-  const intro = useTutorial(TutorialId.WELCOME_INTRO);
-  const { trigger: triggerIntro } = intro;
-  // Android keeps hidden tabs running and a Modal covers whatever is on top, so
-  // without this the intro opened over Account, Practice or the reader.
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (focused && checklist.isEligible) {
-      triggerIntro();
-    }
-  }, [focused, checklist.isEligible, triggerIntro]);
+  useOpenFirstText(articlesData, checklist);
 
   // Every article rail on the tab, chosen together so no text appears twice
   const rails = useExploreRails(articlesData, refreshKey, checklist.isChecklistVisible);
-
-  const handleOpenFirstText = useOpenStarterArticle(articlesData, 'intro_cta');
 
   // Build category counts from articles
   const categoryCounts = useMemo(() => {
@@ -151,17 +137,9 @@ export default function ExploreScreen(): JSX.Element {
   const headerSections = useMemo(() => {
     const sections = [];
 
-    // First-run "Get started" checklist (renders null once completed/suppressed).
-    // Held back while the welcome intro is up: both resolve from the same
-    // eligibility decision, so without this the user watches the card appear and
-    // then get covered by the modal 600ms later.
+    // First-run "Get started" checklist (renders null once completed/suppressed)
     sections.push(
-      <GetStartedChecklist
-        key="get-started"
-        articlesData={articlesData}
-        checklist={checklist}
-        isSuppressedByIntro={intro.isVisible}
-      />,
+      <GetStartedChecklist key="get-started" articlesData={articlesData} checklist={checklist} />,
     );
 
     // Continue reading, or Getting started — absent while the checklist is up
@@ -197,31 +175,25 @@ export default function ExploreScreen(): JSX.Element {
     sections.push(<DiscoverySections key="discovery" rails={rails.discovery} />);
 
     return sections;
-  }, [articlesData, rails, categoriesWithArticles, handleSelectFilter, checklist, intro.isVisible]);
+  }, [articlesData, rails, categoriesWithArticles, handleSelectFilter, checklist]);
 
   return (
-    <>
-      {/* No horizontal padding on the scroll container — each section owns the
-          standard screen inset so horizontal rails can bleed edge-to-edge */}
-      <ArticleList
-        // Scroll direction drives the tab bar out of the way on Android; on iOS
-        // UIKit reads this same scroll view itself. See `useTabBarAutoHide`.
-        {...tabBarAutoHide}
-        isRefreshing={isRefreshing}
-        isLoading={isCatalogLoading}
-        isError={hasCatalogFailed}
-        onRetry={() => void refetchCatalog()}
-        ListHeaderComponent={<>{headerSections}</>}
-        contentContainerStyle={{ paddingBottom: miniPlayerClearance }}
-        progressViewOffset={LAYOUT.SPACING.XLARGE}
-        onRefresh={handleRefreshRequest}
-      />
-      <WelcomeIntro
-        visible={focused && intro.isVisible}
-        onDismiss={intro.dismiss}
-        onOpenFirstText={handleOpenFirstText}
-      />
-    </>
+    <ArticleList
+      // No horizontal padding on the scroll container — each section owns the
+      // standard screen inset so horizontal rails can bleed edge-to-edge.
+      //
+      // Scroll direction drives the tab bar out of the way on Android; on iOS
+      // UIKit reads this same scroll view itself. See `useTabBarAutoHide`.
+      {...tabBarAutoHide}
+      isRefreshing={isRefreshing}
+      isLoading={isCatalogLoading}
+      isError={hasCatalogFailed}
+      onRetry={() => void refetchCatalog()}
+      ListHeaderComponent={<>{headerSections}</>}
+      contentContainerStyle={{ paddingBottom: miniPlayerClearance }}
+      progressViewOffset={LAYOUT.SPACING.XLARGE}
+      onRefresh={handleRefreshRequest}
+    />
   );
 }
 

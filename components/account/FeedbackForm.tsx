@@ -8,12 +8,10 @@ import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedInput } from '@/components/primitives/ThemedInput';
 import { IconButton } from '@/components/ui';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { FONTS } from '@/constants/fonts';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useScreenshotAttachment } from '@/hooks/account';
 import { useAuth } from '@/hooks/auth/useAuth';
-import { useColors } from '@/hooks/theme';
 import pkg from '@/package.json';
 import {
   FEEDBACK_SCREENSHOTS_BUCKET,
@@ -24,8 +22,6 @@ import { isKnownOffline } from '@/utils/network';
 import { fillTemplate } from '@/utils/fillTemplate';
 import { showAlert } from '@/utils/showAlert';
 
-const MIN_CHARACTERS = 10;
-
 /**
  * The feedback form. Content only: the route renders it inside a
  * `ScreenScaffold`, whose scroll view is keyboard-aware (iOS insets the
@@ -34,47 +30,17 @@ const MIN_CHARACTERS = 10;
  * header, and a raw TextInput with no app font or selection colour.
  */
 export const FeedbackForm = memo(() => {
-  const colors = useColors();
   const { user } = useAuth();
   const [message, setMessage] = useState('');
   const [offline, setOffline] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Screenshot attachment with permission handling
-  const { screenshotUri, handleAddScreenshot, handleRemoveScreenshot } = useScreenshotAttachment({
-    userId: user?.id,
-  });
+  const { screenshotUri, handleAddScreenshot, handleRemoveScreenshot } = useScreenshotAttachment();
 
-  const characterCount = message.trim().length;
-  const characterHint =
-    characterCount < MIN_CHARACTERS
-      ? characterCount === MIN_CHARACTERS - 1
-        ? STRINGS.FEEDBACK_CHARACTER_NEEDED
-        : fillTemplate(STRINGS.FEEDBACK_CHARACTERS_NEEDED, {
-            count: MIN_CHARACTERS - characterCount,
-          })
-      : fillTemplate(STRINGS.FEEDBACK_CHARACTER_COUNT, { count: characterCount });
-
-  // Never error ink. A message still being typed is not a mistake, and the
-  // count used to turn red from the first character until the tenth; there is
-  // no upper limit to go over, so there is no error state to show at all. The
-  // disabled Send button already says the message is not ready.
-  const characterCountColor = characterCount < MIN_CHARACTERS ? colors.textTertiary : colors.tint;
+  const isEmpty = message.trim().length === 0;
 
   const handleSubmit = useCallback(async () => {
-    if (!message || message.trim().length === 0) {
-      showAlert(STRINGS.FEEDBACK_EMPTY_TITLE);
-      return;
-    }
-
-    if (message.trim().length < MIN_CHARACTERS) {
-      showAlert(
-        STRINGS.FEEDBACK_SHORT_TITLE,
-        fillTemplate(STRINGS.FEEDBACK_SHORT_MESSAGE, { minCharacters: MIN_CHARACTERS }),
-      );
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
@@ -204,9 +170,6 @@ export const FeedbackForm = memo(() => {
             ? fillTemplate(STRINGS.FEEDBACK_EMAIL_INCLUDED, { email: user.email })
             : STRINGS.FEEDBACK_EMAIL_UNAVAILABLE}
         </ThemedText>
-        <ThemedText type="caption" style={[styles.characterCount, { color: characterCountColor }]}>
-          {characterHint}
-        </ThemedText>
       </View>
 
       {offline && (
@@ -223,11 +186,11 @@ export const FeedbackForm = memo(() => {
               : STRINGS.FEEDBACK_SUBMIT
         }
         onPress={() => void handleSubmit()}
-        disabled={characterCount < MIN_CHARACTERS}
+        disabled={isEmpty}
         loading={isSubmitting}
         allowTitleWrap
         fullWidth
-        variant={characterCount < MIN_CHARACTERS ? 'outlined' : 'filled'}
+        variant={isEmpty ? 'outlined' : 'filled'}
         style={styles.submitButton}
       />
     </View>
@@ -246,11 +209,7 @@ const styles = StyleSheet.create({
     marginBottom: LAYOUT.SPACING.TINY,
   },
   metaRow: {
-    gap: LAYOUT.SPACING.SMALL,
     marginBottom: LAYOUT.SPACING.MEDIUM,
-  },
-  characterCount: {
-    fontFamily: FONTS.ENGLISH_SEMIBOLD,
   },
   // Dashed edge marks this as a drop/pick target rather than a committing
   // action. Everything else — height, radius, press feel — is the outlined

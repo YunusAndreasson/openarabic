@@ -28,8 +28,8 @@ import { fillTemplate } from '@/utils/fillTemplate';
 const CHECK_ICON_SIZE = 22;
 
 // Mount fade-in — Reanimated 4 CSS @keyframes, module-level so no per-render
-// alloc. Gives the card a deliberate entrance when the welcome intro dismisses,
-// instead of popping in behind the closing modal.
+// alloc. The card arrives a moment after the page it sits on, so it fades in
+// rather than popping.
 const MOUNT_FADE_IN_STYLE = fadeInStyle(
   TIMING_CONFIG.SLOW.duration,
   'forwards',
@@ -48,8 +48,6 @@ interface GetStartedChecklistProps {
   articlesData: Article[];
   /** Owned by the Explore screen so eligibility is evaluated exactly once */
   checklist: OnboardingChecklistState;
-  /** Welcome intro is on screen — stay hidden until it's dismissed */
-  isSuppressedByIntro?: boolean;
 }
 
 /**
@@ -60,19 +58,14 @@ interface GetStartedChecklistProps {
  * the card pauses, collapses away, and never returns. The close glyph in its
  * header puts it away for good before then.
  */
-const GetStartedChecklistComponent = ({
-  articlesData,
-  checklist,
-  isSuppressedByIntro = false,
-}: GetStartedChecklistProps) => {
+const GetStartedChecklistComponent = ({ articlesData, checklist }: GetStartedChecklistProps) => {
   const router = useRouter();
   const { isChecklistVisible, items, doneCount, allDone, finalizeCompletion, dismiss, trackShown } =
     checklist;
-  const isOnScreen = isChecklistVisible && !isSuppressedByIntro;
 
   useEffect(() => {
-    if (isOnScreen) trackShown(doneCount);
-  }, [isOnScreen, doneCount, trackShown]);
+    if (isChecklistVisible) trackShown(doneCount);
+  }, [isChecklistVisible, doneCount, trackShown]);
 
   const openStarterArticle = useOpenStarterArticle(articlesData, 'checklist');
 
@@ -135,7 +128,7 @@ const GetStartedChecklistComponent = ({
     [openStarterArticle, router],
   );
 
-  if (!isOnScreen) {
+  if (!isChecklistVisible) {
     return null;
   }
 

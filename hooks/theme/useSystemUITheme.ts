@@ -2,9 +2,19 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useLayoutEffect } from 'react';
 import { Appearance, Platform } from 'react-native';
 
+import { SYSTEM_THEME } from '@/constants/colors';
 import { useColors } from '@/hooks/theme/useColors';
-import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
+import { useNativeColorScheme, useSelectedTheme } from '@/hooks/theme/useThemeDetection';
 import { handleError } from '@/utils/errorHandling';
+
+/**
+ * The appearance to ask the system for. A theme picked by hand overrides the
+ * phone's; "System" lets go of it, or the app would read its own override back.
+ */
+function useAppearanceOverride(): 'light' | 'dark' | 'unspecified' {
+  const colorScheme = useNativeColorScheme();
+  return useSelectedTheme() === SYSTEM_THEME ? 'unspecified' : colorScheme;
+}
 
 /**
  * Gives the Android activity the app's appearance back before the system draws
@@ -16,13 +26,13 @@ import { handleError } from '@/utils/errorHandling';
  * mode it already holds, so the mode is let go of first.
  */
 export function useAndroidAccentRefresh(): void {
-  const colorScheme = useNativeColorScheme();
+  const appearance = useAppearanceOverride();
 
   useLayoutEffect(() => {
     if (Platform.OS !== 'android') return;
     Appearance.setColorScheme('unspecified');
-    Appearance.setColorScheme(colorScheme);
-  }, [colorScheme]);
+    if (appearance !== 'unspecified') Appearance.setColorScheme(appearance);
+  }, [appearance]);
 }
 
 /**
@@ -35,11 +45,11 @@ export function useAndroidAccentRefresh(): void {
  */
 export function useSystemUITheme(): void {
   const colors = useColors();
-  const colorScheme = useNativeColorScheme();
+  const appearance = useAppearanceOverride();
 
   useEffect(() => {
-    Appearance.setColorScheme(colorScheme);
-  }, [colorScheme]);
+    Appearance.setColorScheme(appearance);
+  }, [appearance]);
 
   useEffect(() => {
     // Skip on Android - setBackgroundColorAsync not supported with edge-to-edge mode

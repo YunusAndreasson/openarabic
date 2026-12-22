@@ -8,7 +8,7 @@ import Animated from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import type { ColorName } from '@/constants/colors';
-import { LAYOUT } from '@/constants/layout';
+import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { PRESS_ANIMATION_BUTTON, PRESS_ANIMATION_WIDE } from '@/hooks/animations';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
@@ -24,11 +24,16 @@ import {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+/** What a 44pt-tall button lacks of Android's 48dp minimum, split over both edges. */
+const MEDIUM_SLOP = (MIN_TOUCH_TARGET.MEDIUM - LAYOUT.BUTTON.HEIGHT.MEDIUM) / 2;
+
 // Keep the label, glyph and touch target together for each button size.
 const BUTTON_SIZES = {
   small: {
     textType: 'label',
     iconSize: LAYOUT.BUTTON.ICON_SIZE.SMALL,
+    // A 32pt-tall button is under both platforms' minimum; slop makes up the rest.
+    hitSlop: LAYOUT.HIT_SLOP.SMALL,
     style: {
       minHeight: LAYOUT.BUTTON.HEIGHT.SMALL,
       paddingHorizontal: LAYOUT.SPACING.MEDIUM,
@@ -38,6 +43,7 @@ const BUTTON_SIZES = {
   medium: {
     textType: 'bodyBold',
     iconSize: LAYOUT.BUTTON.ICON_SIZE.MEDIUM,
+    hitSlop: { bottom: MEDIUM_SLOP, top: MEDIUM_SLOP },
     style: {
       minHeight: LAYOUT.BUTTON.HEIGHT.MEDIUM,
       paddingHorizontal: LAYOUT.SPACING.LARGE,
@@ -47,6 +53,7 @@ const BUTTON_SIZES = {
   large: {
     textType: 'heading3',
     iconSize: LAYOUT.BUTTON.ICON_SIZE.LARGE,
+    hitSlop: undefined,
     style: {
       minHeight: LAYOUT.BUTTON.HEIGHT.LARGE,
       paddingHorizontal: LAYOUT.SPACING.XLARGE,
@@ -132,7 +139,7 @@ export function ThemedButton({
   // A tonal fill is part hue, so the hue itself is under AA on it — see `tonalInk`.
   const textColor =
     variant === 'tonal' && !disabled ? tonalInk(hue, colors.text) : colors[textColorName];
-  const { textType, iconSize, style: sizeStyle } = BUTTON_SIZES[size];
+  const { textType, iconSize, hitSlop, style: sizeStyle } = BUTTON_SIZES[size];
 
   const startPress = (event: GestureResponderEvent) => {
     setPressed(true);
@@ -202,8 +209,7 @@ export function ThemedButton({
       // Hidden text is dropped from the name a screen reader derives.
       accessibilityLabel={loading ? title : undefined}
       disabled={isInert}
-      // A 32pt-tall button is under the 44pt minimum; hit slop makes up the rest.
-      hitSlop={size === 'small' ? LAYOUT.HIT_SLOP.SMALL : undefined}
+      hitSlop={hitSlop}
       style={[buttonStyle, animatedStyle, style]}
       onLayout={({ nativeEvent }) => setStretched(nativeEvent.layout.width > WIDE_FROM)}
       onPress={handlePress}

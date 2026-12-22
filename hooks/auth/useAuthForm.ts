@@ -22,6 +22,8 @@ export interface UseAuthFormReturn {
   loading: boolean;
   /** The address a confirmation link went to; the account waits on it. */
   confirmationSentTo: string;
+  /** Back to the form, the typed address still in it. */
+  changeEmailAddress: () => void;
   emailError: string;
   passwordError: string;
   validateEmail: (email: string) => boolean;
@@ -60,6 +62,8 @@ export function useAuthForm(
   const [passwordError, setPasswordError] = useState('');
 
   const isMountedRef = useMountSafety();
+
+  const changeEmailAddress = () => setConfirmationSentTo('');
 
   const validateEmail = useCallback((value: string) => {
     const error = getEmailError(value);
@@ -237,10 +241,9 @@ export function useAuthForm(
         if (hasImmediateSession) {
           if (!returnToReader) router.replace(ROUTE_PATHS.EXPLORE_TAB);
         } else {
-          // Email confirmation required. The toast goes after five seconds, so
-          // the form keeps saying what happens next.
+          // Email confirmation required: the form gives way to a screen that
+          // says where the link went.
           setConfirmationSentTo(email);
-          showSuccessToast(STRINGS.CHECK_EMAIL_CONFIRMATION, 5000);
         }
 
         // Sign Up only for an account that was made. With email confirmation on,
@@ -321,6 +324,7 @@ export function useAuthForm(
     setPassword,
     loading,
     confirmationSentTo,
+    changeEmailAddress,
     emailError,
     passwordError,
     validateEmail,

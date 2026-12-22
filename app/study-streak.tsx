@@ -2,8 +2,7 @@ import { ResponsiveSheetScreen } from '@/components/common/ResponsiveSheetScreen
 import type { JSX } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { BottomSheetHeader, BottomSheetStateHandler, SheetExplainer } from '@/components/common';
-import { SkiaDrawing } from '@/components/common/charts/SkiaDrawing';
+import { BottomSheetHeader, BottomSheetStateHandler } from '@/components/common';
 import { StreakChart, StreakMetrics } from '@/components/explore';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
@@ -15,10 +14,6 @@ export default function StudyStreakScreen(): JSX.Element {
     isLoading: isStreakLoading,
     isError: isStreakError,
   } = useStudyStreakHistory();
-
-  // The solid bars need a legend only while there are solid bars to explain —
-  // read off the same periods the chart paints them from.
-  const hasLiveRun = streakHistory?.streakPeriods.some(period => period.isActive) ?? false;
 
   return (
     <ResponsiveSheetScreen testID="study-streak-sheet">
@@ -41,29 +36,7 @@ export default function StudyStreakScreen(): JSX.Element {
           </View>
         )}
 
-        {/* One header per sheet. This was the only practice sheet with two, and
-            the second one said "Last 40 days" directly above a chart whose own
-            axis already reads "39 days ago … Today" — a title restating the
-            drawing under it. What was worth keeping is the sentence that says
-            what a bar IS, and that is a closing caption, in the same place and
-            the same ink as every other sheet's. */}
-        {/* The caption is the chart's legend, so it goes with the chart where
-            Skia cannot draw; the metrics above still say the streak. */}
-        {streakHistory?.dailyActivity && streakHistory?.streakPeriods && (
-          <SkiaDrawing>
-            <StreakChart
-              dailyActivity={streakHistory.dailyActivity}
-              streakPeriods={streakHistory.streakPeriods}
-            />
-            <SheetExplainer
-              text={
-                hasLiveRun
-                  ? STRINGS.STUDY_STREAK_CHART_CURRENT_RUN
-                  : STRINGS.STUDY_STREAK_CHART_DESCRIPTION
-              }
-            />
-          </SkiaDrawing>
-        )}
+        {streakHistory && <StreakChart dailyActivity={streakHistory.dailyActivity} />}
       </BottomSheetStateHandler>
     </ResponsiveSheetScreen>
   );

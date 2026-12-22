@@ -86,9 +86,9 @@ export const FAQ_DATA: FAQCategoryData[] = [
       },
       {
         id: 'words-you-would-recall',
-        question: 'What does "Words you\'d recall right now" mean?',
+        question: 'What does "Typical word holds" mean?',
         answer:
-          "It is an estimate, worked out from each word's review history, of how many of your practised words you would remember if asked right now. Words still waiting for their first review are not counted.\n\nEvery practised word also has a memory horizon: how long it holds before recall drops to 90%. Every review you get right pushes it further out, so the typical word's horizon grows from days to weeks to months.\n\nWords come up for review when their horizon runs out. Reviewing them on the day they are due keeps the estimate high.",
+          "Every practised word has a memory horizon: how long it holds before recall drops to 90%. The typical word is the one in the middle, with half of your words holding longer and half shorter. Every review you get right pushes a word further out, so the figure grows from days to weeks to months.\n\nTap the card to see how many words you'd recall right now. That is an estimate from each word's review history, and words still waiting for their first review are not counted.\n\nWords come up for review when their horizon runs out.",
         category: FAQCategoryEnum.FEATURES,
       },
       {
@@ -102,7 +102,7 @@ export const FAQ_DATA: FAQCategoryData[] = [
         id: 'arabic-text-coloring',
         question: 'Why is Arabic text coloured in the app?',
         answer:
-          'Arabic text is colour-coded so you can see how words are built from smaller parts at a glance.\n\nThe colour tells you what a part does, not where it sits in the word. ال (the) keeps its own colour whether it starts the word or follows a preposition; possessive endings like ي (my), ك (your) and ه (his) share a different one. The English translation is coloured to match, so each Arabic part lines up with the English word it becomes. The colour guide below names them.\n\nWhy only multi-word phrases? A single word like "house" doesn\'t benefit from colour-coding. But "and the house" shows how و (and) + ال (the) attach to the root word—helping you understand Arabic grammar naturally as you read.\n\nA word in [brackets] was added to the English. Arabic writes "the" in places where English leaves it out, so the brackets mark a word supplied to show you the match.\n\nSee the coloured examples below.',
+          'Arabic text is colour-coded so you can see how words are built from smaller parts at a glance.\n\nThe colour tells you what a part does, not where it sits in the word. ال (the) keeps its own colour whether it starts the word or follows a preposition; possessive endings like ي (my), ك (your) and ه (his) share a different one. The English translation is coloured to match, so each Arabic part lines up with the English word it becomes. Tap a word in a text to see each part with its own meaning.\n\nWhy only multi-word phrases? A single word like "house" doesn\'t benefit from colour-coding. But "and the house" shows how و (and) + ال (the) attach to the root word—helping you understand Arabic grammar naturally as you read.\n\nA word in [brackets] was added to the English. Arabic writes "the" in places where English leaves it out, so the brackets mark a word supplied to show you the match.\n\nSee the coloured examples below.',
         category: FAQCategoryEnum.FEATURES,
       },
     ],

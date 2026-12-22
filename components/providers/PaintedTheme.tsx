@@ -7,8 +7,9 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
+import { useColorScheme } from 'react-native';
 
-import type { Theme } from '@/constants/colors';
+import { SYSTEM_THEME, Theme } from '@/constants/colors';
 import { PaintedThemeContext, useSelectedTheme } from '@/hooks/theme/useThemeDetection';
 
 /**
@@ -18,9 +19,14 @@ import { PaintedThemeContext, useSelectedTheme } from '@/hooks/theme/useThemeDet
  * renders synchronously: the picker froze on its pressed row until every mounted
  * screen had repainted. The deferred value renders in slices instead, so the
  * picker's own tick moves at once and the new theme lands in one piece.
+ *
+ * "System" becomes Light or Dark here. The scheme read is the phone's own only
+ * while the app overrides nothing, which `useSystemUITheme` sees to.
  */
 export function PaintedThemeProvider({ children }: PropsWithChildren) {
-  const theme = useDeferredValue(useSelectedTheme());
+  const choice = useSelectedTheme();
+  const phoneTheme = useColorScheme() === 'light' ? Theme.Light : Theme.Dark;
+  const theme = useDeferredValue(choice === SYSTEM_THEME ? phoneTheme : choice);
   return <PaintedThemeContext value={theme}>{children}</PaintedThemeContext>;
 }
 

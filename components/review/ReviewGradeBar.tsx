@@ -6,8 +6,7 @@ import type { IntervalLabels, WordConfidence } from '@/types/review.types';
 
 /**
  * How each grade is drawn: its label, and the tone ReviewChoiceRow turns into
- * red, amber or green. The review tutorial's grades step reads this too, so it
- * cannot drift from the bar it explains — it used to re-declare all three.
+ * red, amber or green.
  */
 export const GRADE_PRESENTATION = {
   unknown: { label: STRINGS.GRADE_FORGOT, tone: 'negative' },

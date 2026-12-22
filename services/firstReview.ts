@@ -7,8 +7,6 @@ import { ANALYTICS_EVENTS as EVENTS, type AnalyticsEventName } from '@/constants
 import { CONFIDENCE_TO_RATING } from '@/constants/fsrs';
 import { scopedKey, STORAGE_KEYS } from '@/constants/storageKeys';
 import { trackActivated } from '@/services/installAttribution';
-import { TutorialId } from '@/constants/tutorials';
-import { markTutorialCompleted } from '@/utils/tutorialStorage';
 import { recordStudyDay } from '@/utils/studyDayLedger';
 import { appendSession } from '@/utils/recallSignalStorage';
 import { recordSessionCompleted } from '@/utils/notificationPromptStorage';
@@ -119,10 +117,6 @@ async function change(review: FirstReview, patch: Partial<FirstReview>) {
     const i = rows.findIndex(r => r.id === review.id);
     const current = rows[i];
     if (current?.version !== review.version) throw new Error('Review changed');
-    // Only an acknowledged, still-current drill teaches grading. Persist the
-    // flag while the original attempt can still be replayed after a kill.
-    if (patch.step === 'complete')
-      await markTutorialCompleted(TutorialId.REVIEW_GRADES, review.owner);
     const next = { ...current, ...patch, version: current.version + 1 };
     rows[i] = next;
     await AsyncStorage.setItem(key(review.owner), JSON.stringify(rows));

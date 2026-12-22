@@ -10,7 +10,6 @@ import { buildArticleCardProps } from '@/utils/articleUtils';
 import { getArticleRoute } from '@/utils/routeBuilders';
 import { getArticleMetadata } from '@/utils/stringUtils';
 
-import { ArticleBookmarkButton } from './ArticleBookmarkButton';
 import { CoverCard } from './CoverCard';
 
 const TITLE_LINES = 2;
@@ -33,9 +32,6 @@ export function ArticleCard({ article, testID }: ArticleCardProps) {
 
   return (
     <CoverCard
-      action={
-        <ArticleBookmarkButton overImage article={article} articleId={article.id} title={title} />
-      }
       coverStyle={styles.cover}
       imageUrl={imageUrl}
       recyclingKey={`article-${article.id}`}
@@ -57,7 +53,7 @@ export function ArticleCard({ article, testID }: ArticleCardProps) {
   );
 }
 
-/** The editorial text, independent of navigation, prefetch and bookmarks. */
+/** The editorial text, independent of navigation and prefetch. */
 export function ArticleCardText({
   title,
   summary,

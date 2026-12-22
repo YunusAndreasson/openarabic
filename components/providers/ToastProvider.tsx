@@ -1,4 +1,4 @@
-import { Toast } from '@/components/ui/Toast';
+import { Toast, type ToastAction } from '@/components/ui/Toast';
 import {
   useCallback,
   useEffect,
@@ -19,7 +19,8 @@ interface ToastContextType {
     message: string,
     duration?: number,
     type?: ToastType,
-    position?: 'top' | 'bottom',
+    /** A button beside the message; the toast closes when it is pressed. */
+    action?: ToastAction,
   ) => void;
 }
 
@@ -45,6 +46,7 @@ export const ToastProvider = ({
     duration: number | undefined;
     type: ToastType;
     position: 'top' | 'bottom';
+    action: ToastAction | undefined;
     key: number;
   }>({
     visible: false,
@@ -52,6 +54,7 @@ export const ToastProvider = ({
     duration: undefined,
     type: ToastType.INFO,
     position: 'top',
+    action: undefined,
     key: 0,
   });
 
@@ -67,14 +70,15 @@ export const ToastProvider = ({
       message: string,
       duration?: number,
       type: ToastType = ToastType.INFO,
-      position: 'top' | 'bottom' = Keyboard.isVisible() ? 'top' : dock.current,
+      action?: ToastAction,
     ) => {
       setToastState(prev => ({
         visible: true,
         message,
         duration,
         type,
-        position,
+        position: Keyboard.isVisible() ? 'top' : dock.current,
+        action,
         // Only bump the key (replaying Toast's entering/exiting animation)
         // when starting fresh from hidden. A back-to-back call while a toast
         // is already visible — e.g. two "Failed to start audio playback"
@@ -114,6 +118,7 @@ export const ToastProvider = ({
         message={toastState.message}
         type={toastState.type}
         position={toastState.position}
+        action={toastState.action}
         bottomOffset={bottomOffset}
         visible={toastState.visible}
         onClose={handleClose}

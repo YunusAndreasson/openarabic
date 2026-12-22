@@ -122,6 +122,19 @@ jest.mock('expo-router', () => {
     // parent Stack's header options. Without it, any test rendering a screen
     // with a search bar throws on an undefined JSX type.
     SearchBar: () => null,
+    // The real one draws its items in the native bar. Here they render in place,
+    // so a test can find and press them.
+    Toolbar: Object.assign(({ children }) => children, {
+      Button: ({ accessibilityLabel, children, onPress }) => {
+        const { Pressable, Text } = require('react-native');
+        return React.createElement(
+          Pressable,
+          { accessibilityLabel, accessibilityRole: 'button', onPress },
+          React.createElement(Text, null, children),
+        );
+      },
+      View: ({ children }) => children,
+    }),
   });
   return {
     router,

@@ -72,14 +72,13 @@ export const SearchResultList = ({
   onArticlePress,
   onDictionaryPress,
 }: SearchResultListProps) => {
-  const listContentStyle = useArticleListContentStyle();
+  const listContentStyle = useArticleListContentStyle({ automaticInset: true });
 
   // A body hit says why it is in the list; everything else keeps the
   // catalogue's own subtitle, as the rest of the app shows it.
   const renderItem = useCallback(
     ({ item }: { item: ArticleSearchResult }): JSX.Element => (
       <ArticleRow
-        bookmarkable
         article={item.article}
         secondaryText={item.bodySnippet}
         onPress={onArticlePress}

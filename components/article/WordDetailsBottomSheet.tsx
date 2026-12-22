@@ -6,6 +6,7 @@ import { startTransition, useCallback, useEffect, useOptimistic, useRef, useStat
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { WordParts } from '@/components/article/WordParts';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { useToast } from '@/components/providers';
@@ -319,6 +320,10 @@ export function WordDetailsBottomSheet({
                     isArabic={false}
                   />
                 )}
+                <WordParts
+                  arabic={cleanWordText(word.word_form || '')}
+                  english={cleanWordText(word.english || '')}
+                />
                 {/* One line, and only for a word with a review behind it.
                     A word practised forty times and one never seen used to
                     render identically here.

@@ -21,6 +21,7 @@ import { useAndroidBackHandler } from '@/hooks/ui/useAndroidBackHandler';
 import { useWordsToRevisit } from '@/hooks/vocabulary/useWordsToRevisit';
 import type { RootId } from '@/types/branded.types';
 import type { StudyWord } from '@/types/vocabulary.types';
+import { fillTemplate } from '@/utils/fillTemplate';
 import { getHorizonAccessibilityLabel, getMemoryHorizonDays } from '@/utils/memoryHorizon';
 import { dismissSheetThenNavigate } from '@/utils/sheetNavigation';
 import { getRootLemma } from '@/utils/stringUtils';
@@ -91,7 +92,8 @@ function LeechRow({ word, divider, onSelect }: LeechRowProps): JSX.Element {
  * sheet was where that disagreement dead-ended: twenty rows, nothing saying more
  * existed, and no route to them.
  *
- * The dictionary already holds the answer. `struggling` is one of its four
+ * The header's "20 of 47" says so before the list starts, and this row opens
+ * the rest. The dictionary already holds the answer. `struggling` is one of its four
  * picker scopes and it runs the SAME `isLeechWord` predicate this list ranks by,
  * so the two can never disagree about which words qualify — only about how many
  * of them are shown.
@@ -100,7 +102,7 @@ function LeechRow({ word, divider, onSelect }: LeechRowProps): JSX.Element {
  * twenty words already on screen would be a drill-down leading back to what you
  * just read.
  */
-function SeeAllRow({ total, shown }: { total: number; shown: number }): JSX.Element {
+function SeeAllRow({ total }: { total: number }): JSX.Element {
   const colors = useColors();
 
   return (
@@ -114,14 +116,9 @@ function SeeAllRow({ total, shown }: { total: number; shown: number }): JSX.Elem
         })
       }
     >
-      <View style={styles.wordColumn}>
-        <ThemedText type="body">
-          {STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', String(total))}
-        </ThemedText>
-        <ThemedText type="caption" numberOfLines={1}>
-          {STRINGS.WORDS_TO_REVISIT_SEE_ALL_HINT.replace('{shown}', String(shown))}
-        </ThemedText>
-      </View>
+      <ThemedText type="body" style={styles.seeAll}>
+        {STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', String(total))}
+      </ThemedText>
 
       <Icon
         color={colors.textTertiary}
@@ -161,6 +158,7 @@ function SeeAllRow({ total, shown }: { total: number; shown: number }): JSX.Elem
  */
 export default function WordsToRevisitScreen(): JSX.Element {
   const { leeches, totalCount, isLoading, isError } = useWordsToRevisit();
+  const isTruncated = totalCount > leeches.length;
   const insets = useSafeAreaInsets();
   const [selectedRootId, setSelectedRootId] = useState<RootId | null>(null);
 
@@ -177,7 +175,17 @@ export default function WordsToRevisitScreen(): JSX.Element {
     <>
       <View collapsable={false} style={styles.header}>
         <SheetGrabber />
-        <BottomSheetHeader title={STRINGS.WORDS_TO_REVISIT} />
+        <BottomSheetHeader
+          title={STRINGS.WORDS_TO_REVISIT}
+          subtitle={
+            isTruncated
+              ? fillTemplate(STRINGS.WORDS_TO_REVISIT_SHOWN, {
+                  shown: leeches.length,
+                  total: totalCount,
+                })
+              : undefined
+          }
+        />
       </View>
 
       <BottomSheetStateHandler
@@ -206,12 +214,12 @@ export default function WordsToRevisitScreen(): JSX.Element {
               // No rule under the last row — unless the overflow row follows it,
               // in which case the rule separates them rather than trailing off
               // before content that isn't there.
-              divider={index < leeches.length - 1 || totalCount > leeches.length}
+              divider={index < leeches.length - 1 || isTruncated}
               onSelect={setSelectedRootId}
             />
           ))}
 
-          {totalCount > leeches.length && <SeeAllRow total={totalCount} shown={leeches.length} />}
+          {isTruncated && <SeeAllRow total={totalCount} />}
         </ScrollView>
       </BottomSheetStateHandler>
     </>
@@ -230,8 +238,7 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
-  wordColumn: {
+  seeAll: {
     flex: 1,
-    gap: LAYOUT.SPACING.TINY,
   },
 });

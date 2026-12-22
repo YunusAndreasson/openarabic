@@ -6,10 +6,10 @@
  *
  *   1. what is due now — the number the tab badge shows, directly under the
  *      header's Start action, with the week's shape beside it;
- *   2. what you can recall right now, and how deeply it sits;
+ *   2. how long a typical word holds, and how the rest spread around it;
  *   3. two habit numbers, sharing one surface.
  *
- * Due leads because the badge points here. Recall led for a while, and the
+ * Due leads because the badge points here. Memory led for a while, and the
  * count the learner had just seen on the tab icon was then the smallest number
  * on the screen it opened.
  *
@@ -37,10 +37,6 @@ import { WeekAheadCard } from './WeekAheadCard';
 interface PracticeStatCardsProps {
   dueWords?: number;
   reviewedToday?: number;
-  /** Expected words recallable right now. */
-  recallableWords?: number;
-  /** False when no word has been reviewed yet, so there is no score to show. */
-  hasMeasuredMemory?: boolean;
   distribution: MemoryHorizonDistribution;
   forecast?: DueWordsForecast[];
   currentStreak?: number;
@@ -58,8 +54,6 @@ interface PracticeStatCardsProps {
 export function PracticeStatCards({
   dueWords = 0,
   reviewedToday = 0,
-  recallableWords = 0,
-  hasMeasuredMemory = true,
   distribution,
   forecast = [],
   currentStreak = 0,
@@ -86,13 +80,8 @@ export function PracticeStatCards({
           />
         </View>
         <View style={paired && styles.column}>
-          {/* Capability: what you know right now, and how far it reaches */}
-          <MemoryHorizonCard
-            recallableWords={recallableWords}
-            hasMeasuredMemory={hasMeasuredMemory}
-            distribution={distribution}
-            onPress={onMemoryPress}
-          />
+          {/* Capability: how far what you know reaches */}
+          <MemoryHorizonCard distribution={distribution} onPress={onMemoryPress} />
         </View>
       </View>
       {/* Habit */}

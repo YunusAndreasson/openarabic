@@ -1,5 +1,5 @@
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,11 +12,11 @@ import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { analytics } from '@/services/analytics';
 import { saveProperties } from '@/services/readerSaveAuth';
 import { LAYOUT } from '@/constants/layout';
-import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useReaderSaveCompletion, reportSaveError } from '@/hooks/onboarding/useReaderSave';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { readerSave, type ReaderSave } from '@/services/readerSave';
+import { getRefusedSaveAction } from '@/utils/navigation/refusedSaveAction';
 
 export function SaveWordGate({ save, onExit }: { save: ReaderSave; onExit?: () => void }) {
   useReaderSaveCompletion(save);
@@ -43,6 +43,7 @@ export function SaveWordGate({ save, onExit }: { save: ReaderSave; onExit?: () =
   }
 
   const unclaimed = save.phase === 'auth' && !!user && !save.owner;
+  const refusalAction = save.refusal && getRefusedSaveAction(save.refusal.reason);
   const waiting = save.phase === 'ready' || (save.phase === 'auth' && !!save.owner);
   // The sheet's Android back listener must stand down while auth owns the screen.
   if (!focused || save.keepReading || save.phase === 'saved' || save.phase === 'existing')
@@ -92,14 +93,14 @@ export function SaveWordGate({ save, onExit }: { save: ReaderSave; onExit?: () =
           />
         )}
         {save.refusal && <ThemedText colorName="secondaryText">{save.refusal.message}</ThemedText>}
-        {save.refusal?.reason === 'due-backlog' && (
+        {refusalAction && (
           <ThemedButton
             fullWidth
             allowTitleWrap
-            title={STRINGS.PRACTICE_GATE_OPEN}
+            title={refusalAction.label}
             onPress={() => {
               dismiss();
-              router.navigate(ROUTE_PATHS.PRACTICE_TAB);
+              refusalAction.onPress();
             }}
           />
         )}

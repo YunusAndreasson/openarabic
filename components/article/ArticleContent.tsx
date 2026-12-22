@@ -187,6 +187,8 @@ const ArticleContentInternal = function ArticleContent({
               // Closes the tooltip once per drag, not on every scroll event
               onScrollBeginDrag={handleScroll}
               onViewableItemsChanged={handleViewableItemsChanged}
+              // A slow drag ends without momentum
+              onScrollEndDrag={handleScrollEnd}
               onMomentumScrollEnd={handleScrollEnd}
               viewabilityConfig={VIEWABILITY_CONFIG}
               scrollEventThrottle={SCROLL_EVENT_THROTTLE}

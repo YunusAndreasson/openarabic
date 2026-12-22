@@ -20,6 +20,7 @@ import { createResetFSRSUpdate } from '@/utils/fsrsInitializers';
 import { fillTemplate } from '@/utils/fillTemplate';
 import { warningFeedback } from '@/utils/haptics';
 import { studyWordToggleMutation, type StudyWordToggleVariables } from '@/utils/mutationDefaults';
+import { getRefusedSaveAction } from '@/utils/navigation/refusedSaveAction';
 import { evaluateDueBacklogGate } from '@/utils/newWordPacing';
 import { markOnboardingStep } from '@/utils/onboardingStorage';
 
@@ -207,7 +208,12 @@ export const useStudyWordMutations = (
   // likely to be relying on, since the sheet had already dismissed.
   const announceRefusal = useCallback(
     (refusal: AddRefusal) => {
-      showToast(refusal.message, REFUSAL_TOAST_DURATION, ToastType.IMPORTANT);
+      showToast(
+        refusal.message,
+        REFUSAL_TOAST_DURATION,
+        ToastType.IMPORTANT,
+        getRefusedSaveAction(refusal.reason),
+      );
       warningFeedback();
       void analytics.track(ANALYTICS_EVENTS.WORD_ADD_REFUSED, {
         reason: REFUSAL_EVENT_REASON[refusal.reason],

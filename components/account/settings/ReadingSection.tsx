@@ -2,6 +2,7 @@ import { memo, useCallback } from 'react';
 import { router } from 'expo-router';
 
 import { SettingsCard, SettingsSection } from '@/components/account';
+import { SegmentedControl, type SegmentedControlOption } from '@/components/ui/SegmentedControl';
 import type { ArabicFontName } from '@/constants/fonts';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
@@ -21,6 +22,13 @@ const FONT_DISPLAY_NAMES: Record<ArabicFontName, string> = {
   'ScheherazadeNew-Regular': 'Scheherazade',
   'NotoNastaliqUrdu-Regular': 'Nastaliq',
 };
+
+type WordTapView = 'popup' | 'card';
+
+const WORD_TAP_OPTIONS: readonly SegmentedControlOption<WordTapView>[] = [
+  { value: 'popup', label: STRINGS.WORD_TAP_POPUP },
+  { value: 'card', label: STRINGS.WORD_TAP_FULL_CARD },
+];
 
 /**
  * Reading settings — how an article looks and behaves under the finger.
@@ -48,11 +56,9 @@ export const ReadingSection = memo(({ onReset }: { onReset?: () => void }) => {
     router.push(ROUTE_PATHS.ACCOUNT_FONT_SELECTOR);
   }, []);
 
-  // Word-tap preview — ON restores the lightweight inline tooltip; OFF
-  // (default) opens the full word card directly on tap.
-  const handleWordTapPreviewToggle = useCallback(
-    (enabled: boolean) => {
-      dispatch(setWordTapShowsTooltip(enabled));
+  const handleWordTapChange = useCallback(
+    (view: WordTapView) => {
+      dispatch(setWordTapShowsTooltip(view === 'popup'));
     },
     [dispatch],
   );
@@ -69,10 +75,15 @@ export const ReadingSection = memo(({ onReset }: { onReset?: () => void }) => {
       <SettingsCard
         icon="chatbubble-ellipses-outline"
         label={STRINGS.WORD_TAP_PREVIEW}
-        subtitle={STRINGS.WORD_TAP_PREVIEW_SUBTITLE}
-        rightType="toggle"
-        toggleValue={wordTapShowsTooltip}
-        onToggleChange={handleWordTapPreviewToggle}
+        rightType="custom"
+        rightComponent={
+          <SegmentedControl
+            accessibilityLabel={STRINGS.WORD_TAP_PREVIEW}
+            options={WORD_TAP_OPTIONS}
+            value={wordTapShowsTooltip ? 'popup' : 'card'}
+            onChange={handleWordTapChange}
+          />
+        }
       />
       {onReset && (
         <SettingsCard icon="refresh" label={STRINGS.RESET_READING_PROGRESS} onPress={onReset} />

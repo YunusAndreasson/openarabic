@@ -88,6 +88,8 @@ const givenLeeches = (count: number): void => {
 const seeAll = (total: number): string =>
   STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', String(total));
 
+const shownOf = (total: number): string => `${Math.min(total, LEECH_LIST_LIMIT)} of ${total}`;
+
 describe('Words to revisit — overflow into the dictionary', () => {
   test('a truncated list says how many there are and opens all of them', async () => {
     const total = LEECH_LIST_LIMIT + 27;
@@ -100,6 +102,8 @@ describe('Words to revisit — overflow into the dictionary', () => {
     expect(row).toBeTruthy();
     expect(view.getByText(seeAll(total))).toBeTruthy();
     expect(view.queryByText(seeAll(LEECH_LIST_LIMIT))).toBeNull();
+    // And the header says so before the list starts.
+    expect(view.getByText(shownOf(total))).toBeTruthy();
 
     await fireEvent.press(row);
 
@@ -134,6 +138,7 @@ describe('Words to revisit — overflow into the dictionary', () => {
     const view = await render(<WordsToRevisitScreen />);
 
     expect(view.queryByText(seeAll(LEECH_LIST_LIMIT - 1))).toBeNull();
+    expect(view.queryByText(shownOf(LEECH_LIST_LIMIT - 1))).toBeNull();
   });
 
   test('exactly at the cap is not truncation', async () => {

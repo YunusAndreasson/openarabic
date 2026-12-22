@@ -13,7 +13,7 @@ import type { ArticleId, CategoryId, RootId } from '@/types/branded.types';
 /** Where the reader was opened from, as Article Viewed reports it. */
 const ARTICLE_OPEN_SOURCES = [
   'public_browse',
-  'intro_cta',
+  'first_run',
   'checklist',
   'continue',
   'featured',

@@ -5,9 +5,11 @@ import { Theme } from '@/constants/colors';
 import { useAndroidAccentRefresh, useSystemUITheme } from '@/hooks/theme/useSystemUITheme';
 
 let mockStoredTheme: Theme = Theme.Dark;
+let mockFollowsSystem = false;
 jest.mock('@/store/hooks', () => ({
-  useAppSelector: (selector: (state: { theme: { theme: Theme } }) => unknown) =>
-    selector({ theme: { theme: mockStoredTheme } }),
+  useAppSelector: (
+    selector: (state: { theme: { theme: Theme; followsSystem: boolean } }) => unknown,
+  ) => selector({ theme: { theme: mockStoredTheme, followsSystem: mockFollowsSystem } }),
 }));
 
 describe('useSystemUITheme', () => {
@@ -19,6 +21,15 @@ describe('useSystemUITheme', () => {
     mockStoredTheme = Theme.Sepia;
     await rerender({});
     expect(setColorScheme).toHaveBeenLastCalledWith('light');
+  });
+
+  test('"System" lets go of the override, so the phone\'s setting can be read', async () => {
+    const setColorScheme = jest.mocked(Appearance.setColorScheme);
+    setColorScheme.mockClear();
+    mockFollowsSystem = true;
+    await renderHook(() => useSystemUITheme());
+    expect(setColorScheme.mock.calls).toEqual([['unspecified']]);
+    mockFollowsSystem = false;
   });
 
   test('a search field gets its accent back after WebView reset the activity', async () => {

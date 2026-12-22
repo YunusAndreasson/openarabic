@@ -36,7 +36,7 @@ import {
   voiceIndicatorState,
   VoiceResultPanel,
 } from '@/components/review';
-import { useTutorialContext, useVoiceGrading } from '@/components/providers';
+import { useVoiceGrading } from '@/components/providers';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { QWEN_MODEL_ID, PARAKEET_MODEL_ID } from '@/constants/voiceModel';
 import { analytics } from '@/services/analytics';
@@ -45,14 +45,12 @@ import { allowMeteredVoiceModelDownload } from '@/services/voiceModelStore';
 import { voiceReadiness } from '@/utils/voiceReadiness';
 import type { WordConfidence } from '@/types/review.types';
 import type { StudyWord } from '@/types/vocabulary.types';
-import { ReviewGradesTutorial } from '@/components/tutorials/ReviewGradesTutorial';
 import { Spinner } from '@/components/ui';
 import { TIMING_CONFIG, VERDICT } from '@/constants/animation';
 import { getElevation } from '@/constants/elevation';
 import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
-import { TutorialId } from '@/constants/tutorials';
 import { useKeepScreenAwake } from '@/hooks/common/useKeepScreenAwake';
 import { useWidgetOpenTracking } from '@/hooks/review/useWidgetOpenTracking';
 import {
@@ -65,7 +63,6 @@ import {
 } from '@/hooks/review';
 import { useColors } from '@/hooks/theme/useColors';
 import { useSkiaFonts } from '@/hooks/theme/useSkiaFonts';
-import { useTutorial } from '@/hooks/tutorials/useTutorial';
 import { useAppSelectorShallow } from '@/store/hooks';
 import { selectVoiceDebugEnabled, selectVoiceHandsFree } from '@/store/settingsSlice';
 import { getDiagSnapshot, subscribeDiag } from '@/utils/reviewDiagnostics';
@@ -1140,7 +1137,7 @@ export default function ReviewScreen(): JSX.Element {
       : undefined;
   if (guidedRoot) return <FirstReviewScreen key={guidedRoot} rootId={guidedRoot} />;
   return (
-    <PracticeReviewScreen
+    <ReviewContent
       key={`${dueRoot ?? 'all'}:${fromRememberParam ?? ''}:${source ?? ''}`}
       widget={source === 'widget'}
       fromRemember={fromRememberParam === 'true'}
@@ -1151,79 +1148,4 @@ export default function ReviewScreen(): JSX.Element {
       }
     />
   );
-}
-
-function PracticeReviewScreen({
-  fromRemember,
-  dueRoot,
-  widget,
-}: {
-  widget: boolean;
-  fromRemember: boolean;
-  dueRoot?: RootId;
-}) {
-  // Check if tutorial needs to be shown before starting session.
-  // `shouldShowTutorial` returns false for BOTH "already seen" and "store hasn't
-  // hydrated yet", so this must not be snapshotted into state before isLoaded:
-  // opening review during hydration used to latch dismissed=true, and since the
-  // tutorial then never rendered it was never marked complete either — it just
-  // silently failed to appear, every session, forever.
-  const { shouldShowTutorial, isLoaded: areTutorialsLoaded } = useTutorialContext();
-  const [tutorialDismissed, setTutorialDismissed] = useState(false);
-  const needsTutorial = areTutorialsLoaded && shouldShowTutorial(TutorialId.REVIEW_GRADES);
-
-  // Tutorial management
-  const gradesTutorial = useTutorial(TutorialId.REVIEW_GRADES);
-  const {
-    dismiss: dismissGradesTutorial,
-    isVisible: isGradesTutorialVisible,
-    trigger,
-  } = gradesTutorial;
-
-  // Handle tutorial dismissal
-  const handleTutorialDismiss = () => {
-    setTutorialDismissed(true);
-    dismissGradesTutorial();
-  };
-
-  // Show tutorial immediately if needed
-  useEffect(() => {
-    if (shouldShowTutorial(TutorialId.REVIEW_GRADES)) {
-      trigger();
-    }
-  }, [shouldShowTutorial, trigger]);
-
-  // The lock for the two states ReviewContent never mounts in. It holds its own
-  // (see useKeepScreenAwake there), so this one covers only the gap: the
-  // hydration wait, and the grades tutorial.
-  //
-  // The tutorial is the state that most needs it. It is multi-step reading with
-  // no touches between steps, on a learner's very first session — the exact
-  // shape of dwell this whole change exists for — and gating the lock inside
-  // ReviewContent left it uncovered, because these two branches return before
-  // ReviewContent is ever rendered. Two separate hooks rather than one lifted
-  // to this component: only ReviewContent knows when the session has finished,
-  // and a lock held here could not be released for the completion screen.
-  const showingPreSession = !areTutorialsLoaded || (needsTutorial && !tutorialDismissed);
-  useKeepScreenAwake(showingPreSession);
-
-  // Hold until the tutorial store has hydrated, so we never start the session
-  // and then pop the tutorial over it a moment later. In practice this is
-  // already resolved at app root — at most a frame.
-  if (!areTutorialsLoaded) {
-    return <ReviewLoadingState />;
-  }
-
-  // Show tutorial with simple background if needed (before session starts)
-  if (needsTutorial && !tutorialDismissed) {
-    return (
-      <>
-        <ReviewLoadingState />
-        <ReviewGradesTutorial visible={isGradesTutorialVisible} onDismiss={handleTutorialDismiss} />
-      </>
-    );
-  }
-
-  // After tutorial is dismissed, render the actual review session
-  return <ReviewContent widget={widget} fromRemember={fromRemember} dueRoot={dueRoot} />;
 }

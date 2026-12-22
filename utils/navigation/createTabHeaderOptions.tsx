@@ -22,7 +22,12 @@ interface TabHeaderOptions {
    * the iOS layout because that is the one it matches literally.
    */
   readonly leftComponent?: () => React.ReactElement;
-  /** The screen's primary action, as text (`Play all`, `Review`). */
+  /**
+   * The screen's primary action, as text (`Play all`, `Start`). Android only:
+   * on iOS it is a native bar button that the screen adds, as is Playlist's
+   * "Edit", see
+   * `HeaderPrimaryAction`.
+   */
   readonly rightComponent?: () => React.ReactElement;
 }
 

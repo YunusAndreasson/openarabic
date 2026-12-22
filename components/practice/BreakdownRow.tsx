@@ -21,8 +21,7 @@ import { formatCount } from '@/utils/stringUtils';
  * did, when a static `ListRow` turned out to drop its label entirely), and it
  * must not have to be changed in two places.
  *
- * `clause` is the caption as a full spoken phrase; only the caller knows whether
- * its own hint needs a verb in front of it.
+ * `clause` is what the row's caption says, when it has one.
  */
 export function breakdownRowLabel({
   band,
@@ -31,13 +30,13 @@ export function breakdownRowLabel({
 }: {
   band: string;
   count: number;
-  clause: string;
+  clause?: string;
 }): string {
   const template = count > 0 ? STRINGS.BREAKDOWN_ROW_A11Y : STRINGS.BREAKDOWN_ROW_A11Y_EMPTY;
   return template
     .replace('{band}', band)
     .replace('{count}', String(count))
-    .replace('{clause}', clause);
+    .replace('{clause}', clause ? `, ${clause}` : '');
 }
 
 /**
@@ -56,7 +55,7 @@ const COUNT_WIDTH = 48;
 
 interface BreakdownRowProps {
   label: string;
-  /** The band in plain words — there is no drawn axis in a sheet to read it off. */
+  /** The band in plain words, when its label is not already that. */
   hint?: string;
   count: number;
   /**
@@ -67,9 +66,8 @@ interface BreakdownRowProps {
   /** Marks one row as the typical case, e.g. the band the median falls in. */
   tag?: string;
   /**
-   * Said out loud in full, because the meter is length-only. Built by the caller:
-   * each breakdown phrases its own bands, and a row cannot know whether "holds"
-   * or "reviewed" belongs in front of its hint.
+   * Said out loud in full, because the meter is length-only. Built by the caller,
+   * which knows what each band is called.
    */
   accessibilityLabel: string;
   /** Absent for an empty band: there is nothing on the other side of the tap. */

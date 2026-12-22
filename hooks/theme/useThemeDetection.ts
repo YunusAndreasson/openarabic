@@ -1,18 +1,19 @@
 import { createContext, use } from 'react';
 
-import { Theme } from '@/constants/colors';
+import { Theme, type ThemeChoice } from '@/constants/colors';
 import { useAppSelector } from '@/store/hooks';
-import { selectTheme } from '@/store/themeSlice';
+import { selectTheme, selectThemeChoice } from '@/store/themeSlice';
 
 /** The theme on screen, handed down by `PaintedThemeProvider`. */
 export const PaintedThemeContext = createContext<Theme | null>(null);
 
 /**
- * The theme the learner has chosen. It leads the painted one by the moment a
- * repaint takes, so only the controls that show the choice itself read it.
+ * What the learner has chosen, "System" included. It leads the painted theme by
+ * the moment a repaint takes, so only the controls that show the choice itself
+ * read it.
  */
-export function useSelectedTheme(): Theme {
-  return useAppSelector(selectTheme);
+export function useSelectedTheme(): ThemeChoice {
+  return useAppSelector(selectThemeChoice);
 }
 
 /**
@@ -23,11 +24,9 @@ export function useSelectedTheme(): Theme {
  * `useColors` used to resolve this a second time with its own fallback, and the
  * readers had drifted three ways on what an unset theme meant.
  *
- * There is no system-scheme fallback. It covered a store that was not ready,
- * which cannot happen here — react-redux throws without a Provider, and
- * PersistGate renders nothing until the store has rehydrated — and it cost a
- * `useColorScheme()` subscription in every `useColors()` caller (about 99),
- * re-rendering all of them on each OS appearance flip for a value no one saw.
+ * "System" is resolved once, in `PaintedThemeProvider`, and never here: a
+ * `useColorScheme()` subscription in every `useColors()` caller (about 99) would
+ * re-render all of them on each OS appearance flip.
  *
  * @returns the current theme (light/dark/sepia)
  */

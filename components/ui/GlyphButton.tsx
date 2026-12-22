@@ -29,7 +29,7 @@ interface GlyphButtonProps {
   size?: number;
   /**
    * The glyph is small; the target should not be. Defaults to whatever makes it
-   * 44pt; pass 0 where `style` already gives the control its full size.
+   * the platform's minimum; pass 0 where `style` already gives the control its full size.
    */
   hitSlop?: number | Insets;
   /** Defaults to none, like the hand-written glyph buttons this replaced. */

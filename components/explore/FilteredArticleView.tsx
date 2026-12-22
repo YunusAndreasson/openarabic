@@ -158,7 +158,6 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
       const progress = getArticleProgressPercentage(progressMap, item.data.id);
       return (
         <ArticleRow
-          bookmarkable
           article={item.data}
           // Under "Completed" a full bar on every row repeats the heading.
           progressPercentage={progress < COMPLETION_THRESHOLD ? progress : undefined}

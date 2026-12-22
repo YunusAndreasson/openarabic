@@ -1,7 +1,7 @@
 import { useIsFocused, router } from 'expo-router';
 import { useCallback, useEffect, useState, type JSX } from 'react';
 
-import { HeaderTextButton } from '@/components/ui';
+import { HeaderPrimaryAction } from '@/components/ui';
 import { PRACTICE_DUE_WORDS_LIMIT } from '@/constants/queries';
 import { peekFirstReview, resumeFirstReview, type FirstReview } from '@/services/firstReview';
 import { getSingleWordReviewRoute } from '@/utils/routeBuilders';
@@ -17,15 +17,15 @@ const lookedUp = (owner: string, review: FirstReview | undefined) => ({
 });
 
 /**
- * The Practice tab's `headerRight` — starts a review session.
+ * The Practice tab's primary header action — starts a review session.
  *
  * The screen title supplies the context for Start. Continue only appears
  * when tapping it will resume an unfinished first review. Once caught up,
  * learners can browse articles to find more words.
  *
  * Reads its own queries rather than taking props, like `DictionaryButton`
- * beside it: header components are mounted by the layout, which has no access
- * to the screen's state.
+ * beside it: on Android the layout mounts it, with no access to the screen's
+ * state (see `HeaderPrimaryAction`).
  */
 export function ReviewButton(): JSX.Element | null {
   const { session } = useAuth();
@@ -74,7 +74,7 @@ export function ReviewButton(): JSX.Element | null {
   const hasDueWords = !!resumeRoot || dueWordsCount > 0;
 
   return (
-    <HeaderTextButton
+    <HeaderPrimaryAction
       title={
         resumeRoot ? STRINGS.CONTINUE : hasDueWords ? STRINGS.REVIEW_CTA : STRINGS.BROWSE_ARTICLES
       }

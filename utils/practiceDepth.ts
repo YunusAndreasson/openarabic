@@ -66,10 +66,8 @@ export const DEPTH_BAND_LABELS: Record<DepthBandKey, string> = {
 /**
  * What each band MEANS, not what it spans.
  *
- * The opposite of `HORIZON_BAND_HINTS`, and for a concrete reason: a horizon
- * band is called "Weeks" and has to say what that covers, whereas a depth band
- * is called "5–9 times" and already has. Repeating the range here would spend a
- * whole caption line saying nothing.
+ * A depth band is called "5–9 times", so its range is already said; repeating it
+ * here would spend a whole caption line saying nothing.
  */
 export const DEPTH_BAND_HINTS: Record<DepthBandKey, string> = {
   deep: STRINGS.DEPTH_BAND_HINT_DEEP,

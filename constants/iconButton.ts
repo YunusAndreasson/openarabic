@@ -38,7 +38,7 @@ export const ICON_BUTTON_SIZES = {
     container: containers.small,
     dimension: MIN_TOUCH_TARGET.SMALL,
     iconSize: LAYOUT.BUTTON.ICON_SIZE.SMALL,
-    // 32pt is under the 44pt minimum; slop makes up the difference.
+    // 32pt is under both platforms' minimum; slop makes up the difference.
     hitSlop: LAYOUT.HIT_SLOP.SMALL,
     rippleSize: 'small',
   },

@@ -1,7 +1,4 @@
 import { expect, jest, test } from '@jest/globals';
-import { AuthContext } from '@/components/providers/AuthProvider';
-import { TutorialId } from '@/constants/tutorials';
-import { useTutorialManager } from '@/hooks/tutorials/useTutorialManager';
 import { StyleSheet, Text } from 'react-native';
 import * as paragraphs from '@/utils/skiaParagraphBuilder';
 import { mockReviewStorage } from '@/__tests__/helpers/reviewStorage';
@@ -128,17 +125,6 @@ test('only reveal exposes the dictionary meaning and inflected sentence, and onl
       replayed: true,
       reviewed: new Date(now).toISOString(),
     });
-  const user = { id: 'reader', created_at: new Date(now).toISOString() };
-  const tutorial = await renderHook(useTutorialManager, {
-    wrapper: ({ children }) => (
-      <AuthContext value={{ user, session: { user }, isAuthenticated: true, isLoading: false }}>
-        {children}
-      </AuthContext>
-    ),
-  });
-  await waitFor(() =>
-    expect(tutorial.result.current.shouldShowTutorial(TutorialId.REVIEW_GRADES)).toBe(true),
-  );
   const { line, entry, root, sentence, view, reveal } = await openReviewForBook();
   expect(view.queryByText(entry.meaning)).toBeNull();
   expect(view.queryByText(line.translation)).toBeNull();
@@ -150,8 +136,6 @@ test('only reveal exposes the dictionary meaning and inflected sentence, and onl
   expect(view.queryByText(STRINGS.METRIC_WORDS_REVIEWED(1))).toBeNull();
   await fireEvent.press(view.getByText(STRINGS.PLEASE_TRY_AGAIN));
   await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith(getFirstReviewReceiptRoute(root)));
-  // The already-mounted tutorial provider must know before ordinary Practice opens.
-  expect(tutorial.result.current.shouldShowTutorial(TutorialId.REVIEW_GRADES)).toBe(false);
   mockSchedule = [createTestWord({ root_id: root, fsrs_due: firstDue })];
   await view.rerender(<FirstReviewReceipt owner="reader" root={root} fallback={null} />);
   expect(await view.findByText(STRINGS.METRIC_WORDS_REVIEWED(1))).toBeTruthy();

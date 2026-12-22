@@ -1,7 +1,5 @@
 import { mockReviewStorage } from '@/__tests__/helpers/reviewStorage';
 import { beforeEach, expect, jest, test } from '@jest/globals';
-import { TutorialId } from '@/constants/tutorials';
-import { loadAllTutorialStates } from '@/utils/tutorialStorage';
 import { recordStudyDay } from '@/utils/studyDayLedger';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createTestWord } from '@/__tests__/helpers/fsrsTestHelpers';
@@ -149,17 +147,4 @@ test('guided telemetry never includes the entry identifier', async () => {
   await chooseFirstGrade(await setup(), 'known');
   for (const [, props] of jest.mocked(analytics.track).mock.calls)
     expect(props).not.toHaveProperty('root_id');
-});
-
-test('only a finished guided drill satisfies the ordinary grade tutorial for this learner', async () => {
-  const review = await setup();
-  jest
-    .mocked(sendFirstReview)
-    .mockRejectedValueOnce(new Error('lost'))
-    .mockResolvedValueOnce(confirmed);
-  const pending = await chooseFirstGrade(review, 'known');
-  expect((await loadAllTutorialStates('user'))[TutorialId.REVIEW_GRADES]).toBe(false);
-  await confirmFirstGrade(pending);
-  expect((await loadAllTutorialStates('user'))[TutorialId.REVIEW_GRADES]).toBe(true);
-  expect((await loadAllTutorialStates('other'))[TutorialId.REVIEW_GRADES]).toBe(false);
 });

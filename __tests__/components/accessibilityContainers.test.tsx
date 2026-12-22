@@ -15,26 +15,9 @@ jest.mock('@/hooks/theme/useColors', () =>
   require('@/__tests__/helpers/componentMocks').useColorsMockFactory(),
 );
 
-import { TutorialOverlay } from '@/components/tutorials/TutorialOverlay';
 import { BrandedBottomSheet } from '@/components/ui/BrandedBottomSheet';
 
 describe('accessibility containers', () => {
-  test('the tutorial overlay leaves its controls individually reachable', async () => {
-    const { root, getByText } = await render(
-      <TutorialOverlay visible onDismiss={jest.fn()}>
-        <Text>Next</Text>
-      </TutorialOverlay>,
-    );
-
-    expect(getByText('Next')).toBeTruthy();
-    const pressables =
-      root?.queryAll(node => node.type === 'Pressable', { includeSelf: true }) ?? [];
-    expect(pressables.length).toBeGreaterThan(0);
-    for (const pressable of pressables) {
-      expect(pressable.props.accessible).toBe(false);
-    }
-  });
-
   test('a branded bottom sheet does not group its content into one element', async () => {
     const { root } = await render(
       <BrandedBottomSheet isVisible onClose={jest.fn()}>

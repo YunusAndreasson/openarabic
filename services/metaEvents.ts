@@ -171,7 +171,7 @@ export const metaEvents = {
     metaEvents.log(META_EVENTS.COMPLETED_REGISTRATION, { fb_registration_method: method });
   },
 
-  /** Welcome intro finished — separates engaged installs from bounces. */
+  /** A new learner's first text opened. */
   logTutorialComplete: (): void => {
     metaEvents.log(META_EVENTS.COMPLETED_TUTORIAL, { fb_success: '1' });
   },

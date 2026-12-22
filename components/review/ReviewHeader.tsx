@@ -10,8 +10,8 @@ import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import { mixColors } from '@/utils/colorUtils';
 
-// Close is a bare glyph in a 44pt box — the Apple HIG minimum tap target
-// (Material prefers 48dp) — so the box needs no hitSlop and paints nothing.
+// Close is a bare glyph in a box of the platform's minimum tap target — 44pt on
+// iOS, 48dp on Android — so the box needs no hitSlop and paints nothing.
 //
 // It used to be a `GlassIconButton`: a filled 44pt circle. Beside a thin
 // progress bar that made the exit the heaviest thing in the header, on a screen
@@ -41,7 +41,7 @@ const STATIC_STYLES = StyleSheet.create({
   header: {
     alignItems: 'center',
     flexDirection: 'row',
-    height: MIN_TOUCH_TARGET.MEDIUM, // 44px - fits the tap-target-sized close box
+    height: MIN_TOUCH_TARGET.MEDIUM, // fits the tap-target-sized close box
     // The screen's frame: the same inset as the card and the action band in
     // app/review.tsx, so the bar starts on the card's left edge and the close
     // box ends on its right.

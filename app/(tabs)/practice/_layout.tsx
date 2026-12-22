@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import type { JSX } from 'react';
+import { Platform } from 'react-native';
 
 import { DictionaryButton } from '@/components/practice/DictionaryButton';
 import { ReviewButton } from '@/components/practice/ReviewButton';
@@ -24,11 +25,12 @@ function StudyStack(): JSX.Element {
       <Stack.Screen
         name="index"
         // Leading: the tab's own tool (your words). Trailing: the one action
-        // the tab exists for, in words rather than a glyph.
+        // the tab exists for, in words rather than a glyph. On iOS the screen
+        // adds that one itself (see `HeaderPrimaryAction`).
         options={createTabHeaderOptions({
           title: AppTab.PRACTICE,
           leftComponent: user ? renderDictionaryButton : undefined,
-          rightComponent: user ? renderReviewButton : undefined,
+          rightComponent: user && Platform.OS !== 'ios' ? renderReviewButton : undefined,
         })}
       />
       <Stack.Screen
