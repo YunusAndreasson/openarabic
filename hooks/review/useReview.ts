@@ -27,6 +27,7 @@ import { selectVoiceEnabled } from '@/store/settingsSlice';
 import { useOpacityAnimation } from '@/hooks/animations';
 import { useAuth } from '@/hooks/auth';
 import { useResumeFromBackground } from '@/hooks/app/useResumeFromBackground';
+import { hasLeftTheApp } from '@/lib/voice/appPresence';
 import { useAudioPreloader } from './useAudioPreloader';
 import { watchPromptFinish } from './promptFinishWatcher';
 import { useSessionMetrics } from './useSessionMetrics';
@@ -1244,14 +1245,16 @@ export function useReview({
   const resumePromptAfterReturn = () => {
     if (isComplete || stateRefs.current.completionTriggered || closingRef.current) return;
     if (!currentWord?.root?.audio_url) return;
-    // The answer is already up: the recall test is over and the reveal path
-    // does its own playback.
-    if (showTranslation) return;
+    // The answer is already up, on either face: the recall test is over and the
+    // reveal path does its own playback.
+    if (disclosedWordKey === currentWordKey) return;
     diagMark('prompt.resume');
     void handleReplayAudio();
   };
 
-  useResumeFromBackground(resumePromptAfterReturn);
+  // Not after the microphone dialog. The learner never left, and the word would
+  // play into the microphone they just allowed.
+  useResumeFromBackground(resumePromptAfterReturn, true, hasLeftTheApp);
 
   /**
    * Play an example sentence's audio. Explicitly user-initiated only — it is

@@ -25,13 +25,13 @@ import { firstLoadError } from '@/utils/firstLoadError';
 import { fsrsQueries, gated } from '@/constants/queries';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
-import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useColors } from '@/hooks/theme/useColors';
 import { usePracticeClock } from '@/hooks/vocabulary/useFSRSQueries';
 import { useDictionaryList, useResetWordProgress } from '@/hooks/vocabulary';
 import { isDictionaryScope, isNarrowScope } from '@/hooks/vocabulary/useDictionaryList';
 import type { DictionaryScope, PickerScope } from '@/hooks/vocabulary/useDictionaryList';
+import { useRemoveWord } from '@/hooks/vocabulary/useRemoveWord';
 import { useRootEnrichmentPrefetch } from '@/hooks/vocabulary/useRootEnrichmentPrefetch';
 import { simpleAudioService } from '@/services/audioPlayer';
 import type { StudyWord } from '@/types/vocabulary.types';
@@ -108,8 +108,7 @@ function SavedWords({
   const now = usePracticeClock(userId, studyWords);
   const loadError = firstLoadError(query, STRINGS.FAILED_TO_LOAD_PRACTICE_DATA);
 
-  // No refetch callback needed - mutation's onSuccess handles invalidation
-  const { handleRootPress } = useStudyWordMutations();
+  const confirmRemove = useRemoveWord();
   const { confirmReset } = useResetWordProgress();
 
   const {
@@ -263,14 +262,11 @@ function SavedWords({
         sortField={listSortField}
         nowMs={now}
         onPress={handleWordPress}
-        // Explicit intent: a delete must never flip into a re-add when the
-        // cached study list is stale. A failure is reported once, by the
-        // mutation's own onError.
-        onRemove={word => void handleRootPress(word.root_id, 'remove')}
+        onRemove={word => confirmRemove(word.root_id)}
         onResetProgress={handleResetProgress}
       />
     ),
-    [listSortField, now, handleWordPress, handleRootPress, handleResetProgress],
+    [listSortField, now, handleWordPress, confirmRemove, handleResetProgress],
   );
 
   // A hairline rule, not a gap: the rows are flat, so the line is what

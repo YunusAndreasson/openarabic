@@ -1,6 +1,7 @@
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { EmptyState, ErrorState, ListRow, LoadingState } from '@/components/common';
@@ -17,6 +18,8 @@ import type { Tables } from '@/types/database.types';
 import { getDictionaryWordRoute } from '@/utils/routeBuilders';
 import { capitalizeFirstLetter } from '@/utils/stringUtils';
 
+// New results replace the old ones, so they are read from the top.
+const DISABLED_SCROLL_ANCHORING = { disabled: true };
 const keyExtractor = (entry: Tables<'roots'>) => String(entry.id);
 
 export default function DictionaryScreen() {
@@ -26,6 +29,11 @@ export default function DictionaryScreen() {
     typeof initialQuery === 'string' ? initialQuery : '',
   );
   const query = useQuery(dictionaryQueries.search(term));
+
+  const listRef = useRef<FlashListRef<Tables<'roots'>>>(null);
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [term]);
 
   function openEntry(entry: Tables<'roots'>) {
     const rootId = entry.id as RootId;
@@ -46,7 +54,7 @@ export default function DictionaryScreen() {
         }
       />
     );
-  } else if (isDebouncing || query.isLoading) {
+  } else if (!term || query.isLoading) {
     content = <LoadingState />;
   } else if (query.data === undefined) {
     content = (
@@ -60,8 +68,10 @@ export default function DictionaryScreen() {
   } else {
     content = (
       <FlashList
+        ref={listRef}
         data={query.data}
         keyExtractor={keyExtractor}
+        maintainVisibleContentPosition={DISABLED_SCROLL_ANCHORING}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.results}
@@ -87,6 +97,7 @@ export default function DictionaryScreen() {
       <View style={styles.search}>
         <SearchInput
           testID="public-dictionary-search"
+          autoFocus={!initialQuery}
           placeholder={STRINGS.PUBLIC_DICTIONARY_SEARCH}
           value={input}
           onChangeText={setInput}

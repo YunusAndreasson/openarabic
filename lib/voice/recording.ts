@@ -700,6 +700,32 @@ export function forgetMicPermissionRefusal(): void {
   if (permissionDecision === false) permissionDecision = null;
 }
 
+/**
+ * Is the OS dialog up right now? On Android it pauses the activity, which React
+ * Native reports as `background` — the same event as leaving the app. Anything
+ * that reacts to leaving has to tell the two apart, or answering the dialog
+ * tears down the very recording it was asked for.
+ */
+export function isMicPermissionPending(): boolean {
+  return permissionRequestInFlight !== null;
+}
+
+/**
+ * Ask again after a refusal, where the OS still allows it: Android shows its
+ * dialog a second time, and that is where "Enable microphone" should lead.
+ *
+ * Resolves `false` when nobody was asked — iOS, or an Android refusal that is
+ * final — and only Settings can help.
+ */
+export async function askForMicPermissionAgain(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  // On Android 'Denied' means refused once. A final refusal reads 'Undetermined'.
+  if ((await AudioManager.checkRecordingPermissions()) !== 'Denied') return false;
+  forgetMicPermissionRefusal();
+  await ensureMicPermission();
+  return true;
+}
+
 /** Set once the OS has answered; a denied tap must not immediately prompt a
  * second time when the capture-open path performs its own permission check. */
 let permissionDecision: boolean | null = null;

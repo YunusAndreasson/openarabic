@@ -72,7 +72,6 @@ const AccountScreen = () => {
 
   const {
     reminderTime,
-    formatReminderTime,
     showTimePicker,
     handleTimePickerOpen,
     handleTimePickerClose,
@@ -198,7 +197,6 @@ const AccountScreen = () => {
             onReminderTimePress={handleTimePickerOpen}
             onReminderToggle={enabled => void handleReminderToggle(enabled)}
             reminderTime={reminderTime}
-            formatReminderTime={formatReminderTime}
           />
         )}
 

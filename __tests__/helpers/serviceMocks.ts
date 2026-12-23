@@ -377,6 +377,7 @@ export const createAudioStatusMock = (overrides: Partial<AudioStatus> = {}): Aud
   didJustFinish: false,
   error: null,
   queue: null,
+  held: false,
   ...overrides,
 });
 

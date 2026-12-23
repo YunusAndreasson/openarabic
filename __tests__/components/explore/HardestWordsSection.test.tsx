@@ -56,14 +56,13 @@ jest.mock('@/hooks/theme/useColors', () =>
 interface RevisitResult {
   leeches: StudyWord[];
   totalCount: number;
-  isLoading: boolean;
-  isError: boolean;
+  loadError: string | undefined;
 }
 
-const revisit: RevisitResult = { leeches: [], totalCount: 0, isLoading: false, isError: false };
+const mockRevisit: RevisitResult = { leeches: [], totalCount: 0, loadError: undefined };
 
 jest.mock('@/hooks/vocabulary/useWordsToRevisit', () => ({
-  useWordsToRevisit: () => revisit,
+  useWordsToRevisit: () => mockRevisit,
 }));
 
 // eslint-disable-next-line import/first -- must be imported after the mocks above
@@ -86,7 +85,7 @@ const leech = (id: number): StudyWord =>
   });
 
 const setRevisit = (next: Partial<RevisitResult>): void => {
-  Object.assign(revisit, { leeches: [], totalCount: 0, isLoading: false, isError: false }, next);
+  Object.assign(mockRevisit, { leeches: [], totalCount: 0, loadError: undefined }, next);
 };
 
 describe('HardestWordsSection', () => {
@@ -102,15 +101,8 @@ describe('HardestWordsSection', () => {
     expect(screen.queryByText(STRINGS.SECTION_HARDEST_WORDS)).toBeNull();
   });
 
-  test('renders nothing while loading, so the tab never shows a half-built rail', async () => {
-    setRevisit({ leeches: [leech(1)], totalCount: 1, isLoading: true });
-    await render(<HardestWordsSection />);
-
-    expect(screen.queryByText(STRINGS.SECTION_HARDEST_WORDS)).toBeNull();
-  });
-
   test('renders nothing on error rather than an error band on a reading tab', async () => {
-    setRevisit({ leeches: [leech(1)], totalCount: 1, isError: true });
+    setRevisit({ loadError: STRINGS.FAILED_TO_LOAD_WORDS_TO_REVISIT });
     await render(<HardestWordsSection />);
 
     expect(screen.queryByText(STRINGS.SECTION_HARDEST_WORDS)).toBeNull();

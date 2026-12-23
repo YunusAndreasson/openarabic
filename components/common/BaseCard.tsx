@@ -3,6 +3,7 @@ import type { AccessibilityRole, AccessibilityState, StyleProp, ViewStyle } from
 import { Platform, Pressable as RNPressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { LIST_PRESS_DELAY_MS } from '@/constants/animation';
 import { getElevation, type ElevationRole } from '@/constants/elevation';
 import { LAYOUT } from '@/constants/layout';
 import { PRESS_ANIMATION_CARD } from '@/hooks/animations/usePressAnimation';
@@ -145,6 +146,7 @@ const PressableCard = ({
         accessibilityState={{ ...accessibilityState, disabled }}
         disabled={disabled}
         android_ripple={highlights ? undefined : rippleConfig}
+        {...(PressableComponent === RNPressable && { unstable_pressDelay: LIST_PRESS_DELAY_MS })}
         style={[
           PRESSABLE_STYLE,
           pressed && highlights && { backgroundColor: pressedWash(colors.text) },

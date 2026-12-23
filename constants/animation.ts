@@ -313,6 +313,16 @@ export const CARD_PRESS_OPACITY = 0.97;
 export const PRESS_LOCK_WINDOW_MS = 300;
 
 /**
+ * How long a row or card waits before it answers a touch.
+ *
+ * A finger that starts a scroll lands on a row first. UIKit and Android both
+ * hold the highlight back inside a scroll view until the touch has stayed put;
+ * React Native answers at once, so every flick lit whatever it began on. A tap
+ * shorter than this still lights the row, on release.
+ */
+export const LIST_PRESS_DELAY_MS = 80;
+
+/**
  * Multiplier for FlashList draw distance (overscroll rendering).
  * Value of 3 = render items up to 3x viewport height above/below visible area.
  * Higher values = smoother scrolling but more memory usage.

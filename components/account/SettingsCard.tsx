@@ -147,7 +147,7 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
       onPress={isToggleRow ? handleToggleRowPress : onPress}
       accessibilityRole={isToggleRow ? 'switch' : undefined}
       accessibilityState={props.rightType === 'toggle' ? { checked: props.toggleValue } : undefined}
-      accessibilityLabel={isToggleRow ? label : undefined}
+      accessibilityLabel={isToggleRow ? [label, subtitle].filter(Boolean).join('. ') : undefined}
     >
       <View style={styles.content}>
         <View style={styles.left}>

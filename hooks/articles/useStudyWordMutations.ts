@@ -1,5 +1,10 @@
 import { removeWidgetOccurrence } from '@/services/widgets/storage';
-import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  type QueryKey,
+  type UseMutationResult,
+} from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useToast } from '@/components/providers';
@@ -26,6 +31,8 @@ import { markOnboardingStep } from '@/utils/onboardingStorage';
 
 interface StudyWordContext {
   previousStudyWords: StudyWord[];
+  /** Every cached due list a removal took the word out of. */
+  previousDueWords: [QueryKey, StudyWord[] | undefined][];
 }
 
 /**
@@ -239,6 +246,21 @@ export const useStudyWordMutations = (
       });
       const previousStudyWords = queryClient.getQueryData(fsrsQueries.all(userId).queryKey) ?? [];
 
+      // A removed word is no longer due either. Left in the due lists it kept
+      // its underline in the reader and its place in the badge until the
+      // refetch, and offline for good.
+      const removing = intent
+        ? intent === 'remove'
+        : previousStudyWords.some(sw => sw.root_id === rootId);
+      const dueFilter = { queryKey: fsrsQueries.duePrefix(userId) };
+      if (removing) await queryClient.cancelQueries(dueFilter);
+      const previousDueWords = removing ? queryClient.getQueriesData<StudyWord[]>(dueFilter) : [];
+      if (removing) {
+        queryClient.setQueriesData<StudyWord[]>(dueFilter, old =>
+          old?.filter(sw => sw.root_id !== rootId),
+        );
+      }
+
       queryClient.setQueryData(fsrsQueries.all(userId).queryKey, (old = []) => {
         const exists = old.some(sw => sw.root_id === rootId);
         // With explicit intent the optimistic direction matches the server's;
@@ -267,19 +289,19 @@ export const useStudyWordMutations = (
         ];
       });
 
-      return { previousStudyWords };
+      return { previousStudyWords, previousDueWords };
     },
     onError: (error: Error, { userId }: StudyWordToggleVariables, context?: StudyWordContext) => {
       // Revert optimistic update on error
       if (context?.previousStudyWords) {
         queryClient.setQueryData(fsrsQueries.all(userId).queryKey, context.previousStudyWords);
       }
-      void handleError(error);
-      showToast(STRINGS.ERROR_UPDATING_STUDY_LIST, undefined, ToastType.ERROR);
+      for (const [queryKey, words] of context?.previousDueWords ?? []) {
+        queryClient.setQueryData(queryKey, words);
+      }
+      void handleError(error, { toastMessage: STRINGS.ERROR_UPDATING_STUDY_LIST });
       // Invalidate to ensure we have fresh data
-      void queryClient.invalidateQueries({
-        queryKey: fsrsQueries.all(userId).queryKey,
-      });
+      void fsrsQueries.invalidateAll(queryClient, userId);
     },
     onSuccess: (
       result: StudyWordMutationResult,

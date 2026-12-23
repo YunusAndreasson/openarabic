@@ -177,6 +177,19 @@ describe('buildNotificationPlan', () => {
     expect(plan[0]?.identifier).toBe('srs-due-2026-07-21');
   });
 
+  test('rebuilding the plan after midnight keeps the coming morning of a late reminder', () => {
+    const plan = buildNotificationPlan({
+      ...defaultInput,
+      now: new Date('2026-07-21T03:00:00'),
+      preferredHour: 22,
+      preferredMinute: 30,
+      words: [dueWord(-1, 1)],
+    });
+
+    expect(plan[0]?.identifier).toBe('srs-due-2026-07-21');
+    expect(plan[0]?.fireDate.getHours()).toBe(SMART_NOTIFICATIONS.QUIET_HOURS.END);
+  });
+
   test('early-morning preferred time snaps forward to the quiet-hours end', () => {
     const now = new Date('2026-07-20T05:00:00');
     const plan = buildNotificationPlan({

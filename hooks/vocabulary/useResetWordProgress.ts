@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useToast } from '@/components/providers';
@@ -49,13 +49,17 @@ export function useResetWordProgress(): UseResetWordProgressResult {
       showToast(STRINGS.WORD_PROGRESS_RESET, undefined, ToastType.SUCCESS);
     },
     onError: (error: Error) => {
-      void handleError(error);
-      showToast(STRINGS.FAILED_TO_RESET_WORD_PROGRESS, undefined, ToastType.ERROR);
+      void handleError(error, { toastMessage: STRINGS.FAILED_TO_RESET_WORD_PROGRESS });
     },
   });
 
   const confirmReset = useCallback(
     (rootId: RootId) => {
+      // Offline the write would wait, unseen, and be gone after a restart.
+      if (!onlineManager.isOnline()) {
+        showToast(STRINGS.NO_INTERNET_CONNECTION, undefined, ToastType.ERROR);
+        return;
+      }
       showAlert(
         STRINGS.RESET_WORD_PROGRESS,
         STRINGS.RESET_WORD_PROGRESS_CONFIRM,
@@ -66,7 +70,7 @@ export function useResetWordProgress(): UseResetWordProgressResult {
         { cancelable: true },
       );
     },
-    [mutate],
+    [mutate, showToast],
   );
 
   return { confirmReset, isResetting: isPending };

@@ -2,6 +2,7 @@ import { useState, type ComponentType, type ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Pressable as RNPressable, StyleSheet, View } from 'react-native';
 
+import { LIST_PRESS_DELAY_MS } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress, type HapticType } from '@/hooks/ui/useButtonPress';
@@ -104,6 +105,7 @@ export const ListRow = ({
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
       style={rowStyle}
+      {...(PressableComponent === RNPressable && { unstable_pressDelay: LIST_PRESS_DELAY_MS })}
       onPress={handlePress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}

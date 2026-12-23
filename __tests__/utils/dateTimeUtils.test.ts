@@ -9,10 +9,11 @@
  * - Note: No jest.mocked() needed - no mocks used
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, jest, test } from '@jest/globals';
 
 import {
   formatSecondsToClock,
+  formatTimeOfDay,
   parseSupabaseTimestamp,
   safePercent,
   todayAt,
@@ -35,6 +36,15 @@ describe('dateTimeUtils', () => {
       ]).toEqual([expectedHour, expectedMinute, 0, 0]);
     },
   );
+
+  test("writes a time of day in the phone's own locale", () => {
+    const evening = todayAt(18, 5);
+    const spoken = jest.spyOn(evening, 'toLocaleTimeString');
+
+    formatTimeOfDay(evening);
+
+    expect(spoken).toHaveBeenCalledWith(undefined, { hour: 'numeric', minute: '2-digit' });
+  });
 
   describe('parseSupabaseTimestamp', () => {
     test('should parse timestamp with space and +00 timezone', () => {

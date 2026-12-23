@@ -1,10 +1,11 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { SectionLabel } from '@/components/common';
+import { useToast } from '@/components/providers';
 import {
   ArticleList,
   ContinueReadingSection,
@@ -25,7 +26,7 @@ import { useOpenFirstText } from '@/hooks/onboarding/useOpenFirstText';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
 import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
 import type { CategoryId } from '@/types/branded.types';
-import { handleError } from '@/utils/errorHandling';
+import { ToastType } from '@/types/enums';
 import { mediumFeedback } from '@/utils/haptics';
 import { getCategoryFilterRoute } from '@/utils/routeBuilders';
 
@@ -43,9 +44,21 @@ function buildEntitiesWithCounts<T extends { id: number; name: string }>(
   }));
 }
 
+/**
+ * Why a refresh brought nothing, or null. Invalidating settles the same way
+ * whether the refetch worked, failed or is waiting for a connection, so the
+ * catalogue itself has to say.
+ */
+function refreshFailure(queryClient: QueryClient): string | null {
+  const catalogue = queryClient.getQueryState(articleQueries.all().queryKey);
+  if (catalogue?.fetchStatus === 'paused') return STRINGS.NO_INTERNET_CONNECTION;
+  return catalogue?.status === 'error' ? STRINGS.FAILED_TO_LOAD_ARTICLES : null;
+}
+
 export default function ExploreScreen(): JSX.Element {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const tabBarAutoHide = useTabBarAutoHide();
   // The feed used to end on a brand footer whose dimmed ring logo read as a
   // stalled loading spinner under the last rail. It now ends on the same
@@ -99,26 +112,23 @@ export default function ExploreScreen(): JSX.Element {
 
     setIsRefreshing(true);
     mediumFeedback(); // Confirm the committed pull-to-refresh gesture (RN RefreshControl doesn't fire one).
-    try {
-      // Force complete cache invalidation for immediate data update using helpers
-      const baseQueries = articleQueries.invalidateAll(queryClient);
+    // Nothing below rejects: each refetch reports through its own query.
+    // Force complete cache invalidation for immediate data update using helpers
+    const baseQueries = articleQueries.invalidateAll(queryClient);
 
-      // Add user-specific queries if authenticated
-      const userQueries = user?.id
-        ? readingProgressQueries.invalidateAll(queryClient, user.id)
-        : Promise.resolve();
+    // Add user-specific queries if authenticated
+    const userQueries = user?.id
+      ? readingProgressQueries.invalidateAll(queryClient, user.id)
+      : Promise.resolve();
 
-      // Execute all invalidations with error handling for individual failures
-      await Promise.allSettled([baseQueries, userQueries]);
+    await Promise.allSettled([baseQueries, userQueries]);
 
-      // Force new article selection only if refresh was successful
-      setRefreshKey(prev => prev + 1);
-    } catch (error) {
-      void handleError(error instanceof Error ? error : new Error(STRINGS.REFRESH_FAILED));
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, [isRefreshing, queryClient, user]);
+    const failure = refreshFailure(queryClient);
+    if (failure) showToast(failure, undefined, ToastType.ERROR);
+    // A new selection only once there is something new to select from.
+    else setRefreshKey(prev => prev + 1);
+    setIsRefreshing(false);
+  }, [isRefreshing, queryClient, showToast, user]);
 
   const handleRefreshRequest = useCallback(() => {
     void handleRefresh();

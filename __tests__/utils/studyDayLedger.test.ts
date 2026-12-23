@@ -31,7 +31,13 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
-import { mergeStudyDays, readStudyDays, recordStudyDay } from '@/utils/studyDayLedger';
+import {
+  mergeStudyDays,
+  readStudyDays,
+  recordStudyDay,
+  restoreStudyDays,
+  setAsideStudyDays,
+} from '@/utils/studyDayLedger';
 import { toLocalDateString } from '@/utils/dateTimeUtils';
 
 const daysAgo = (count: number): Date => {
@@ -114,5 +120,36 @@ describe('studyDayLedger', () => {
     );
 
     expect(await readStudyDays()).toEqual(new Set(['2026-08-09']));
+  });
+});
+
+describe('a sign-out', () => {
+  const sweep = () => mockStore.delete('study_day_keys');
+
+  test('the learner who comes back gets their days back', async () => {
+    await mergeStudyDays(keysFor(3, 2, 1));
+    await setAsideStudyDays('user-a');
+    sweep();
+    // An interrupted sign-out runs its steps again, with the ledger already gone.
+    await setAsideStudyDays('user-a');
+
+    await restoreStudyDays('user-a');
+    expect(await readStudyDays()).toEqual(keysFor(3, 2, 1));
+    expect([...mockStore.keys()]).toEqual(['study_day_keys']);
+  });
+
+  test('nobody else does', async () => {
+    await mergeStudyDays(keysFor(3, 2, 1));
+    await setAsideStudyDays('user-a');
+    sweep();
+
+    await restoreStudyDays('user-b');
+    expect(await readStudyDays()).toEqual(new Set());
+    await mergeStudyDays(keysFor(0));
+    await setAsideStudyDays('user-b');
+    sweep();
+
+    await restoreStudyDays('user-a');
+    expect(await readStudyDays()).toEqual(keysFor(3, 2, 1));
   });
 });

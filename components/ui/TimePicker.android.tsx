@@ -34,7 +34,6 @@ export function TimePicker({
     <Host colorScheme={colorScheme} seedColor={colors.tint}>
       <TimePickerDialog
         initialDate={todayAt(initialHour, initialMinute).toISOString()}
-        is24Hour
         onDateSelected={handleValueChange}
         onDismissRequest={onClose}
       />

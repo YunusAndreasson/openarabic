@@ -10,11 +10,12 @@
 
 import { renderHook, waitFor, act } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
-import { QueryClient } from '@tanstack/react-query';
+import { onlineManager, QueryClient } from '@tanstack/react-query';
 import React from 'react';
 
 import { createHookTestWrapper, type HookTestWrapper } from '@/__tests__/helpers/hookMocks';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
+import { STRINGS } from '@/constants/strings';
 import { useAddCommonWords } from '@/hooks/practice/useAddCommonWords';
 import { analytics } from '@/services/analytics';
 
@@ -154,6 +155,26 @@ describe('useAddCommonWords', () => {
 
     expect(mockIncrementDailyWordCount).toHaveBeenCalledTimes(1);
     expect(mockIncrementDailyWordCount).toHaveBeenCalledWith({ addedCount: 10 });
+  });
+
+  test('offline, says so instead of spinning on a write that cannot leave', async () => {
+    const { result } = await renderHook(() => useAddCommonWords(), { wrapper });
+    await waitFor(() => expect(result.current.hasWordsAvailable).toBe(true));
+
+    onlineManager.setOnline(false);
+    try {
+      await act(() => result.current.addWords());
+    } finally {
+      onlineManager.setOnline(true);
+    }
+
+    expect(mockShowToast).toHaveBeenCalledWith(
+      STRINGS.NO_INTERNET_CONNECTION,
+      undefined,
+      expect.any(String),
+    );
+    expect(result.current.isLoading).toBe(false);
+    expect(mockAddMultipleRoots).not.toHaveBeenCalled();
   });
 
   test('does not reserve quota when the mutation fails', async () => {

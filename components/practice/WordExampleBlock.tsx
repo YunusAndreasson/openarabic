@@ -100,6 +100,9 @@ const WordExampleBlockComponent = ({
       {canOpen ? (
         <Pressable
           accessibilityLabel={STRINGS.WORD_EXAMPLE_OPEN_A11Y.replace('{title}', article.title)}
+          accessibilityValue={{
+            text: [sentence.arabic, sentence.english].filter(Boolean).join('. '),
+          }}
           accessibilityRole="link"
           style={({ pressed }) => [
             styles.block,

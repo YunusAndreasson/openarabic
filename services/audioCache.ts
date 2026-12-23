@@ -41,10 +41,12 @@ class AudioCacheManager {
   private memoryCache = new Map<string, { path: string; timestamp: number }>();
   private readonly MEMORY_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
   private readonly MAX_MEMORY_CACHE_SIZE = 50; // Limit to prevent unbounded growth
-  // Per-attempt download bounds. Word audio files are ~20-50KB, so these are
-  // generous — their job is to stop a stalled connection from hanging callers
-  // (iOS URLSession would otherwise wait 60s+ before giving up).
-  private readonly DOWNLOAD_TIMEOUT_MS = 15000;
+  // Per-attempt download bounds, there to stop a stalled connection from hanging
+  // callers (iOS URLSession would otherwise wait 60s+ before giving up). A quick
+  // download has a total budget: somebody is waiting for it. A patient one is
+  // given up only once no bytes have arrived for this long. It can be a whole
+  // article, which a fixed limit cut off and started over on a slow connection.
+  private readonly DOWNLOAD_STALL_MS = 15000;
   private readonly QUICK_DOWNLOAD_TIMEOUT_MS = 6000;
   // Track pending downloads to prevent duplicate requests for same file
   private activeLookups = new Set<Promise<unknown>>();
@@ -251,7 +253,7 @@ class AudioCacheManager {
     const cachedFile = new File(this.cacheDir, cacheKey);
 
     const maxRetries = quick ? 0 : 2; // patient: 2 retries = 3 total attempts
-    const timeoutMs = quick ? this.QUICK_DOWNLOAD_TIMEOUT_MS : this.DOWNLOAD_TIMEOUT_MS;
+    const timeoutMs = quick ? this.QUICK_DOWNLOAD_TIMEOUT_MS : this.DOWNLOAD_STALL_MS;
 
     for (let attempt = 0; ; attempt++) {
       if (attempt > 0) await delay(1000 * attempt);
@@ -273,23 +275,34 @@ class AudioCacheManager {
         `${cacheKey}.tmp-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
       );
       const attemptStartedAt = Date.now();
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
 
       try {
         if (!quick) await this.acquireBackgroundDownloadSlot();
         try {
           if (this.privacyCleanup) return url;
+          // Armed only once the transfer is about to start. Armed earlier it
+          // also counted the retry backoff and the wait for a background
+          // slot, so a download queued behind a preload burst could be
+          // aborted before it had sent a byte — and spend every retry that
+          // way. Its reason is not a string, so expo-file-system rejects with
+          // its own AbortError ("The operation was aborted."), which the
+          // retry classification below reads as a network error.
+          const controller = new AbortController();
+          const arm = () => setTimeout(() => controller.abort(), timeoutMs);
+          watchdog = arm();
           await File.downloadFileAsync(url, tempFile, {
             idempotent: true,
-            // Armed only once the transfer is about to start. Armed earlier it
-            // also counted the retry backoff and the wait for a background
-            // slot, so a download queued behind a preload burst could be
-            // aborted before it had sent a byte — and spend every retry that
-            // way. Its reason is not a string, so expo-file-system rejects with
-            // its own AbortError ("The operation was aborted."), which the
-            // retry classification below reads as a network error.
-            signal: AbortSignal.timeout(timeoutMs),
+            signal: controller.signal,
+            ...(!quick && {
+              onProgress: () => {
+                clearTimeout(watchdog);
+                watchdog = arm();
+              },
+            }),
           });
         } finally {
+          clearTimeout(watchdog);
           if (!quick) this.releaseBackgroundDownloadSlot();
         }
 

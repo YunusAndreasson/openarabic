@@ -40,15 +40,15 @@ const HARDEST_RAIL_LIMIT = 10;
  * which this has nothing to do with; owning the query here means a cache write
  * re-renders the rail without the screen having to know why.
  *
- * Renders `null` while loading, on error, and when there are no leeches — the
+ * Renders `null` when there are no leeches, or none loaded yet — the
  * house rule for every section on this tab, which has no skeletons and no empty
  * states. A learner with nothing to revisit should see a reading tab.
  */
 export function HardestWordsSection(): JSX.Element | null {
   const prefetchRootEnrichment = useRootEnrichmentPrefetch();
-  const { leeches, totalCount, isLoading, isError } = useWordsToRevisit();
+  const { leeches, totalCount } = useWordsToRevisit();
 
-  if (isLoading || isError || leeches.length === 0) return null;
+  if (leeches.length === 0) return null;
 
   const shown = leeches.slice(0, HARDEST_RAIL_LIMIT);
 

@@ -116,7 +116,10 @@ export function buildNotificationPlan(input: NotificationPlannerInput): PlannedN
   const plan: PlannedNotification[] = [];
   let lastKeptMs = Number.NEGATIVE_INFINITY;
 
-  for (let dayOffset = 0; dayOffset < SMART_NOTIFICATIONS.HORIZON_DAYS; dayOffset++) {
+  // From yesterday: a time inside quiet hours rolls over to the next morning, so
+  // this morning's reminder is yesterday's slot. Starting from today dropped it
+  // whenever the plan was rebuilt between midnight and then.
+  for (let dayOffset = -1; dayOffset < SMART_NOTIFICATIONS.HORIZON_DAYS; dayOffset++) {
     const slot = slotForDay(now, dayOffset, preferredHour, preferredMinute);
     const slotMs = slot.getTime();
 

@@ -48,11 +48,13 @@ import {
   useRef,
   useState,
 } from 'react';
+import { AppState } from 'react-native';
 
 import { useToast, useVoiceGrading } from '@/components/providers';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { STRINGS } from '@/constants/strings';
 import { useResumeFromBackground } from '@/hooks/app/useResumeFromBackground';
+import { hasLeftTheApp } from '@/lib/voice/appPresence';
 import { forgetMicPermissionRefusal, getMicPermissionStatus } from '@/lib/voice/recording';
 import type { RecordingResult } from '@/lib/voice/recording';
 import type { RootId } from '@/types/branded.types';
@@ -329,6 +331,8 @@ export function useVoiceReview({
   speakNow: () => void;
   /** End a hold-to-talk recording and grade what was captured. */
   stopSpeaking: () => void;
+  /** Close the mic without grading: the learner asked for the answer instead. */
+  abandon: () => void;
   /**
    * Hands-free is genuinely driving THIS card, so the screen may drop the
    * "Speak to answer" button.
@@ -431,6 +435,10 @@ export function useVoiceReview({
    */
   const handsFreeExhaustedRef = useRef<string | null>(null);
   const [handsFreeExhausted, setHandsFreeExhausted] = useState<string | null>(null);
+  const handBackControl = useEffectEvent((): void => {
+    handsFreeExhaustedRef.current = currentWordKey;
+    setHandsFreeExhausted(currentWordKey);
+  });
   /** A manual or automatic request has claimed this card's automatic arm. */
   const autoArmedForKeyRef = useRef<string | null>(null);
   /**
@@ -494,6 +502,8 @@ export function useVoiceReview({
   // have to wait for the mic" report — so it retries a bounded number of times.
   const armFailuresRef = useRef(0);
   const armRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Disowns the attempt in flight, so its outcome is ignored. Set by the arm effect. */
+  const disownRunRef = useRef<(() => void) | null>(null);
 
   // Mirror of `result` so the arm effect's cleanup (which closes over the run
   // that scheduled it) can tell whether a wrong-answer panel is currently
@@ -637,8 +647,7 @@ export function useVoiceReview({
     }
     // A cancelled auto arm still leaves a manual way back into this card.
     if (autoArmedForKeyRef.current === currentWordKey) {
-      handsFreeExhaustedRef.current = currentWordKey;
-      setHandsFreeExhausted(currentWordKey);
+      handBackControl();
     }
   }, [active, voiceEnabled, currentWordKey]);
 
@@ -750,6 +759,9 @@ export function useVoiceReview({
     // opened the window this result came out of.
     handsFreeWindowRef.current = armTriggerRef.current === 'auto';
     let cancelled = false;
+    disownRunRef.current = () => {
+      cancelled = true;
+    };
 
     const run = async () => {
       setPhase('arming');
@@ -831,8 +843,7 @@ export function useVoiceReview({
           logArmFailure('denied');
           // A grant in Settings can revive this same card. Its automatic
           // request was already spent, so leave a manual way to start again.
-          handsFreeExhaustedRef.current = currentWordKey;
-          setHandsFreeExhausted(currentWordKey);
+          handBackControl();
           setMicPermission('denied');
           setPhase('denied');
           return;
@@ -887,8 +898,7 @@ export function useVoiceReview({
         // the only means it offers. Mark it the same way an exhausted window is
         // marked, which hands the manual control back for this one card.
         if (handsFree) {
-          handsFreeExhaustedRef.current = currentWordKey;
-          setHandsFreeExhausted(currentWordKey);
+          handBackControl();
         }
         warningFeedback();
         setPhase('idle');
@@ -927,8 +937,7 @@ export function useVoiceReview({
           durationMs: outcome.result.durationMs,
           gateUsed: outcome.result.gateUsed,
         });
-        handsFreeExhaustedRef.current = currentWordKey;
-        setHandsFreeExhausted(currentWordKey);
+        handBackControl();
         setPhase('idle');
         return;
       }
@@ -1104,6 +1113,7 @@ export function useVoiceReview({
 
     return () => {
       cancelled = true;
+      disownRunRef.current = null;
       // Any dep change while the mic is open tears the recording down here. If
       // we also left `armedForKeyRef` pointing at this card, the effect's very
       // next run would bail on 'already-armed' and the card would sit with a
@@ -1173,6 +1183,12 @@ export function useVoiceReview({
   useEffect(() => {
     if (!active || !handsFree || !voiceEnabled || !micGranted) return;
     if (currentWordKey === 'none' || promptDoneKey !== currentWordKey) return;
+    // The word finished playing to a learner who had already left.
+    if (hasLeftTheApp()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- where they are is not React state
+      handBackControl();
+      return;
+    }
     if (!voice.isReady || !ready) return;
     if (!expected || expected.length === 0) return;
     if (result !== null) return;
@@ -1209,6 +1225,39 @@ export function useVoiceReview({
     resultRef.current = null;
     return true;
   }, [active, result]);
+
+  /**
+   * Close a microphone that is opening or open, for an answer that is not
+   * coming. Synchronous, so playback started in the same tick gets the audio
+   * session at full volume; a state change alone closes it a commit too late.
+   */
+  const abandon = (): void => {
+    if (phaseRef.current !== 'arming' && phaseRef.current !== 'listening') return;
+    disownRunRef.current?.();
+    if (armRetryTimerRef.current !== null) {
+      clearTimeout(armRetryTimerRef.current);
+      armRetryTimerRef.current = null;
+    }
+    armRequestedRef.current = false;
+    armedForKeyRef.current = null;
+    phaseRef.current = 'idle';
+    setPhase('idle');
+    void cancel();
+  };
+
+  // Leaving the app ends the attempt. It used to go on recording whatever was
+  // said near the phone, and grade it.
+  const abandonOnLeaving = useEffectEvent(() => {
+    if (!hasLeftTheApp()) return;
+    if (phaseRef.current === 'arming' || phaseRef.current === 'listening') handBackControl();
+    abandon();
+  });
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'background') abandonOnLeaving();
+    });
+    return () => subscription.remove();
+  }, []);
 
   const accept = useCallback((): void => {
     if (!claimResult()) return;
@@ -1251,6 +1300,14 @@ export function useVoiceReview({
     const ctx = attemptCtxRef.current;
     if (ctx) void logVoiceAttempt({ ...ctx, resolution: 'retry' });
     attemptCtxRef.current = null;
+    // The card was turned over while the panel was up, so its microphone will
+    // not open: go to grading it by hand instead of waiting on one.
+    if (!ready) {
+      phaseRef.current = 'idle';
+      setResult(null);
+      setPhase('idle');
+      return;
+    }
     // Stop the reveal audio (played when the panel appeared) before reopening
     // the mic, so its tail isn't captured by the new recording.
     stopAudioRef.current();
@@ -1278,11 +1335,13 @@ export function useVoiceReview({
    * skip as well as a takeover — the watcher sees the track disappear and
    * settles at zero grace instead of waiting out the clip.
    */
+  const hasExpected = !!expected;
   const speakNow = useCallback((): void => {
     // A mic that is already open (or grading) is not something to take over —
     // re-arming here would throw away audio the learner has already spoken.
     if (!active || micHoldsAudioSession(phaseRef.current)) return;
-    if (!voice.isReady) return;
+    // Without an answer to compare with, the microphone would never open.
+    if (!voice.isReady || !hasExpected) return;
     // Claim the tap before React commits: another press must not cancel and
     // restart the native open already requested by this one.
     const previousPhase = phaseRef.current;
@@ -1314,7 +1373,7 @@ export function useVoiceReview({
     armRequestedRef.current = true;
     armedForKeyRef.current = null;
     setAttempt(a => a + 1);
-  }, [active, currentWordKey, voice.isReady, prewarmPermission]);
+  }, [active, currentWordKey, voice.isReady, hasExpected, prewarmPermission]);
 
   /**
    * Hold released. Only meaningful once the mic is genuinely capturing —
@@ -1336,6 +1395,7 @@ export function useVoiceReview({
     retry,
     speakNow,
     stopSpeaking,
+    abandon,
     // `handsFreeExhausted` is compared against the LIVE key rather than cleared
     // on advance: the marker is a fact about one card, and a card that is no
     // longer showing cannot be the one holding the button open.

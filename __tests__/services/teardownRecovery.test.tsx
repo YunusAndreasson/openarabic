@@ -60,7 +60,7 @@ test('cold sign-out cannot mount private providers during replay or a failed OS 
   );
   expect(mounted).not.toHaveBeenCalled();
   await act(async () => blocked.resolve());
-  const retry = await screen.findByLabelText('Retry');
+  const retry = await screen.findByText('Retry');
   expect(disk.size).toBe(1);
   expect(mounted).not.toHaveBeenCalled();
   await fireEvent.press(retry);

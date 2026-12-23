@@ -6,7 +6,6 @@
  */
 
 export { AnimatedCount } from './AnimatedCount';
-export { AppErrorFallback } from './AppErrorFallback';
 export { BaseCard } from './BaseCard';
 
 export { BottomSheetErrorBoundary } from './BottomSheetErrorBoundary';

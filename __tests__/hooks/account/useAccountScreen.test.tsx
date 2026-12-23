@@ -201,7 +201,6 @@ describe('useAccountScreen', () => {
     await act(() => result.current.handleTimeSet(7, 45));
 
     expect(mockDispatch).toHaveBeenCalledWith(reminderClockSet({ hour: 7, minute: 45 }));
-    expect(result.current.formatReminderTime(7, 5)).toBe('07:05');
   });
 
   test('ending the session cannot leave a private RemoteViews when the Android render worker dies', async () => {

@@ -32,6 +32,8 @@ export interface PressableLikeProps extends Pick<
   hitSlop?: number | Insets;
   disabled?: boolean;
   android_ripple?: PressableAndroidRippleConfig;
+  /** React Native's own pressable only: gesture-handler's drops the feedback of a quick tap. */
+  unstable_pressDelay?: number;
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;

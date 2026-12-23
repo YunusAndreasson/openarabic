@@ -80,6 +80,13 @@ export const ArabicFontSelector = () => {
     setIsSliding(true);
   };
 
+  const handleValueChange = (value: number) => {
+    setLocalFontSize(value);
+    // A screen reader or a keyboard steps the size without ever sliding, and
+    // nothing announces the end of a step.
+    if (!isSliding) setFontSize(value);
+  };
+
   const handleSlidingComplete = (value: number) => {
     setIsSliding(false);
     setFontSize(value);
@@ -120,7 +127,7 @@ export const ArabicFontSelector = () => {
             maximumValue={fontSizeRange.MAX}
             step={fontSizeRange.STEP}
             value={localFontSize}
-            onValueChange={setLocalFontSize}
+            onValueChange={handleValueChange}
             onSlidingStart={handleSlidingStart}
             onSlidingComplete={handleSlidingComplete}
             minimumTrackTintColor={colors.tint}

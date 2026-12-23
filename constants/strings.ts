@@ -1275,7 +1275,6 @@ export const STRINGS = {
   ACTION_FAILED: 'Something went wrong. Try again.',
   SIGN_IN_FAILED: 'Sign in failed',
   ACCOUNT_CREATION_FAILED: 'Account creation failed',
-  REFRESH_FAILED: 'Refresh failed',
   FAILED_TO_LOAD_ARTICLES: "Couldn't load articles. " + tryAgain,
   FAILED_TO_LOAD_ARTICLE: "Couldn't load article. " + tryAgain,
   /**

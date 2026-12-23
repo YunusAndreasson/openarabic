@@ -13,19 +13,17 @@ import { STRINGS } from '@/constants/strings';
 import { useReviewReminder } from '@/hooks/onboarding/useReviewReminder';
 import { useColors } from '@/hooks/theme/useColors';
 import type { FirstReview } from '@/services/firstReview';
-import { todayAt } from '@/utils/dateTimeUtils';
+import { formatTimeOfDay, todayAt } from '@/utils/dateTimeUtils';
 import { getDueWordReviewRoute } from '@/utils/routeBuilders';
 
 const reminderCopy = STRINGS.REVIEW_REMINDER_COPY;
-const time = (date: Date) =>
-  date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 function nextTime(stamp: number) {
   const when = new Date(stamp);
   const day =
     when.toDateString() === new Date().toDateString()
       ? STRINGS.STREAK_CHART_TODAY_LABEL
       : when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  return STRINGS.REMINDER_AROUND(day, time(when));
+  return STRINGS.REMINDER_AROUND(day, formatTimeOfDay(when));
 }
 
 export function ReviewReminderPanel({
@@ -104,7 +102,7 @@ export function ReviewReminderPanel({
               ? STRINGS.REMINDER_SETTINGS_COPY
               : state === 'error'
                 ? STRINGS.REVIEW_REMINDERS_RETRY
-                : reminderCopy(time(preferredTime))}
+                : reminderCopy(formatTimeOfDay(preferredTime))}
           </ThemedText>
         )}
         {state !== 'on' && state !== 'off' && (

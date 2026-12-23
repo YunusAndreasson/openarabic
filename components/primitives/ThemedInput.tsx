@@ -8,6 +8,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { FONTS } from '@/constants/fonts';
 import { LAYOUT, LETTER_SPACING } from '@/constants/layout';
+import { useBoldText } from '@/hooks/theme/useBoldText';
 import { useColors } from '@/hooks/theme/useColors';
 import { controlOutline } from '@/utils/colorUtils';
 
@@ -54,6 +55,7 @@ export function ThemedInput({
   ...props
 }: ThemedInputProps) {
   const colors = useColors();
+  const isBoldText = useBoldText();
   const [isFocused, setIsFocused] = useState(false);
 
   // At rest the border is neutral; focus brings in the tint, an error the error
@@ -70,8 +72,14 @@ export function ThemedInput({
   }, [colors.elevation1, colors.error, colors.text, colors.tint, error, isFocused, multiline]);
 
   const inputStyle = useMemo(
-    () => [styles.input, multiline && styles.inputMultiline, { color: colors.text }, style],
-    [colors.text, multiline, style],
+    () => [
+      styles.input,
+      isBoldText && styles.inputBoldText,
+      multiline && styles.inputMultiline,
+      { color: colors.text },
+      style,
+    ],
+    [colors.text, isBoldText, multiline, style],
   );
 
   const handleFocus = useCallback(
@@ -184,6 +192,7 @@ const styles = StyleSheet.create({
     paddingVertical: LAYOUT.SPACING.MEDIUM,
     textAlignVertical: 'center',
   },
+  inputBoldText: { fontFamily: FONTS.ENGLISH_SEMIBOLD },
   inputMultiline: {
     minHeight: 0,
     paddingVertical: 0,

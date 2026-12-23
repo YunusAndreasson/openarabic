@@ -16,13 +16,14 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { AudioManager } from 'react-native-audio-api';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
@@ -46,6 +47,7 @@ import {
   type SpeechGate,
   type VoiceArmFailureReason,
 } from '@/lib/voice/recording';
+import { hasLeftTheApp } from '@/lib/voice/appPresence';
 import { analytics } from '@/services/analytics';
 import {
   markArmEntered,
@@ -572,7 +574,9 @@ export const VoiceGradingProvider = ({
 
   const openCapture = useCallback(
     async (reopen = false): Promise<void> => {
-      if (holdersRef.current === 0) return;
+      // Nor behind a learner who has left: an interruption can end while they are
+      // away. Their return reopens it.
+      if (holdersRef.current === 0 || hasLeftTheApp()) return;
       return openQueueRef.current.run(reopen ? 'reopen' : 'open', async (): Promise<void> => {
         try {
           // A reopen only ever happens because the input is broken — an
@@ -739,6 +743,9 @@ export const VoiceGradingProvider = ({
         // the learner is producing right now.
         if (capture.isCapturing) return;
         if (playbackOnly === playbackPriorityRef.current) return;
+        // A prompt that finished after the learner left must not open the
+        // microphone behind them. The next tap or prompt takes it back.
+        if (!playbackOnly && hasLeftTheApp()) return;
 
         if (playbackOnly) {
           diagMark('mic.session.toPlayback');
@@ -944,11 +951,43 @@ export const VoiceGradingProvider = ({
    * — unordered, it is the reason the returned-to card came back silent even
    * though the microphone recovered.
    */
-  useResumeFromBackground(() => {
-    if (holdersRef.current === 0) return;
-    diagMark('mic.session.foreground');
-    void reopenCapture();
-  }, enabled);
+  useResumeFromBackground(
+    () => {
+      if (holdersRef.current === 0) return;
+      diagMark('mic.session.foreground');
+      void reopenCapture();
+    },
+    enabled,
+    hasLeftTheApp,
+  );
+
+  /**
+   * Close the microphone when the learner leaves the app mid-review.
+   *
+   * The stream is open for the whole session, and with background audio allowed
+   * the OS keeps it running: a review left behind went on listening, under a lit
+   * microphone indicator. Coming back rebuilds the stream anyway (above).
+   */
+  const closeOnLeaving = useEffectEvent(() => {
+    if (holdersRef.current === 0 || !hasLeftTheApp()) return;
+    const previous = handoffRef.current;
+    const closing = (async () => {
+      await previous?.catch(() => undefined);
+      // Back already, or a prompt has the session and the stream is closed.
+      if (!hasLeftTheApp() || playbackPriorityRef.current) return;
+      diagMark('mic.session.background');
+      abortWindow('not-ready');
+      await capture.close({ releaseSession: true });
+    })();
+    occupyUntilSettled(handoffRef, closing);
+  });
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'background') closeOnLeaving();
+    });
+    return () => subscription.remove();
+  }, []);
 
   // Stop the mic when the user turns the setting off mid-session.
   useEffect(() => {

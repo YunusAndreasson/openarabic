@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -157,10 +157,17 @@ function SeeAllRow({ total }: { total: number }): JSX.Element {
  * file's layout already had to be rebuilt around.
  */
 export default function WordsToRevisitScreen(): JSX.Element {
-  const { leeches, totalCount, isLoading, isError } = useWordsToRevisit();
+  const { leeches, totalCount, isLoading, loadError, retry } = useWordsToRevisit();
   const isTruncated = totalCount > leeches.length;
   const insets = useSafeAreaInsets();
   const [selectedRootId, setSelectedRootId] = useState<RootId | null>(null);
+  // The word view replaces the list, so the list's place is kept here.
+  const scrollY = useRef(0);
+  const [listOffset, setListOffset] = useState({ x: 0, y: 0 });
+  const handleSelect = (rootId: RootId) => {
+    setListOffset({ x: 0, y: scrollY.current });
+    setSelectedRootId(rootId);
+  };
 
   // Android's hardware/gesture back would otherwise close the whole sheet
   // while a word is open inline — this returns to the list first, the same
@@ -190,10 +197,11 @@ export default function WordsToRevisitScreen(): JSX.Element {
 
       <BottomSheetStateHandler
         isLoading={isLoading}
-        isError={isError}
+        isError={!!loadError}
         isEmpty={leeches.length === 0}
         loadingMessage={STRINGS.LOADING_WORDS_TO_REVISIT}
-        errorMessage={STRINGS.FAILED_TO_LOAD_WORDS_TO_REVISIT}
+        errorMessage={loadError}
+        onRetry={retry}
         emptyMessage={STRINGS.WORDS_TO_REVISIT_EMPTY_STATE}
       >
         <ScrollView
@@ -206,6 +214,11 @@ export default function WordsToRevisitScreen(): JSX.Element {
             { paddingBottom: insets.bottom + LAYOUT.SPACING.MEDIUM },
           ]}
           showsVerticalScrollIndicator={false}
+          contentOffset={listOffset}
+          scrollEventThrottle={16}
+          onScroll={event => {
+            scrollY.current = event.nativeEvent.contentOffset.y;
+          }}
         >
           {leeches.map((word, index) => (
             <LeechRow
@@ -215,7 +228,7 @@ export default function WordsToRevisitScreen(): JSX.Element {
               // in which case the rule separates them rather than trailing off
               // before content that isn't there.
               divider={index < leeches.length - 1 || isTruncated}
-              onSelect={setSelectedRootId}
+              onSelect={handleSelect}
             />
           ))}
 

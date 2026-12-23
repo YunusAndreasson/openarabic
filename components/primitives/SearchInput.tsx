@@ -3,7 +3,7 @@ import type { TextInputProps } from 'react-native';
 import { ThemedInput } from '@/components/primitives/ThemedInput';
 import { STRINGS } from '@/constants/strings';
 
-interface SearchInputProps extends Pick<TextInputProps, 'testID'> {
+interface SearchInputProps extends Pick<TextInputProps, 'autoFocus' | 'testID'> {
   /** Also the field's spoken name. */
   placeholder: string;
   value: string;
@@ -15,10 +15,17 @@ interface SearchInputProps extends Pick<TextInputProps, 'testID'> {
  * exactly while there is something to clear. Screens with a native header use
  * `HeaderSearchBar` instead.
  */
-export function SearchInput({ placeholder, value, onChangeText, testID }: SearchInputProps) {
+export function SearchInput({
+  placeholder,
+  value,
+  onChangeText,
+  autoFocus,
+  testID,
+}: SearchInputProps) {
   return (
     <ThemedInput
       accessibilityLabel={placeholder}
+      autoFocus={autoFocus}
       icon="search"
       placeholder={placeholder}
       returnKeyType="search"

@@ -21,6 +21,7 @@ import { handleError, toError } from '@/utils/errorHandling';
 import { isKnownOffline } from '@/utils/network';
 import { isNetworkFailure } from '@/utils/networkErrors';
 import { isSessionActive, mark } from '@/utils/reviewDiagnostics';
+import { startShortSound, type ShortSound } from '@/utils/shortSound';
 import { playTransitionSound } from '@/utils/transitionSound';
 
 // Event constant for playback status updates
@@ -34,6 +35,8 @@ const PLAYBACK_STATUS_UPDATE = 'playbackStatusUpdate';
 export interface AudioPlayOptions {
   skipLoadingState?: boolean;
   isRetry?: boolean;
+  /** Seconds into the track to start from. */
+  startAt?: number;
   /**
    * Cap on waiting for the source to load, overriding the local/remote
    * defaults. The review prompt sets this: a cache download that fails returns
@@ -135,9 +138,12 @@ async function isUnreachableStream(audioUrl: string, error: unknown): Promise<bo
 // `statusIntervalMs`; see play().
 const DEFAULT_UPDATE_INTERVAL_MS = 500;
 
-// Retry only on a subsequent playback request. After two backed-off probes,
-// leave the constructor alone for the rest of this app session.
+// Retry only on a subsequent playback request, and back off to one a minute.
 const CREATION_RETRY_DELAYS_MS = [1_000, 4_000] as const;
+const CREATION_RETRY_MAX_DELAY_MS = 60_000;
+
+// Longest a word clip may hold up the article it plays over, loading included.
+const CLIP_MAX_MS = 8_000;
 
 // How often waitForPlayerReady re-checks `isLoaded`. See the poll in that
 // method for why this is one frame rather than the 50 ms it used to be.
@@ -181,7 +187,12 @@ const RESET_AUDIO_STATUS = {
   error: null,
 } as const satisfies NativeStatusFields;
 
-const INITIAL_STATUS: AudioStatus = { ...RESET_AUDIO_STATUS, currentTrack: null, queue: null };
+const INITIAL_STATUS: AudioStatus = {
+  ...RESET_AUDIO_STATUS,
+  currentTrack: null,
+  queue: null,
+  held: false,
+};
 
 /**
  * The native status as it actually arrives. expo-audio types
@@ -238,6 +249,7 @@ const TRANSPORT_KEYS = [
   // Compared by reference: the object is only replaced when the position in
   // the queue actually changes (see queuePosition).
   'queue',
+  'held',
 ] as const satisfies readonly (keyof AudioStatus)[];
 
 /** Per-subscription options for {@link SimpleAudioService.subscribe}. */
@@ -333,6 +345,22 @@ class SimpleAudioService {
   // pause in that window used to be silently overridden by the deferred
   // player.play() — so every deferred native play checks this first.
   private wantsPlayback = false;
+
+  // Whether the current player's source has loaded, so that a play has begun.
+  private sourceReady = false;
+
+  // Where the current article was when its stream broke off, or null. The dead
+  // player cannot carry on, so resume() starts a new one from here.
+  private interruptedAt: number | null = null;
+
+  // The word sounding over an article, and whether the article carries on
+  // after it.
+  private clip: { sound: ShortSound; resumesArticle: boolean } | null = null;
+
+  // The player that owned the lock screen before the current one. Releasing it
+  // earlier would take the lock-screen entry down between two tracks, and on
+  // Android the foreground service that keeps the queue playing.
+  private retiredPlayer: AudioPlayer | null = null;
 
   // PLAYLIST SUPPORT: Add playlist state management
   private playlist: SourceTrackedAudioTrack[] = [];
@@ -498,11 +526,14 @@ class SimpleAudioService {
         }
       }
 
-      await this.safeActivateAudioSession({
-        location: 'configureAudioSession',
-        playing: false,
-        isPlaylistMode: false,
-      });
+      // The category only. Activating the session is what silences other apps,
+      // and this also runs at launch and on every return to the app, when the
+      // learner may only have come to read over their music. Playing activates.
+      if (this.status.playing) {
+        await this.safeActivateAudioSession({ location: 'configureAudioSession' });
+      } else {
+        this.lastActivationTime = 0; // The next play may not skip it.
+      }
 
       // Set up the AppState listener for background audio handling — once.
       // This method runs again on every return to the foreground, from inside
@@ -601,8 +632,10 @@ class SimpleAudioService {
         try {
           if (nextAppState === 'background' || nextAppState === 'inactive') {
             // App is going to background - ensure audio session stays active
-            // Only attempt if we're actively playing (iOS may reject otherwise)
-            if (this.status.playing || this.isPlaylistMode) {
+            // Only attempt if we're actively playing (iOS may reject otherwise).
+            // A paused queue is not: taking the session back would stop the
+            // music the pause had just let through.
+            if (this.status.playing || this.isAdvancingTrack || isAudioLoading(this.status)) {
               await this.safeActivateAudioSession({
                 location: 'AppState.background',
                 playing: this.status.playing,
@@ -800,9 +833,9 @@ class SimpleAudioService {
     updateIntervalMs = DEFAULT_UPDATE_INTERVAL_MS,
     keepAudioSessionActive = false,
   ): AudioPlayer {
-    // The lock-screen entry is not cleared here — only a real stop does that
-    // (stopInternal). Between tracks the next player takes it over.
-    this.disposeCurrentPlayer();
+    // Between tracks of a queue the next player takes the lock-screen entry
+    // over; a clip that ends the queue never takes it, so it goes now.
+    this.disposeCurrentPlayer({ clearLockScreen: !this.isPlaylistMode });
 
     const playerOptions: AudioPlayerOptions = {
       updateInterval: updateIntervalMs,
@@ -848,6 +881,7 @@ class SimpleAudioService {
   ): Promise<PlayOutcome> {
     const generation = ++this.playGeneration;
     const isSuperseded = (): boolean => generation !== this.playGeneration;
+    this.stopClip();
     if (this.playerCreationBlocked) return 'unplayable';
     const playStartedAt = Date.now();
 
@@ -910,6 +944,7 @@ class SimpleAudioService {
         this.updateStatus({
           ...RESET_AUDIO_STATUS,
           currentTrack: this.currentTrack,
+          currentTime: options.startAt ?? 0,
           isBuffering: true,
         });
       }
@@ -936,6 +971,13 @@ class SimpleAudioService {
         // A newer play()/stop() already disposed our player via
         // createFreshPlayer/stopInternal — nothing of ours is left to clean.
         return 'superseded';
+      }
+      this.sourceReady = true;
+      if (options.startAt) {
+        await player.seekTo(options.startAt).catch(() => {
+          // Starting over beats not starting.
+        });
+        if (isSuperseded()) return 'superseded';
       }
 
       if (!this.wantsPlayback) {
@@ -986,7 +1028,7 @@ class SimpleAudioService {
       this.updateStatus({
         playing: true,
         currentTrack: this.currentTrack,
-        currentTime: 0,
+        currentTime: options.startAt ?? 0,
         duration: 0,
         isLoaded: true,
         isBuffering: false,
@@ -1034,7 +1076,7 @@ class SimpleAudioService {
       if (isUnplayable) {
         const firstFailure = this.creationFailures === 0;
         const delay = CREATION_RETRY_DELAYS_MS[this.creationFailures++];
-        this.nextCreationAttempt = delay === undefined ? Infinity : Date.now() + delay;
+        this.nextCreationAttempt = Date.now() + (delay ?? CREATION_RETRY_MAX_DELAY_MS);
         this.currentTrack = null;
         const firstReport = !this.reportedCreationCauses.has(error.message);
         if (firstReport || firstFailure) {
@@ -1159,7 +1201,7 @@ class SimpleAudioService {
    */
   private async playPlaylistTrack(
     track: SourceTrackedAudioTrack,
-    options: { skipLoadingState?: boolean } = {},
+    options: Pick<AudioPlayOptions, 'skipLoadingState' | 'startAt'> = {},
   ): Promise<PlayOutcome> {
     // The track before this one was a stream that could not arrive. While the
     // device is known to be offline, so would this one be: skip it now rather
@@ -1180,7 +1222,16 @@ class SimpleAudioService {
       if (offline) return 'failure';
     }
 
-    const outcome = await this.playCore(track, options);
+    // The list resolved its tracks when it was built. One that has been cached
+    // since still carries its stream, and offline only the file will play.
+    let { audioUrl } = track;
+    if (track.sourceUrl && isRemoteAudioUrl(audioUrl)) {
+      const generation = this.playGeneration;
+      audioUrl = (await audioCache.getCachedPath(track.sourceUrl)) ?? audioUrl;
+      if (this.playGeneration !== generation) return 'superseded';
+    }
+
+    const outcome = await this.playCore({ ...track, audioUrl }, options);
     if (outcome === 'success') {
       this.consecutivePlaylistFailures = 0;
       return outcome;
@@ -1192,7 +1243,7 @@ class SimpleAudioService {
     }
 
     const { sourceUrl } = track;
-    if (!sourceUrl || sourceUrl === track.audioUrl || isRemoteAudioUrl(track.audioUrl)) {
+    if (!sourceUrl || sourceUrl === audioUrl || isRemoteAudioUrl(audioUrl)) {
       // The failure wasn't served from cache (remote stream / plain local
       // file) — there is nothing to heal.
       return 'failure';
@@ -1404,6 +1455,7 @@ class SimpleAudioService {
     // instead of resurrecting player/status state after this stop.
     this.playGeneration++;
     this.wantsPlayback = false;
+    this.stopClip();
     try {
       // IMMEDIATE FEEDBACK: Update status immediately when stop is called
       this.updateStatus({ playing: false });
@@ -1479,6 +1531,8 @@ class SimpleAudioService {
     const player = this.currentPlayer;
     if (!player || this.currentTrack?.articleId === undefined) return false;
     this.wantsPlayback = false;
+    if (this.clip) this.clip.resumesArticle = false;
+    this.updateStatus({});
     try {
       player.pause();
       return true;
@@ -1510,23 +1564,28 @@ class SimpleAudioService {
    * Never rejects: a failure is reported here and resolves `false`, like play().
    */
   async resume(): Promise<boolean> {
-    const player = this.currentPlayer;
     const track = this.currentTrack;
-    if (!player || track?.articleId === undefined) return false;
+    if (track?.articleId === undefined) return false;
     if (this.status.playbackState === 'ended' || this.isAdvancingTrack) return false;
+    // Before the player check: a retry that failed left no player behind.
+    if (this.interruptedAt !== null) return this.resumeInterrupted(track, this.interruptedAt);
+    const player = this.currentPlayer;
+    if (!player) return false;
 
+    this.stopClip();
     this.wantsPlayback = true;
+    this.updateStatus({});
+    // Still loading: the play waiting on it starts the player.
+    if (!this.sourceReady) return true;
+
     const generation = this.playGeneration;
     try {
-      if (this.audioSessionConfigured) {
-        await this.safeActivateAudioSession({
-          location: 'resume',
-          playing: true,
-          isPlaylistMode: this.isPlaylistMode,
-        });
-      } else {
-        await this.configureAudioSession();
-      }
+      await this.configureAudioSession();
+      await this.safeActivateAudioSession({
+        location: 'resume',
+        playing: true,
+        isPlaylistMode: this.isPlaylistMode,
+      });
       if (generation !== this.playGeneration || player !== this.currentPlayer) return false;
       // Paused again while the session was activating. TypeScript still sees
       // the `true` assigned above; pause() can clear it during the awaits.
@@ -1552,10 +1611,99 @@ class SimpleAudioService {
   }
 
   /**
+   * Hold an article whose stream broke off where it stopped, as a pause the
+   * listener can undo. Left alone the dead player read as "still loading" for
+   * good: the MiniPlayer offered only a Pause that did nothing.
+   */
+  private holdInterrupted(track: EnhancedAudioTrack, nativeMessage: string): void {
+    const wasWanted = this.wantsPlayback;
+    this.interruptedAt = this.status.currentTime;
+    this.wantsPlayback = false;
+    this.stopEventSubscription();
+    this.updateStatus({ playing: false, isLoaded: true, isBuffering: false });
+    if (wasWanted) void this.reportInterrupted(track, new SourceLoadError(nativeMessage));
+  }
+
+  private async reportInterrupted(track: EnhancedAudioTrack, error: Error): Promise<void> {
+    await handleError(error, {
+      toastMessage: STRINGS.AUDIO_PLAY_FAILED,
+      networkFailure: await isUnreachableStream(track.audioUrl, error),
+    });
+  }
+
+  /** Start a broken-off article again from where it stopped, from disk if it has landed there. */
+  private async resumeInterrupted(
+    track: SourceTrackedAudioTrack,
+    position: number,
+  ): Promise<boolean> {
+    const { duration } = this.status;
+    const generation = this.playGeneration;
+    const cached = track.sourceUrl ? await audioCache.getCachedPath(track.sourceUrl) : null;
+    const audioUrl = cached ?? track.audioUrl;
+    const offline = isRemoteAudioUrl(audioUrl) && (await isKnownOffline());
+    if (this.playGeneration !== generation) return false;
+    if (!offline) {
+      this.wantsPlayback = true;
+      const outcome = await this.playPlaylistTrack({ ...track, audioUrl }, { startAt: position });
+      if (outcome === 'success' || outcome === 'superseded') return outcome === 'success';
+      // Still out of reach. Playing dropped the track, so put it back on hold.
+      this.wantsPlayback = false;
+      this.currentTrack = track;
+      this.interruptedAt = position;
+      this.updateStatus({ currentTrack: track, currentTime: position, duration, isLoaded: true });
+      // The player itself could not be built, which playCore has reported.
+      if (outcome === 'unplayable') return false;
+    }
+    await this.reportInterrupted(track, new SourceLoadError('The stream is still unreachable'));
+    return false;
+  }
+
+  /**
+   * Play a word over the article being listened to. The article waits, on a
+   * player of its own, and carries on afterwards if it was playing; play()
+   * would replace it and lose the listener's place.
+   *
+   * Resolves once the clip is over. Never rejects.
+   */
+  async playOverArticle(audioUrl: string): Promise<void> {
+    // A second tap replaces the word, and inherits the article it interrupted.
+    let resumesArticle = this.clip?.resumesArticle ?? false;
+    this.clip?.sound.stop();
+    try {
+      const sound = startShortSound(audioUrl, {
+        maxMs: CLIP_MAX_MS,
+        onReady: () => {
+          if (this.status.playing || isAudioLoading(this.status)) {
+            resumesArticle = this.pause();
+          }
+          clip.resumesArticle = resumesArticle;
+        },
+      });
+      const clip = { sound, resumesArticle };
+      this.clip = clip;
+      await sound.finished;
+      if (this.clip !== clip) return;
+      this.clip = null;
+      if (clip.resumesArticle) await this.resume();
+    } catch (clipError) {
+      this.clip = null;
+      void handleError(clipError, { toastMessage: STRINGS.WORD_AUDIO_PLAY_FAILED });
+      if (resumesArticle) await this.resume();
+    }
+  }
+
+  /** End the word sounding over an article; whatever called this decides what plays next. */
+  private stopClip(): void {
+    const { clip } = this;
+    this.clip = null;
+    clip?.sound.stop();
+  }
+
+  /**
    * Pause the loaded article track, or resume it from where it stopped.
    * "Playing" includes a track still loading, because that is what the
-   * MiniPlayer shows as Pause. Resolves whether the toggle took effect; never
-   * rejects.
+   * MiniPlayer shows as Pause, until it is paused: then the next toggle lets it
+   * start after all. Resolves whether the toggle took effect; never rejects.
    */
   async togglePause(): Promise<boolean> {
     const { status } = this;
@@ -1678,6 +1826,13 @@ class SimpleAudioService {
             }
           }
 
+          // Before the source is ready the play waiting on it owns the failure.
+          const track = this.currentTrack;
+          if (status.error && this.sourceReady && track?.articleId !== undefined) {
+            this.holdInterrupted(track, status.error);
+            return;
+          }
+
           // PLAYLIST SUPPORT: Use native didJustFinish for track completion
           if (this.isPlaylistMode && didJustFinish) {
             // RACE CONDITION GUARD: Prevent duplicate advancement from rapid-fire events
@@ -1797,14 +1952,27 @@ class SimpleAudioService {
    * player down — native reads on a removed SharedObject throw). Otherwise the
    * native AudioPlayer leaks and continues holding the iOS audio session.
    *
-   * `clearLockScreen` is for a real stop only: between tracks the next player
-   * takes the lock-screen entry over (see createFreshPlayer).
+   * remove() only takes the player out of expo-audio's own list. release() is
+   * what frees it: without it each Android player kept its decoder and its media
+   * session until garbage collection, a review card makes two of them, and past
+   * the system's limit per app every later player fails to construct.
+   *
+   * `clearLockScreen` is for the end of a queue: between its tracks the next
+   * player takes the lock-screen entry over (see createFreshPlayer).
    */
   private disposeCurrentPlayer({ clearLockScreen = false } = {}): void {
     const player = this.currentPlayer;
-    if (!player) return;
+    const ownsLockScreen = this.lockScreenActive;
     this.currentPlayer = null;
     this.lockScreenActive = false;
+    this.sourceReady = false;
+    this.interruptedAt = null;
+    // Free once the current player had taken the entry over, or it is going.
+    if (ownsLockScreen || clearLockScreen) {
+      this.releasePlayer(this.retiredPlayer);
+      this.retiredPlayer = null;
+    }
+    if (!player) return;
 
     if (clearLockScreen) {
       try {
@@ -1823,6 +1991,16 @@ class SimpleAudioService {
     } catch {
       // Player remove failed — native side may already be detached
     }
+    if (ownsLockScreen && !clearLockScreen) this.retiredPlayer = player;
+    else this.releasePlayer(player);
+  }
+
+  private releasePlayer(player: AudioPlayer | null): void {
+    try {
+      player?.release();
+    } catch {
+      // Already released by the native side
+    }
   }
 
   /**
@@ -1834,7 +2012,8 @@ class SimpleAudioService {
    */
   private updateStatus(updates: Partial<AudioStatus>): void {
     const previous = this.status;
-    this.status = { ...previous, ...updates, queue: this.queuePosition() };
+    const next = { ...previous, ...updates, queue: this.queuePosition() };
+    this.status = { ...next, held: next.currentTrack !== null && !this.wantsPlayback };
 
     this.notify(this.positionListeners);
 
@@ -1865,6 +2044,7 @@ class SimpleAudioService {
     // GENERATION GUARD: invalidate any in-flight play() so it aborts silently
     // instead of resurrecting state after teardown.
     this.playGeneration++;
+    this.stopClip();
     await this.stopInternal();
 
     // Clear all listeners to prevent memory leaks
@@ -1934,6 +2114,11 @@ export type AudioStatus = NativeStatusFields & {
   currentTrack: EnhancedAudioTrack | null;
   /** Null outside a queue (a single track, a review prompt, a word preview). */
   queue: AudioQueuePosition | null;
+  /**
+   * The app was asked to pause this track, or its stream broke off. Published
+   * because the native player cannot say it of a track that is still loading.
+   */
+  held: boolean;
 };
 
 // Export singleton instance

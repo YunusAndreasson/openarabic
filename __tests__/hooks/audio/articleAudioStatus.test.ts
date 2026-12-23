@@ -22,6 +22,7 @@ const IDLE_STATUS: AudioStatus = {
   didJustFinish: false,
   error: null,
   queue: null,
+  held: false,
 };
 
 const REVIEW_TRACK = {

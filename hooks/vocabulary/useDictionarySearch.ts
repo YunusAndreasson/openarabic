@@ -17,8 +17,13 @@ export function useDictionarySearch(initialQuery: string) {
 
   return {
     input,
-    setInput: (value: string) => setInput(value.slice(0, DICTIONARY_QUERY_MAX_LENGTH)),
-    term: normalized === debounced ? debounced : '',
+    setInput: (value: string) => {
+      setInput(value.slice(0, DICTIONARY_QUERY_MAX_LENGTH));
+      // Clearing the field ends that search; the next one starts from nothing.
+      if (!dictionarySearchTerm(value)) setDebounced('');
+    },
+    /** The term being shown. While typing it trails the field, so results stay up. */
+    term: normalized ? debounced : '',
     isDebouncing: !!normalized && normalized !== debounced,
   };
 }

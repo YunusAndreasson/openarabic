@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { ThemedButton } from '@/components/primitives/ThemedButton';
+import { CenteredTabState } from '@/components/common/CenteredTabState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { LoadingState } from '@/components/common/LoadingState';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { ReviewReminderPanel } from '@/components/practice/ReviewReminderPanel';
 import { Icon } from '@/components/ui/Icon';
@@ -14,6 +16,7 @@ import { fsrsQueries, PRACTICE_DUE_WORDS_LIMIT } from '@/constants/queries';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useResumeFromBackground } from '@/hooks/app/useResumeFromBackground';
+import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
 import { MILLISECONDS_PER_DAY, timestampMs } from '@/utils/dateTimeUtils';
 import { useColors } from '@/hooks/theme/useColors';
 import { leaveFirstReview, resumeFirstReview, type FirstReview } from '@/services/firstReview';
@@ -38,6 +41,7 @@ export function FirstReviewReceipt({
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const colors = useColors();
+  const miniPlayerClearance = useMiniPlayerClearance();
   const size = useAppSelector(selectArabicFontSize);
   const focused = useIsFocused();
   const complete = review?.step === 'complete';
@@ -97,8 +101,20 @@ export function FirstReviewReceipt({
       .catch(() => undefined);
   }, [review, retired]);
   if (review === undefined && error)
-    return <ThemedButton title={STRINGS.PLEASE_TRY_AGAIN} onPress={() => setRetry(n => n + 1)} />;
-  if (review === undefined) return <ActivityIndicator color={colors.tint} />;
+    return (
+      <CenteredTabState>
+        <ErrorState
+          message={STRINGS.FAILED_TO_LOAD_PRACTICE_DATA}
+          onRetry={() => setRetry(n => n + 1)}
+        />
+      </CenteredTabState>
+    );
+  if (review === undefined)
+    return (
+      <CenteredTabState>
+        <LoadingState />
+      </CenteredTabState>
+    );
   if (retired || review?.step !== 'complete' || !review.due || !review.card) return <>{fallback}</>;
   const { word } = review;
   async function backToReader() {
@@ -117,7 +133,11 @@ export function FirstReviewReceipt({
   }
   const panelStyles = getReviewPanelStyles(colors, LAYOUT.SPACING.MEDIUM);
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.page}>
+    <ScrollView
+      style={[styles.screen, { backgroundColor: colors.background }]}
+      contentContainerStyle={[styles.page, { paddingBottom: miniPlayerClearance }]}
+      contentInsetAdjustmentBehavior="automatic"
+    >
       <View style={panelStyles.panel}>
         <View style={panelStyles.title}>
           <Icon name="checkmark-circle" size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} color={colors.tint} />
@@ -164,6 +184,7 @@ export function FirstReviewReceipt({
   );
 }
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   page: { padding: LAYOUT.SPACING.LARGE, gap: LAYOUT.SPACING.MEDIUM },
   dueSummary: {
     flexDirection: 'row',

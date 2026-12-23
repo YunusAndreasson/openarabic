@@ -107,6 +107,18 @@ export function useSmartNotifications(): void {
     }, SYNC_DEBOUNCE_MS);
   });
 
+  /**
+   * Run the waiting sync now. Timers stop in the background, so a learner who
+   * finished a review and left within the debounce kept the old plan, and was
+   * reminded of the words they had just reviewed.
+   */
+  const flushSync = useEffectEvent(() => {
+    if (!timerRef.current) return;
+    clearTimeout(timerRef.current);
+    timerRef.current = null;
+    void runSync('background');
+  });
+
   // Recompute when any planner input changes (includes sign-out → cancel path)
   useEffect(() => {
     if (isAuthLoading) return;
@@ -132,10 +144,15 @@ export function useSmartNotifications(): void {
     if (nextAppState === 'active') {
       void dismissDeliveredSmartNotifications();
       scheduleSync('foreground');
+    } else if (nextAppState === 'background') {
+      flushSync();
     }
   });
 
   useEffect(() => {
+    // A launch is not a change of state, so it needs its own sweep of the tray.
+    // Not in a background launch: nobody has seen those reminders yet.
+    if (AppState.currentState === 'active') void dismissDeliveredSmartNotifications();
     const subscription = AppState.addEventListener('change', handleAppStateChange);
     return () => {
       subscription.remove();

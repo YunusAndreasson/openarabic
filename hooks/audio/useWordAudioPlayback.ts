@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import { STRINGS } from '@/constants/strings';
+import { isArticleAudioActive } from '@/hooks/audio/articleAudioStatus';
 import { useMountSafety } from '@/hooks/common/useMountSafety';
 import { simpleAudioService } from '@/services/audioPlayer';
 import { handleError } from '@/utils/errorHandling';
@@ -50,7 +51,11 @@ export function useWordAudioPlayback(options: UseWordAudioPlaybackOptions = {}) 
         // The word may have left the screen while its audio resolved.
         if (!isMountedRef.current) return;
 
-        await simpleAudioService.play(track);
+        if (isArticleAudioActive(simpleAudioService.getStatus())) {
+          await simpleAudioService.playOverArticle(track.audioUrl);
+        } else {
+          await simpleAudioService.play(track);
+        }
       } catch (error) {
         if (!isMountedRef.current) return;
 

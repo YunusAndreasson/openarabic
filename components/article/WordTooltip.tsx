@@ -72,6 +72,8 @@ const STATIC_STYLES = StyleSheet.create({
 
 const CONTAINER_STYLE = {
   ...STATIC_STYLES.overlay,
+  // Placed by `left` over the word it belongs to, in every phone language.
+  direction: 'ltr' as const,
   zIndex: TOOLTIP_CONSTANTS.Z_INDEX,
 };
 

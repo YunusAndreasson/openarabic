@@ -717,6 +717,39 @@ describe('useArticleScreen Hook', () => {
       );
     });
 
+    test('a restored article records progress again once its sentence has scrolled away', async () => {
+      jest.mocked(useReadingProgress).mockReturnValue({
+        updateProgress: mockUpdateProgress,
+        scheduleProgressUpdate: mockUpdateProgress,
+        isInitialProgressReady: true,
+        initialLastSentenceRead: 5,
+        hadExistingProgressOnMount: true,
+      } as any);
+      const { result } = await renderHook(() =>
+        useArticleScreen({ id: '1', showToast: mockShowToast }),
+      );
+      const show = (...indexes: number[]) =>
+        act(() =>
+          result.current.handleViewableItemsChanged({
+            viewableItems: indexes.map(index => ({ index, isViewable: true, item: {} })),
+          } as any),
+        );
+
+      await act(() => {
+        result.current.scrollViewRef.current = { scrollToIndex: jest.fn() } as any;
+        result.current.handleFlashListLoad();
+      });
+      // The restore itself, revealing what lies below the saved sentence.
+      await show(4, 5, 6);
+      expect(mockUpdateProgress).not.toHaveBeenCalled();
+
+      // A screen reader moves on without a drag.
+      await show(6, 7);
+      expect(mockUpdateProgress).toHaveBeenLastCalledWith(7);
+      await show(7, 8);
+      expect(mockUpdateProgress).toHaveBeenLastCalledWith(8);
+    });
+
     test('handles disableAutoScroll option', async () => {
       jest.mocked(useReadingProgress).mockReturnValue({
         updateProgress: mockUpdateProgress,

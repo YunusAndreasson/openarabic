@@ -13,6 +13,7 @@ import {
   getArabicTextStyle,
   getCompactArabicTextStyle,
 } from '@/constants/layout';
+import { useBoldText } from '@/hooks/theme/useBoldText';
 import { useColors } from '@/hooks/theme/useColors';
 import { useDebouncedArabicFontSize } from '@/hooks/theme/useDebouncedArabicFontSize';
 import { useAppSelector } from '@/store/hooks';
@@ -149,7 +150,6 @@ const BASE_STYLE_MAP = {
   overline: styles.label,
 } as const;
 
-/** Maps semantic weight names to the Inter families bundled in assets/fonts. */
 /**
  * How much wider Inter's "…" is than the one Android makes room for, with some
  * to spare: 1.00em in Bold against 0.67em in the system font.
@@ -202,11 +202,19 @@ function useScaledLineHeight(
   return [style, { lineHeight: scaled }];
 }
 
+/** Maps semantic weight names to the Inter families bundled in assets/fonts. */
 const WEIGHT_FONT_MAP = {
   bold: FONTS.ENGLISH_BOLD,
   normal: FONTS.ENGLISH,
   semibold: FONTS.ENGLISH_SEMIBOLD,
 } as const satisfies Record<NonNullable<ThemedTextProps['weight']>, string>;
+
+/** The next face up, for a reader with Bold Text on. Bold is the heaviest shipped. */
+const HEAVIER_FACE = {
+  [FONTS.ENGLISH]: FONTS.ENGLISH_SEMIBOLD,
+  [FONTS.ENGLISH_SEMIBOLD]: FONTS.ENGLISH_BOLD,
+  [FONTS.ENGLISH_BOLD]: FONTS.ENGLISH_BOLD,
+} as const;
 
 /**
  * ThemedText component provides consistent typography across the app
@@ -321,11 +329,13 @@ function LatinThemedText({
   ...rest
 }: LatinThemedTextProps) {
   const colors = useColors();
+  const isBoldText = useBoldText();
 
   // Memoize style computation to prevent unnecessary recalculations
   const finalStyle = useMemo((): StyleProp<TextStyle> => {
     const textColor = getTextColor(colors, type, colorName, skipDefaultColor);
     const baseStyle = BASE_STYLE_MAP[type] || BASE_STYLE_MAP.body;
+    const face = weight ? WEIGHT_FONT_MAP[weight] : baseStyle.fontFamily;
 
     // No opacity layer: the hierarchy is carried by the ink alone (see
     // DEFAULT_COLOR_BY_TYPE), so a colour handed in through `colorName` or
@@ -333,11 +343,11 @@ function LatinThemedText({
     return [
       baseStyle,
       textColor && { color: textColor },
-      weight && { fontFamily: WEIGHT_FONT_MAP[weight] },
+      (weight || isBoldText) && { fontFamily: isBoldText ? HEAVIER_FACE[face] : face },
       align && { textAlign: align },
       style,
     ].filter(Boolean);
-  }, [colors, colorName, skipDefaultColor, type, weight, align, style]);
+  }, [colors, colorName, isBoldText, skipDefaultColor, type, weight, align, style]);
   const scaledStyle = useScaledLineHeight(finalStyle, rest);
 
   // Text that shrinks to fit is never truncated.

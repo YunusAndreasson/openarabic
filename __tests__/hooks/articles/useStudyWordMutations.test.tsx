@@ -644,8 +644,35 @@ describe('useStudyWordMutations', () => {
       });
 
       await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalled();
+        // One toast, from handleError, which names the connection when that is why.
+        expect(jest.mocked(handleError)).toHaveBeenCalledWith(expect.any(Error), {
+          toastMessage: STRINGS.ERROR_UPDATING_STUDY_LIST,
+        });
       });
+      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(queryClient.getQueryData(['fsrs-words', 'test-user-id'])).toEqual(originalData);
+    });
+
+    test('a removed word leaves the due lists at once, and returns if the removal fails', async () => {
+      const dueKey = ['fsrs-words', 'test-user-id', 'due', { limit: 20 }];
+      const words = [{ root_id: 1 }, { root_id: 2 }];
+      queryClient.setQueryData(['fsrs-words', 'test-user-id'], words);
+      queryClient.setQueryData(dueKey, words);
+      const request = Promise.withResolvers<never>();
+      mockToggleFSRSStudyRoot.mockReturnValue(request.promise);
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
+
+      await act(async () => {
+        result.current.toggleRootMutation.mutate({
+          userId: 'test-user-id',
+          rootId: 1 as RootId,
+          intent: 'remove',
+        });
+      });
+      await waitFor(() => expect(queryClient.getQueryData(dueKey)).toEqual([{ root_id: 2 }]));
+
+      await act(async () => request.reject(new Error('Server error')));
+      await waitFor(() => expect(queryClient.getQueryData(dueKey)).toEqual(words));
     });
   });
 

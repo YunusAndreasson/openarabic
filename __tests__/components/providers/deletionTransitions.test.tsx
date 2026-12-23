@@ -99,7 +99,7 @@ test.each(rows)(
         await controller.retry();
       });
     } else if (phase !== 'idle' && retryRequest) {
-      await fireEvent.press(ui.getByLabelText(STRINGS.RETRY));
+      await fireEvent.press(ui.getByText(STRINGS.RETRY));
     }
 
     const status =
@@ -111,7 +111,7 @@ test.each(rows)(
     if (outcome === 'retry') {
       // Even a second identical network failure leaves both entry points usable.
       if (event === 'transient' || event === 'rpcLost') {
-        await fireEvent.press(ui.getByLabelText(STRINGS.RETRY));
+        await fireEvent.press(ui.getByText(STRINGS.RETRY));
         await waitFor(() => expect(controller.snapshot()).toBe('deletionRetry'));
       }
       const record = await disk.getItem();
@@ -150,13 +150,13 @@ test('public controls stay mounted and repeated taps share an in-flight resend',
       <Text>Sign in</Text>
     </AccountTeardownGate>,
   );
-  const retry = await ui.findByLabelText(STRINGS.RETRY);
+  const retry = await ui.findByText(STRINGS.RETRY);
   await fireEvent.press(retry);
   await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
   await fireEvent.press(ui.getByText('Public reader'));
   expect(read).toHaveBeenCalled();
   expect(ui.getByText('Sign in')).toBeTruthy();
-  await fireEvent.press(ui.getByLabelText(STRINGS.RETRY));
+  await fireEvent.press(ui.getByText(STRINGS.RETRY));
   const joined = controller.retry();
   await act(async () => {
     response.resolve({ event: 'rpcLost', error: new Error('lost response') });

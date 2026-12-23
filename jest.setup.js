@@ -491,6 +491,7 @@ jest.mock('react-native', () => {
 
     // Accessibility settings
     AccessibilityInfo: {
+      isBoldTextEnabled: mockStable(() => Promise.resolve(false)),
       isReduceTransparencyEnabled: mockStable(() => Promise.resolve(false)),
       isReduceMotionEnabled: mockStable(() => Promise.resolve(false)),
       isScreenReaderEnabled: mockStable(() => Promise.resolve(false)),

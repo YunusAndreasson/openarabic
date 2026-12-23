@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useToast } from '@/components/providers';
@@ -120,13 +120,19 @@ export function useAddCommonWords(options?: UseAddCommonWordsOptions): UseAddCom
       options?.onSuccess?.();
     },
     onError: (error: Error) => {
-      void handleError(error);
-      showToast(STRINGS.FAILED_TO_ADD_COMMON_WORDS, undefined, ToastType.ERROR);
+      void handleError(error, { toastMessage: STRINGS.FAILED_TO_ADD_COMMON_WORDS });
     },
   });
 
   return {
-    addWords: () => mutation.mutate(),
+    addWords: () => {
+      // Offline the write would wait, unseen, behind a button that only spins.
+      if (!onlineManager.isOnline()) {
+        showToast(STRINGS.NO_INTERNET_CONNECTION, undefined, ToastType.ERROR);
+        return;
+      }
+      mutation.mutate();
+    },
     isLoading: mutation.isPending,
     isSuccess: mutation.isSuccess,
     isError: mutation.isError,

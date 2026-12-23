@@ -10,11 +10,12 @@
 import { render } from '@testing-library/react-native';
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { BottomSheetHeader } from '@/components/common/BottomSheetHeader';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { FONTS } from '@/constants/fonts';
 import { BODY_TEXT_METRICS, LAYOUT } from '@/constants/layout';
 
 // Use shared mock factories from componentMocks.tsx
@@ -49,6 +50,32 @@ describe('ThemedText', () => {
     jest.clearAllMocks();
     mockHookCalls.arabicFontSize = 0;
     mockHookCalls.store = 0;
+  });
+
+  describe('Bold Text on iOS', () => {
+    // iOS thickens its own typeface and leaves a bundled one alone.
+    test.each([
+      ['body', undefined, FONTS.ENGLISH_SEMIBOLD],
+      ['bodyBold', undefined, FONTS.ENGLISH_BOLD],
+      ['heading1', undefined, FONTS.ENGLISH_BOLD],
+      ['body', 'semibold', FONTS.ENGLISH_BOLD],
+    ] as const)('%s with weight %s takes the next face up', async (type, weight, face) => {
+      jest.mocked(AccessibilityInfo.isBoldTextEnabled).mockResolvedValueOnce(true);
+      const { findByText } = await render(
+        <ThemedText type={type} weight={weight}>
+          Teaching
+        </ThemedText>,
+      );
+
+      const text = await findByText('Teaching');
+      expect(StyleSheet.flatten(text.props.style).fontFamily).toBe(face);
+    });
+
+    test('keeps the designed face without it', async () => {
+      const { getByText } = await render(<ThemedText type="body">Teaching</ThemedText>);
+
+      expect(StyleSheet.flatten(getByText('Teaching').props.style).fontFamily).toBe(FONTS.ENGLISH);
+    });
   });
 
   describe('Truncated text on Android', () => {

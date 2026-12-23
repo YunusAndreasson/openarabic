@@ -68,6 +68,22 @@ describe('SettingsCard', () => {
   });
 
   describe('Right Side Variants', () => {
+    test('a switch is announced with the line under its label', async () => {
+      const { getByLabelText } = await render(
+        <SettingsCard
+          icon="mic"
+          label="Speak the answer"
+          subtitle="Downloading 43%"
+          rightType="toggle"
+          toggleValue
+          onToggleChange={mockOnToggleChange}
+        />,
+      );
+      expect(getByLabelText('Speak the answer. Downloading 43%').props.accessibilityRole).toBe(
+        'switch',
+      );
+    });
+
     test('renders a chevron for rightType="chevron"', async () => {
       const { getByTestId } = await render(
         <SettingsCard icon="settings" label="Settings" rightType="chevron" onPress={mockOnPress} />,

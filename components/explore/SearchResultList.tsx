@@ -32,6 +32,9 @@ const styles = StyleSheet.create({
 
 // Stable at module scope: FlashList v2 re-renders every visible cell when a
 // list callback's identity changes.
+// Refining a query re-ranks the rows. Holding the old first row in place would
+// scroll the new best matches out of view above it.
+const DISABLED_SCROLL_ANCHORING = { disabled: true };
 const keyExtractor = (item: ArticleSearchResult) => `search-${item.article.id}`;
 
 interface SearchResultListProps {
@@ -137,6 +140,7 @@ export const SearchResultList = ({
         data={results}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
+        maintainVisibleContentPosition={DISABLED_SCROLL_ANCHORING}
         ListHeaderComponent={ListHeaderComponent}
         ListEmptyComponent={ListEmptyComponent}
         contentContainerStyle={listContentStyle}

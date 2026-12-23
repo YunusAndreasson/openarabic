@@ -13,7 +13,15 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  AppState,
+  Linking,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
@@ -39,6 +47,7 @@ import {
 import { useVoiceGrading } from '@/components/providers';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { QWEN_MODEL_ID, PARAKEET_MODEL_ID } from '@/constants/voiceModel';
+import { askForMicPermissionAgain } from '@/lib/voice/recording';
 import { analytics } from '@/services/analytics';
 import { useVoiceModel } from '@/hooks/voice/useVoiceModel';
 import { allowMeteredVoiceModelDownload } from '@/services/voiceModelStore';
@@ -519,6 +528,7 @@ function ReviewContent({
     retry: voiceRetry,
     speakNow: voiceSpeakNow,
     stopSpeaking: voiceStopSpeaking,
+    abandon: voiceAbandon,
     handsFreeActive,
     micDenied,
   } = useVoiceReview({
@@ -691,9 +701,33 @@ function ReviewContent({
 
   // A refused microphone no longer turns the feature off, so it needs somewhere
   // to go. Same escape hatch the account screen uses for its own permissions.
+  // Android can put its own dialog up once more; only then is Settings the way.
   const handleEnableMicrophone = useCallback(() => {
-    void Linking.openSettings();
+    void askForMicPermissionAgain()
+      .catch(() => false)
+      .then(asked => (asked ? undefined : Linking.openSettings()));
   }, []);
+
+  // The microphone goes first: the answer is spoken in the same tick, and would
+  // otherwise play at call volume into a recording nobody wants any more.
+  const handleReveal = () => {
+    voiceAbandon();
+    revealAnswer();
+  };
+
+  // What the recognizer heard, under the answer. It is evidence for the three
+  // choices in the band below and a miss must never be graded without it — it
+  // just no longer needs a reserved line in the band to be shown.
+  const heardCaption = voiceShowResult
+    ? voiceResult.heard.length > 0
+      ? STRINGS.VOICE_RESULT_HEARD_TEMPLATE(voiceResult.heard)
+      : STRINGS.VOICE_RESULT_NOT_HEARD
+    : undefined;
+  // Otherwise the buttons change under a screen reader without a word. The
+  // microphone is closed by now, and the answer has its own recording.
+  useEffect(() => {
+    if (heardCaption) AccessibilityInfo.announceForAccessibility(heardCaption);
+  }, [heardCaption]);
   const indicatorState = voiceActive ? voiceIndicatorState(voicePhase) : null;
 
   // Replay is the word itself now, on both faces — offered whenever the
@@ -834,7 +868,7 @@ function ReviewContent({
           // band either way.
           wordType={currentExample?.wordType}
           revealed={revealed}
-          onReveal={revealAnswer}
+          onReveal={handleReveal}
           onReplayAudio={() => void handleReplayAudio()}
           // While the mic holds the session the word takes the tap and does
           // nothing. It used to take no press at all, so the tap fell through to
@@ -850,17 +884,7 @@ function ReviewContent({
           // its own `answer` there rather than the screen passing a second copy
           // of the same string.
           discloseAnswer={voiceShowResult && voiceResult.heard.length > 0}
-          // What the recognizer heard, under that answer. It is evidence for
-          // the three choices in the band below and a miss must never be
-          // graded without it — it just no longer needs a reserved line in
-          // the band to be shown.
-          discloseCaption={
-            voiceShowResult
-              ? voiceResult.heard.length > 0
-                ? STRINGS.VOICE_RESULT_HEARD_TEMPLATE(voiceResult.heard)
-                : STRINGS.VOICE_RESULT_NOT_HEARD
-              : undefined
-          }
+          discloseCaption={heardCaption}
           questionSlot={
             indicatorState ? (
               <VoiceListeningIndicator state={indicatorState} level={voice.micLevel} />
@@ -1056,7 +1080,7 @@ function ReviewContent({
                     color={colors.text}
                     variant={voiceMode || handsFreeActive ? 'quiet' : 'primary'}
                     disabled={isUpdating}
-                    onPress={revealAnswer}
+                    onPress={handleReveal}
                   />
                   {voiceMode ? (
                     <VoiceAnswerButton

@@ -45,7 +45,8 @@ import interRegular from '@/assets/fonts/Inter-Regular.ttf';
 import interSemiBold from '@/assets/fonts/Inter-SemiBold.ttf';
 import interBold from '@/assets/fonts/Inter-Bold.ttf';
 import { AudioErrorBoundary, GlobalMiniPlayer } from '@/components/audio';
-import { AppErrorFallback, ScreenErrorFallback } from '@/components/common';
+import { ScreenErrorFallback } from '@/components/common';
+import { RootErrorFallback } from '@/components/common/RootErrorFallback';
 import { AlertDialogHost } from '@/components/ui/AlertDialog';
 import { TabSheetHost } from '@/components/ui/TabSheet';
 import {
@@ -240,9 +241,9 @@ registerAccountStorageReset(async deletedOwner => {
 // first real NetInfo signal arrives, and that arrives asynchronously — a
 // cold start reliably wins this race, restoring and resuming before the
 // bridge round trip resolves. Resuming against that stale "online" default
-// on a connection that isn't genuinely up yet fails the mutation outright,
-// and with `gcTime: 0` on mutations it is garbage-collected the moment it
-// settles — gone before the real connection comes up moments later. A fresh,
+// on a connection that isn't genuinely up yet fails the mutation outright, and a
+// failed mutation is never resumed: the write is gone before the real
+// connection comes up moments later. A fresh,
 // awaited check closes that window; if it turns out we're still offline the
 // mutation simply stays paused, exactly as intended.
 const resumePausedMutationsOnRestore = (): void => {
@@ -265,22 +266,7 @@ const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 // Initialize Sentry with production config
 Sentry.init({
   dsn: sentryDsn,
-  integrations: [
-    navigationIntegration,
-    Sentry.feedbackIntegration({
-      // User-friendly configuration for issue reporting
-      colorScheme: 'system', // Match app theme (light/dark)
-      enableScreenshot: false, // Disable screenshot for now (troubleshooting)
-      isEmailRequired: false, // Email is optional (we can pre-fill from auth)
-      isNameRequired: false, // Name is optional
-      showEmail: true, // Show email field
-      showName: true, // Show name field
-      formTitle: 'Report an Issue',
-      submitButtonLabel: 'Send Report',
-      messagePlaceholder: STRINGS.FEEDBACK_PLACEHOLDER,
-      // Additional context (user email, app version, etc.) will be added via setContext() when widget opens
-    }),
-  ],
+  integrations: [navigationIntegration],
   // Only enable if a DSN is available, and never in development: a dev build
   // reports against the same project as the store build, so a Fast Refresh
   // artifact on the workstation emulator lands in the issue list next to real
@@ -726,10 +712,6 @@ function AppContent() {
   );
 }
 
-interface FallbackProps {
-  readonly error: unknown;
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -747,13 +729,6 @@ const AudioOverlays = memo(function AudioOverlays() {
   );
 });
 
-const ErrorFallback = memo(function ErrorFallback({ error }: FallbackProps) {
-  useEffect(() => {
-    SplashScreen.hide();
-  }, []);
-  return <AppErrorFallback error={error} showDetails roomy />;
-});
-
 // No route or fixture imports in release bundles.
 const DesignPreview =
   __DEV__ && process.env.NODE_ENV !== 'test'
@@ -761,7 +736,9 @@ const DesignPreview =
     : null;
 
 const PERSIST_GATE_LOADING = <View />;
-const renderSentryFallback = ({ error }: FallbackProps) => <ErrorFallback error={error} />;
+const renderSentryFallback = (caught: { resetError: () => void }) => (
+  <RootErrorFallback resetError={caught.resetError} />
+);
 
 export default Sentry.wrap(function RootLayout() {
   return (

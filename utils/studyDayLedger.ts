@@ -1,4 +1,6 @@
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { STORAGE_KEYS, scopedKey } from '@/constants/storageKeys';
 import { createJsonStore } from '@/utils/createJsonStore';
 import { toLocalDateString } from '@/utils/dateTimeUtils';
 
@@ -45,15 +47,18 @@ function isDayKey(value: unknown): value is string {
 // this with the server-derived set, so a failure degrades to today's
 // behaviour rather than blanking the streak — and a missed write costs one
 // day of ledger history, which the server-derived set still covers.
-const ledgerStore = createJsonStore<Set<string>>({
-  key: STORAGE_KEYS.STUDY_DAYS,
-  decode: raw => (Array.isArray(raw) ? new Set(raw.filter(isDayKey)) : null),
-  empty: () => new Set(),
-  onReadError: () => new Set(),
-  // Stored as a sorted array, as it always has been.
-  encode: days => [...days].sort(),
-  report: false,
-});
+const createDayStore = (key: string) =>
+  createJsonStore<Set<string>>({
+    key,
+    decode: raw => (Array.isArray(raw) ? new Set(raw.filter(isDayKey)) : null),
+    empty: () => new Set(),
+    onReadError: () => new Set(),
+    // Stored as a sorted array, as it always has been.
+    encode: days => [...days].sort(),
+    report: false,
+  });
+
+const ledgerStore = createDayStore(STORAGE_KEYS.STUDY_DAYS);
 
 /** Every study day this device has recorded; an empty set on any read or parse failure. */
 export function readStudyDays(): Promise<Set<string>> {
@@ -96,4 +101,30 @@ export async function mergeStudyDays(derived: Set<string>): Promise<Set<string>>
   if (merged.size > stored.size) await ledgerStore.write(merged);
 
   return merged;
+}
+
+export const keptStudyDaysKey = (owner: string): string =>
+  scopedKey(STORAGE_KEYS.STUDY_DAYS_KEPT, owner);
+
+/**
+ * Put the ledger aside under its owner's name before the shared key is swept.
+ *
+ * The shared key must go when the learner does, or the next account reads it as
+ * its own. But nothing else can rebuild it, so without this a sign-out — or a
+ * session that expired by itself — took the streak with it.
+ */
+export async function setAsideStudyDays(owner: string): Promise<void> {
+  const days = await readStudyDays();
+  if (days.size === 0) return; // Nothing to add, or an interrupted sign-out running again.
+  const store = createDayStore(keptStudyDaysKey(owner));
+  await store.write(days.union(await store.read()));
+}
+
+/** Give a returning learner their ledger back. The copy stays until the ledger has it. */
+export async function restoreStudyDays(owner: string): Promise<void> {
+  const key = keptStudyDaysKey(owner);
+  const kept = await createDayStore(key).read();
+  if (kept.size === 0) return;
+  await mergeStudyDays(kept);
+  if (kept.isSubsetOf(await readStudyDays())) await AsyncStorage.removeItem(key);
 }

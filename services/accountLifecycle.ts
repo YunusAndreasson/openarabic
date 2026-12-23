@@ -17,6 +17,7 @@ import { clearWordWidget } from '@/services/widgets/publish';
 import { submitPublicWidget } from '@/services/widgets/publicHost';
 import { handleError } from '@/utils/errorHandling';
 import { resetNotificationPromptState } from '@/utils/notificationPromptStorage';
+import { keptStudyDaysKey, setAsideStudyDays } from '@/utils/studyDayLedger';
 
 let resetApplicationState: ((deletedOwner?: string) => Promise<void>) | undefined;
 export function registerAccountStorageReset(reset: (deletedOwner?: string) => Promise<void>) {
@@ -59,7 +60,10 @@ export const accountTeardown = createAccountTeardown(
       resetNotificationPromptState();
       await readerSave.clearOwner(owner);
       await purgeReminderDetail(owner);
-      await AsyncStorage.multiRemove(accountOwnedStorageKeys(owner));
+      // The learner may sign back in, and only this device knows their streak.
+      const keeps = mode === 'delete' ? null : keptStudyDaysKey(owner);
+      if (keeps) await setAsideStudyDays(owner);
+      await AsyncStorage.multiRemove(accountOwnedStorageKeys(owner).filter(key => key !== keeps));
       await AsyncStorage.removeItem(STORAGE_KEYS.LAST_SIGNED_IN_USER);
       await audioCache.clearLearnerCache();
       await purgeVoiceHotwords();

@@ -12,6 +12,7 @@ import { useDailyWordLimitSummary } from '@/hooks/account';
 import { useVoiceModel } from '@/hooks/voice/useVoiceModel';
 import { deleteVoiceModel } from '@/services/voiceModelStore';
 import { voiceReadiness } from '@/utils/voiceReadiness';
+import { formatTimeOfDay, todayAt } from '@/utils/dateTimeUtils';
 import { fillTemplate } from '@/utils/fillTemplate';
 import { useAppDispatch, useAppSelectorShallow } from '@/store/hooks';
 import {
@@ -34,7 +35,6 @@ interface PracticeSectionProps {
   /** Toggle smart reminders (requests the OS permission) */
   onReminderToggle: (enabled: boolean) => void;
   reminderTime: ReminderTime;
-  formatReminderTime: (hour: number, minute: number) => string;
 }
 
 /**
@@ -50,13 +50,7 @@ interface PracticeSectionProps {
  * relevant.
  */
 export const PracticeSection = memo<PracticeSectionProps>(
-  ({
-    onDailyWordLimitPress,
-    onReminderTimePress,
-    onReminderToggle,
-    reminderTime,
-    formatReminderTime,
-  }) => {
+  ({ onDailyWordLimitPress, onReminderTimePress, onReminderToggle, reminderTime }) => {
     const dispatch = useAppDispatch();
     const voice = useVoiceGrading();
     const model = useVoiceModel();
@@ -240,7 +234,7 @@ export const PracticeSection = memo<PracticeSectionProps>(
             icon="time-outline"
             label={STRINGS.REMINDER_TIME}
             rightType="text-chevron"
-            rightText={formatReminderTime(reminderTime.hour, reminderTime.minute)}
+            rightText={formatTimeOfDay(todayAt(reminderTime.hour, reminderTime.minute))}
             onPress={onReminderTimePress}
           />
         )}

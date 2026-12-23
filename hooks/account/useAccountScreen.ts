@@ -21,7 +21,6 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { reminderClockSet, remindersToggled } from '@/store/settingsSlice';
 import { ToastType } from '@/types/enums';
 import { formatBytes } from '@/utils/cacheUtils';
-import { format24HourTime } from '@/utils/dateTimeUtils';
 import { handleError } from '@/utils/errorHandling';
 import { fillTemplate } from '@/utils/fillTemplate';
 import { lightFeedback } from '@/utils/haptics';
@@ -94,15 +93,20 @@ export const useAccountScreen = () => {
                 publicArticleCache.clear();
                 setCacheSize(0);
 
-                // Drop every cached query — but only the queries. A paused
-                // mutation is a write the server has not seen yet (an offline
-                // review grade, a word saved on the train), and `clear()`
-                // empties the mutation cache too, discarding it for good.
-                queryClient.removeQueries();
+                // Drop every cached query nothing on screen is using — but only
+                // the queries. A paused mutation is a write the server has not
+                // seen yet (an offline review grade, a word saved on the
+                // train), and `clear()` empties the mutation cache too,
+                // discarding it for good.
+                //
+                // The tabs stay mounted behind this one. Removing a query under
+                // them cut them off from every later update, so theirs are
+                // refreshed in place.
+                queryClient.removeQueries({ type: 'inactive' });
+                void queryClient.invalidateQueries({ type: 'active' });
 
-                // Overwrite the persisted copy with what is left: no queries,
-                // and those pending writes, so they still resume after a
-                // restart.
+                // Overwrite the persisted copy with what is left, including
+                // those pending writes, so they still resume after a restart.
                 await flushPersistedQueryCache(queryClient);
 
                 // No success dialog: the row's own size line already turns
@@ -273,7 +277,6 @@ export const useAccountScreen = () => {
 
   return {
     reminderTime,
-    formatReminderTime: format24HourTime,
     showTimePicker,
     handleTimePickerOpen,
     handleTimePickerClose,

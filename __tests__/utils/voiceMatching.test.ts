@@ -281,6 +281,26 @@ describe('voiceMatching', () => {
       expect(r.method).toBe('hallucination');
     });
 
+    it.each([
+      ['you', 'you'],
+      ['Thank you.', 'thank you'],
+      ['bye', 'hello / bye'],
+    ])('credits %s in full on a card that means exactly that', (spoken, expected) => {
+      const r = matchSingleWord({ spoken, expected });
+      expect(r.credit).toBe('known');
+      expect(r.method).toBe('exact');
+    });
+
+    it('credits a stock phrase that is another gloss of the word', () => {
+      const r = matchSingleWord({
+        spoken: 'thanks',
+        expected: 'gratitude',
+        alternates: ['thanks'],
+      });
+      expect(r.credit).toBe('vague');
+      expect(r.method).toBe('corpus');
+    });
+
     it('flags empty transcript', () => {
       const r = matchSingleWord({ spoken: '   ', expected: 'mercy' });
       expect(r.matched).toBe(false);

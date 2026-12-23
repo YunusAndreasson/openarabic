@@ -32,10 +32,10 @@ import { Spinner } from '@/components/ui';
 import { LAYOUT, getCompactArabicFontSize } from '@/constants/layout';
 import { dictionaryQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
-import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import { useDictionaryWordSave } from '@/hooks/vocabulary/useDictionaryWordSave';
 import { useColors } from '@/hooks/theme/useColors';
 import { useResetWordProgress, useSentencesByWord } from '@/hooks/vocabulary';
+import { useRemoveWord } from '@/hooks/vocabulary/useRemoveWord';
 import { useSavedWordDetail } from '@/hooks/vocabulary/useSavedWordDetail';
 import type { SentenceArticle } from '@/services/sentences';
 import type { RootId } from '@/types/branded.types';
@@ -47,7 +47,6 @@ import {
 import { firstLoadError } from '@/utils/firstLoadError';
 import { useRootIdParam } from '@/utils/routeParams';
 import { getWordUsage, type WordForm } from '@/utils/wordUsage';
-import { showAlert } from '@/utils/showAlert';
 
 const SENTENCE_EXAMPLES_LIMIT = 5;
 
@@ -118,7 +117,7 @@ function DictionaryWordDetail({
   // wrap across two lines, and at hero size two would fill the screen.
   const formFontSize = getCompactArabicFontSize(readingFontSize);
 
-  const { handleRootPress } = useStudyWordMutations();
+  const confirmRemove = useRemoveWord();
   const { confirmReset } = useResetWordProgress();
 
   const {
@@ -140,28 +139,8 @@ function DictionaryWordDetail({
 
   const handleRemove = useCallback(() => {
     if (!word) return;
-    const wordRootId = word.root_id;
-    showAlert(
-      STRINGS.REMOVE_WORD_TITLE,
-      STRINGS.REMOVE_WORD_CONFIRM,
-      [
-        { text: STRINGS.CANCEL, style: 'cancel' },
-        {
-          text: STRINGS.REMOVE,
-          style: 'destructive',
-          onPress: () => {
-            // Explicit intent, so a stale cache can never turn this into a
-            // re-add. The optimistic cache update removes the word at once; a
-            // failure reverts it and is reported once, by the mutation's own
-            // onError (toast and Sentry).
-            void handleRootPress(wordRootId, 'remove');
-            router.back();
-          },
-        },
-      ],
-      { cancelable: true },
-    );
-  }, [word, handleRootPress, router]);
+    confirmRemove(word.root_id, () => router.back());
+  }, [word, confirmRemove, router]);
 
   if (publicEntry ? !entry : !word) {
     const isLoading = publicEntry ? entryQuery.isLoading : saved.isLoading;

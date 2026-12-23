@@ -147,7 +147,14 @@ export function createReaderSaveJournal(
         // else owned, met while signed out, is left over from an ended session
         // and would swallow every guest save from here on.
         if (old?.owner && !owner && old.phase === 'auth') return old;
-        if (old?.owner && old.owner === owner && old.phase === 'ready')
+        // The same word again joins the save in flight. A different one takes
+        // over the journal; the save in flight finishes on its own.
+        if (
+          old?.owner &&
+          old.owner === owner &&
+          old.phase === 'ready' &&
+          old.word.rootId === word.rootId
+        )
           return old.keepReading ? { ...old, keepReading: false } : old;
         return {
           version: 1,

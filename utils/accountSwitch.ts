@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { STORAGE_KEYS, sharedAccountStorageKeys } from '@/constants/storageKeys';
 import { resetNotificationPromptState } from '@/utils/notificationPromptStorage';
+import { restoreStudyDays, setAsideStudyDays } from '@/utils/studyDayLedger';
 
 import { createSerialQueue } from '@/utils/createSerialQueue';
 
@@ -24,12 +25,14 @@ export function claimDeviceForAccount(userId: string): Promise<boolean> {
 
     const switched = previousUserId !== null;
     if (switched) {
+      await setAsideStudyDays(previousUserId);
       await AsyncStorage.multiRemove(sharedAccountStorageKeys());
       // The one module that caches a removed key in memory. Left alone, it kept
       // serving the previous account's prompt state and wrote it back under the
       // new account at the next update.
       resetNotificationPromptState();
     }
+    await restoreStudyDays(userId);
     await AsyncStorage.setItem(STORAGE_KEYS.LAST_SIGNED_IN_USER, userId);
     return switched;
   });

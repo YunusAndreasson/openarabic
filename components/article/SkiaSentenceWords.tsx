@@ -562,6 +562,9 @@ export function SkiaSentenceWords(props: SkiaSentenceWordsProps) {
 
 const styles = StyleSheet.create({
   wordsContainer: {
+    // On a phone set to a right-to-left language, `left` would mean the right
+    // edge: the targets would mirror away from the words drawn under them.
+    direction: 'ltr',
     minHeight: LAYOUT.SPACING.XLARGE * 1.5,
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     paddingTop: 0, // No gap - English and Arabic belong together

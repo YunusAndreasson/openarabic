@@ -11,7 +11,7 @@ describe('playTransitionSound', () => {
   const player = {
     play: jest.fn(),
     remove: jest.fn(),
-    volume: 0,
+    release: jest.fn(),
     addListener: jest.fn((_event: string, listener: StatusListener) => {
       emit = listener;
       return subscription;
@@ -25,7 +25,6 @@ describe('playTransitionSound', () => {
     // Timers under the test's control; setImmediate stays real for flush().
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
     emit = () => undefined;
-    player.volume = 0;
     player.addListener.mockImplementation((_event: string, listener: StatusListener) => {
       emit = listener;
       return subscription;
@@ -47,7 +46,6 @@ describe('playTransitionSound', () => {
       expect.objectContaining({ keepAudioSessionActive: true }),
     );
     expect(player.play).toHaveBeenCalledTimes(1);
-    expect(player.volume).toBe(1);
 
     emit({ didJustFinish: true });
     await done;
@@ -72,6 +70,8 @@ describe('playTransitionSound', () => {
     expect(jest.getTimerCount()).toBe(0);
     expect(subscription.remove).toHaveBeenCalled();
     expect(player.remove).toHaveBeenCalledTimes(1);
+    // What frees Android's player and its media session.
+    expect(player.release).toHaveBeenCalledTimes(1);
   });
 
   test('gives up after two seconds when no finish event arrives', async () => {

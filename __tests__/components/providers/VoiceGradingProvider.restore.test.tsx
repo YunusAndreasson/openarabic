@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { AudioManager } from 'react-native-audio-api';
 
 import {
@@ -30,6 +31,7 @@ jest.mock('@/lib/voice/recording', () => ({
   MicPermissionDeniedError: class extends Error {},
   VoiceCaptureSession: jest.fn(),
   ensureMicPermission: jest.fn(),
+  isMicPermissionPending: () => false,
 }));
 
 let streamOpen: boolean;
@@ -502,5 +504,43 @@ describe('meterLevel', () => {
     expect(after.level).toBeCloseTo(Math.sqrt(0.025 / 0.0985));
     // A silent room's noise is not amplified into a meter that claims speech.
     expect(meterLevel(0.001, 0)).toEqual({ level: Math.sqrt(0.001 / 0.02), peak: 0.02 });
+  });
+});
+
+describe('leaving the app', () => {
+  afterEach(() => {
+    Object.assign(AppState, { currentState: 'active' });
+  });
+
+  async function leave() {
+    Object.assign(AppState, { currentState: 'background' });
+    await act(async () => {
+      for (const [event, listener] of jest.mocked(AppState.addEventListener).mock.calls) {
+        if (event === 'change') listener('background');
+      }
+    });
+  }
+
+  test('closes the open stream and gives the audio session back', async () => {
+    const { result } = await reviewAfterPrompt();
+    await act(async () => result.current.setPlaybackPriority(false));
+    expect(result.current.isMicStreamOpen()).toBe(true);
+    events.length = 0;
+
+    await leave();
+
+    expect(events).toEqual(['release:start', 'release:end']);
+    expect(result.current.isMicStreamOpen()).toBe(false);
+  });
+
+  test('a prompt that ends while the learner is away does not open the microphone', async () => {
+    const { result } = await reviewAfterPrompt();
+    await leave();
+    await act(async () => result.current.setPlaybackPriority(false));
+    expect(events).toEqual([]);
+
+    Object.assign(AppState, { currentState: 'active' });
+    await act(async () => result.current.setPlaybackPriority(false));
+    expect(result.current.isMicStreamOpen()).toBe(true);
   });
 });

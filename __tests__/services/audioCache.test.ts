@@ -214,7 +214,7 @@ describe('audioCache', () => {
 
     const result = await audioCache.getAudio(url);
 
-    // Into a temp file beside the cache entry, bounded by a timeout signal.
+    // Into a temp file beside the cache entry, bounded by an abort signal.
     expect(mockDownloadFileAsync).toHaveBeenCalledWith(
       url,
       expect.objectContaining({ uri: expect.stringContaining(`/cache/audio/${hash}.mp3.tmp-`) }),
@@ -226,6 +226,40 @@ describe('audioCache', () => {
       expect.objectContaining({ overwrite: true }),
     );
     expect(result).toBe(cachedPath);
+  });
+
+  test('a patient download lasts as long as bytes keep arriving', async () => {
+    jest.useFakeTimers();
+    try {
+      audioCache = require('../../services/audioCache').audioCache;
+      mockDigestStringAsync.mockResolvedValue(hash);
+      mockFileConstructor.mockImplementation(makeFileMock({ cachedExists: false }));
+      const { promise, resolve } = Promise.withResolvers<undefined>();
+      mockDownloadFileAsync.mockReturnValue(promise);
+
+      const download = audioCache.getAudio(url);
+      await jest.advanceTimersByTimeAsync(0);
+      const options = mockDownloadFileAsync.mock.calls[0]?.[2] as {
+        signal: AbortSignal;
+        onProgress: () => void;
+      };
+
+      // Half a minute in, but never quiet for the limit.
+      for (let i = 0; i < 3; i++) {
+        await jest.advanceTimersByTimeAsync(10_000);
+        options.onProgress();
+      }
+      expect(options.signal.aborted).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(15_000);
+      expect(options.signal.aborted).toBe(true);
+
+      resolve(undefined);
+      await download;
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test('getAudio returns original URL on failed download', async () => {

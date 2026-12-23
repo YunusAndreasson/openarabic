@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { useToast, useVoiceGrading } from '@/components/providers';
 import { armRetryDelay, useVoiceReview } from '@/hooks/review/useVoiceReview';
-import { __resetMicPermissionForTests } from '@/lib/voice/recording';
+import { __resetMicPermissionForTests, ensureMicPermission } from '@/lib/voice/recording';
 import { logVoiceArmFailure, logVoiceAttempt } from '@/services/voiceTelemetry';
 import { useAppDispatch, useAppSelectorShallow } from '@/store/hooks';
 import type { RootState } from '@/store/store';
@@ -91,18 +92,28 @@ interface Props {
   /** The card whose Arabic prompt has finished — hands-free arms on this. */
   promptDoneKey?: string | null;
   handsFree?: boolean;
+  ready?: boolean;
+  expected?: string | null;
 }
 
 function renderReview(initialProps: Props = { key: 'first' }) {
   return renderHook<ReturnType<typeof useVoiceReview>, Props>(
-    ({ key, active, sessionGlosses, promptDoneKey = null, handsFree = false }) =>
+    ({
+      key,
+      active,
+      sessionGlosses,
+      promptDoneKey = null,
+      handsFree = false,
+      ready = true,
+      expected = 'book',
+    }) =>
       useVoiceReview({
         active,
-        expected: 'book',
+        expected,
         currentWordKey: key,
         sessionGlosses,
         rootId: null,
-        ready: true,
+        ready,
         promptDoneKey,
         handsFree,
         stopAudio,
@@ -745,4 +756,127 @@ test("offers the session's answers as hotwords once, however the list is ordered
 test('offers nothing before the session knows its words', async () => {
   await renderReview({ key: 'first', sessionGlosses: [] });
   expect(voice.offerHotwordGlosses).not.toHaveBeenCalled();
+});
+
+describe('an answer that is not coming', () => {
+  /** An attempt whose microphone is live until the test ends it. */
+  function liveAttempt() {
+    const { promise, resolve } = Promise.withResolvers<Awaited<ReturnType<Voice['arm']>>>();
+    jest.mocked(voice.arm).mockImplementationOnce(options => {
+      options?.onCapturing?.();
+      return promise;
+    });
+    return resolve;
+  }
+
+  /** The OS moves the app; the hook hears it as the real AppState would tell it. */
+  async function moveApp(state: AppStateStatus) {
+    Object.assign(AppState, { currentState: state });
+    await act(async () => {
+      for (const [event, listener] of jest.mocked(AppState.addEventListener).mock.calls) {
+        if (event === 'change') listener(state);
+      }
+    });
+  }
+
+  beforeEach(() => {
+    jest.mocked(AppState.addEventListener).mockClear();
+  });
+  afterEach(() => {
+    Object.assign(AppState, { currentState: 'active' });
+  });
+
+  test('asking for the answer closes the microphone at once, with no retry behind it', async () => {
+    jest.useFakeTimers();
+    try {
+      const settle = liveAttempt();
+      const { result } = await renderReview();
+      await act(async () => result.current.speakNow());
+      expect(result.current.phase).toBe('listening');
+      const cancellations = jest.mocked(voice.cancel).mock.calls.length;
+
+      await act(async () => {
+        result.current.abandon();
+        // Before React commits: the answer plays in this same tick.
+        expect(voice.cancel).toHaveBeenCalledTimes(cancellations + 1);
+        settle({ ok: false, reason: 'busy' });
+      });
+      await act(async () => jest.advanceTimersByTime(5000));
+
+      expect(result.current.phase).toBe('idle');
+      expect(voice.arm).toHaveBeenCalledTimes(1);
+      expect(logVoiceArmFailure).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('leaving the app ends the attempt and leaves a button to come back to', async () => {
+    const settle = liveAttempt();
+    const { result } = await renderReview({
+      key: 'first',
+      handsFree: true,
+      promptDoneKey: 'first',
+    });
+    expect(result.current.phase).toBe('listening');
+
+    await moveApp('background');
+    await act(async () => settle(capturedSpeech()));
+
+    expect(result.current.phase).toBe('idle');
+    expect(voice.transcribe).not.toHaveBeenCalled();
+    expect(result.current.handsFreeActive).toBe(false);
+
+    await moveApp('active');
+    await act(async () => result.current.speakNow());
+    expect(voice.arm).toHaveBeenCalledTimes(2);
+  });
+
+  test("Android's permission dialog is not leaving", async () => {
+    const dialog = Promise.withResolvers<string>();
+    __mocks.AudioManager.checkRecordingPermissions.mockResolvedValue('Undetermined');
+    __mocks.AudioManager.requestRecordingPermissions.mockReturnValue(dialog.promise);
+    const { result } = await renderReview();
+    await act(async () => {
+      void ensureMicPermission();
+      result.current.speakNow();
+    });
+    const cancellations = jest.mocked(voice.cancel).mock.calls.length;
+
+    await moveApp('background');
+
+    expect(result.current.phase).toBe('arming');
+    expect(voice.cancel).toHaveBeenCalledTimes(cancellations);
+    await act(async () => dialog.resolve('Granted'));
+  });
+
+  test('a prompt that finishes after the learner left opens no microphone', async () => {
+    const { result, rerender } = await renderReview({ key: 'first', handsFree: true });
+    await moveApp('background');
+    await rerender({ key: 'first', handsFree: true, promptDoneKey: 'first' });
+
+    expect(voice.arm).not.toHaveBeenCalled();
+    expect(result.current.handsFreeActive).toBe(false);
+  });
+
+  test('a card without an answer does not start listening', async () => {
+    const { result } = await renderReview({ key: 'first', expected: null });
+    await act(async () => result.current.speakNow());
+    expect(result.current.phase).toBe('idle');
+    expect(stopAudio).not.toHaveBeenCalled();
+  });
+
+  test('"Try again" on a card already turned over goes back to grading by hand', async () => {
+    jest.mocked(voice.transcribe).mockResolvedValueOnce('table');
+    jest.mocked(voice.arm).mockResolvedValueOnce(capturedSpeech());
+    const { result, rerender } = await renderReview();
+    await act(async () => result.current.speakNow());
+    await rerender({ key: 'first', ready: false });
+
+    await act(async () => result.current.retry());
+
+    expect(result.current.phase).toBe('idle');
+    expect(result.current.result).toBeNull();
+    expect(voice.arm).toHaveBeenCalledTimes(1);
+  });
 });

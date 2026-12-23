@@ -161,3 +161,33 @@ test('a dictionary save completes after account verification without sending a f
   });
   expect(keepWidgetOccurrence).not.toHaveBeenCalled();
 });
+
+test('a second word saved while the first is in flight: both are saved', async () => {
+  const receipt = Promise.withResolvers<'legacy'>();
+  jest.mocked(readerSaveReceipt).mockReturnValueOnce(receipt.promise);
+  add.mockImplementation(async (_root, _intent, options) => {
+    options?.onConfirmed?.(true);
+    return true;
+  });
+  const first = (await readerSave.begin(word, 'sheet', 'owner'))!;
+  const firstDone = completeReaderSave(first, 'owner', add);
+  const second = (await readerSave.begin({ ...word, rootId: 12 as RootId }, 'sheet', 'owner'))!;
+  expect(second.id).not.toBe(first.id);
+  await completeReaderSave(second, 'owner', add);
+  receipt.resolve('legacy');
+  await firstDone;
+
+  expect(add.mock.calls.map(([rootId]) => rootId)).toEqual([12, 11]);
+  expect(readerSave.snapshot()).toMatchObject({ id: second.id, phase: 'saved' });
+});
+
+test('a sign-out while the receipt is on its way writes nothing', async () => {
+  const receipt = Promise.withResolvers<'legacy'>();
+  jest.mocked(readerSaveReceipt).mockReturnValueOnce(receipt.promise);
+  const save = (await readerSave.begin(word, 'sheet', 'owner'))!;
+  const done = completeReaderSave(save, 'owner', add);
+  await readerSave.clearOwner('owner');
+  receipt.resolve('legacy');
+  await done;
+  expect(add).not.toHaveBeenCalled();
+});

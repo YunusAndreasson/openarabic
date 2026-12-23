@@ -70,7 +70,9 @@ export async function completeReaderSave(save: ReaderSave, owner: string, addWor
     const receipt = await readerSaveReceipt(owner, save.word.rootId, save.id, false);
     const resultState = { changed: receipt === 'saved' };
     if (receipt === 'missing' || (receipt === 'legacy' && !(await lookup()).length)) {
-      if (readerSave.snapshot()?.id !== save.id) return;
+      // Dismissed, or signed out. A newer save by the same learner is neither.
+      const current = readerSave.snapshot();
+      if (current?.id !== save.id && current?.owner !== owner) return;
       const result = await addWord(save.word.rootId, 'add', {
         ...(receipt === 'missing' && { readerIntent: save.id }),
         expectedOwner: owner,
@@ -103,14 +105,16 @@ export async function completeReaderSave(save: ReaderSave, owner: string, addWor
         ...saveProperties(save),
         outcome: phase,
       });
-  } catch {
-    await readerSave.change(save.id, old => ({
+  } catch (cause) {
+    const updated = await readerSave.change(save.id, old => ({
       ...old,
       phase: 'failed',
       keepReading: false,
       offline: false,
       refusal: blocked.refusal,
     }));
+    // A newer save took the journal, so no sheet is left to say this one failed.
+    if (updated && updated.id !== save.id) void reportSaveError(cause);
     void analytics.track(ANALYTICS_EVENTS.SAVE_INTENT_RESOLVED, {
       ...saveProperties(save),
       outcome: 'failed',

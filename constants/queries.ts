@@ -55,6 +55,7 @@ import { sentencesService } from '@/services/sentences';
 import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
 import type { Article } from '@/types/articles.types';
 import type { ArticleId, RootId } from '@/types/branded.types';
+import type { Tables } from '@/types/database.types';
 import type { AudioLanguage } from '@/types/enums';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { MILLISECONDS_PER_DAY, MILLISECONDS_PER_HOUR } from '@/utils/dateTimeUtils';
@@ -648,6 +649,13 @@ export const dictionaryQueries = {
     queryOptions({
       queryKey: ['dictionary', 'search', term] as const,
       queryFn: term ? ({ signal }) => dictionaryService.search(term, signal) : skipToken,
+      // Typing on narrows the results on screen; an unrelated term starts clean.
+      placeholderData: (shown: Tables<'roots'>[] | undefined, shownQuery) => {
+        const shownTerm = shownQuery?.queryKey[2];
+        return shownTerm && (term.startsWith(shownTerm) || shownTerm.startsWith(term))
+          ? shown
+          : undefined;
+      },
       ...CACHE_TIMES.MEDIUM,
       retry: retryWhileOnline(1),
     }),

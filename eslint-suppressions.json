@@ -61,7 +61,7 @@
   },
   "app/_layout.tsx": {
     "mobile/compiler-memoization": {
-      "count": 5
+      "count": 4
     }
   },
   "app/article/[id].tsx": {

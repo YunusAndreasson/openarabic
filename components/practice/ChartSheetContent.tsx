@@ -3,9 +3,11 @@ import { useMemo, type ComponentType } from 'react';
 
 import { BottomSheetHeader, BottomSheetStateHandler } from '@/components/common';
 import { fsrsQueries, gated } from '@/constants/queries';
+import { STRINGS } from '@/constants/strings';
 import { ResponsiveSheetScreen } from '@/components/common/ResponsiveSheetScreen';
 import { useAuth } from '@/hooks/auth/useAuth';
 import type { StudyWord } from '@/types/vocabulary.types';
+import { firstLoadError } from '@/utils/firstLoadError';
 
 interface ChartSheetContentProps {
   title: string;
@@ -43,7 +45,10 @@ function ChartSheetContent({ title, ChartComponent }: ChartSheetContentProps) {
   // the query itself.) No limit here by design: `allWords` pages through the
   // whole table via getFSRSWords, precisely so a heavy account is not silently
   // charted from PostgREST's implicit first 1000 rows.
-  const { data: allWords, isLoading, isError } = useQuery(gated(fsrsQueries.all, user?.id));
+  const query = useQuery(gated(fsrsQueries.all, user?.id));
+  const { data: allWords, isLoading, refetch } = query;
+  // Words already on screen survive a refresh that failed.
+  const loadError = firstLoadError(query, STRINGS.ERROR_LOADING_DATA);
 
   const studyWords = useMemo(() => allWords ?? [], [allWords]);
 
@@ -66,7 +71,12 @@ function ChartSheetContent({ title, ChartComponent }: ChartSheetContentProps) {
   return (
     <>
       <BottomSheetHeader title={title} />
-      <BottomSheetStateHandler isLoading={isLoading} isError={isError}>
+      <BottomSheetStateHandler
+        isLoading={isLoading}
+        isError={!!loadError}
+        errorMessage={loadError}
+        onRetry={() => void refetch()}
+      >
         <ChartComponent studyWords={studyWords} />
       </BottomSheetStateHandler>
     </>

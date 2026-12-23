@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore, type PropsWithChildren } from 'react';
-import { Button, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ErrorState } from '@/components/common/ErrorState';
+import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import * as SplashScreen from 'expo-splash-screen';
 import { LAYOUT } from '@/constants/layout';
@@ -25,10 +27,7 @@ export function AccountTeardownGate({ children }: PropsWithChildren) {
   if (status === 'failed')
     return (
       <SafeAreaView style={[styles.blocked, background]}>
-        <ThemedText accessibilityRole="alert" align="center">
-          {STRINGS.SIGN_OUT_UNFINISHED}
-        </ThemedText>
-        <Button accessibilityLabel={STRINGS.RETRY} title={STRINGS.RETRY} onPress={resume} />
+        <ErrorState message={STRINGS.SIGN_OUT_UNFINISHED} onRetry={resume} />
       </SafeAreaView>
     );
   if (status === 'deletionRetry' || status === 'deletionFailed') {
@@ -40,9 +39,9 @@ export function AccountTeardownGate({ children }: PropsWithChildren) {
           <ThemedText accessibilityRole="alert" align="center">
             {retryable ? STRINGS.DELETION_RETRY_MESSAGE : STRINGS.FAILED_TO_DELETE_ACCOUNT}
           </ThemedText>
-          <Button
-            accessibilityLabel={retryable ? STRINGS.RETRY : STRINGS.DONE}
+          <ThemedButton
             title={retryable ? STRINGS.RETRY : STRINGS.DONE}
+            variant="tonal"
             onPress={
               retryable
                 ? () => void accountTeardown.retry().catch(() => undefined)
@@ -57,11 +56,6 @@ export function AccountTeardownGate({ children }: PropsWithChildren) {
 }
 
 const styles = StyleSheet.create({
-  blocked: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: LAYOUT.SPACING.MEDIUM,
-    padding: LAYOUT.SPACING.XLARGE,
-  },
-  banner: { gap: LAYOUT.SPACING.SMALL, padding: LAYOUT.SPACING.MEDIUM },
+  blocked: { flex: 1 },
+  banner: { alignItems: 'center', gap: LAYOUT.SPACING.SMALL, padding: LAYOUT.SPACING.MEDIUM },
 });

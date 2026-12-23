@@ -51,6 +51,8 @@ export const STORAGE_KEYS = {
 
   /** Local day ledger behind the practice streak. */
   STUDY_DAYS: 'study_day_keys',
+  /** The ledger of a learner who signed out, waiting for them to come back. */
+  STUDY_DAYS_KEPT: 'study_day_keys_kept',
   /** Rolling recall outcomes the adaptive new-word pacing reads. */
   RECENT_RECALL_SESSIONS: 'recent_recall_sessions',
   /** Words added today, and the day that count belongs to. */
@@ -110,6 +112,8 @@ const STORAGE_KEY_SCOPES = {
   SMART_REMINDER_PREFS: 'account',
   /** Streak ledger, pacing history and the daily add cap — all per learner. */
   STUDY_DAYS: 'account',
+  /** Swept with the account, but not by a sign-out — see accountLifecycle. */
+  STUDY_DAYS_KEPT: 'account-scoped',
   RECENT_RECALL_SESSIONS: 'account',
   DAILY_WORD_COUNT: 'account',
   DAILY_WORD_RESET_DATE: 'account',

@@ -212,7 +212,15 @@ export function useArticleScreen({
   const handleViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<unknown>[] }) => {
       if (viewableItems.length === 0) return;
-      if (restoringPosition && !readerHasDragged.current) return;
+      if (restoringPosition && !readerHasDragged.current) {
+        // A screen reader scrolls without a drag. The restore leaves its
+        // sentence in view, so once that one is gone the reader has moved on.
+        const movedOn =
+          hasScrolledToPositionRef.current &&
+          viewableItems.every(item => (item.index ?? 0) > highWaterMarkRef.current);
+        if (!movedOn) return;
+        readerHasDragged.current = true;
+      }
 
       const totalSentences = sortedSentences?.length ?? 0;
       if (totalSentences === 0) return;

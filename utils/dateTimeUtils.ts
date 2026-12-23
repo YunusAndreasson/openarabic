@@ -109,13 +109,12 @@ export function todayAt(hour = 12, minute = 0): Date {
   return date;
 }
 
-/** Format a local hour/minute pair with the app's consistent 24-hour clock. */
-export function format24HourTime(hour: number, minute: number): string {
-  return todayAt(hour, minute).toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+/**
+ * A time of day as the phone's region writes it: "6:00 PM" or "18:00". The time
+ * pickers follow the phone too, so a row and the picker it opens agree.
+ */
+export function formatTimeOfDay(date: Date): string {
+  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
 /** `value` clamped to 0–1, for fractions and opacities. NaN stays NaN. */
