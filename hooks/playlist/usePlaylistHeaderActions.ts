@@ -51,6 +51,8 @@ export function usePlaylistHeaderActions() {
   return {
     handlePlayAll: () => play(false),
     handleShuffle: () => play(true),
+    /** One track has only one order. */
+    canShuffle: sortedEnhancedTracks.length > 1,
     isLoading,
   };
 }

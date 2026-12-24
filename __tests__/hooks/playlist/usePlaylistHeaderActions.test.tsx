@@ -195,6 +195,15 @@ describe('usePlaylistHeaderActions', () => {
     );
   });
 
+  test.each([
+    [[1], false],
+    [[1, 2], true],
+  ])('Shuffle is offered for %j: %s', async (saved, offered) => {
+    seed(saved);
+    const { result } = await renderHeader();
+    expect(result.current.canShuffle).toBe(offered);
+  });
+
   test('plays an article saved twice once, as the list shows it', async () => {
     seed([2, 1, 2]);
     const { result } = await renderHeader();

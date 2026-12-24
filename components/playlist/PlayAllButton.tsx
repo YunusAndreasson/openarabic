@@ -22,18 +22,22 @@ import { usePlaylistHeaderActions } from '@/hooks/playlist/usePlaylistHeaderActi
  * the audio service; a `components/ui` component should be driveable by props.
  */
 export function PlayAllButton(): JSX.Element {
-  const { handlePlayAll, handleShuffle, isLoading } = usePlaylistHeaderActions();
+  const { handlePlayAll, handleShuffle, canShuffle, isLoading } = usePlaylistHeaderActions();
 
   return (
     <HeaderPrimaryAction
       title={STRINGS.PLAY_ALL}
       loading={isLoading}
       onPress={() => void handlePlayAll()}
-      variant={{
-        icon: 'shuffle',
-        accessibilityLabel: STRINGS.AUDIO_SHUFFLE,
-        onPress: () => void handleShuffle(),
-      }}
+      variant={
+        canShuffle
+          ? {
+              icon: 'shuffle',
+              accessibilityLabel: STRINGS.AUDIO_SHUFFLE,
+              onPress: () => void handleShuffle(),
+            }
+          : undefined
+      }
     />
   );
 }

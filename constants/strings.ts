@@ -113,7 +113,7 @@ export const STRINGS = {
   // Shared bilingual label
   BILINGUAL_LABEL: 'English, then Arabic',
   AUDIO_LANGUAGE: 'Audio language',
-  PLAYBACK_SPEED: 'Playback speed',
+  PLAYBACK_SPEED: 'Speed',
   PLAYBACK_SPEED_VALUE: '{rate}×',
   AUDIO_LANGUAGE_ARABIC: 'Arabic only',
   AUDIO_SHUFFLE: 'Shuffle',

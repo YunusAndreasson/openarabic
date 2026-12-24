@@ -4,7 +4,7 @@ import { ThemedText } from '@/components/primitives/ThemedText';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
-import { isInkTint, mixColors } from '@/utils/colorUtils';
+import { selectedFill } from '@/utils/colorUtils';
 
 interface Choice<T> {
   value: T;
@@ -52,10 +52,6 @@ export function ChoiceBar<T extends string | number>({
   );
 }
 
-/** Tint in the chosen segment's fill; an ink tint shows from its first percent. */
-const SELECTED_TINT = 0.16;
-const SELECTED_INK_TINT = 0.1;
-
 function Segment<T>({
   choice,
   selected,
@@ -67,11 +63,6 @@ function Segment<T>({
 }) {
   const colors = useColors();
   const { handlePress } = useButtonPress({ onPress: onSelect, hapticType: 'selection' });
-  const fill = mixColors(
-    colors.elevation2,
-    colors.tint,
-    isInkTint(colors) ? SELECTED_INK_TINT : SELECTED_TINT,
-  );
 
   return (
     <Pressable
@@ -81,7 +72,7 @@ function Segment<T>({
       style={({ pressed }) => [
         styles.segment,
         { borderColor: selected ? colors.tint : 'transparent' },
-        selected && { backgroundColor: fill },
+        selected && { backgroundColor: selectedFill(colors) },
         pressed && styles.pressed,
       ]}
       onPress={handlePress}

@@ -163,7 +163,7 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
   // is announced as a switch with its state. The switch at its end only draws
   // that state (see Toggle), so nothing handles the tap twice.
   const isToggleRow = props.rightType === 'toggle';
-  // A menu row's own press belongs to the menu around it, so it is a plain view
+  // On iOS a menu row's press belongs to the menu around it, so it is a plain view
   // here and has to say what it is.
   const isMenuRow = props.rightType === 'menu';
   const handleToggleRowPress = () => {

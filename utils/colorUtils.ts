@@ -234,6 +234,19 @@ export function isInkTint(colors: { tint: string; text: string }): boolean {
   return colors.tint === colors.text;
 }
 
+/** Tint in the chosen one of a set. An ink tint shows from its first percent. */
+const SELECTED_TINT = 0.16;
+const SELECTED_INK_TINT = 0.1;
+
+/** The fill of the chosen item among others on `elevation2`. */
+export function selectedFill(colors: { elevation2: string; tint: string; text: string }): string {
+  return mixColors(
+    colors.elevation2,
+    colors.tint,
+    isInkTint(colors) ? SELECTED_INK_TINT : SELECTED_TINT,
+  );
+}
+
 /** Body ink mixed into a solid fill while it is pressed. */
 const PRESSED_INK = 0.16;
 /** Black mixed into a fill that is the body ink already, which cannot brighten. */

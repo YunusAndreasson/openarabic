@@ -11,7 +11,7 @@ import { STRINGS } from '@/constants/strings';
 import { useArabicFontSelector } from '@/hooks/account/useArabicFontSelector';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
-import { isInkTint, mixColors } from '@/utils/colorUtils';
+import { selectedFill } from '@/utils/colorUtils';
 
 import { ReaderPressable } from './ReaderPressable';
 
@@ -59,9 +59,6 @@ export function ReaderTextSheet({ isVisible, onClose }: ReaderTextSheetProps) {
 /** One word with a joined letter, a tail and its vowels: enough to tell the faces apart. */
 const FACE_SAMPLE = 'كِتَابِي';
 const FACE_SAMPLE_SIZE = LAYOUT.TYPOGRAPHY.SCALE.XXLARGE;
-/** Tint in the chosen face's fill; an ink tint shows from its first percent. */
-const SELECTED_TINT = 0.16;
-const SELECTED_INK_TINT = 0.1;
 
 function Face({
   option,
@@ -83,13 +80,7 @@ function Face({
       style={[
         styles.face,
         {
-          backgroundColor: selected
-            ? mixColors(
-                colors.elevation2,
-                colors.tint,
-                isInkTint(colors) ? SELECTED_INK_TINT : SELECTED_TINT,
-              )
-            : colors.elevation2,
+          backgroundColor: selected ? selectedFill(colors) : colors.elevation2,
           borderColor: selected ? colors.tint : colors.elevation2,
         },
       ]}

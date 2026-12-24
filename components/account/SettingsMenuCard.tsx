@@ -6,7 +6,7 @@ import { selectionFeedback } from '@/utils/haptics';
 
 import { SettingsCard } from './SettingsCard';
 
-interface SettingsMenuCardProps<T extends string | number> {
+export interface SettingsMenuCardProps<T extends string | number> {
   icon: IconName;
   label: string;
   /** What is happening now ("8 left today"), never what the setting does. */
