@@ -42,7 +42,7 @@ function syncBadge(count: number | undefined): void {
  *     invalidates the due entry and a resume refetches it, so this is the
  *     ordinary path back from a stale icon,
  *   - the moment reminders are enabled, which is the one place that runs the
- *     OS permission dialog (`useAccountScreen` -> `ensurePermissions`) and so
+ *     OS permission dialog (`useReminderSettings` -> `ensurePermissions`) and so
  *     the first instant a write can land after a stretch of rejected ones,
  *   - and on every resume.
  *

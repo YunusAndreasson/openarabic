@@ -6,7 +6,9 @@ import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
+import { ArabicSizeSlider } from '@/components/account/ArabicSizeSlider';
 import { SettingsCard } from '@/components/account/SettingsCard';
+import { SettingsMenuCard } from '@/components/account/SettingsMenuCard';
 import { SettingsSection } from '@/components/account/SettingsSection';
 import { MiniPlayer } from '@/components/audio/MiniPlayer';
 import {
@@ -40,7 +42,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Toast } from '@/components/ui/Toast';
 import { Theme } from '@/constants/colors';
 import { LAYOUT } from '@/constants/layout';
-import { THEME_MODE_LABELS } from '@/constants/themeOptions';
+import { THEME_MODE_LABELS, THEME_OPTIONS } from '@/constants/themeOptions';
 import { useArabicFontSelector } from '@/hooks/account/useArabicFontSelector';
 import { useColors } from '@/hooks/theme/useColors';
 import { useCurrentTheme } from '@/hooks/theme/useThemeDetection';
@@ -257,7 +259,7 @@ function Explore() {
             isPlaying={isPlaying}
             onTogglePause={noop}
             onStop={noop}
-            onTimerPress={noop}
+            onOptionsPress={noop}
           />
         </View>
       ))}
@@ -266,7 +268,7 @@ function Explore() {
 }
 
 function Reader() {
-  const { fontOptions, selectedFont, selectFont, selectedFontSize, setFontSize, fontSizeRange } =
+  const { fontOptions, selectedFont, selectFont, selectedFontSize, setFontSize } =
     useArabicFontSelector();
   const colors = useColors();
   return (
@@ -284,15 +286,7 @@ function Reader() {
         onChange={selectFont}
         options={fontOptions.map(({ name, displayName }) => ({ value: name, label: displayName }))}
       />
-      <SegmentedControl
-        accessibilityLabel="Arabic size"
-        value={String(selectedFontSize)}
-        onChange={value => setFontSize(Number(value))}
-        options={[fontSizeRange.MIN, fontSizeRange.DEFAULT, fontSizeRange.MAX].map(size => ({
-          value: String(size),
-          label: String(size),
-        }))}
-      />
+      <ArabicSizeSlider size={selectedFontSize} onChange={setFontSize} />
       <ThemedText type="heading1">{passage.title}</ThemedText>
       <ThemedText type="caption">{passage.credit}</ThemedText>
       {passage.sentences.map(sentence => (
@@ -368,10 +362,16 @@ function Controls() {
         <SettingsCard
           icon="notifications-outline"
           label="Daily reminder"
-          subtitle="A nudge at the time you usually read"
           rightType="toggle"
           toggleValue={enabled}
           onToggleChange={setEnabled}
+        />
+        <SettingsMenuCard
+          icon="color-palette-outline"
+          label="Theme"
+          options={THEME_OPTIONS}
+          value={Theme.Light}
+          onSelect={toggle}
         />
         <SettingsCard
           icon="text"

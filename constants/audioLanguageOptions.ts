@@ -1,22 +1,9 @@
-/**
- * The options offered by the "Audio language" picker.
- *
- * Data, not a component — kept beside `themeOptions.ts`.
- */
+/** The audio languages offered in the player. */
 
-import type { SettingsPickerOption } from '@/components/ui/SettingsPicker';
 import { STRINGS } from '@/constants/strings';
 import { AudioLanguage } from '@/types/enums';
 
-export const AUDIO_LANGUAGE_OPTIONS: SettingsPickerOption<AudioLanguage>[] = [
-  {
-    id: AudioLanguage.ARABIC_ONLY,
-    title: STRINGS.AUDIO_LANGUAGE_ARABIC,
-    icon: 'volume-high-outline',
-  },
-  {
-    id: AudioLanguage.ENGLISH_ARABIC,
-    title: STRINGS.BILINGUAL_LABEL,
-    icon: 'language',
-  },
-];
+export const AUDIO_LANGUAGE_OPTIONS = [
+  { value: AudioLanguage.ARABIC_ONLY, label: STRINGS.AUDIO_LANGUAGE_ARABIC },
+  { value: AudioLanguage.ENGLISH_ARABIC, label: STRINGS.BILINGUAL_LABEL },
+] as const;

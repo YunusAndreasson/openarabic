@@ -1,19 +1,13 @@
-import { memo, useCallback } from 'react';
 import { Platform } from 'react-native';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import * as StoreReview from 'expo-store-review';
 
 import { SettingsCard, SettingsSection } from '@/components/account';
-import { useTutorialContext } from '@/components/providers';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
-import { handleError } from '@/utils/errorHandling';
-import { errorFeedback, successFeedback } from '@/utils/haptics';
-import { resetOnboarding } from '@/utils/onboardingStorage';
 import { openExternalUrl } from '@/utils/openExternalUrl';
 import { fillTemplate } from '@/utils/fillTemplate';
-import { showAlert } from '@/utils/showAlert';
 
 /**
  * Where "Rate OpenArabic" goes: the App Store's write-a-review page on iOS (the
@@ -34,51 +28,8 @@ function getWriteReviewUrl(): string | null {
 
 const WRITE_REVIEW_URL = getWriteReviewUrl();
 
-interface SupportSectionProps {
-  /** Open the feedback form */
-  onContactSupportPress: () => void;
-}
-
-/**
- * Help settings — everything a stuck user reaches for.
- *
- * "Show tutorials again" belongs here rather than under the study settings it
- * used to sit among: it restores help, it doesn't change how the app teaches.
- */
-export const SupportSection = memo<SupportSectionProps>(({ onContactSupportPress }) => {
-  const { resetAllTutorials } = useTutorialContext();
-
-  const handleHelpPress = useCallback(() => router.push(ROUTE_PATHS.ACCOUNT_HELP), []);
-
-  const handleResetTutorials = useCallback(() => {
-    showAlert(
-      STRINGS.RESET_TUTORIALS_TITLE,
-      STRINGS.RESET_TUTORIALS_MESSAGE,
-      [
-        { text: STRINGS.CANCEL, style: 'cancel' },
-        {
-          text: STRINGS.RESET,
-          onPress: () =>
-            void (async () => {
-              try {
-                await resetAllTutorials();
-                // Also re-enable the first-run intro + Get started checklist
-                await resetOnboarding();
-                successFeedback();
-              } catch (error) {
-                errorFeedback();
-                void handleError(error, {
-                  toastMessage: STRINGS.RESET_TUTORIALS_FAILED,
-                  analyticsEventName: 'Reset_Tutorials_Failed',
-                });
-              }
-            })(),
-        },
-      ],
-      { cancelable: true },
-    );
-  }, [resetAllTutorials]);
-
+/** Help settings — everything a stuck user reaches for, and what the app is. */
+export const SupportSection = () => {
   const handleRateApp = (url: string) =>
     openExternalUrl(url, {
       analyticsEventName: 'Store_Review_Request_Failed',
@@ -93,19 +44,13 @@ export const SupportSection = memo<SupportSectionProps>(({ onContactSupportPress
         icon="help-circle-outline"
         label={STRINGS.HELP_CENTER}
         rightType="chevron"
-        onPress={handleHelpPress}
+        onPress={() => router.push(ROUTE_PATHS.ACCOUNT_HELP)}
       />
       <SettingsCard
         icon="mail-outline"
         label={STRINGS.CONTACT_SUPPORT}
         rightType="chevron"
-        onPress={onContactSupportPress}
-      />
-      <SettingsCard
-        icon="school-outline"
-        label={STRINGS.RESET_TUTORIALS}
-        rightType="none"
-        onPress={handleResetTutorials}
+        onPress={() => router.push(ROUTE_PATHS.ACCOUNT_FEEDBACK)}
       />
       {/* Opens the store's review page, so the leaving-the-app glyph is true.
           It used to ask for the in-app review sheet, which iOS and Android
@@ -119,8 +64,14 @@ export const SupportSection = memo<SupportSectionProps>(({ onContactSupportPress
           onPress={() => void handleRateApp(WRITE_REVIEW_URL)}
         />
       )}
+      <SettingsCard
+        icon="information-circle-outline"
+        label={STRINGS.ABOUT_SECTION}
+        rightType="chevron"
+        onPress={() => router.push(ROUTE_PATHS.ACCOUNT_ABOUT)}
+      />
     </SettingsSection>
   );
-});
+};
 
 SupportSection.displayName = 'SupportSection';

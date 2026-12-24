@@ -28,9 +28,9 @@ const SOCIAL_LINKS = [
 /**
  * About — the legal documents and the maker's credit.
  *
- * The credit used to be a section of its own holding a single row; it reads the
- * same here and costs one fewer heading. The three accounts to follow were one
- * more, with a row each; they are one act in three places, so they share a row.
+ * Its own screen, one row down from Settings: nobody opens the app to read the
+ * terms. The three accounts to follow are one act in three places, so they share
+ * a row.
  */
 export const AboutSection = memo(() => {
   const colors = useColors();
@@ -39,7 +39,7 @@ export const AboutSection = memo(() => {
   const handleLegalPress = useCallback(() => router.push(ROUTE_PATHS.LEGAL), []);
 
   return (
-    <SettingsSection title={STRINGS.ABOUT_SECTION}>
+    <SettingsSection>
       <SettingsCard
         icon="document-text-outline"
         label={STRINGS.TERMS_OF_SERVICE}

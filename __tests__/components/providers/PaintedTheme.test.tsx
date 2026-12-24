@@ -31,7 +31,7 @@ describe('PaintedThemeProvider', () => {
   });
 
   const open = async () => {
-    const store = setupTestStore({ theme: { theme: Theme.Dark } });
+    const store = setupTestStore({ theme: { theme: Theme.Dark, followsSystem: false } });
     const view = await render(
       <Provider store={store}>
         <PaintedThemeProvider>

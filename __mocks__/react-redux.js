@@ -33,9 +33,7 @@ const mockState = {
     arabicFont: 'NotoSansArabic-Regular',
     arabicFontSize: 20,
     audioLanguagePreference: 'english_arabic',
-    audioShuffleEnabled: false,
     dailyWordLimit: 10,
-    adaptiveNewWordPacingEnabled: true,
   },
   filters: {
     difficultyRange: [1, 5],

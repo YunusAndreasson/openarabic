@@ -10,6 +10,8 @@ import { STRINGS } from '@/constants/strings';
 import { ReaderPressable } from './ReaderPressable';
 
 export interface FloatingActionButtonsProps {
+  /** Open reading size and face. */
+  onTextOptions: () => void;
   onShare?: () => void;
   isInReadingList: boolean;
   onToggleReadingList?: () => Promise<void>;
@@ -72,7 +74,7 @@ ReaderCloseButton.displayName = 'ReaderCloseButton';
 
 /**
  * Floating action buttons component positioned over parallax header
- * Holds the reader’s close, share, listen and playlist controls.
+ * Holds the reader’s close, listen, text, share and playlist controls.
  */
 export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
   ({
@@ -83,6 +85,7 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
     isListenLoading,
     onToggleListen,
     onShare,
+    onTextOptions,
   }) => {
     const insets = useSafeAreaInsets();
 
@@ -120,6 +123,13 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
               onPress={onToggleListen}
             />
           )}
+          <GlassIconButton
+            accessibilityLabel={STRINGS.ARABIC_FONT}
+            icon="text"
+            iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+            PressableComponent={ReaderPressable}
+            onPress={onTextOptions}
+          />
           {onShare && (
             <GlassIconButton
               accessibilityLabel={STRINGS.SHARE_ARTICLE}

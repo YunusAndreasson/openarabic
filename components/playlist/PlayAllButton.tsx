@@ -1,11 +1,12 @@
-import { useCallback, type JSX } from 'react';
+import type { JSX } from 'react';
 
 import { HeaderPrimaryAction } from '@/components/ui';
 import { STRINGS } from '@/constants/strings';
 import { usePlaylistHeaderActions } from '@/hooks/playlist/usePlaylistHeaderActions';
 
 /**
- * The Playlist tab's primary header action — starts the whole queue.
+ * The Playlist tab's primary header action — starts the whole queue, in order or
+ * shuffled.
  *
  * It used to be a full-width pill pinned above the tab bar, which spent a
  * thumb's worth of the screen and a Skia scrim on an action taken once per
@@ -21,11 +22,18 @@ import { usePlaylistHeaderActions } from '@/hooks/playlist/usePlaylistHeaderActi
  * the audio service; a `components/ui` component should be driveable by props.
  */
 export function PlayAllButton(): JSX.Element {
-  const { handlePlayAll, isLoading } = usePlaylistHeaderActions();
+  const { handlePlayAll, handleShuffle, isLoading } = usePlaylistHeaderActions();
 
-  const handlePress = useCallback(() => {
-    void handlePlayAll();
-  }, [handlePlayAll]);
-
-  return <HeaderPrimaryAction title={STRINGS.PLAY_ALL} loading={isLoading} onPress={handlePress} />;
+  return (
+    <HeaderPrimaryAction
+      title={STRINGS.PLAY_ALL}
+      loading={isLoading}
+      onPress={() => void handlePlayAll()}
+      variant={{
+        icon: 'shuffle',
+        accessibilityLabel: STRINGS.AUDIO_SHUFFLE,
+        onPress: () => void handleShuffle(),
+      }}
+    />
+  );
 }

@@ -50,13 +50,16 @@ export interface GlobalAudioState {
   // Sleep timer state
   isTimerActive: boolean;
   sleepTimerEndTime: number;
+  /** The length the running timer was set to, or 0. */
+  sleepTimerMinutes: number;
 
   // Actions
   /** Pause the loaded article track, or resume it from where it stopped. */
   onTogglePause: () => void;
   /** Stop playback and clear the queue. */
   onStop: () => void;
-  onTimerPress: () => void;
+  /** Open speed, audio language and sleep timer. */
+  onOptionsPress: () => void;
   onSleepTimerSet: (minutes: number) => void;
   onSleepTimerCancel: () => void;
   preconfigureAudioSession: () => Promise<void>;
@@ -238,8 +241,8 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
     void simpleAudioService.stop();
   }, []);
 
-  const handleTimerPress = useCallback(() => {
-    router.push(ROUTE_PATHS.SLEEP_TIMER);
+  const handleOptionsPress = useCallback(() => {
+    router.push(ROUTE_PATHS.PLAYBACK);
   }, []);
 
   // Sleep timer handlers
@@ -284,9 +287,10 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
         : SINGLE_TRACK_POSITION,
       isTimerActive: sleepTimer.state.isActive,
       sleepTimerEndTime: sleepTimer.state.endTime,
+      sleepTimerMinutes: sleepTimer.state.minutes,
       onTogglePause: handleTogglePause,
       onStop: handleStop,
-      onTimerPress: handleTimerPress,
+      onOptionsPress: handleOptionsPress,
       onSleepTimerSet: handleSleepTimerSet,
       onSleepTimerCancel: handleSleepTimerCancel,
       preconfigureAudioSession: handlePreconfigureAudioSession,
@@ -300,9 +304,10 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
       queue,
       sleepTimer.state.isActive,
       sleepTimer.state.endTime,
+      sleepTimer.state.minutes,
       handleTogglePause,
       handleStop,
-      handleTimerPress,
+      handleOptionsPress,
       handleSleepTimerSet,
       handleSleepTimerCancel,
       handlePreconfigureAudioSession,

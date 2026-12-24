@@ -683,7 +683,7 @@ function AppContent() {
                       walks its children with Children.forEach, so the array
                       flattens like any other children. */}
                   {Object.entries(SHEET_ROUTES)
-                    .filter(([name]) => name !== 'sleep-timer')
+                    .filter(([name]) => name !== 'playback')
                     .map(([name, detents]) => (
                       <Stack.Screen
                         key={name}
@@ -694,8 +694,8 @@ function AppContent() {
                 </Stack.Protected>
 
                 <Stack.Screen
-                  name="sleep-timer"
-                  options={createSheetOptions(colors, SHEET_ROUTES['sleep-timer'])}
+                  name="playback"
+                  options={createSheetOptions(colors, SHEET_ROUTES.playback)}
                 />
 
                 <Stack.Screen name="auth" options={AUTH_ROUTE_OPTIONS} />

@@ -19,10 +19,17 @@ import { clearWordWidget } from '@/services/widgets/publish';
 jest.mock('@/services/widgets/publish', () => ({ clearWordWidget: jest.fn() }));
 import { MutationObserver, QueryClient, onlineManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import {
+  Alert,
+  AppState,
+  Linking,
+  type AppStateStatus,
+  type NativeEventSubscription,
+} from 'react-native';
 
-import { useAccountScreen } from '@/hooks/account/useAccountScreen';
-import { reminderClockSet, remindersToggled } from '@/store/settingsSlice';
+import { useAccountActions, useReminderSettings, useStorageSettings } from '@/hooks/account';
+import { STRINGS } from '@/constants/strings';
+import { reminderClockSet, remindersToggled, setVoiceEnabled } from '@/store/settingsSlice';
 import { pendingAlerts } from '@/utils/showAlert';
 
 const mockClearCache = jest.fn(async (..._args: unknown[]) => undefined);
@@ -50,6 +57,7 @@ jest.mock('@tanstack/react-query', () => ({
 }));
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   router: { push: jest.fn(), replace: (...args: unknown[]) => mockRouterReplace(...args) },
 }));
 
@@ -60,6 +68,13 @@ jest.mock('@/hooks/auth/useAuth', () => ({
 const mockShowToast = jest.fn();
 jest.mock('@/components/providers', () => ({
   useToast: () => ({ showToast: mockShowToast }),
+}));
+
+let mockVoiceBytes = 0;
+const mockDeleteVoiceModel = jest.fn(async () => undefined);
+jest.mock('@/services/voiceModelStore', () => ({
+  voiceModelBytes: async () => mockVoiceBytes,
+  deleteVoiceModel: () => mockDeleteVoiceModel(),
 }));
 
 jest.mock('@/hooks/audio/useAudioCache', () => ({
@@ -74,7 +89,9 @@ jest.mock('@/store/hooks', () => ({
     selector({ settings: { reminderTime: mockReminderTime } }),
 }));
 
+let mockPermission = 'granted';
 jest.mock('@/services/notificationService', () => ({
+  getPermissionStatus: async () => mockPermission,
   cancelAccountNotifications: jest.fn(async () => undefined),
   ensurePermissions: (...args: unknown[]) => mockEnsurePermissions(...args),
 }));
@@ -114,7 +131,14 @@ jest.mock('@/utils/errorHandling', () => ({
 }));
 jest.mock('@/utils/haptics', () => ({ lightFeedback: jest.fn(), errorFeedback: jest.fn() }));
 
-describe('useAccountScreen', () => {
+/** The three hooks behind the account screens, in one place. */
+const useAccountScreen = () => ({
+  ...useAccountActions(),
+  ...useReminderSettings(),
+  ...useStorageSettings(),
+});
+
+describe('account hooks', () => {
   let alertSpy: jest.SpiedFunction<typeof Alert.alert>;
 
   afterEach(() => {
@@ -127,6 +151,9 @@ describe('useAccountScreen', () => {
     jest.useRealTimers();
     jest.clearAllMocks();
     mockReminderTime = { enabled: false, hour: 19, minute: 0 };
+    mockPermission = 'granted';
+    mockVoiceBytes = 0;
+    mockDeleteVoiceModel.mockImplementation(async () => undefined);
     mockGetCacheSize.mockResolvedValue(1024);
     mockClearCache.mockResolvedValue(undefined);
     mockFlushPersistedQueryCache.mockResolvedValue(undefined);
@@ -193,6 +220,62 @@ describe('useAccountScreen', () => {
     expect(mockEnsurePermissions).not.toHaveBeenCalled();
     expect(mockRecordAccepted).not.toHaveBeenCalled();
     expect(mockDispatch).toHaveBeenCalledWith(remindersToggled(false));
+  });
+
+  // The switch said "on" over reminders the phone was refusing to show.
+  test.each([
+    ['granted', { remindersOn: true, remindersBlocked: false }],
+    ['denied', { remindersOn: false, remindersBlocked: true }],
+    ['undetermined', { remindersOn: false, remindersBlocked: false }],
+  ])('reminders that are wanted, on a phone that says %s', async (permission, expected) => {
+    mockReminderTime = { enabled: true, hour: 19, minute: 0 };
+    mockPermission = permission;
+    const { result } = await renderHook(() => useAccountScreen());
+
+    await waitFor(() => expect(result.current).toMatchObject(expected));
+  });
+
+  test('allowing notifications in system settings finishes turning reminders on', async () => {
+    mockPermission = 'denied';
+    mockEnsurePermissions.mockResolvedValue(false);
+    let onAppState: ((state: AppStateStatus) => void) | undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
+      onAppState = listener;
+      return { remove: jest.fn() } as unknown as NativeEventSubscription;
+    });
+    const openSettings = jest.fn(async () => undefined);
+    Object.assign(Linking, { openSettings });
+    const { result } = await renderHook(() => useAccountScreen());
+    await act(async () => {
+      await result.current.handleReminderToggle(true);
+    });
+    await act(async () => {
+      alertSpy.mock.calls[0]?.[2]?.find(({ text }) => text === STRINGS.OPEN_SETTINGS)?.onPress?.();
+    });
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(mockDispatch).not.toHaveBeenCalled();
+
+    mockPermission = 'granted';
+    mockEnsurePermissions.mockResolvedValue(true);
+    await act(async () => onAppState?.('active'));
+
+    await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(remindersToggled(true)));
+  });
+
+  test('removing the downloaded voice turns voice off too, or it would come straight back', async () => {
+    mockVoiceBytes = 720_000_000;
+    const { result } = await renderHook(() => useAccountScreen());
+    await waitFor(() => expect(result.current.voiceSize).toBe(720_000_000));
+
+    await act(() => result.current.handleRemoveVoice());
+    mockVoiceBytes = 0;
+    await act(async () => {
+      await alertSpy.mock.calls[0]?.[2]?.find(({ style }) => style === 'destructive')?.onPress?.();
+    });
+
+    expect(mockDispatch).toHaveBeenCalledWith(setVoiceEnabled(false));
+    expect(mockDeleteVoiceModel).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(result.current.voiceSize).toBe(0));
   });
 
   test('sets the reminder time as its own event', async () => {
@@ -293,7 +376,7 @@ describe('useAccountScreen', () => {
     const removeQueries = jest.spyOn(mockQueryClient, 'removeQueries');
     const { result } = await renderHook(() => useAccountScreen());
 
-    await act(() => result.current.handleResetReadingProgress());
+    await act(() => result.current.handleDeleteReadingProgress());
     const confirmationButtons = alertSpy.mock.calls[0]?.[2];
     const resetButton = confirmationButtons?.find(button => button.style === 'destructive');
     await act(async () => {
@@ -308,7 +391,7 @@ describe('useAccountScreen', () => {
     expect(removeQueries).not.toHaveBeenCalled();
     // Confirmed with a toast, not a second dialog after the confirmation one.
     expect(mockShowToast).toHaveBeenCalledWith(
-      'Reading progress reset',
+      STRINGS.READING_PROGRESS_RESET_SUCCESSFULLY,
       undefined,
       expect.any(String),
     );

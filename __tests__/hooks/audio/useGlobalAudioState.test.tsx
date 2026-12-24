@@ -236,8 +236,8 @@ describe('useGlobalAudioState Hook', () => {
     });
   });
 
-  describe('Sleep Timer route', () => {
-    test('onTimerPress navigates to /sleep-timer', async () => {
+  describe('Playback sheet and sleep timer', () => {
+    test('onOptionsPress navigates to /playback', async () => {
       const { router } = require('expo-router');
       const pushSpy = jest.spyOn(router, 'push');
       try {
@@ -246,10 +246,10 @@ describe('useGlobalAudioState Hook', () => {
         });
 
         await act(() => {
-          result.current.onTimerPress();
+          result.current.onOptionsPress();
         });
 
-        expect(pushSpy).toHaveBeenCalledWith('/sleep-timer');
+        expect(pushSpy).toHaveBeenCalledWith('/playback');
       } finally {
         pushSpy.mockRestore();
       }

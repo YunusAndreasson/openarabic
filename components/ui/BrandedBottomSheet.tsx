@@ -10,6 +10,7 @@ import { useBottomSheetDynamicStyles } from '@/hooks/ui/useBottomSheetDynamicSty
 import { useBottomSheetVisibility } from '@/hooks/ui/useBottomSheetVisibility';
 import {
   BottomSheetBackdrop,
+  ClearBottomSheetBackdrop,
   FixedBottomSheetBackdrop,
   COMMON_BOTTOM_SHEET_PROPS,
   SHEET_MAX_HEIGHT_RATIO,
@@ -27,6 +28,8 @@ interface BrandedBottomSheetProps {
   dismissible?: boolean;
   /** Use a stable height when asynchronously loaded content can change during entry. */
   sizing?: 'content' | 'large';
+  /** Leave the page behind undimmed, for a sheet that changes how it looks. */
+  clearBackdrop?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
@@ -49,6 +52,7 @@ export function BrandedBottomSheet({
   children,
   dismissible = true,
   sizing = 'content',
+  clearBackdrop = false,
 }: BrandedBottomSheetProps) {
   const [hasOpened, setHasOpened] = useState(isVisible);
   const bottomSheetRef = useBottomSheetVisibility(isVisible, dismissible);
@@ -87,7 +91,13 @@ export function BrandedBottomSheet({
       onClose={onClose}
       backgroundStyle={dynamicStyles.bottomSheet}
       handleComponent={BrandedBottomSheetHandle}
-      backdropComponent={dismissible ? BottomSheetBackdrop : FixedBottomSheetBackdrop}
+      backdropComponent={
+        !dismissible
+          ? FixedBottomSheetBackdrop
+          : clearBackdrop
+            ? ClearBottomSheetBackdrop
+            : BottomSheetBackdrop
+      }
     >
       {children}
     </BottomSheet>

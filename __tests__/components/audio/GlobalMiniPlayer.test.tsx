@@ -1,6 +1,6 @@
 /**
  * The app-wide player floats above the tab bar, so it shows over the tabs only.
- * On Android it draws over whatever else is up: it covered the sleep timer's
+ * On Android it draws over whatever else is up: it covered the playback sheet's
  * button, and hung in mid-air over a review.
  */
 
@@ -43,7 +43,7 @@ describe('GlobalMiniPlayer', () => {
     },
   );
 
-  test.each([[['review']], [['sleep-timer']], [['article', '[id]']], [['auth']]])(
+  test.each([[['review']], [['playback']], [['article', '[id]']], [['auth']]])(
     'stands down outside them: %j',
     async segments => {
       mockSegments = segments;

@@ -51,7 +51,8 @@ export const STRINGS = {
 
   // Settings & preferences
   STUDY_REMINDERS: 'Review reminders',
-  SMART_REMINDERS_SUBTITLE: 'Sent when words are due',
+  /** The phone's own switch is off, so ours cannot be on. */
+  REMINDERS_BLOCKED: 'Notifications are off',
   ONE_WORD_DUE: '1 word due',
   SETTINGS: 'Settings',
   REVIEW: 'Review',
@@ -60,13 +61,6 @@ export const STRINGS = {
   EDIT: 'Edit',
   WIDGET_TITLE: 'Word in context',
   HOME_WIDGET: 'Home Screen widget',
-  HOME_WIDGETS: 'Home Screen widgets',
-  WIDGET_SETTINGS_HINT: 'Preview your streak or a word in context.',
-  WIDGET_GUEST_HINT: 'Preview a word in context.',
-  HIDE_WIDGET_SUGGESTIONS: 'Hide widget suggestions',
-  HIDE_WIDGET_CONFIRM:
-    'Hide this shortcut and future suggestions on this device? Your Home Screen widgets will stay in place.',
-  HIDE_WIDGET_ERROR: 'Couldn’t hide widget suggestions. Try again.',
   WIDGET_RECEIPT: 'Add a study streak widget',
   WIDGET_STREAK: 'Study streak',
   WIDGET_ADDED: 'Added to Home Screen',
@@ -105,24 +99,15 @@ export const STRINGS = {
   OPEN_NOTIFICATION_SETTINGS: 'Open notification settings',
   DISMISS_REMINDER: 'Dismiss',
   REMINDER_TIME: 'Time',
-  REMINDER_TIME_TITLE: 'Reminder time',
   THEME: 'Theme',
-  // The row shows the plain mode; the poetic names live in the picker, where
-  // there is room for them. From a row alone, "Birches in Spring" never told
-  // you whether you were about to go light or dark.
   THEME_MODE_LIGHT: 'Light',
   THEME_MODE_DARK: 'Dark',
   THEME_MODE_SEPIA: 'Sepia',
-  THEME_MODE_SYSTEM: 'System',
-  /** Said for the half-light, half-dark swatch. */
-  THEME_SYSTEM_A11Y: 'Light or dark, like your phone',
+  THEME_MODE_SYSTEM: 'Automatic',
   // "Arabic font" undersold the row: it opens face *and* reading size, and the
   // size is the setting people actually come looking for.
   ARABIC_FONT: 'Arabic text',
-  ARABIC_TEXT_VALUE: '{font} · {size}',
-  FONT_SIZE: 'Font size',
-  FONT_SIZE_VALUE: '{size}px',
-  FONT_SIZE_VALUE_A11Y: '{size} pixels',
+  FONT_SIZE: 'Text size',
   // The small and the large letter either side of the font-size slider
   FONT_SIZE_SAMPLE_LETTER: 'A',
   // Shared bilingual label
@@ -132,12 +117,18 @@ export const STRINGS = {
   PLAYBACK_SPEED_VALUE: '{rate}×',
   AUDIO_LANGUAGE_ARABIC: 'Arabic only',
   AUDIO_SHUFFLE: 'Shuffle',
+  PLAYBACK_OPTIONS: 'Playback',
+  PLAYBACK_OPTIONS_A11Y: 'Playback options',
+  PLAYBACK_OPTIONS_TIMER_ON_A11Y: 'Playback options. Sleep timer on',
   HAPTICS: 'Haptic feedback',
   // Voice grading
-  SPEAK_ANSWER: 'Speak the answer',
-  SPEAK_ANSWER_IDLE_SUBTITLE: 'Downloads on Wi-Fi',
+  VOICE_ANSWERS: 'Voice answers',
+  VOICE_ANSWERS_OFF: 'Off',
+  VOICE_ANSWERS_TAP: 'Tap to speak',
+  VOICE_ANSWERS_HANDS_FREE: 'Hands-free',
+  VOICE_DOWNLOAD_TITLE: 'Download speech recognition?',
+  VOICE_DOWNLOAD_ACCEPT: 'Download',
   SPEAK_ANSWER_DOWNLOADING_SUBTITLE: 'Downloading… {pct}%',
-  SPEAK_ANSWER_READY_SUBTITLE: 'Available offline',
   SPEAK_ANSWER_ERROR_SUBTITLE: 'Voice unavailable. Try again later.',
   /** A full disk is not a transient fault, so it must not be reported as one.
    *  "Try again later" is advice that can never work — waiting frees nothing —
@@ -164,9 +155,7 @@ export const STRINGS = {
    *  does NOT need to say; what it needs to say is what happens next. */
   VOICE_SPEAK_TO_ANSWER: 'Speak to answer',
   VOICE_SETUP: 'Set up voice',
-  VOICE_OPT_IN_DETAIL: 'Wi-Fi · Several hundred MB',
-  VOICE_HANDS_FREE: 'Answer hands-free',
-  VOICE_HANDS_FREE_SUBTITLE: 'Mic starts after playback',
+  VOICE_OPT_IN_DETAIL: '{size} MB on Wi-Fi',
   /** While the mic is live. An action, not a state: "Listening…" belongs on the
    *  card, where a meter that moves with the voice already says it. */
   VOICE_DONE_SPEAKING: 'Done',
@@ -259,10 +248,11 @@ export const STRINGS = {
   ADVANCED_MODEL_DOWNLOADING: 'Downloading {pct}%',
   ADVANCED_MODEL_VOICE_OFF: 'Voice grading off',
   ADVANCED_MODEL_WAITING_WIFI: 'Waiting for Wi-Fi',
-  ADVANCED_MODEL_REMOVE: 'Remove voice model',
-  ADVANCED_MODEL_REMOVE_CONFIRM_TITLE: 'Remove voice model?',
-  ADVANCED_MODEL_REMOVE_CONFIRM_BODY:
-    'Removes downloaded speech recognition models and turns off speaking answers. Turn it back on in Practice settings to download it again.',
+  STORAGE: 'Storage',
+  STORAGE_ARTICLES: 'Audio and articles',
+  STORAGE_VOICE: 'Speech recognition',
+  STORAGE_VOICE_REMOVE_TITLE: 'Remove speech recognition?',
+  STORAGE_VOICE_REMOVE_BODY: 'Frees {size} and turns off voice answers.',
   ADVANCED_ENERGY_GATE: 'Energy gate',
   ADVANCED_ENERGY_GATE_SUBTITLE: 'Auto-stop on trailing silence',
   ADVANCED_GAIN_NORM: 'Gain normalization',
@@ -273,28 +263,20 @@ export const STRINGS = {
   ADVANCED_DEBUG_HUD_SUBTITLE: 'Show what was heard + recorder stats in review',
   DAILY_WORD_LIMIT: 'New words per day',
   DAILY_LIMIT_LOW: '10 words',
-  DAILY_LIMIT_LOW_SUBTITLE: 'Recommended',
   DAILY_LIMIT_MEDIUM: '20 words',
   DAILY_LIMIT_HIGH: '30 words',
   DAILY_LIMIT_UNLIMITED: 'Unlimited',
-  DAILY_LIMIT_UNLIMITED_SUBTITLE: 'Reviews can pile up quickly',
   DAILY_LIMIT_REACHED: 'Daily limit reached',
   /** Same message when a finite limit is set, so the number can be named. */
   DAILY_LIMIT_REDUCED: "Today's limit is {count} words while your recall recovers",
   DAILY_LIMIT_REACHED_COUNT: 'Daily limit of {count} words reached',
   /** Summary value on the Daily-word-limit row for a finite limit. */
-  DAILY_LIMIT_WORDS_COUNT: '{count} words',
   DAILY_LIMIT_PAUSED_LOW_RECALL: 'New words paused until your recall improves',
   // The row's right-hand value already states the limit, so the subtitle only
   // has to report today's standing, and say why it is zero when adaptive pacing
   // has paused new words — which "0 remaining" never did.
   DAILY_LIMIT_LEFT_TODAY: '{count} left today',
   DAILY_LIMIT_PAUSED_SHORT: 'Paused until your recall improves',
-  ADAPTIVE_PACING: 'Adaptive pacing',
-  ADAPTIVE_PACING_SUBTITLE: 'Pauses new words when your recall drops',
-  WORD_TAP_PREVIEW: 'Tapping a word',
-  WORD_TAP_POPUP: 'Popup',
-  WORD_TAP_FULL_CARD: 'Full card',
   RESET_TUTORIALS: 'Show tutorials again',
   RESET_TUTORIALS_TITLE: 'Reset tutorials?',
   RESET_TUTORIALS_MESSAGE: 'Tips will show again as you use the app.',
@@ -327,11 +309,9 @@ export const STRINGS = {
   // Sections are named for where a setting takes effect, not for what it is
   // made of — a reader looking for the font size looks under "Reading", not
   // under "Appearance". Sentence case throughout.
-  READING_SECTION: 'Reading',
   PRACTICE_SECTION: 'Practice',
   // Answers the question the pace settings otherwise raise: "where do I set my
   // review interval?" You don't — FSRS does.
-  LISTENING_SECTION: 'Listening',
   // Carried on the section so neither row below has to spell out its scope.
   APP_SECTION: 'App',
   HELP_SECTION: 'Help',
@@ -361,10 +341,6 @@ export const STRINGS = {
   // App Store Review
   RATE_APP: 'Rate OpenArabic',
   PLAY_STORE_LISTING_URL: 'https://play.google.com/store/apps/details?id={package}',
-  // Theme names
-  THEME_BIRCHES: 'Birches in Spring',
-  THEME_MIDNIGHT: 'Midnight Summer',
-  THEME_AUTUMN: 'Autumn Leaves',
   SOMETHING_WENT_WRONG: 'Something went wrong',
   SHARE_FAILED: "Couldn't open the share sheet",
   PLEASE_TRY_AGAIN: tryAgain,
@@ -388,9 +364,10 @@ export const STRINGS = {
   AUDIO_UNAVAILABLE: 'Audio unavailable',
   // Timer controls
   SLEEP_TIMER: 'Sleep timer',
-  SET_TIMER: 'Set timer',
-  TURN_OFF_TIMER: 'Turn off timer',
-  SLEEP_TIMER_MINUTES: '{minutes} min',
+  SLEEP_TIMER_OFF: 'Off',
+  SLEEP_TIMER_UNIT: 'Minutes',
+  SLEEP_TIMER_LEFT: '{time} left',
+  SLEEP_TIMER_MINUTES: '{minutes} minutes',
   // Welcome & onboarding
   WELCOME_TITLE: 'OpenArabic',
   // Onboarding — Get started checklist on Explore
@@ -467,7 +444,6 @@ export const STRINGS = {
   SOURCE_BOOK: 'Source: {book}',
   UNREAD: 'Unread',
   COMPLETED: 'Completed',
-  SET_TIME: 'Set time',
   // Header buttons are icon-only, so these are their only accessible name
   CLOSE_A11Y: 'Close',
   DICTIONARY_A11Y: 'Your words',
@@ -1150,6 +1126,7 @@ export const STRINGS = {
   REMOVE_WORD_TITLE: 'Remove word?',
   REMOVE_WORD_CONFIRM: 'The word and its review progress are removed from practice.',
   REMOVE: 'Remove',
+  DELETE: 'Delete',
   // Chart Empty States (action + outcome, concise)
   // Word Sentences Bottom Sheet (dictionary sentence examples)
   NO_SENTENCE_EXAMPLES: 'No sentence examples',
@@ -1161,17 +1138,17 @@ export const STRINGS = {
   BYTE_UNITS: ['Bytes', 'KB', 'MB', 'GB'] as const,
   ERROR_PRIORITY_QUEUE_LENGTH_MISMATCH: 'Items and priorities arrays must have the same length',
   // Cache management - clearer and more actionable
-  CLEAR_CACHE: 'Clear cache',
+  CLEAR_CACHE: 'Clear audio and articles?',
   NO_CACHED_FILES: 'Nothing to clear',
   CLEAR_CACHE_CONFIRMATION:
     'This removes {size} of cached audio, articles, and app data. Everything reloads when needed.',
   // Reading progress management
-  RESET_READING_PROGRESS: 'Reset reading progress',
+  RESET_READING_PROGRESS: 'Delete reading progress',
   THIS_WILL_DELETE_ALL_READING_PROGRESS:
     'Permanently deletes all reading positions and progress. This cannot be undone.',
-  READING_PROGRESS_RESET_SUCCESSFULLY: 'Reading progress reset',
-  FAILED_TO_RESET_READING_PROGRESS: "Couldn't reset reading progress. " + tryAgain,
-  RESET_READING_PROGRESS_FAILED_TITLE: "Couldn't reset reading progress",
+  READING_PROGRESS_RESET_SUCCESSFULLY: 'Reading progress deleted',
+  FAILED_TO_RESET_READING_PROGRESS: "Couldn't delete reading progress. " + tryAgain,
+  RESET_READING_PROGRESS_FAILED_TITLE: "Couldn't delete reading progress",
   /** The reset's alert when no user is signed in. */
   NO_USER_ID_AVAILABLE: 'No user ID available',
   /** Toast when saving the reader's position fails. */
@@ -1197,7 +1174,7 @@ export const STRINGS = {
   // "entirely", no third sentence restating the second.
   // The answer spoken is the ENGLISH meaning, so this must not promise
   // pronunciation practice — it used to, and that was never true.
-  VOICE_PRIMING_BODY: 'Downloads several hundred MB on Wi-Fi. Your voice stays on this device.',
+  VOICE_PRIMING_BODY: 'Downloads {size} MB on Wi-Fi. Your voice stays on this phone.',
   VOICE_PRIMING_ACCEPT: 'Enable voice grading',
   VOICE_PRIMING_DECLINE: 'No thanks',
   // Smart reminder notifications (selection logic in utils/notificationCopy.ts).

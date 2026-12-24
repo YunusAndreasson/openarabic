@@ -81,7 +81,7 @@ export const FAQ_DATA: FAQCategoryData[] = [
         id: 'why-review-before-adding',
         question: 'Why should I review before adding more words?',
         answer:
-          'Your brain can only consolidate so much at once. Adding too many new words without reviewing existing ones leads to forgetting and wasted effort.\n\nClear the words due today before adding new ones—this strengthens what you already know and saves relearning words you have forgotten. If too many reviews are waiting, the app asks you to clear some first, and Adaptive pacing (in Settings) pauses new words while your recall is low.',
+          'Your brain can only consolidate so much at once. Adding too many new words without reviewing existing ones leads to forgetting and wasted effort.\n\nClear the words due today before adding new ones—this strengthens what you already know and saves relearning words you have forgotten. If too many reviews are waiting, the app asks you to clear some first, and new words pause while your recall is low.',
         category: FAQCategoryEnum.FEATURES,
       },
       {

@@ -37,6 +37,8 @@ export interface AudioPlayOptions {
   isRetry?: boolean;
   /** Seconds into the track to start from. */
   startAt?: number;
+  /** Where to start as a share of the length (0..1), once the length is known. */
+  startAtShare?: number;
   /**
    * Cap on waiting for the source to load, overriding the local/remote
    * defaults. The review prompt sets this: a cache download that fails returns
@@ -279,6 +281,8 @@ type PlayOutcome = 'failure' | 'success' | 'superseded' | 'unplayable';
 export interface SourceTrackedAudioTrack extends EnhancedAudioTrack {
   /** Remote URL audioUrl was resolved from; absent for non-cached tracks. */
   sourceUrl?: string;
+  /** The article's recordings, for changing language while it plays. */
+  recordings?: { audio_url: string; audio_url_bilingual?: string | null };
 }
 
 /**
@@ -973,8 +977,12 @@ class SimpleAudioService {
         return 'superseded';
       }
       this.sourceReady = true;
-      if (options.startAt) {
-        await player.seekTo(options.startAt).catch(() => {
+      const startAt =
+        options.startAtShare === undefined
+          ? (options.startAt ?? 0)
+          : finiteSeconds(player.duration) * options.startAtShare;
+      if (startAt) {
+        await player.seekTo(startAt).catch(() => {
           // Starting over beats not starting.
         });
         if (isSuperseded()) return 'superseded';
@@ -990,6 +998,7 @@ class SimpleAudioService {
         this.updateStatus({
           playing: false,
           currentTrack: this.currentTrack,
+          currentTime: startAt,
           isLoaded: true,
           isBuffering: false,
         });
@@ -1028,7 +1037,7 @@ class SimpleAudioService {
       this.updateStatus({
         playing: true,
         currentTrack: this.currentTrack,
-        currentTime: options.startAt ?? 0,
+        currentTime: startAt,
         duration: 0,
         isLoaded: true,
         isBuffering: false,
@@ -1191,6 +1200,43 @@ class SimpleAudioService {
     }
   }
 
+  /** The queue as it was built, for rebuilding it in the other audio language. */
+  getQueue(): readonly SourceTrackedAudioTrack[] {
+    return this.playlist;
+  }
+
+  /**
+   * Put the same articles, in the same order, on new sources: the listener chose
+   * the other audio language. The article playing now carries on in it from the
+   * same share of its length, and a paused one stays paused.
+   *
+   * The two recordings read the same sentences, but the bilingual one is longer,
+   * so the place is close rather than exact.
+   */
+  async replaceQueueSources(tracks: readonly SourceTrackedAudioTrack[]): Promise<void> {
+    const sameArticles =
+      tracks.length === this.playlist.length &&
+      tracks.every((track, index) => track.id === this.playlist[index]?.id);
+    if (!this.isPlaylistMode || !sameArticles) return;
+
+    const previous = this.playlist[this.currentPlaylistIndex];
+    const track = tracks[this.currentPlaylistIndex];
+    this.playlist = [...tracks];
+    // Between two articles: the next one starts from the new list by itself.
+    if (!track || this.isAdvancingTrack || track.sourceUrl === previous?.sourceUrl) return;
+
+    const { currentTime, duration } = this.status;
+    const outcome = await this.playPlaylistTrack(track, {
+      startAtShare: duration > 0 ? currentTime / duration : 0,
+    });
+    if (outcome === 'unplayable') {
+      this.resetPlaylistState();
+    } else if (outcome === 'failure') {
+      await this.stop();
+      this.notifyPlaylistStoppedByFailures();
+    }
+  }
+
   /**
    * Playlist lane: play a track with the cache self-heal the review lane has
    * (see hooks/review/useReview.ts playAudio). A cached copy that fails to
@@ -1201,7 +1247,7 @@ class SimpleAudioService {
    */
   private async playPlaylistTrack(
     track: SourceTrackedAudioTrack,
-    options: Pick<AudioPlayOptions, 'skipLoadingState' | 'startAt'> = {},
+    options: Pick<AudioPlayOptions, 'skipLoadingState' | 'startAt' | 'startAtShare'> = {},
   ): Promise<PlayOutcome> {
     // The track before this one was a stream that could not arrive. While the
     // device is known to be offline, so would this one be: skip it now rather

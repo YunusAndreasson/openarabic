@@ -49,8 +49,17 @@ type Source = NonNullable<ReturnType<typeof qwenSource>>;
 const marker = (model: LocalQwen) => model.modelPath + '.loading';
 const checksum = (model: LocalQwen) => model.modelPath + '.sha256';
 const files = (model: LocalQwen) => [model.modelPath, model.tokenizerPath];
+/** A model file, and the two names it can have while it downloads. */
+const DOWNLOAD_SUFFIXES = ['', '.partial', '.chunk'];
 async function remove(path: string) {
   if (await exists(path)) await unlink(path);
+}
+
+/** Every path this model can take up on disk. */
+export function qwenFiles(): string[] {
+  const source = qwenSource();
+  if (!source) return [];
+  return files(source.local).flatMap(path => DOWNLOAD_SUFFIXES.map(suffix => path + suffix));
 }
 
 export async function removeQwen() {
@@ -71,7 +80,7 @@ export async function removeQwen() {
     // Older builds can use the in-process downloader without a native task.
   }
   for (const path of files(local)) {
-    for (const suffix of ['', '.partial', '.chunk']) await remove(path + suffix);
+    for (const suffix of DOWNLOAD_SUFFIXES) await remove(path + suffix);
   }
   await remove(checksum(local));
   await remove(marker(local));

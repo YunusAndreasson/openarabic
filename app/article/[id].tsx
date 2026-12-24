@@ -12,7 +12,6 @@ import type { ErrorBoundaryProps } from 'expo-router';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ComponentRef, JSX } from 'react';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { LayoutRectangle } from 'react-native';
 import { AccessibilityInfo, View } from 'react-native';
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
@@ -22,6 +21,7 @@ import {
   FirstWordPrimingCard,
   FloatingActionButtons,
   ReaderCloseButton,
+  ReaderTextSheet,
   WordDetailsBottomSheet,
   WordTooltip,
   ArticleContent,
@@ -81,6 +81,8 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
   // The reminders ask that follows the learner's first saved word
   const firstWordPriming = useFirstWordNotificationPriming();
 
+  const [textOptionsOpen, setTextOptionsOpen] = useState(false);
+
   // Extract all business logic into hook
   const {
     isLoadingArticle,
@@ -105,7 +107,6 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     handleWordLongPress,
     showWordTooltip,
     handleCloseTooltip,
-    handleBackgroundPress,
     handleOpenWordDetails,
     handleAddWordToStudy,
     handleFlashListLoad,
@@ -201,8 +202,8 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
 
   // Wrap word press handler to complete tutorial when ANY word is tapped
   const handleWordPressWithTutorial = useCallback(
-    (word: SentenceWord, layout?: LayoutRectangle) => {
-      handleWordPress(word, layout);
+    (word: SentenceWord) => {
+      handleWordPress(word);
       handleWordTried();
     },
     [handleWordTried, handleWordPress],
@@ -217,7 +218,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
 
   // Long-press quick save also counts as discovering the word interaction
   const handleWordLongPressWithTutorial = useCallback(
-    (word: SentenceWord, layout?: LayoutRectangle) => {
+    (word: SentenceWord) => {
       if (guideSave && word.root_id && !selectedRootsRef.current.has(word.root_id))
         saveArticleWord(
           word,
@@ -226,7 +227,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
           sentenceWordsMap.get(word.sentence_id),
           article?.author.name,
         );
-      else void handleWordLongPress(word, layout);
+      else void handleWordLongPress(word);
 
       handleWordTried();
     },
@@ -320,7 +321,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     runOnJS: true,
     onDeactivate: event => {
       if (event.canceled) return;
-      handleBackgroundPress();
+      handleCloseTooltip();
       if (activeTooltip) handleWordTried();
     },
   });
@@ -376,11 +377,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
           tooltip bubble itself — without this, WordTooltip's box-none overlay
           lets a tap on English text/margins/sentence gaps pass straight
           through to nothing, leaving the tooltip stuck open until the same
-          word is tapped again or the list scrolls. Should a word tap ever
-          complete this Tap as well, handleBackgroundPress (not
-          handleCloseTooltip) checks a same-tick ref handleWordPress sets, so
-          the word still switches the tooltip instead of this closing what the
-          word just opened. */}
+          word is tapped again or the list scrolls. */}
       {articleContentProps ? (
         <GestureDetector gesture={backgroundTap}>
           <View style={FLEX_ONE_STYLE}>
@@ -401,6 +398,10 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
         isListening={isListeningToThisArticle}
         isListenLoading={isListenLoading}
         onToggleListen={() => void handleToggleListen()}
+        onTextOptions={() => {
+          handleCloseTooltip();
+          setTextOptionsOpen(true);
+        }}
         onClose={() => void handleClose()}
       />
 
@@ -419,6 +420,8 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
           onDecline={firstWordPriming.decline}
         />
       )}
+
+      <ReaderTextSheet isVisible={textOptionsOpen} onClose={() => setTextOptionsOpen(false)} />
 
       <WordDetailsBottomSheet
         isVisible={wordDetailsModal.isVisible}

@@ -16,13 +16,12 @@ import { renderHook } from '@testing-library/react-native';
 jest.mock('@/services/analytics', () => ({ analytics: { track: jest.fn() } }));
 
 const mockDispatch = jest.fn();
-let mockGuided = false;
 let mockSettings: { voiceEnabled: boolean; voiceOfferDismissed: boolean };
 
 jest.mock('@/store/hooks', () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelectorShallow: (selector: (state: unknown) => unknown) =>
-    selector({ settings: mockSettings, firstPage: { guided: mockGuided } }),
+    selector({ settings: mockSettings, firstPage: { guided: true } }),
 }));
 
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
@@ -106,15 +105,14 @@ describe('useVoiceOfferEligible', () => {
   });
 });
 
-test('a fresh guided learner finishing a second session gets no unsolicited voice card or impression', async () => {
-  mockGuided = true;
+// Their recall cards offer voice too, but only this card has a "No thanks".
+test('a guided learner is asked at the end of a session until they answer', async () => {
   mockSettings = { voiceEnabled: false, voiceOfferDismissed: false };
-  try {
-    expect(
-      (await renderHook(() => useVoicePriming('completion'))).result.current.showPrimingCard,
-    ).toBe(false);
-    expect(analytics.track).not.toHaveBeenCalled();
-  } finally {
-    mockGuided = false;
-  }
+  expect(
+    (await renderHook(() => useVoicePriming('completion'))).result.current.showPrimingCard,
+  ).toBe(true);
+  mockSettings = { voiceEnabled: false, voiceOfferDismissed: true };
+  expect(
+    (await renderHook(() => useVoicePriming('completion'))).result.current.showPrimingCard,
+  ).toBe(false);
 });

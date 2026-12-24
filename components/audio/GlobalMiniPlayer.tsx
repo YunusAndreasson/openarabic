@@ -60,7 +60,7 @@ export const GlobalMiniPlayer = memo(function GlobalMiniPlayer({
       isPlaying={globalAudioState.playing || globalAudioState.isLoading}
       onTogglePause={globalAudioState.onTogglePause}
       onStop={globalAudioState.onStop}
-      onTimerPress={globalAudioState.onTimerPress}
+      onOptionsPress={globalAudioState.onOptionsPress}
       onOpenArticle={isOnArticleReader ? undefined : handleOpenArticle}
     />
   );

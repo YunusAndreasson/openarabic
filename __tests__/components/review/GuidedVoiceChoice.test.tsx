@@ -18,12 +18,13 @@ jest.mock('@/hooks/theme/useColors', () =>
   require('@/__tests__/helpers/componentMocks').useColorsMockFactory(),
 );
 
+jest.mock('@/services/voiceModelStore', () => ({ voiceDownloadMegabytes: () => 720 }));
 jest.mock('@/services/analytics', () => ({ analytics: { track: jest.fn() } }));
 
-test('guided learners can set up voice on their first recall', async () => {
+test('guided learners can set up voice on their first recall, knowing what it costs', async () => {
   mockDismissed = false;
   const view = await render(<GuidedVoiceChoice />);
-  expect(view.getByText(STRINGS.VOICE_OPT_IN_DETAIL)).toBeTruthy();
+  expect(view.getByText('720 MB on Wi-Fi')).toBeTruthy();
   expect(mockDispatch).not.toHaveBeenCalled();
   await fireEvent.press(view.getByLabelText(STRINGS.VOICE_SETUP));
   expect(mockDispatch).toHaveBeenCalledWith(setVoiceEnabled(true));

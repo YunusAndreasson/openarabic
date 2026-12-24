@@ -133,7 +133,6 @@ describe('usePlaylistHeaderActions', () => {
       playlist: { customOrder },
       settings: {
         audioLanguagePreference: AudioLanguage.ARABIC_ONLY,
-        audioShuffleEnabled: false,
         reminderTime: { enabled: false, hour: 9, minute: 0 },
         arabicFontSize: 28,
         arabicFont: 'NotoSansArabic-Regular',
@@ -174,6 +173,26 @@ describe('usePlaylistHeaderActions', () => {
     });
 
     expect(playedQueue().map(t => t.articleId)).toEqual([2, 3, 1]);
+  });
+
+  test('Shuffle plays the same tracks in another order, and says so', async () => {
+    const saved = Array.from({ length: 12 }, (_, index) => index + 1);
+    seed(saved);
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const { result } = await renderHeader();
+
+    await act(async () => {
+      await result.current.handleShuffle();
+    });
+    jest.mocked(Math.random).mockRestore();
+
+    const played = playedQueue().map(t => Number(t.articleId));
+    expect(played).not.toEqual(saved);
+    expect(played.toSorted((a, b) => a - b)).toEqual(saved);
+    expect(mockAnalytics.track).toHaveBeenCalledWith(
+      'Audio Play All Started',
+      expect.objectContaining({ shuffle_enabled: true }),
+    );
   });
 
   test('plays an article saved twice once, as the list shows it', async () => {

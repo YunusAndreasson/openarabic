@@ -11,6 +11,9 @@ import { Platform } from 'react-native';
 
 export const QWEN_MODEL_ID = 'executorch-qwen3-asr-0.6b-xnnpack-8da4w';
 
+/** What each model downloads, in MB, for the question that comes before it. */
+export const VOICE_DOWNLOAD_MB = { QWEN: 720, PARAKEET: 103 } as const;
+
 /**
  * NVIDIA Parakeet TDT transducer 110M (English, int8) — ~103 MB.
  *

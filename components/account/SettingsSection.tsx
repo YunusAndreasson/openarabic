@@ -7,13 +7,13 @@ import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 
 interface SettingsSectionProps {
-  title: string;
+  /** Omit for a group its rows already name, or the only one on its screen. */
+  title?: string;
   /**
    * A caveat the whole group shares, shown under the label.
    *
-   * Prefer this to repeating the same qualifier on every row: "Applies to
-   * article audio and playlists" on the Listening section is what lets its two
-   * rows stay one word long. Leave it off when the label already says it.
+   * Prefer this to repeating the same qualifier on every row. Leave it off when
+   * the label already says it.
    */
   subtitle?: string;
   children: ReactNode;
@@ -38,8 +38,10 @@ export const SettingsSection = memo(({ title, subtitle, children }: SettingsSect
 
   return (
     <>
-      <SectionLabel variant="quiet" title={title} subtitle={subtitle} flush />
-      <BaseCard>{childrenWithDividers}</BaseCard>
+      {title !== undefined && (
+        <SectionLabel variant="quiet" title={title} subtitle={subtitle} flush />
+      )}
+      <BaseCard style={title === undefined && styles.untitled}>{childrenWithDividers}</BaseCard>
     </>
   );
 });
@@ -65,6 +67,10 @@ Divider.displayName = 'Divider';
 const DIVIDER_INSET = LAYOUT.SPACING.LARGE + LAYOUT.BUTTON.ICON_SIZE.MEDIUM + LAYOUT.SPACING.MEDIUM;
 
 const styles = StyleSheet.create({
+  // The room a label would have made.
+  untitled: {
+    marginTop: LAYOUT.SPACING.LARGE,
+  },
   divider: {
     opacity: LAYOUT.OPACITY.ACTIVE,
   },

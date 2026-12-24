@@ -68,9 +68,10 @@ export interface MiniPlayerProps {
   isPlaying: boolean;
   /** Pause the track in place, or resume it. */
   onTogglePause: () => void;
-  /** Stop and clear the queue. Offered while paused, in the sleep timer's place. */
+  /** Stop and clear the queue. Offered while paused. */
   onStop: () => void;
-  onTimerPress: () => void;
+  /** Open speed, audio language and sleep timer. */
+  onOptionsPress: () => void;
   /**
    * Open the playing article. Absent when that article's reader is the screen
    * this player sits on, so the body is not a button that leads back to itself.
@@ -116,7 +117,7 @@ const MiniPlayerComponent = ({
   isPlaying,
   onTogglePause,
   onStop,
-  onTimerPress,
+  onOptionsPress,
   onOpenArticle,
 }: MiniPlayerProps) => {
   const colors = useColors();
@@ -147,12 +148,11 @@ const MiniPlayerComponent = ({
       : null;
 
   // Play/pause is what this card is for, so it alone takes the solid tint. The
-  // control beside it is a bare glyph on the card. A running timer is something
+  // controls beside it are bare glyphs on the card. A running timer is something
   // happening now, so its glyph takes the colour the progress bar has, and in the
   // theme where that is the ink, the plate the selected tab has.
-  const isTimerLit = isPlaying && isTimerActive;
   const timerPlate =
-    isTimerLit && isInkTint(colors)
+    isTimerActive && isInkTint(colors)
       ? tonalSurface(colors.elevation2, colors.live).backgroundColor
       : undefined;
   const containerStyle = useMemo(
@@ -249,19 +249,30 @@ const MiniPlayerComponent = ({
           <View style={styles.nowPlaying}>{nowPlaying}</View>
         )}
 
-        {/* Controls. The outer slot is always the play/pause toggle. The inner
-            slot is the sleep timer while sound is playing, and Stop once it is
-            paused — the moment a listener may want to put it away. */}
+        {/* Controls. Play/pause and the options keep their places. Stop joins
+            them on the inner side once the sound is paused — the moment a
+            listener may want to put it away. */}
         <View style={styles.controlsContainer}>
+          {!isPlaying && (
+            <GlyphButton
+              icon="stop"
+              onPress={onStop}
+              color={colors.secondaryText}
+              size={LAYOUT.BUTTON.ICON_SIZE.LARGE}
+              hapticType="light"
+              style={ICON_BUTTON_SIZES.medium.container}
+              accessibilityLabel={STRINGS.ARTICLE_STOP_LISTENING_A11Y}
+            />
+          )}
           <GlyphButton
-            icon={isPlaying ? 'timer' : 'stop'}
-            onPress={isPlaying ? onTimerPress : onStop}
-            color={isTimerLit ? colors.live : colors.secondaryText}
+            icon={isTimerActive ? 'timer' : 'options-outline'}
+            onPress={onOptionsPress}
+            color={isTimerActive ? colors.live : colors.secondaryText}
             size={LAYOUT.BUTTON.ICON_SIZE.LARGE}
             hapticType="light"
-            style={getTimerStyle(timerPlate)}
+            style={getOptionsStyle(timerPlate)}
             accessibilityLabel={
-              isPlaying ? STRINGS.SLEEP_TIMER : STRINGS.ARTICLE_STOP_LISTENING_A11Y
+              isTimerActive ? STRINGS.PLAYBACK_OPTIONS_TIMER_ON_A11Y : STRINGS.PLAYBACK_OPTIONS_A11Y
             }
           />
           <IconButton
@@ -409,7 +420,7 @@ const getArtworkStyle = (slot: string): StyleProp<ViewStyle> => [
   { backgroundColor: slot },
 ];
 
-const getTimerStyle = (plate: string | undefined): StyleProp<ViewStyle> => [
+const getOptionsStyle = (plate: string | undefined): StyleProp<ViewStyle> => [
   ICON_BUTTON_SIZES.medium.container,
   { backgroundColor: plate },
 ];

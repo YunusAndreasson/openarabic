@@ -78,6 +78,7 @@ describe('useGlobalAudioState', () => {
     state: {
       isActive: false,
       endTime: 0,
+      minutes: 0,
     },
     actions: {
       startTimer: jest.fn(),
@@ -202,7 +203,7 @@ describe('useGlobalAudioState', () => {
       expect(mockSimpleAudioService.stop).toHaveBeenCalledTimes(1);
     });
 
-    test('should provide onTimerPress that navigates to the sleep-timer route', async () => {
+    test('should provide onOptionsPress that navigates to the playback route', async () => {
       const { router } = require('expo-router');
       const pushSpy = jest.spyOn(router, 'push');
       try {
@@ -211,10 +212,10 @@ describe('useGlobalAudioState', () => {
         });
 
         await act(() => {
-          result.current.onTimerPress();
+          result.current.onOptionsPress();
         });
 
-        expect(pushSpy).toHaveBeenCalledWith('/sleep-timer');
+        expect(pushSpy).toHaveBeenCalledWith('/playback');
       } finally {
         pushSpy.mockRestore();
       }
@@ -293,7 +294,8 @@ describe('useGlobalAudioState', () => {
       mockUseSleepTimer.mockReturnValue({
         state: {
           isActive: true,
-          endTime: Date.now() + 1800 * 1000, // 30 minutes from now
+          endTime: Date.now() + 1800 * 1000,
+          minutes: 30,
         },
         actions: mockSleepTimer.actions,
       });

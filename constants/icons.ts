@@ -84,6 +84,10 @@ export const ICON_SYMBOLS = {
     ios: 'chevron.down',
     android: { name: 'expand_more', codepoint: 0xe5cf, filled: false },
   },
+  'chevron-expand': {
+    ios: 'chevron.up.chevron.down',
+    android: { name: 'unfold_more', codepoint: 0xe5d7, filled: false },
+  },
   'chevron-forward': {
     ios: 'chevron.forward',
     android: { name: 'chevron_right', codepoint: 0xe5cc, filled: false },
@@ -172,6 +176,10 @@ export const ICON_SYMBOLS = {
   infinite: {
     ios: 'infinity',
     android: { name: 'all_inclusive', codepoint: 0xeb3d, filled: false },
+  },
+  'information-circle-outline': {
+    ios: 'info.circle',
+    android: { name: 'info', codepoint: 0xe88e, filled: false },
   },
   'information-circle': {
     ios: 'info.circle.fill',

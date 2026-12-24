@@ -67,6 +67,7 @@ jest.mock('@/components/article', () => {
       return null;
     },
     FloatingActionButtons: () => null,
+    ReaderTextSheet: () => null,
     WordDetailsBottomSheet: () => null,
     WordTooltip: () => null,
     ReaderCloseButton: ({ onClose }: { onClose: () => void }) => (
@@ -175,7 +176,7 @@ test('a recycled sentence keeps its long press handler and sees the latest guest
   expect(mockSentence.mock.lastCall![0].selectedRootIds?.has(9)).toBe(true);
   expect(mockSentence.mock.lastCall![0].onWordLongPress).toBe(handler);
   handler(mockWord);
-  expect(mockToggle).toHaveBeenCalledWith(mockWord, undefined);
+  expect(mockToggle).toHaveBeenCalledWith(mockWord);
   expect(mockGuidedSave).toHaveBeenCalledTimes(1);
 
   await act(() => mockSelected.set(new Set()));

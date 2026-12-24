@@ -21,14 +21,7 @@ export interface SettingsState {
   arabicFontSize: number;
   audioLanguagePreference: AudioLanguage;
   articlePlaybackRate: ArticlePlaybackRate;
-  audioShuffleEnabled: boolean;
   dailyWordLimit: number; // Number of words that can be added per day (0 = unlimited)
-  adaptiveNewWordPacingEnabled: boolean; // Throttle new-word adds when recent recall dips
-  // When true, tapping a word in an article shows the lightweight inline tooltip
-  // first (full word card on a second tap). Default false: tap opens the word
-  // card directly, so the feature is discoverable without the extra tap. Opt-in
-  // once the user knows the card is there.
-  wordTapShowsTooltip: boolean;
   hapticsEnabled: boolean; // Vibration for button presses and interactions
   voiceEnabled: boolean; // Speak the English answer in Practice.
   /** Declining the offer or turning voice off retires in-session suggestions. */
@@ -54,13 +47,10 @@ const initialState: SettingsState = {
   arabicFontSize: ARABIC_FONT_SIZE.DEFAULT,
   audioLanguagePreference: AudioLanguage.ENGLISH_ARABIC, // Default to English + Arabic
   articlePlaybackRate: NORMAL_PLAYBACK_RATE,
-  audioShuffleEnabled: false, // Default to sequential playback
   dailyWordLimit: 10, // Default to 10 words per day for getting started
-  adaptiveNewWordPacingEnabled: true, // Default on; eases new words when recall dips
-  wordTapShowsTooltip: false, // Default: tap a word to open its card directly (discoverable)
   hapticsEnabled: true, // Default to enabled for haptic feedback
-  // Prepare voice on Wi-Fi. Opening the microphone takes a tap by default.
-  voiceEnabled: true,
+  // Off until the learner says yes: turning it on downloads several hundred MB.
+  voiceEnabled: false,
   voiceOfferDismissed: false,
   voiceHandsFree: false,
   voiceEnergyGateEnabled: true,
@@ -76,8 +66,6 @@ export function deviceSettings(state: SettingsState = initialState): SettingsSta
     arabicFontSize,
     audioLanguagePreference,
     articlePlaybackRate,
-    audioShuffleEnabled,
-    wordTapShowsTooltip,
     hapticsEnabled,
     voiceEnabled,
     voiceOfferDismissed,
@@ -88,8 +76,6 @@ export function deviceSettings(state: SettingsState = initialState): SettingsSta
     arabicFontSize,
     audioLanguagePreference,
     articlePlaybackRate,
-    audioShuffleEnabled,
-    wordTapShowsTooltip,
     hapticsEnabled,
     // Keep the device download choice across sign-out. A different learner
     // must enable hands-free themselves, even if mic access is already granted.
@@ -128,17 +114,8 @@ const settingsSlice = createSlice({
     setArticlePlaybackRate: (state, action: PayloadAction<ArticlePlaybackRate>) => {
       state.articlePlaybackRate = action.payload;
     },
-    setAudioShuffleEnabled: (state, action: PayloadAction<boolean>) => {
-      state.audioShuffleEnabled = action.payload;
-    },
     setDailyWordLimit: (state, action: PayloadAction<number>) => {
       state.dailyWordLimit = action.payload;
-    },
-    setAdaptiveNewWordPacingEnabled: (state, action: PayloadAction<boolean>) => {
-      state.adaptiveNewWordPacingEnabled = action.payload;
-    },
-    setWordTapShowsTooltip: (state, action: PayloadAction<boolean>) => {
-      state.wordTapShowsTooltip = action.payload;
     },
     setHapticsEnabled: (state, action: PayloadAction<boolean>) => {
       state.hapticsEnabled = action.payload;
@@ -190,11 +167,7 @@ const settingsSlice = createSlice({
  * the store's import graph; RootState satisfies it structurally.
  */
 type DefaultTrueSetting =
-  | 'hapticsEnabled'
-  | 'adaptiveNewWordPacingEnabled'
-  | 'voiceEnergyGateEnabled'
-  | 'voiceGainNormalizeEnabled'
-  | 'voiceHandsFree';
+  'hapticsEnabled' | 'voiceEnergyGateEnabled' | 'voiceGainNormalizeEnabled' | 'voiceHandsFree';
 
 interface RehydratedSettingsState {
   settings: Partial<Pick<SettingsState, DefaultTrueSetting>>;
@@ -217,21 +190,7 @@ export const selectDailyWordLimit = (state: { settings: { dailyWordLimit?: unkno
 };
 
 /**
- * Same rehydration hazard as {@link selectHapticsEnabled}: `adaptiveNewWordPacingEnabled`
- * was added in `12f21454` (FSRS learning port), well after `settings` joined the
- * redux-persist whitelist. Until the reconciler change, every install that
- * predated that commit rehydrated this key as `undefined`, and
- * `useDailyWordLimit`'s `if (!adaptivePacingEnabled)` read that as "off", silently
- * disabling retention-gated pacing (and showing the toggle off) for every existing
- * user despite the field's documented default of `true`. Read through this selector
- * instead of the raw slice field so undefined maps back to the intended default.
- */
-export const selectAdaptiveNewWordPacingEnabled = selectDefaultTrueSetting(
-  'adaptiveNewWordPacingEnabled',
-);
-
-/**
- * Same hazard again, and this pair was still reading raw. `VoiceGradingProvider`
+ * Same hazard as {@link selectHapticsEnabled}, and this pair was still reading raw. `VoiceGradingProvider`
  * spreads these over `DEFAULT_RECORDING_CONFIG`, so on any install whose
  * persisted `settings` predated the fields, `undefined` overwrote the shipped
  * `true`: the energy gate and gain normalization ran off, and the Advanced
@@ -294,11 +253,6 @@ export const selectAudioLanguage = (state: {
     ? AudioLanguage.ARABIC_ONLY
     : AudioLanguage.ENGLISH_ARABIC;
 
-/** Off unless the learner turned it on; a store from before the flag reads off, its default. */
-export const selectWordTapShowsTooltip = (state: {
-  settings: { wordTapShowsTooltip?: boolean };
-}): boolean => state.settings.wordTapShowsTooltip === true;
-
 /**
  * Whether voice answers are on.
  *
@@ -315,11 +269,8 @@ export const {
   setArabicFont,
   setArabicFontSize,
   setAudioLanguagePreference,
-  setAudioShuffleEnabled,
   setArticlePlaybackRate,
   setDailyWordLimit,
-  setAdaptiveNewWordPacingEnabled,
-  setWordTapShowsTooltip,
   setHapticsEnabled,
   setVoiceEnabled,
   setVoiceOfferDismissed,

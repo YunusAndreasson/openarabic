@@ -18,6 +18,9 @@ export const ROUTE_PATHS = {
   READ_LATER: '/(tabs)/explore/read-later',
   PRACTICE_TAB: '/(tabs)/practice',
   ACCOUNT: '/(tabs)/account',
+  ACCOUNT_PROFILE: '/(tabs)/account/profile',
+  ACCOUNT_STORAGE: '/(tabs)/account/storage',
+  ACCOUNT_ABOUT: '/(tabs)/account/about',
   ACCOUNT_HELP: '/(tabs)/account/help',
   ACCOUNT_FONT_SELECTOR: '/(tabs)/account/FontSelector',
   ACCOUNT_DELETE_ACCOUNT: '/(tabs)/account/DeleteAccount',
@@ -42,7 +45,8 @@ export const ROUTE_PATHS = {
    */
   WORD_DETAIL: '/word-detail',
 
-  SLEEP_TIMER: '/sleep-timer',
+  /** Speed, audio language and sleep timer, opened from the player. */
+  PLAYBACK: '/playback',
 
   /** The article reader, root-level so it presents over any tab. Open it through `getArticleRoute`. */
   ARTICLE: '/article/[id]',
@@ -66,7 +70,7 @@ type SheetDetents = NonNullable<NativeStackNavigationOptions['sheetAllowedDetent
 export const SHEET_ROUTES = {
   // These fit their contents: fixed-height charts, or a handful of rows,
   // under a short header — no scrolling.
-  'sleep-timer': 'fitToContents',
+  playback: 'fitToContents',
   'due-words': 'fitToContents',
   'memory-retention': 'fitToContents',
   'study-streak': 'fitToContents',

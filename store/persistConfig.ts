@@ -25,7 +25,7 @@ import { PERSISTED_SLICES, type RootStateShape } from '@/store/rootReducer';
  * `_persist.version: 1`, and `createMigrate` only runs migrations keyed above
  * the stored version. Every other install stored no version, which reads -1.
  */
-export const PERSIST_VERSION = 4;
+export const PERSIST_VERSION = 5;
 
 /** Narrowed by hand: a corrupt blob is not a reason to throw away the whole store. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -56,6 +56,24 @@ const pinVoiceOffForPreVoiceSettings = (state: PersistedState): PersistedState =
   return migrated;
 };
 
+/**
+ * Keep the theme an existing install has been painting in.
+ *
+ * New installs follow the phone since December 2026. A store from before the
+ * `followsSystem` field, or without a theme at all, would take that default and
+ * turn a learner's Dark app Light overnight, so the choice is written down.
+ * Must never throw, for the reason given above.
+ */
+const pinThemeForExistingInstalls = (state: PersistedState): PersistedState => {
+  if (!state) return state;
+  const saved = 'theme' in state && isRecord(state.theme) ? state.theme : {};
+  const migrated: NonNullable<PersistedState> & { theme: Record<string, unknown> } = {
+    ...state,
+    theme: { followsSystem: false, ...saved },
+  };
+  return migrated;
+};
+
 export const PERSIST_MIGRATIONS: MigrationManifest = {
   2: pinVoiceOffForPreVoiceSettings,
   3: state => {
@@ -64,12 +82,13 @@ export const PERSIST_MIGRATIONS: MigrationManifest = {
     return migrated;
   },
   // Keep the previous defaults for missing keys on upgrades. Only a fresh
-  // store starts with voice on and hands-free off.
+  // store starts with hands-free off.
   4: state => {
     if (!state) return state;
     const saved = 'settings' in state && isRecord(state.settings) ? state.settings : {};
     return { ...state, settings: { voiceEnabled: false, voiceHandsFree: true, ...saved } };
   },
+  5: pinThemeForExistingInstalls,
 };
 
 export const persistConfig: PersistConfig<RootStateShape> = {

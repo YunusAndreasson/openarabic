@@ -1,9 +1,12 @@
 import { Stack } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { HeaderTextButton } from '@/components/ui/HeaderTextButton';
+import type { IconName } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
+import { TransparentHeaderButton } from '@/components/ui/TransparentHeaderButton';
 import { FONTS } from '@/constants/fonts';
+import { ICON_SYMBOLS } from '@/constants/icons';
 import { IOS_HEADER_CONTAINER } from '@/constants/iconButton';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
@@ -16,6 +19,8 @@ interface HeaderPrimaryActionProps {
   onPress: () => void;
   /** Swap the button for a spinner while the action is starting up. */
   loading?: boolean;
+  /** Another way to start the same thing, as a symbol before the words. */
+  variant?: { icon: IconName; accessibilityLabel: string; onPress: () => void };
 }
 
 /**
@@ -33,19 +38,41 @@ interface HeaderPrimaryActionProps {
  * Android it is the header view, so the layout passes it as `rightComponent`.
  */
 export function HeaderPrimaryAction(props: HeaderPrimaryActionProps) {
-  return Platform.OS === 'ios' ? <PlainBarButton {...props} /> : <HeaderTextButton {...props} />;
+  if (Platform.OS === 'ios') return <PlainBarButton {...props} />;
+  const { variant, ...primary } = props;
+  if (!variant) return <HeaderTextButton {...primary} />;
+  return (
+    <View style={styles.pair}>
+      <TransparentHeaderButton {...variant} disabled={primary.loading} />
+      <HeaderTextButton {...primary} />
+    </View>
+  );
 }
 
-function PlainBarButton({ title, onPress, loading = false }: HeaderPrimaryActionProps) {
+function PlainBarButton({ title, onPress, loading = false, variant }: HeaderPrimaryActionProps) {
   const colors = useColors();
   // A bar button has no press lock or haptic of its own.
   const handlePress = usePressLock(() => {
     selectionFeedback();
     onPress();
   });
+  const handleVariantPress = usePressLock(() => {
+    selectionFeedback();
+    variant?.onPress();
+  });
+  const variantSymbol = variant && ICON_SYMBOLS[variant.icon].ios;
 
   return (
     <Stack.Toolbar placement="right">
+      {variant && variantSymbol && (
+        <Stack.Toolbar.Button
+          accessibilityLabel={variant.accessibilityLabel}
+          disabled={loading}
+          icon={variantSymbol}
+          tintColor={colors.text}
+          onPress={handleVariantPress}
+        />
+      )}
       {loading ? (
         <Stack.Toolbar.View>
           <View
@@ -76,3 +103,10 @@ function PlainBarButton({ title, onPress, loading = false }: HeaderPrimaryAction
     </Stack.Toolbar>
   );
 }
+
+const styles = StyleSheet.create({
+  pair: {
+    alignItems: 'center',
+    flexDirection: 'row',
+  },
+});

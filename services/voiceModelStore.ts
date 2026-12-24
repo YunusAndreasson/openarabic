@@ -34,7 +34,7 @@
  * same trap is documented on `ReviewDiagSnapshot` in `utils/reviewDiagnostics.ts`.
  */
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
-import { DocumentDirectoryPath, hash, mkdir } from '@dr.pogodin/react-native-fs';
+import { DocumentDirectoryPath, exists, hash, mkdir, stat } from '@dr.pogodin/react-native-fs';
 import { Platform } from 'react-native';
 import {
   ModelCategory,
@@ -46,11 +46,17 @@ import {
 } from 'react-native-sherpa-onnx/download';
 
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
-import { PARAKEET_ARTIFACTS, PARAKEET_MODEL_ID, QWEN_MODEL_ID } from '@/constants/voiceModel';
+import {
+  PARAKEET_ARTIFACTS,
+  PARAKEET_MODEL_ID,
+  QWEN_MODEL_ID,
+  VOICE_DOWNLOAD_MB,
+} from '@/constants/voiceModel';
 import {
   cachedQwen,
   canLoadQwen,
   downloadQwen,
+  qwenFiles,
   qwenSource,
   removeQwen,
   type LocalQwen,
@@ -621,6 +627,32 @@ export function retryVoiceModel(): Promise<VoiceModelSnapshot> {
   blockedUntilExplicitRetry = false;
   if (store.get().state === 'failed') emit({ state: 'absent', error: null, errorKind: null });
   return requestVoiceModel({ reason: 'user' });
+}
+
+/** What turning voice on would download on this device, in MB. */
+export function voiceDownloadMegabytes(): number {
+  return !skipQwen && qwenSource() ? VOICE_DOWNLOAD_MB.QWEN : VOICE_DOWNLOAD_MB.PARAKEET;
+}
+
+/**
+ * Bytes the voice models hold on this device, a paused download included.
+ *
+ * Read from the files, not the snapshot: with voice off nothing probes the disk,
+ * and the models are still there taking up room. Never rejects.
+ */
+export async function voiceModelBytes(): Promise<number> {
+  const sizeOf = async (path: string) => ((await exists(path)) ? (await stat(path)).size : 0);
+  try {
+    const parakeet = await getModelPath(ModelCategory.Stt, PARAKEET_MODEL_ID);
+    const paths = [
+      ...qwenFiles(),
+      ...(parakeet ? Object.keys(PARAKEET_ARTIFACTS).map(file => `${parakeet}/${file}`) : []),
+    ];
+    const sizes = await Promise.all(paths.map(sizeOf));
+    return sizes.reduce((total, size) => total + size, 0);
+  } catch {
+    return 0;
+  }
 }
 
 // Explicit removal also cancels a staged upgrade. Never delete the shared FSMN.

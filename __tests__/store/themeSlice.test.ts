@@ -34,10 +34,10 @@ describe('themeSlice reducers', () => {
   });
 
   describe('initial state', () => {
-    test('defaults to Dark theme', () => {
+    test('a new install follows the phone, over the shipped dark', () => {
       const state = reducer(undefined, { type: 'unknown' });
       expect(state.theme).toBe(Theme.Dark);
-      expect(selectThemeChoice({ theme: state })).toBe(Theme.Dark);
+      expect(selectThemeChoice({ theme: state })).toBe(SYSTEM_THEME);
     });
   });
 

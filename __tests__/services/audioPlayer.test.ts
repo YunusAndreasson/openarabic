@@ -715,6 +715,49 @@ describe('audioPlayer service', () => {
       expect(trackSeenWhileLoading).toBe(testTrack.id);
     });
 
+    describe('the other audio language, chosen while an article plays', () => {
+      const inArabic = [testTrack, testTrack2].map(track => ({
+        ...track,
+        audioUrl: track.audioUrl.replace('.mp3', '-ar.mp3'),
+        sourceUrl: track.audioUrl.replace('.mp3', '-ar.mp3'),
+      }));
+
+      test('carries on from the same share of the article', async () => {
+        await audioService.playPlaylist([testTrack, testTrack2]);
+        mockPlayer.addListener.mock.calls[0]?.[1]({ currentTime: 30, duration: 120 });
+        Object.assign(mockPlayer, { duration: 80 });
+        mockPlayer.play.mockClear();
+
+        await audioService.replaceQueueSources(inArabic);
+
+        expect(String(mockCreateAudioPlayer.mock.lastCall?.[0])).toContain('audio1-ar.mp3');
+        expect(mockPlayer.seekTo).toHaveBeenLastCalledWith(20);
+        expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+        expect(audioService.getQueue()).toEqual(inArabic);
+      });
+
+      test('leaves a paused article paused', async () => {
+        await audioService.playPlaylist([testTrack, testTrack2]);
+        await audioService.pause();
+        mockPlayer.play.mockClear();
+
+        await audioService.replaceQueueSources(inArabic);
+
+        expect(mockPlayer.play).not.toHaveBeenCalled();
+        expect(audioService.getStatus()).toMatchObject({ playing: false, isLoaded: true });
+      });
+
+      test('does nothing once another queue has taken over', async () => {
+        await audioService.playPlaylist([testTrack3]);
+        mockCreateAudioPlayer.mockClear();
+
+        await audioService.replaceQueueSources(inArabic);
+
+        expect(mockCreateAudioPlayer).not.toHaveBeenCalled();
+        expect(audioService.getQueue()).toEqual([testTrack3]);
+      });
+    });
+
     test('should return false for empty playlist', async () => {
       const success = await audioService.playPlaylist([]);
 

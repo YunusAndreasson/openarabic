@@ -50,9 +50,28 @@ describe('FloatingActionButtons', () => {
   // `isListening`, `isListenLoading` and `onToggleListen` are required props that
   // this suite never passed, so the listen control rendered from `undefined`.
   const mockOnToggleListen = jest.fn();
+  const mockOnTextOptions = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test('Aa opens the text options', async () => {
+    const { getByLabelText } = await render(
+      <FloatingActionButtons
+        isInReadingList={false}
+        onToggleReadingList={mockOnToggleReadingList}
+        onClose={mockOnClose}
+        isListening={false}
+        isListenLoading={false}
+        onToggleListen={mockOnToggleListen}
+        onTextOptions={mockOnTextOptions}
+      />,
+    );
+
+    await fireEvent.press(getByLabelText(STRINGS.ARABIC_FONT));
+
+    expect(mockOnTextOptions).toHaveBeenCalledTimes(1);
   });
 
   describe('Rendering', () => {
@@ -65,6 +84,7 @@ describe('FloatingActionButtons', () => {
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
@@ -80,6 +100,7 @@ describe('FloatingActionButtons', () => {
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
@@ -95,6 +116,7 @@ describe('FloatingActionButtons', () => {
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
@@ -110,6 +132,7 @@ describe('FloatingActionButtons', () => {
       isListening: false,
       isListenLoading: false,
       onToggleListen: mockOnToggleListen,
+      onTextOptions: mockOnTextOptions,
     };
     const onShare = jest.fn();
     const { queryByLabelText, getByLabelText, rerender } = await render(
@@ -132,6 +155,7 @@ describe('FloatingActionButtons', () => {
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
@@ -151,6 +175,7 @@ describe('FloatingActionButtons', () => {
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
           {...flags}
         />,
       );
@@ -173,6 +198,7 @@ describe('FloatingActionButtons', () => {
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
@@ -195,6 +221,7 @@ describe('FloatingActionButtons', () => {
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
@@ -215,6 +242,7 @@ describe('FloatingActionButtons', () => {
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
@@ -230,6 +258,7 @@ describe('FloatingActionButtons', () => {
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 

@@ -14,8 +14,10 @@ export interface ThemeState {
 }
 
 const initialState: ThemeState = {
-  theme: Theme.Dark, // Default to Midnight Summer (dark theme) for new users
-  followsSystem: false,
+  // What to paint in once the learner stops following the phone without saying
+  // which theme; until then a new install takes Light or Dark from the phone.
+  theme: Theme.Dark,
+  followsSystem: true,
 };
 
 const themeSlice = createSlice({

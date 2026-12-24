@@ -14,6 +14,7 @@ interface RecordState {
   choice?: { session: string; channel: 'widget' | 'reminder' };
   seen?: Partial<Record<WidgetSurface, string>>;
   present?: boolean;
+  /** Turned down for good, in versions that offered widgets in Settings. */
   hidden?: boolean;
   confirmed?: boolean;
   firstObservedAt?: number;
@@ -62,12 +63,6 @@ export async function widgetOfferState(surface: WidgetSurface, session?: string)
     widgetChosen: !!session && choice === 'widget',
     placed: !!r?.present,
   };
-}
-export function hideWidgetOffers() {
-  return queue(async () => {
-    const record = await read();
-    if (record && !record.hidden) await write({ ...record, hidden: true });
-  });
 }
 export function recordWidgetChoice(
   session: string,

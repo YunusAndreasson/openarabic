@@ -32,7 +32,8 @@ const ScrimBackdrop = ({
   animatedIndex,
   style,
   dismissible = true,
-}: BottomSheetBackdropProps & { dismissible?: boolean }) => {
+  opacity = SCRIM_OPACITY,
+}: BottomSheetBackdropProps & { dismissible?: boolean; opacity?: number }) => {
   const { close } = useBottomSheet();
   const colors = useColors();
   /**
@@ -89,11 +90,11 @@ const ScrimBackdrop = ({
   const containerStyle = useMemo(
     () => [
       styles.backdrop,
-      { backgroundColor: withOpacity(colors.shadow, SCRIM_OPACITY) },
+      { backgroundColor: withOpacity(colors.shadow, opacity) },
       style,
       animatedOpacity,
     ],
-    [colors.shadow, style, animatedOpacity],
+    [colors.shadow, opacity, style, animatedOpacity],
   );
 
   /**
@@ -128,6 +129,10 @@ const ScrimBackdrop = ({
 export const BottomSheetBackdrop = memo(ScrimBackdrop);
 export const FixedBottomSheetBackdrop = (props: BottomSheetBackdropProps) => (
   <ScrimBackdrop {...props} dismissible={false} />
+);
+/** For a sheet that changes what is behind it: a tap still closes it, and nothing dims. */
+export const ClearBottomSheetBackdrop = (props: BottomSheetBackdropProps) => (
+  <ScrimBackdrop {...props} opacity={0} />
 );
 
 const styles = StyleSheet.create({

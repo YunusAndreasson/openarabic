@@ -14,6 +14,7 @@
  */
 
 export { BrandedBottomSheet } from './BrandedBottomSheet';
+export { ChoiceBar } from './ChoiceBar';
 export { CloseButton } from './CloseButton';
 export { DisclosureChevron } from './DisclosureChevron';
 export { EnhancedImage } from './EnhancedImage';
@@ -31,6 +32,5 @@ export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedControlOption } from './SegmentedControl';
 export { SettingsPicker } from './SettingsPicker';
 export { TextLink } from './TextLink';
-export { TimePicker } from './TimePicker';
 export { Toggle } from './Toggle';
 export { TransparentHeaderButton } from './TransparentHeaderButton';

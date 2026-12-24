@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { OPTIMIZED_FSRS_CONFIG } from '@/constants/fsrs';
 import { useAppSelectorShallow } from '@/store/hooks';
-import { selectAdaptiveNewWordPacingEnabled, selectDailyWordLimit } from '@/store/settingsSlice';
+import { selectDailyWordLimit } from '@/store/settingsSlice';
 import { createSerialQueue } from '@/utils/createSerialQueue';
 import { parseSupabaseTimestamp, toLocalDateString } from '@/utils/dateTimeUtils';
 import { computeAdaptiveNewLimit, type AdaptiveNewLimit } from '@/utils/newWordPacing';
@@ -72,7 +72,6 @@ export function settleReaderQuota(intent: string, added: boolean) {
 
 export const useDailyWordLimit = () => {
   const dailyWordLimit = useAppSelectorShallow(selectDailyWordLimit);
-  const adaptivePacingEnabled = useAppSelectorShallow(selectAdaptiveNewWordPacingEnabled);
 
   // The day boundary MUST be the same one countReviewedToday and the streak
   // service use — see toLocalDateString for what went wrong when it wasn't.
@@ -89,9 +88,8 @@ export const useDailyWordLimit = () => {
   }, [getCurrentDateString]);
 
   /**
-   * Resolve today's effective new-word ceiling. With adaptive pacing on, the
-   * configured limit is eased by recent recall (down to 0 = paused when recall
-   * is struggling); with it off, the raw setting is used unchanged.
+   * Resolve today's effective new-word ceiling: the configured limit, eased by
+   * recent recall (down to 0 = paused when recall is struggling).
    *
    * Representation: `Infinity` = unlimited, `0` = paused, finite = the cap.
    * The app's `dailyWordLimit === 0` ("unlimited") maps to `Infinity` here.
@@ -99,21 +97,13 @@ export const useDailyWordLimit = () => {
   const getEffectiveLimitInfo = useCallback(async (): Promise<AdaptiveNewLimit> => {
     const ceiling = dailyWordLimit === 0 ? Infinity : dailyWordLimit;
 
-    if (!adaptivePacingEnabled) {
-      return {
-        effective: ceiling,
-        ceiling,
-        status: ceiling === Infinity ? 'unlimited' : 'full',
-      };
-    }
-
     const recall = await readRecentRecall();
     return computeAdaptiveNewLimit({
       ceiling,
       recall,
       desiredRetention: OPTIMIZED_FSRS_CONFIG.desiredRetention,
     });
-  }, [dailyWordLimit, adaptivePacingEnabled]);
+  }, [dailyWordLimit]);
 
   // A reader reservation owns one slot. A completed bulk add consumes up to
   // the remaining allowance in one queued update, preserving any reader slot.

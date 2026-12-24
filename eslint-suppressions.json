@@ -21,7 +21,7 @@
   },
   "app/(tabs)/account/index.tsx": {
     "mobile/compiler-memoization": {
-      "count": 7
+      "count": 1
     }
   },
   "app/(tabs)/explore/_layout.tsx": {
@@ -82,11 +82,6 @@
       "count": 1
     }
   },
-  "app/sleep-timer.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 3
-    }
-  },
   "components/account/ArabicColoringExamples.tsx": {
     "mobile/compiler-memoization": {
       "count": 1
@@ -110,36 +105,6 @@
   "components/account/settings/AboutSection.tsx": {
     "mobile/compiler-memoization": {
       "count": 4
-    }
-  },
-  "components/account/settings/AccountSection.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 2
-    }
-  },
-  "components/account/settings/AppSection.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 2
-    }
-  },
-  "components/account/settings/ListeningSection.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 2
-    }
-  },
-  "components/account/settings/PracticeSection.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 7
-    }
-  },
-  "components/account/settings/ReadingSection.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 3
-    }
-  },
-  "components/account/settings/SupportSection.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 3
     }
   },
   "components/article/ArticleContent.tsx": {
@@ -336,11 +301,6 @@
       "count": 1
     }
   },
-  "components/playlist/PlayAllButton.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 1
-    }
-  },
   "components/playlist/PlaylistItemCard.tsx": {
     "mobile/compiler-memoization": {
       "count": 1
@@ -510,11 +470,6 @@
       "count": 1
     }
   },
-  "components/ui/TimePicker.android.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 1
-    }
-  },
   "components/ui/TransparentHeaderButton.tsx": {
     "mobile/compiler-memoization": {
       "count": 1
@@ -523,11 +478,6 @@
   "hooks/account/useAccountDeletion.ts": {
     "mobile/compiler-memoization": {
       "count": 2
-    }
-  },
-  "hooks/account/useAccountScreen.ts": {
-    "mobile/compiler-memoization": {
-      "count": 7
     }
   },
   "hooks/account/useArabicFontSelector.ts": {
@@ -596,7 +546,7 @@
   },
   "hooks/articles/useArticleWordInteractions.ts": {
     "mobile/compiler-memoization": {
-      "count": 7
+      "count": 6
     },
     "react-hooks/exhaustive-deps": {
       "count": 2
@@ -699,11 +649,6 @@
     }
   },
   "hooks/playlist/useAddBeginnerArticles.ts": {
-    "mobile/compiler-memoization": {
-      "count": 1
-    }
-  },
-  "hooks/playlist/usePlaylistHeaderActions.ts": {
     "mobile/compiler-memoization": {
       "count": 1
     }

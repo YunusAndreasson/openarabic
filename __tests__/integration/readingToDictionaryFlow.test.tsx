@@ -257,7 +257,7 @@ describe('Reading to Dictionary Flow', () => {
   });
 
   describe('Word Interactions', () => {
-    test('shows tooltip when word is pressed (tooltip-first)', async () => {
+    test('opens word details modal from tooltip', async () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
@@ -265,63 +265,13 @@ describe('Reading to Dictionary Flow', () => {
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
-      });
-
-      expect(result.current.activeTooltip).not.toBeNull();
-      expect(result.current.activeTooltip?.word.id).toBe(mockWord.id);
-    });
-
-    test('closes tooltip when same word is pressed again (tooltip-first)', async () => {
-      const mockHandleRootPress = jest.fn<
-        (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
-      >(async () => true);
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      // First press - opens tooltip
-      await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
-      });
-
-      expect(result.current.activeTooltip).not.toBeNull();
-
-      // Second press - closes tooltip
-      await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
-      });
-
-      expect(result.current.activeTooltip).toBeNull();
-    });
-
-    test('opens word details modal from tooltip (tooltip-first)', async () => {
-      const mockHandleRootPress = jest.fn<
-        (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
-      >(async () => true);
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
 
       // Open tooltip first
       await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
+        result.current.showWordTooltip(mockWord, mockLayout);
       });
 
       // Open word details from tooltip
@@ -335,7 +285,7 @@ describe('Reading to Dictionary Flow', () => {
       expect(result.current.wordDetailsModal.data?.id).toBe(mockWord.id);
     });
 
-    test('closes tooltip on scroll (tooltip-first)', async () => {
+    test('closes tooltip on scroll', async () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
@@ -343,14 +293,13 @@ describe('Reading to Dictionary Flow', () => {
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
 
       // Open tooltip
       await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
+        result.current.showWordTooltip(mockWord, mockLayout);
       });
 
       expect(result.current.activeTooltip).not.toBeNull();
@@ -514,26 +463,18 @@ describe('Reading to Dictionary Flow', () => {
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
 
-      // Step 1: Tap on a word to show tooltip
+      // Step 1: Tap on a word to open its card
       await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
-      });
-
-      expect(result.current.activeTooltip).not.toBeNull();
-
-      // Step 2: Open word details modal
-      await act(async () => {
-        result.current.handleOpenWordDetails();
+        result.current.handleWordPress(mockWord);
       });
 
       expect(result.current.wordDetailsModal.isVisible).toBeTruthy();
 
-      // Step 3: Add word to study list
+      // Step 2: Add word to study list
       await act(async () => {
         await result.current.handleAddWordToStudy(mockWord);
       });

@@ -11,23 +11,19 @@ import reducer, {
   type ArabicFontName,
   selectArticlePlaybackRate,
   setArticlePlaybackRate,
-  selectAdaptiveNewWordPacingEnabled,
   selectVoiceDebugEnabled,
   selectVoiceEnergyGateEnabled,
   selectVoiceGainNormalizeEnabled,
   selectVoiceIosRawMode,
-  setAdaptiveNewWordPacingEnabled,
   setArabicFont,
   setArabicFontSize,
   setAudioLanguagePreference,
-  setAudioShuffleEnabled,
   setDailyWordLimit,
   setHapticsEnabled,
   reminderClockSet,
   remindersToggled,
   setVoiceEnabled,
   setVoiceOfferDismissed,
-  setWordTapShowsTooltip,
   type SettingsState,
 } from '../../store/settingsSlice';
 import { AudioLanguage } from '@/types/enums';
@@ -47,10 +43,7 @@ describe('settingsSlice reducers', () => {
       arabicFont: 'NotoSansArabic-Regular',
       arabicFontSize: 20,
       audioLanguagePreference: AudioLanguage.ENGLISH_ARABIC,
-      audioShuffleEnabled: false,
       dailyWordLimit: 10,
-      adaptiveNewWordPacingEnabled: true,
-      wordTapShowsTooltip: false,
       hapticsEnabled: true,
     };
   });
@@ -117,19 +110,6 @@ describe('settingsSlice reducers', () => {
     });
   });
 
-  describe('setAudioShuffleEnabled', () => {
-    test('enables audio shuffle', () => {
-      const state = reducer(initialState, setAudioShuffleEnabled(true));
-      expect(state.audioShuffleEnabled).toBeTruthy();
-    });
-
-    test('disables audio shuffle', () => {
-      const modifiedState = { ...initialState, audioShuffleEnabled: true };
-      const state = reducer(modifiedState, setAudioShuffleEnabled(false));
-      expect(state.audioShuffleEnabled).toBeFalsy();
-    });
-  });
-
   describe('setDailyWordLimit', () => {
     const limits = [0, 5, 10, 20, 50];
 
@@ -149,41 +129,6 @@ describe('settingsSlice reducers', () => {
     test('disables haptics', () => {
       const state = reducer(initialState, setHapticsEnabled(false));
       expect(state.hapticsEnabled).toBe(false);
-    });
-  });
-
-  describe('setAdaptiveNewWordPacingEnabled', () => {
-    test('disables adaptive pacing', () => {
-      const state = reducer(initialState, setAdaptiveNewWordPacingEnabled(false));
-      expect(state.adaptiveNewWordPacingEnabled).toBe(false);
-    });
-
-    test('re-enables adaptive pacing', () => {
-      const modifiedState = { ...initialState, adaptiveNewWordPacingEnabled: false };
-      const state = reducer(modifiedState, setAdaptiveNewWordPacingEnabled(true));
-      expect(state.adaptiveNewWordPacingEnabled).toBe(true);
-    });
-  });
-
-  describe('selectAdaptiveNewWordPacingEnabled', () => {
-    test('reads true when explicitly enabled', () => {
-      expect(
-        selectAdaptiveNewWordPacingEnabled({ settings: { adaptiveNewWordPacingEnabled: true } }),
-      ).toBe(true);
-    });
-
-    test('reads false when explicitly disabled', () => {
-      expect(
-        selectAdaptiveNewWordPacingEnabled({ settings: { adaptiveNewWordPacingEnabled: false } }),
-      ).toBe(false);
-    });
-
-    test('defaults to true when rehydrated from a pre-flag install (key absent)', () => {
-      // Regression: before persistConfig merged two levels deep, redux-persist
-      // left this key `undefined` for every install that predated the field. A
-      // bare truthiness read silently disabled pacing; the selector falls back
-      // to the documented `true` default instead.
-      expect(selectAdaptiveNewWordPacingEnabled({ settings: {} })).toBe(true);
     });
   });
 
@@ -238,19 +183,6 @@ describe('settingsSlice reducers', () => {
     });
   });
 
-  describe('setWordTapShowsTooltip', () => {
-    test('enables tooltip-first word taps', () => {
-      const state = reducer(initialState, setWordTapShowsTooltip(true));
-      expect(state.wordTapShowsTooltip).toBe(true);
-    });
-
-    test('returns to tap-opens-card behavior', () => {
-      const modifiedState = { ...initialState, wordTapShowsTooltip: true };
-      const state = reducer(modifiedState, setWordTapShowsTooltip(false));
-      expect(state.wordTapShowsTooltip).toBe(false);
-    });
-  });
-
   test('maintains other state properties when updating a single property', () => {
     let state = reducer(initialState, setArabicFontSize(22));
     expect(state.arabicFont).toBe(initialState.arabicFont);
@@ -261,31 +193,28 @@ describe('settingsSlice reducers', () => {
     expect(state.arabicFont).toBe(initialState.arabicFont);
   });
 
-  // Speak-the-answer ships ON. The offer card and its dismissal flag remain for
-  // the installed base, whose persisted `voiceEnabled: false` survives
-  // rehydration — they are what those two booleans are still for.
+  // Speak-the-answer ships OFF: it costs a download of several hundred megabytes,
+  // so the learner says yes to it first.
   describe('speak-the-answer offer', () => {
     const defaults = () => reducer(undefined, { type: '@@INIT' });
 
-    it('prepares voice and waits for a tap before listening on a new install', () => {
+    it('waits to be asked for on a new install, then for a tap before listening', () => {
       const state = defaults();
-      expect(state.voiceEnabled).toBe(true);
+      expect(state.voiceEnabled).toBe(false);
       expect(state.voiceHandsFree).toBe(false);
       expect(state.voiceOfferDismissed).toBe(false);
     });
 
     it('an explicit refusal retires the offer without touching the setting', () => {
-      // `voiceOfferDismissed` only ever governed the CARD. It never turned the
-      // feature off, and now that the default is on, conflating the two would
-      // silently disable voice for anyone who dismissed a card.
-      const state = reducer(defaults(), setVoiceOfferDismissed(true));
+      // `voiceOfferDismissed` only ever governs the CARD: refusing one must not
+      // silently turn voice off for somebody who has it on.
+      const on = reducer(defaults(), setVoiceEnabled(true));
+      const state = reducer(on, setVoiceOfferDismissed(true));
       expect(state.voiceOfferDismissed).toBe(true);
       expect(state.voiceEnabled).toBe(true);
     });
 
     it('an existing install that turned voice off stays off', () => {
-      // A stored `false` wins over the new default on rehydrate (see
-      // persistConfig.test.ts, which runs the real reconciler).
       const off = reducer(defaults(), setVoiceEnabled(false));
       expect(off.voiceEnabled).toBe(false);
       expect(off.voiceOfferDismissed).toBe(true);

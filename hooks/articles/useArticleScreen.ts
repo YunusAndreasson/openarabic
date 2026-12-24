@@ -18,8 +18,6 @@ import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import { useArticleWordInteractions } from '@/hooks/articles/useArticleWordInteractions';
 import { useReadingProgress } from '@/hooks/articles/useReadingProgress';
 import { useAuth } from '@/hooks/auth/useAuth';
-import { useAppSelectorShallow } from '@/store/hooks';
-import { selectWordTapShowsTooltip } from '@/store/settingsSlice';
 import type { ArticleId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
 import { ToastType } from '@/types/enums';
@@ -108,9 +106,6 @@ export function useArticleScreen({
     { source: 'article', onFirstWordSaved },
   );
 
-  // Reading preference: default is tap-to-open-card; opt-in tooltip-first.
-  const showTooltipFirst = useAppSelectorShallow(selectWordTapShowsTooltip);
-
   // Word interactions (tooltips, modal, study state)
   const {
     activeTooltip,
@@ -120,7 +115,6 @@ export function useArticleScreen({
     handleWordLongPress,
     showWordTooltip,
     handleCloseTooltip,
-    handleBackgroundPress,
     handleOpenWordDetails,
     handleAddWordToStudy,
     closeTooltipOnScroll,
@@ -139,7 +133,6 @@ export function useArticleScreen({
     },
     handleRootPress,
     refetchStudyWords,
-    showTooltipFirst,
   });
 
   // Restoring a sentence also reveals later sentences below it. Those previews
@@ -400,7 +393,6 @@ export function useArticleScreen({
     handleWordLongPress,
     showWordTooltip,
     handleCloseTooltip,
-    handleBackgroundPress,
     handleOpenWordDetails,
     handleAddWordToStudy,
     handleFlashListLoad,

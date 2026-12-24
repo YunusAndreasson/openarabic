@@ -30,13 +30,6 @@ export interface UseArticleWordInteractionsOptions {
   ) => Promise<boolean | undefined>;
   /** Callback to refetch study words after mutations */
   refetchStudyWords?: () => Promise<unknown>;
-  /**
-   * When true, a word tap shows the lightweight inline tooltip first and the
-   * full word card opens on a second tap (the tooltip's "see more"). When false
-   * (default), a word tap opens the word card directly — more discoverable, so
-   * users don't have to find the tooltip's follow-up tap.
-   */
-  showTooltipFirst?: boolean;
 }
 
 /**
@@ -48,7 +41,6 @@ export interface UseArticleWordInteractionsOptions {
 export function useArticleWordInteractions({
   handleRootPress,
   refetchStudyWords,
-  showTooltipFirst = false,
   onOccurrenceSaved,
 }: UseArticleWordInteractionsOptions) {
   const { user } = useAuth();
@@ -98,53 +90,16 @@ export function useArticleWordInteractions({
     activeTooltipRef.current = activeTooltip;
   }, [activeTooltip]);
 
-  // Mirror the preference into a ref so handleWordPress stays a stable callback
-  // even when the setting is toggled mid-session.
-  const showTooltipFirstRef = useRef(showTooltipFirst);
-  useEffect(() => {
-    showTooltipFirstRef.current = showTooltipFirst;
-  }, [showTooltipFirst]);
-
-  // The article screen wraps the whole reading area in a background-dismiss
-  // Tap gesture so tapping away from an open tooltip closes it. A word's own
-  // native button normally cancels that Tap, but if a word tap ever completes
-  // both, the background close lands last and would stomp the word's own
-  // switch-to-this-word update. Set synchronously here and consumed by
-  // handleBackgroundPress in the same tick so a word tap can tell the
-  // background "already handled, don't also close." The timeout clears the
-  // flag when no background press follows — the usual case since Gesture
-  // Handler 3 — so it never swallows the next, unrelated tap.
-  const wordPressHandledRef = useRef(false);
-
   /**
-   * Handle word press.
-   * Default: open the word details card directly (discoverable, one tap).
-   * When `showTooltipFirst` is enabled: show/hide the inline tooltip instead,
-   * and the card opens from the tooltip's follow-up tap (handleOpenWordDetails).
+   * Handle word press: open the word details card.
    * Uses refs for stable callback identity to prevent re-renders.
    */
   const handleWordPress = useCallback(
-    (word: SentenceWord, layout?: LayoutRectangle) => {
-      wordPressHandledRef.current = true;
-      setTimeout(() => {
-        wordPressHandledRef.current = false;
-      }, 0);
-
-      if (!showTooltipFirstRef.current) {
-        // The reader opens the first word's bubble by itself (useFirstWordMeaning).
-        setActiveTooltip(null);
-        wordDetailsModal.open(word);
-        trackWordCardOpened('tap', !!word.root_id && isRootInStudyListRef.current(word.root_id));
-        return;
-      }
-
-      if (layout && layout.width > 0) {
-        if (activeTooltipRef.current?.word.id === word.id) {
-          setActiveTooltip(null);
-        } else {
-          setActiveTooltip({ word, layout });
-        }
-      }
+    (word: SentenceWord) => {
+      // The reader opens the first word's bubble by itself (useFirstWordMeaning).
+      setActiveTooltip(null);
+      wordDetailsModal.open(word);
+      trackWordCardOpened('tap', !!word.root_id && isRootInStudyListRef.current(word.root_id));
     },
     [wordDetailsModal.open], // open is a stable callback; refs cover the rest
   );
@@ -158,20 +113,6 @@ export function useArticleWordInteractions({
    * Close active tooltip
    */
   const handleCloseTooltip = useCallback(() => {
-    setActiveTooltip(null);
-  }, []);
-
-  /**
-   * Background tap (anywhere in the reading area that isn't a word or the
-   * tooltip bubble itself): close the active tooltip — unless a word press
-   * just handled this same tap, in which case that word already set the
-   * tooltip it wants shown.
-   */
-  const handleBackgroundPress = useCallback(() => {
-    if (wordPressHandledRef.current) {
-      wordPressHandledRef.current = false;
-      return;
-    }
     setActiveTooltip(null);
   }, []);
 
@@ -235,9 +176,9 @@ export function useArticleWordInteractions({
    * handleAddWordToStudy / handleRootPress.
    */
   const handleWordLongPress = useCallback(
-    async (word: SentenceWord, layout?: LayoutRectangle) => {
+    async (word: SentenceWord) => {
       if (!word.root_id) {
-        handleWordPress(word, layout);
+        handleWordPress(word);
         return;
       }
 
@@ -298,7 +239,6 @@ export function useArticleWordInteractions({
     handleWordLongPress,
     showWordTooltip,
     handleCloseTooltip,
-    handleBackgroundPress,
     handleOpenWordDetails,
     handleAddWordToStudy,
     closeTooltipOnScroll,

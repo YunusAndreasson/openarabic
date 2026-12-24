@@ -32,6 +32,18 @@ interface TextChevronCardProps extends BaseSettingsCardProps {
   rightText: string;
 }
 
+/** The face of a `SettingsMenuCard`: the value, and the glyph of a list that opens in place. */
+interface MenuCardProps extends BaseSettingsCardProps {
+  rightType: 'menu';
+  rightText: string;
+}
+
+/** A row that does something at once: the verb at its end says what. */
+interface ActionCardProps extends BaseSettingsCardProps {
+  rightType: 'action';
+  actionLabel: string;
+}
+
 interface ToggleCardProps extends BaseSettingsCardProps {
   rightType: 'toggle';
   toggleValue: boolean;
@@ -45,8 +57,8 @@ interface CustomCardProps extends BaseSettingsCardProps {
 
 /**
  * No affordance. Also what an omitted `rightType` means: such a row is static
- * ("Signed in as") or opens an alert ("Remove voice model"), and the chevron it
- * used to get by default promised a destination neither has.
+ * ("Signed in as") or opens an alert ("Sign out"), and the chevron it used to
+ * get by default promised a destination neither has.
  */
 interface NoneCardProps extends BaseSettingsCardProps {
   rightType?: 'none';
@@ -56,6 +68,8 @@ type SettingsCardProps =
   | ChevronCardProps
   | ExternalLinkCardProps
   | TextChevronCardProps
+  | MenuCardProps
+  | ActionCardProps
   | ToggleCardProps
   | CustomCardProps
   | NoneCardProps;
@@ -67,8 +81,9 @@ type SettingsCardProps =
 export const SettingsCard = memo((props: SettingsCardProps) => {
   const colors = useColors();
   const { crowded } = useTextLayout();
-  const stackValue =
-    (props.rightType === 'text-chevron' || props.rightType === 'custom') && crowded;
+  const valueText =
+    props.rightType === 'text-chevron' || props.rightType === 'menu' ? props.rightText : undefined;
+  const stackValue = (valueText !== undefined || props.rightType === 'custom') && crowded;
   const {
     icon,
     label,
@@ -92,6 +107,14 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
           name="open-outline"
           size={LAYOUT.BUTTON.ICON_SIZE.SMALL}
         />
+      ) : props.rightType === 'menu' ? (
+        <Icon
+          accessible={false}
+          importantForAccessibility="no"
+          color={colors.textTertiary}
+          name="chevron-expand"
+          size={LAYOUT.BUTTON.ICON_SIZE.SMALL}
+        />
       ) : (
         <DisclosureChevron />
       )}
@@ -105,6 +128,7 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
         return <Toggle value={props.toggleValue} />;
 
       case 'text-chevron':
+      case 'menu':
         if (stackValue) return navigationIndicator;
         return (
           <View style={styles.rightValue}>
@@ -117,6 +141,13 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
 
       case 'custom':
         return stackValue ? null : props.rightComponent;
+
+      case 'action':
+        return (
+          <ThemedText type="body" weight="medium" colorName="tint">
+            {props.actionLabel}
+          </ThemedText>
+        );
 
       case 'chevron':
       case 'external':
@@ -132,6 +163,9 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
   // is announced as a switch with its state. The switch at its end only draws
   // that state (see Toggle), so nothing handles the tap twice.
   const isToggleRow = props.rightType === 'toggle';
+  // A menu row's own press belongs to the menu around it, so it is a plain view
+  // here and has to say what it is.
+  const isMenuRow = props.rightType === 'menu';
   const handleToggleRowPress = () => {
     if (props.rightType !== 'toggle') return;
     selectionFeedback();
@@ -145,9 +179,13 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
       style={cardStyle}
       contentStyle={styles.cardContent}
       onPress={isToggleRow ? handleToggleRowPress : onPress}
-      accessibilityRole={isToggleRow ? 'switch' : undefined}
+      accessibilityRole={isToggleRow ? 'switch' : isMenuRow ? 'button' : undefined}
       accessibilityState={props.rightType === 'toggle' ? { checked: props.toggleValue } : undefined}
-      accessibilityLabel={isToggleRow ? [label, subtitle].filter(Boolean).join('. ') : undefined}
+      accessibilityLabel={
+        isToggleRow || isMenuRow
+          ? [label, valueText, subtitle].filter(Boolean).join('. ')
+          : undefined
+      }
     >
       <View style={styles.content}>
         <View style={styles.left}>
@@ -163,9 +201,9 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
                 {subtitle}
               </ThemedText>
             )}
-            {stackValue && props.rightType === 'text-chevron' && (
+            {stackValue && valueText !== undefined && (
               <ThemedText colorName="textTertiary" style={styles.subtitle} type="body">
-                {props.rightText}
+                {valueText}
               </ThemedText>
             )}
             {stackValue && props.rightType === 'custom' && (

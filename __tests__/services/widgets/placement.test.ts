@@ -1,10 +1,11 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { mockReviewStorage } from '@/__tests__/helpers/reviewStorage';
 import { ANALYTICS_EVENTS as E } from '@/constants/analytics';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { analytics } from '@/services/analytics';
 import { widgetBridge } from '@/services/widgets/native';
 import {
-  hideWidgetOffers,
   observePlacement,
   recordWidgetChoice,
   widgetFirstForeground,
@@ -69,10 +70,14 @@ test('removal before foreground preserves the first confirmed Android pin withou
   expect((await widgetOfferState('receipt', 's')).placed).toBe(false);
 });
 
-test('hiding suggestions survives foreground changes and placement updates', async () => {
+test('suggestions hidden in an earlier version stay hidden through foreground changes and placement updates', async () => {
   await widgetFirstForeground('first', Date.now() - 86400000);
   expect((await widgetOfferState('settings', 'second')).show).toBe(true);
-  await hideWidgetOffers();
+  const stored = (await AsyncStorage.getItem(STORAGE_KEYS.WIDGET_OFFERS)) ?? '';
+  await AsyncStorage.setItem(
+    STORAGE_KEYS.WIDGET_OFFERS,
+    JSON.stringify({ ...JSON.parse(stored), hidden: true }),
+  );
   await widgetFirstForeground('third');
   jest.mocked(widgetBridge!.placement).mockResolvedValue({ families: [], canPin: true });
   await observePlacement('third');

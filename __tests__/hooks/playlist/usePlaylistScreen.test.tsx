@@ -206,7 +206,6 @@ describe('usePlaylistScreen', () => {
       },
       settings: {
         audioLanguagePreference: AudioLanguage.ARABIC_ONLY,
-        audioShuffleEnabled: false,
         reminderTime: { enabled: false, hour: 9, minute: 0 },
         arabicFontSize: 28,
         arabicFont: 'NotoSansArabic-Regular',
@@ -289,7 +288,6 @@ describe('usePlaylistScreen', () => {
         },
         settings: {
           audioLanguagePreference: AudioLanguage.ARABIC_ONLY,
-          audioShuffleEnabled: false,
           reminderTime: { enabled: false, hour: 9, minute: 0 },
           arabicFontSize: 28,
           arabicFont: 'NotoSansArabic-Regular',

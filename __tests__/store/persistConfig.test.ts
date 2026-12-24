@@ -12,7 +12,9 @@
  *   default, not `undefined` (the bug class that shipped four times under the
  *   library's default autoMergeLevel1);
  * - installs whose settings predate `voiceEnabled` keep voice OFF, which is
- *   what they have read all along, instead of inheriting the new default ON;
+ *   what they have read all along;
+ * - installs that ran on the old dark default keep it, instead of changing with
+ *   the phone because new installs do;
  * - the legacy persisted edit mode is still discarded.
  */
 
@@ -29,6 +31,8 @@ import firstPage, { pageShown, markReturningInstall } from '@/store/firstPageSli
 import { REDUX_PERSIST_KEY } from '@/constants/storageKeys';
 import { PERSIST_MIGRATIONS, PERSIST_VERSION, persistConfig } from '@/store/persistConfig';
 import { rootReducer } from '@/store/rootReducer';
+import { selectThemeChoice } from '@/store/themeSlice';
+import { SYSTEM_THEME } from '@/constants/colors';
 
 const STORAGE_KEY = `persist:${REDUX_PERSIST_KEY}`;
 
@@ -90,18 +94,16 @@ describe('persisted store rehydration', () => {
     });
 
     // What these learners have read all along — `undefined`, treated as off —
-    // now written down, instead of the new install default ON.
+    // now written down.
     expect(state.settings.voiceEnabled).toBe(false);
     // Everything stored survives.
     expect(state.settings).toMatchObject(preVoiceSettings);
     expect(state.theme.theme).toBe('sepia');
     // Fields added since then take their shipped defaults instead of `undefined`.
     expect(state.settings.hapticsEnabled).toBe(true);
-    expect(state.settings.adaptiveNewWordPacingEnabled).toBe(true);
     expect(state.settings.voiceHandsFree).toBe(true);
     expect(state.settings.voiceEnergyGateEnabled).toBe(true);
     expect(state.settings.voiceGainNormalizeEnabled).toBe(true);
-    expect(state.settings.wordTapShowsTooltip).toBe(false);
   });
 
   test('the October 2025 builds that stored version 1 are migrated too', async () => {
@@ -182,7 +184,8 @@ describe('persisted store rehydration', () => {
       persistStore(store, null, resolve);
     });
 
-    expect(store.getState().settings).toMatchObject({ voiceEnabled: true, voiceHandsFree: false });
+    expect(store.getState().settings).toMatchObject({ voiceEnabled: false, voiceHandsFree: false });
+    expect(selectThemeChoice(store.getState())).toBe(SYSTEM_THEME);
   });
 });
 
@@ -205,6 +208,21 @@ describe('migration 2', () => {
 
     expect(migrate(themeOnly)).toBe(themeOnly);
     expect(migrate(undefined)).toBeUndefined();
+  });
+});
+
+describe('migration 5', () => {
+  const version4 = { version: 4, rehydrated: true };
+
+  test.each([
+    ['chose nothing', { theme: 'dark' }, 'dark'],
+    ['chose nothing, before the theme was stored', undefined, 'dark'],
+    ['chose sepia', { theme: 'sepia', followsSystem: false }, 'sepia'],
+    ['chose to follow the phone', { theme: 'dark', followsSystem: true }, SYSTEM_THEME],
+  ])('an install that %s looks the same after the update', async (_, theme, expected) => {
+    const state = await rehydrate({ settings: {}, ...(theme && { theme }), _persist: version4 });
+
+    expect(selectThemeChoice(state)).toBe(expected);
   });
 });
 

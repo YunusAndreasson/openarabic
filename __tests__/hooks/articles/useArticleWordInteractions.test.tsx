@@ -127,29 +127,7 @@ describe('useArticleWordInteractions', () => {
   });
 
   describe('handleWordPress', () => {
-    test('opens the word details card directly by default (no tooltip)', async () => {
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-          }),
-        { wrapper },
-      );
-
-      const word = createMockWord(1, rootId(10));
-      const layout = createMockLayout();
-
-      await act(() => {
-        result.current.handleWordPress(word, layout);
-      });
-
-      expect(result.current.activeTooltip).toBeNull();
-      expect(result.current.wordDetailsModal.isVisible).toBeTruthy();
-      expect(result.current.wordDetailsModal.data).toEqual(word);
-    });
-
-    test('opens the word details card directly even without a layout', async () => {
+    test('opens the word details card', async () => {
       const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
@@ -170,126 +148,21 @@ describe('useArticleWordInteractions', () => {
       expect(result.current.wordDetailsModal.data).toEqual(word);
     });
 
-    test('opens tooltip when word is pressed with valid layout (tooltip-first)', async () => {
+    test("closes the first word's bubble, whichever word was tapped", async () => {
       const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
-          }),
+        () => useArticleWordInteractions({ handleRootPress: mockHandleRootPress }),
         { wrapper },
       );
-
-      const word = createMockWord(1, rootId(10));
-      const layout = createMockLayout();
-
       await act(() => {
-        result.current.handleWordPress(word, layout);
+        result.current.showWordTooltip(createMockWord(1, rootId(10)), createMockLayout());
       });
 
-      expect(result.current.activeTooltip).toEqual({ word, layout });
-      expect(result.current.wordDetailsModal.isVisible).toBeFalsy();
-    });
-
-    test('closes tooltip when same word is pressed again (tooltip-first)', async () => {
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      const word = createMockWord(1, rootId(10));
-      const layout = createMockLayout();
-
-      // Open tooltip
       await act(() => {
-        result.current.handleWordPress(word, layout);
-      });
-
-      expect(result.current.activeTooltip).not.toBeNull();
-
-      // Close tooltip by pressing same word
-      await act(() => {
-        result.current.handleWordPress(word, layout);
+        result.current.handleWordPress(createMockWord(2, rootId(20)));
       });
 
       expect(result.current.activeTooltip).toBeNull();
-    });
-
-    test('switches tooltip when different word is pressed (tooltip-first)', async () => {
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      const word1 = createMockWord(1, rootId(10));
-      const word2 = createMockWord(2, rootId(20));
-      const layout = createMockLayout();
-
-      // Open tooltip for word1
-      await act(() => {
-        result.current.handleWordPress(word1, layout);
-      });
-
-      expect(result.current.activeTooltip?.word.id).toBe(1);
-
-      // Switch to word2
-      await act(() => {
-        result.current.handleWordPress(word2, layout);
-      });
-
-      expect(result.current.activeTooltip?.word.id).toBe(2);
-    });
-
-    test('does not open tooltip with invalid layout (width 0) (tooltip-first)', async () => {
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      const word = createMockWord(1, rootId(10));
-      const invalidLayout = { x: 0, y: 0, width: 0, height: 0 };
-
-      await act(() => {
-        result.current.handleWordPress(word, invalidLayout);
-      });
-
-      expect(result.current.activeTooltip).toBeNull();
-    });
-
-    test('does not open tooltip without layout (tooltip-first)', async () => {
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      const word = createMockWord(1, rootId(10));
-
-      await act(() => {
-        result.current.handleWordPress(word);
-      });
-
-      expect(result.current.activeTooltip).toBeNull();
+      expect(result.current.wordDetailsModal.data?.id).toBe(2);
     });
   });
 
@@ -300,7 +173,6 @@ describe('useArticleWordInteractions', () => {
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
             refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
@@ -310,7 +182,7 @@ describe('useArticleWordInteractions', () => {
 
       // Open tooltip
       await act(() => {
-        result.current.handleWordPress(word, layout);
+        result.current.showWordTooltip(word, layout);
       });
 
       expect(result.current.activeTooltip).not.toBeNull();
@@ -324,131 +196,6 @@ describe('useArticleWordInteractions', () => {
     });
   });
 
-  describe('handleBackgroundPress', () => {
-    // Safety net: if a word press ever fires without its paired background
-    // press right behind it (the normal same-gesture pairing that consumes
-    // the ref immediately), the flag must not stay stuck forever and
-    // silently no-op some later, unrelated background tap.
-    test('a word press with no paired background press self-clears via the timeout', async () => {
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      const word = createMockWord(1, rootId(10));
-      const layout = createMockLayout();
-
-      await act(() => {
-        result.current.handleWordPress(word, layout);
-      });
-      expect(result.current.activeTooltip).not.toBeNull();
-
-      await act(() => {
-        jest.advanceTimersByTime(0);
-      });
-
-      await act(() => {
-        result.current.handleBackgroundPress();
-      });
-      expect(result.current.activeTooltip).toBeNull();
-    });
-
-    // Regression: the article screen wraps the reading area in a
-    // background-dismiss Pressable so tapping away from an open tooltip
-    // closes it. A tap that lands ON a word fires that word's own onPress
-    // AND the background wrapper's onPress in the same gesture dispatch —
-    // handleBackgroundPress running after handleWordPress must not stomp the
-    // tooltip the word press just opened/switched to. See
-    // app/article/[id].tsx's background-dismiss Pressable.
-    test('does not close the tooltip a word press just opened in the same tick', async () => {
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      const word = createMockWord(1, rootId(10));
-      const layout = createMockLayout();
-
-      // Simulates the real dispatch order: the word's onPress fires, then the
-      // wrapping background Pressable's onPress fires for the same gesture —
-      // both within one synchronous handler, no re-render in between.
-      await act(() => {
-        result.current.handleWordPress(word, layout);
-        result.current.handleBackgroundPress();
-      });
-
-      expect(result.current.activeTooltip).toEqual({ word, layout });
-    });
-
-    // Regression: switching from one word's tooltip to a different word's
-    // must not get closed by the same-tick background dismiss either.
-    test('does not close the tooltip a word press just switched to in the same tick', async () => {
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      const word1 = createMockWord(1, rootId(10));
-      const word2 = createMockWord(2, rootId(20));
-      const layout = createMockLayout();
-
-      await act(() => {
-        result.current.handleWordPress(word1, layout);
-        result.current.handleBackgroundPress();
-      });
-      expect(result.current.activeTooltip?.word.id).toBe(1);
-
-      await act(() => {
-        result.current.handleWordPress(word2, layout);
-        result.current.handleBackgroundPress();
-      });
-      expect(result.current.activeTooltip?.word.id).toBe(2);
-    });
-
-    test('closes the tooltip when a background tap is not preceded by a word press', async () => {
-      const { result } = await renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      const word = createMockWord(1, rootId(10));
-      const layout = createMockLayout();
-
-      await act(() => {
-        result.current.handleWordPress(word, layout);
-        result.current.handleBackgroundPress();
-      });
-      expect(result.current.activeTooltip).not.toBeNull();
-
-      // A later, separate background tap (its own gesture dispatch, no word
-      // press alongside it) must still close the tooltip normally.
-      await act(() => {
-        result.current.handleBackgroundPress();
-      });
-      expect(result.current.activeTooltip).toBeNull();
-    });
-  });
-
   describe('closeTooltipOnScroll', () => {
     test('closes tooltip when scroll starts', async () => {
       const { result } = await renderHook(
@@ -456,7 +203,6 @@ describe('useArticleWordInteractions', () => {
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
             refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
@@ -466,7 +212,7 @@ describe('useArticleWordInteractions', () => {
 
       // Open tooltip
       await act(() => {
-        result.current.handleWordPress(word, layout);
+        result.current.showWordTooltip(word, layout);
       });
 
       expect(result.current.activeTooltip).not.toBeNull();
@@ -487,7 +233,6 @@ describe('useArticleWordInteractions', () => {
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
             refetchStudyWords: mockRefetchStudyWords,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
@@ -497,7 +242,7 @@ describe('useArticleWordInteractions', () => {
 
       // Open tooltip first
       await act(() => {
-        result.current.handleWordPress(word, layout);
+        result.current.showWordTooltip(word, layout);
       });
 
       expect(result.current.activeTooltip).not.toBeNull();
@@ -877,7 +622,7 @@ describe('useArticleWordInteractions', () => {
 
       // Trigger state change
       await act(() => {
-        result.current.handleWordPress(createMockWord(1, rootId(10)), createMockLayout());
+        result.current.handleWordPress(createMockWord(1, rootId(10)));
       });
 
       await rerender(undefined);
@@ -954,10 +699,10 @@ describe('useArticleWordInteractions', () => {
       await waitFor(() => expect(result.current.wordDetailsModal).toBeDefined());
 
       await act(() => {
-        result.current.handleWordPress(createMockWord(1, rootId(10)), createMockLayout());
+        result.current.handleWordPress(createMockWord(1, rootId(10)));
       });
       await act(() => {
-        result.current.handleWordPress(createMockWord(2, rootId(20)), createMockLayout());
+        result.current.handleWordPress(createMockWord(2, rootId(20)));
       });
 
       expect(cardOpenedEvents()).toEqual([
@@ -971,13 +716,12 @@ describe('useArticleWordInteractions', () => {
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
 
       await act(() => {
-        result.current.handleWordPress(createMockWord(1, rootId(10)), createMockLayout());
+        result.current.showWordTooltip(createMockWord(1, rootId(10)), createMockLayout());
       });
       expect(cardOpenedEvents()).toEqual([]);
 

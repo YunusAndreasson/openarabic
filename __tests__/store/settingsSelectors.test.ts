@@ -8,7 +8,6 @@ import {
   selectArabicFontSize,
   selectAudioLanguage,
   selectVoiceEnabled,
-  selectWordTapShowsTooltip,
 } from '@/store/settingsSlice';
 import { selectTheme } from '@/store/themeSlice';
 import { AudioLanguage } from '@/types/enums';
@@ -32,12 +31,6 @@ describe('reading-settings selectors', () => {
       AudioLanguage.ENGLISH_ARABIC,
     );
     expect(selectAudioLanguage({ settings: {} })).toBe(AudioLanguage.ENGLISH_ARABIC);
-  });
-
-  test('selectWordTapShowsTooltip is on only when explicitly on', () => {
-    expect(selectWordTapShowsTooltip({ settings: { wordTapShowsTooltip: true } })).toBe(true);
-    expect(selectWordTapShowsTooltip({ settings: { wordTapShowsTooltip: false } })).toBe(false);
-    expect(selectWordTapShowsTooltip({ settings: {} })).toBe(false);
   });
 
   test('selectVoiceEnabled keeps the raw reads’ behaviour: a missing key is off', () => {

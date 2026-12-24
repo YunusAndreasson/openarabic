@@ -40,14 +40,14 @@ export interface UseVoicePrimingResult {
 export function useVoiceOfferEligible(): boolean {
   const voiceEnabled = useAppSelectorShallow(selectVoiceEnabled);
   const dismissed = useAppSelectorShallow(state => state.settings.voiceOfferDismissed);
-  const guided = useAppSelectorShallow(state => state.firstPage.guided);
-  return !guided && !voiceEnabled && !dismissed;
+  return !voiceEnabled && !dismissed;
 }
 
 /**
- * Completion offer for older installs with voice off. Guided learners have
- * the setup action directly on their recall cards. Accepting prepares the
- * model, leaving the microphone permission request for Practice.
+ * Completion offer while voice is off. Guided learners also have the setup
+ * action on their recall cards, but this is the only place to say no to it.
+ * Accepting prepares the model, leaving the microphone permission request for
+ * Practice.
  *
  * @param source which surface is making the offer, recorded on every event
  * @param rendered whether this surface is actually putting the offer on screen.

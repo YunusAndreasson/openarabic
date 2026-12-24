@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import React from 'react';
 
 import { MiniPlayer } from '@/components/audio/MiniPlayer';
+import { STRINGS } from '@/constants/strings';
 
 // Use shared mock factories
 jest.mock('react-native-reanimated', () =>
@@ -63,7 +64,7 @@ describe('MiniPlayer', () => {
 
   const mockOnTogglePause = jest.fn();
   const mockOnStop = jest.fn();
-  const mockOnTimerPress = jest.fn();
+  const mockOnOptionsPress = jest.fn();
   const mockOnOpenArticle = jest.fn();
 
   const defaultProps = {
@@ -74,7 +75,7 @@ describe('MiniPlayer', () => {
     isPlaying: true,
     onTogglePause: mockOnTogglePause,
     onStop: mockOnStop,
-    onTimerPress: mockOnTimerPress,
+    onOptionsPress: mockOnOptionsPress,
     onOpenArticle: mockOnOpenArticle,
   };
 
@@ -156,13 +157,17 @@ describe('MiniPlayer', () => {
   });
 
   describe('Timer State', () => {
-    test('timer button invokes the timer action', async () => {
-      const { getByTestId } = await render(<MiniPlayer {...defaultProps} />);
-      const timerIcon = getByTestId('mock-icon-timer');
-      expect(timerIcon.parent).not.toBeNull();
+    test.each([
+      [false, STRINGS.PLAYBACK_OPTIONS_A11Y],
+      [true, STRINGS.PLAYBACK_OPTIONS_TIMER_ON_A11Y],
+    ])('the options button opens the options (timer running: %s)', async (isTimerActive, name) => {
+      const { getByLabelText } = await render(
+        <MiniPlayer {...defaultProps} isTimerActive={isTimerActive} />,
+      );
 
-      await fireEvent.press(timerIcon.parent!);
-      expect(mockOnTimerPress).toHaveBeenCalledTimes(1);
+      await fireEvent.press(getByLabelText(name));
+
+      expect(mockOnOptionsPress).toHaveBeenCalledTimes(1);
     });
 
     test('timer button reflects active state visually', async () => {
@@ -188,26 +193,24 @@ describe('MiniPlayer', () => {
   });
 
   describe('Playback controls', () => {
-    test('while playing, the primary control pauses and the timer sits beside it', async () => {
+    test('while playing, the primary control pauses and the options sit beside it', async () => {
       const { getByLabelText, queryByLabelText } = await render(<MiniPlayer {...defaultProps} />);
 
       await fireEvent.press(getByLabelText('Pause'));
       expect(mockOnTogglePause).toHaveBeenCalledTimes(1);
-      expect(getByLabelText('Sleep timer')).toBeTruthy();
+      expect(getByLabelText(STRINGS.PLAYBACK_OPTIONS_A11Y)).toBeTruthy();
       expect(queryByLabelText('Stop listening')).toBeNull();
     });
 
-    test('while paused, the primary control resumes and Stop replaces the timer', async () => {
-      const { getByLabelText, queryByLabelText } = await render(
-        <MiniPlayer {...defaultProps} isPlaying={false} />,
-      );
+    test('while paused, the primary control resumes and Stop joins the options', async () => {
+      const { getByLabelText } = await render(<MiniPlayer {...defaultProps} isPlaying={false} />);
 
       await fireEvent.press(getByLabelText('Resume'));
       expect(mockOnTogglePause).toHaveBeenCalledTimes(1);
 
       await fireEvent.press(getByLabelText('Stop listening'));
       expect(mockOnStop).toHaveBeenCalledTimes(1);
-      expect(queryByLabelText('Sleep timer')).toBeNull();
+      expect(getByLabelText(STRINGS.PLAYBACK_OPTIONS_A11Y)).toBeTruthy();
     });
   });
 

@@ -15,7 +15,7 @@ import { type FAQCategoryData, type FAQItem } from '@/constants/faq';
 import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
-import { useFAQSearch } from '@/hooks/account';
+import { useFAQSearch, useResetTutorials } from '@/hooks/account';
 import { useColors } from '@/hooks/theme/useColors';
 import { parseTextWithEmails } from '@/utils/textUtils';
 
@@ -139,6 +139,8 @@ const HelpScreen = () => {
     router.push(ROUTE_PATHS.ACCOUNT_FEEDBACK);
   }, []);
 
+  const handleResetTutorials = useResetTutorials();
+
   const showEmptyState = !hasResults && Boolean(searchQuery.trim());
 
   return (
@@ -206,6 +208,12 @@ const HelpScreen = () => {
                 <ThemedButton
                   title={STRINGS.CONTACT_SUPPORT}
                   onPress={handleContactSupport}
+                  fullWidth
+                />
+                <ThemedButton
+                  title={STRINGS.RESET_TUTORIALS}
+                  variant="tonal"
+                  onPress={handleResetTutorials}
                   fullWidth
                 />
               </View>

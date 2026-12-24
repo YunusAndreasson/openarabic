@@ -34,9 +34,12 @@ function AccountStack() {
     <Stack>
       <Stack.Screen name="index" options={createTabHeaderOptions({ title: AppTab.ACCOUNT })} />
       <Stack.Screen name="FontSelector" options={screenOptions(STRINGS.ARABIC_FONT)} />
+      <Stack.Screen name="storage" options={screenOptions(STRINGS.STORAGE)} />
+      <Stack.Screen name="about" options={screenOptions(STRINGS.ABOUT_SECTION)} />
       <Stack.Screen name="help" options={screenOptions(STRINGS.HELP_CENTER)} />
       <Stack.Screen name="feedback" options={screenOptions(STRINGS.CONTACT_SUPPORT)} />
       <Stack.Protected guard={!!user}>
+        <Stack.Screen name="profile" options={screenOptions(STRINGS.ACCOUNT)} />
         <Stack.Screen name="DeleteAccount" options={screenOptions(STRINGS.DELETE_ACCOUNT)} />
         <Stack.Screen name="advanced" options={screenOptions(STRINGS.ADVANCED_VOICE_GRADING)} />
       </Stack.Protected>
