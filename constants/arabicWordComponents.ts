@@ -850,7 +850,7 @@ export const ARABIC_DIACRITICS: WordComponent[] = [
 export const COMPONENT_TYPE_CONFIG = {
   [ComponentType.PREFIX]: {
     label: 'Prefix',
-    colorName: 'tint' as const, // The theme's own tint
+    colorName: 'tint' as const, // Painted in `affix`: the theme's tint, except in Dark
     icon: '→',
   },
   [ComponentType.INFIX]: {

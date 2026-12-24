@@ -6,10 +6,12 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
-import { mixColors } from '@/utils/colorUtils';
+import { isInkTint, mixColors } from '@/utils/colorUtils';
 
 /** Tint in the chosen card's fill. Mixed, not alpha: a wash vanishes at night. */
 const SELECTED_TINT = 0.16;
+/** An ink tint lifts the fill from its first percent; the white outline does the rest. */
+const SELECTED_INK_TINT = 0.06;
 
 interface OptionCardProps {
   children: ReactNode;
@@ -47,7 +49,11 @@ export const OptionCard = ({
         styles.card,
         {
           backgroundColor: selected
-            ? mixColors(colors.elevation2, colors.tint, SELECTED_TINT)
+            ? mixColors(
+                colors.elevation2,
+                colors.tint,
+                isInkTint(colors) ? SELECTED_INK_TINT : SELECTED_TINT,
+              )
             : colors.elevation2,
           borderColor: selected ? colors.tint : colors.elevation2,
         },

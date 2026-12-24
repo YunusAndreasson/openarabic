@@ -51,8 +51,9 @@ export const withAlpha = (hexColor: string, alpha: number): string => {
   return `${hexColor}${alphaHex}`;
 };
 
-// Create RGB converter once for performance
+// Create the converters once for performance
 const toRgb = converter('rgb');
+const toOklch = converter('oklch');
 
 /**
  * Create an rgba color string from a hex color and opacity
@@ -149,9 +150,21 @@ const TONAL_SURFACE = {
   FILL: 0.22,
   /** Same mix, deeper, so a press reads without changing the control's shape. */
   FILL_PRESSED: 0.35,
+  /**
+   * The same two steps for a hue that is a white or a grey. A colour needs weight
+   * to be seen as itself; a neutral is a step of lightness from the first percent,
+   * and at 22% it was the heaviest plate on the page.
+   */
+  NEUTRAL_FILL: 0.14,
+  NEUTRAL_FILL_PRESSED: 0.22,
   /** Body ink mixed into the hue for the label that sits on the fill. */
   INK: 0.4,
 } as const;
+
+/** Chroma under which a colour is a white or a grey to the eye. */
+const NEUTRAL_CHROMA = 0.02;
+
+const isNeutral = (color: string): boolean => (toOklch(color)?.c ?? 0) < NEUTRAL_CHROMA;
 
 /**
  * Resolve a tonal control surface for a hue against an elevation surface.
@@ -165,7 +178,10 @@ export function tonalSurface(
   hue: string,
   pressed = false,
 ): { backgroundColor: string; borderColor: string } {
-  const fill = mixColors(surface, hue, pressed ? TONAL_SURFACE.FILL_PRESSED : TONAL_SURFACE.FILL);
+  const [rest, down] = isNeutral(hue)
+    ? [TONAL_SURFACE.NEUTRAL_FILL, TONAL_SURFACE.NEUTRAL_FILL_PRESSED]
+    : [TONAL_SURFACE.FILL, TONAL_SURFACE.FILL_PRESSED];
+  const fill = mixColors(surface, hue, pressed ? down : rest);
   // The border keeps the box metrics of the other variants without showing.
   return { backgroundColor: fill, borderColor: fill };
 }
@@ -209,17 +225,33 @@ export function pressedSurface(surface: string, ink: string): string {
   return mixColors(surface, ink, PRESSED_SURFACE_INK);
 }
 
+/**
+ * True where the theme's tint is its body ink, as in Dark: an action is then the
+ * brightest thing on the page rather than a coloured one. A component that marks
+ * something by tinting its text has to mark it by shape there as well.
+ */
+export function isInkTint(colors: { tint: string; text: string }): boolean {
+  return colors.tint === colors.text;
+}
+
 /** Body ink mixed into a solid fill while it is pressed. */
 const PRESSED_INK = 0.16;
+/** Black mixed into a fill that is the body ink already, which cannot brighten. */
+const PRESSED_INK_FILL = 0.18;
 
 /**
  * The pressed state of a solid fill. Body ink is light in the dark theme and
  * dark in the other two, so a pressed control brightens at night and deepens on
  * paper, and its label gains contrast either way. Fading the whole control
  * instead dims the label with it.
+ *
+ * A fill in the ink itself (`isInkTint`) has nowhere brighter to go, so it dims a
+ * step: 17.8:1 under its label goes to 11.9:1.
  */
 export function pressedFill(hue: string, ink: string): string {
-  return mixColors(hue, ink, PRESSED_INK);
+  return hue === ink
+    ? mixColors(hue, '#000000', PRESSED_INK_FILL)
+    : mixColors(hue, ink, PRESSED_INK);
 }
 
 /**

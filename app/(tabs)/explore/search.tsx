@@ -75,7 +75,7 @@ export default function SearchScreen(): JSX.Element {
    * The root stack freezes a blurred screen. If the native search field still
    * holds focus when this one freezes, the Android SearchView leaves a ~12%
    * white overlay across the content, and it is still there when the learner
-   * comes back from the reader — the app's #0B0D15 background reads as #282A31.
+   * comes back from the reader — the app's near-black page reads as a mid grey.
    * The keyboard hides it on the way out, so it only becomes visible once the
    * keyboard goes down, which makes it look like a keyboard bug rather than a
    * navigation one. Verified on device: removing the search bar removes the

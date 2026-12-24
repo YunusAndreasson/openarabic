@@ -88,8 +88,8 @@ export default function TabLayout(): JSX.Element {
         //     the scroll-direction hook the tab roots spread onto their lists.
         minimizeBehavior={Platform.OS === 'ios' ? 'onScrollDown' : undefined}
         hidden={isTabBarHidden}
-        // Indigo, not the system red: a due count is an invitation, and red is
-        // kept for errors and for deleting.
+        // The theme's own fill, not the system red: a due count is an invitation,
+        // and red is kept for errors and for deleting.
         badgeBackgroundColor={colors.badge}
         // iOS has NO API for badge text color — UIKit always paints system white
         // on whatever background you set. badgeTextColor is Android/Web only

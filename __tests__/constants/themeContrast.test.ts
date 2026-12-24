@@ -18,10 +18,16 @@
  */
 
 import { describe, expect, test } from '@jest/globals';
-import { differenceCiede2000, wcagContrast } from 'culori';
+import { converter, differenceCiede2000, wcagContrast } from 'culori';
 
 import { Colors, type SolidColorName } from '@/constants/colors';
-import { mixColors, pressedSurface } from '@/utils/colorUtils';
+import {
+  isInkTint,
+  mixColors,
+  pressedFill,
+  pressedSurface,
+  tonalSurface,
+} from '@/utils/colorUtils';
 
 const THEMES = Object.entries(Colors);
 
@@ -57,6 +63,7 @@ const HUE_INKS = [
   'success',
   'warning',
   'accent',
+  'affix',
   'violet',
   'tabLabelSelected',
 ] as const satisfies readonly SolidColorName[];
@@ -183,19 +190,19 @@ describe('theme contrast', () => {
 });
 
 /**
- * The dark tint is a periwinkle in the middle of the blues the grammar palette
- * also uses. A reader tells `and` from a link, and one role from the next, by
- * hue alone, so the distances are held here as the contrasts are above.
+ * A reader tells one role from the next, and any of them from the plain word
+ * around it, by hue alone, so the distances are held here as the contrasts are
+ * above. The dark theme is the one that quiets them, so it is the one at risk.
  */
 describe('dark grammar palette', () => {
-  const { grammar, tint, accent, violet } = Colors.dark;
+  const { grammar, arabicText, accent, affix, violet } = Colors.dark;
   const distance = differenceCiede2000();
   const roles = Object.entries(grammar);
 
   test('no two roles are close enough to confuse', () => {
     for (const [index, [role, ink]] of roles.entries()) {
       for (const [other, otherInk] of roles.slice(index + 1)) {
-        expect({ role, other, distinct: distance(ink, otherInk) >= 11 }).toEqual({
+        expect({ role, other, distinct: distance(ink, otherInk) >= 13 }).toEqual({
           role,
           other,
           distinct: true,
@@ -204,10 +211,10 @@ describe('dark grammar palette', () => {
     }
   });
 
-  test('no role reads as the tint, or as a fallback ink', () => {
+  test('no role reads as uncoloured Arabic, or as a fallback ink', () => {
     for (const [role, ink] of roles) {
-      for (const [name, flat] of Object.entries({ tint, accent, violet })) {
-        expect({ role, name, distinct: distance(ink, flat) >= 11 }).toEqual({
+      for (const [name, flat] of Object.entries({ arabicText, accent, affix, violet })) {
+        expect({ role, name, distinct: distance(ink, flat) >= 13 }).toEqual({
           role,
           name,
           distinct: true,
@@ -217,7 +224,44 @@ describe('dark grammar palette', () => {
   });
 });
 
+/**
+ * Dark is ink on near-black. Hue is spent on what a word does and on a verdict;
+ * everything else is told apart by lightness, so a tinted grey here is a mistake.
+ */
+describe('dark is monochrome', () => {
+  const toOklch = converter('oklch');
+  const SPENDS_HUE = ['grammar', 'accent', 'affix', 'violet', 'error', 'success', 'warning'];
+
+  test('nothing but grammar and verdicts has a hue', () => {
+    const tinted = Object.entries(Colors.dark)
+      .filter(([name]) => !SPENDS_HUE.includes(name))
+      .filter(([, value]) => typeof value === 'string' && value.startsWith('#'))
+      .filter(([, value]) => (toOklch((value as string).slice(0, 7))?.c ?? 1) > 0.01);
+    expect(tinted).toEqual([]);
+  });
+
+  test('the tint is the ink, and only here', () => {
+    expect(isInkTint(Colors.dark)).toBe(true);
+    expect(isInkTint(Colors.light)).toBe(false);
+    expect(isInkTint(Colors.sepia)).toBe(false);
+  });
+});
+
 describe.each(THEMES)('%s control states', (_theme, colors) => {
+  // Mixing the ink into a fill that IS the ink changed nothing.
+  test('a press shows on the primary fill and keeps its label readable', () => {
+    const pressed = pressedFill(colors.tint, colors.text);
+    expect(wcagContrast(pressed, colors.tint)).toBeGreaterThan(1.1);
+    expect(wcagContrast(colors.onTint, pressed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('a press deepens a tonal fill', () => {
+    const rest = tonalSurface(colors.elevation2, colors.tint).backgroundColor;
+    const pressed = tonalSurface(colors.elevation2, colors.tint, true).backgroundColor;
+    expect(wcagContrast(rest, colors.elevation2)).toBeGreaterThan(1.1);
+    expect(wcagContrast(pressed, rest)).toBeGreaterThan(1.1);
+  });
+
   // The press used to be the next elevation up, which on the light theme is the
   // same white as the card: a pressed row showed nothing.
   test.each(['background', 'card', 'elevation1', 'elevation2'] as const)(

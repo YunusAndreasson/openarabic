@@ -40,6 +40,8 @@ export interface ThemeColors {
   elevation3: string;
   white: string;
   accent: string;
+  /** A second prefix whose role colour is taken. The classifier calls it `tint`. */
+  affix: string;
   violet: string;
 
   modalIndicator: string;

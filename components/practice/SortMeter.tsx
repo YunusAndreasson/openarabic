@@ -6,6 +6,7 @@ import { getMeterTrackColor } from '@/constants/chartColors';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import type { SolidColorName } from '@/constants/colors';
+import { isInkTint } from '@/utils/colorUtils';
 
 /** Fixed width so every meter in a list shares one right edge and one scale. */
 const METER_WIDTH = 32;
@@ -41,10 +42,13 @@ interface SortMeterProps {
  * light that makes an ordinary word look like an error. Removing the dot freed
  * the colour channel, and encoding valence here is what let length go back to
  * mapping its variable directly instead of being inverted to carry judgement.
+ *
+ * In Dark the length says it alone. Everything around it there is ink, and under
+ * the default sort the first screens of the list were a solid column of red.
  */
 export const SortMeter = memo<SortMeterProps>(({ fraction, colorName, animated = false }) => {
   const colors = useColors();
-  const fillColor = colors[colorName];
+  const fillColor = isInkTint(colors) ? colors.chartAccent : colors[colorName];
 
   // `elevation2` is the ground a dictionary row sits on; the rule that turns it
   // into a track lives in `getMeterTrackColor`.

@@ -51,6 +51,7 @@ export const createThemeColorsMock = (overrides: Partial<ThemeColors> = {}): The
   elevation3: '#EFEFEF',
   white: '#FFFFFF',
   accent: '#7C3AED',
+  affix: '#4A9B6F', // The tint, as in the light theme
   violet: '#8B5CF6',
 
   modalIndicator: '#D1D5DB',

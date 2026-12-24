@@ -33,7 +33,7 @@ export const CHART_OPACITY = {
  *
  * Mixed, never alpha-washed. An alpha wash composites toward whatever is behind
  * it, which on the dark theme is near-black — so the track turns into a smudge
- * instead of a lighter azure, and on sepia (whose accent clamps to a much lower
+ * instead of a lighter fill, and on sepia (whose accent clamps to a much lower
  * chroma against warm paper) it disappears entirely.
  *
  * The rule used to be written out at three call sites, against three different

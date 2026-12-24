@@ -76,5 +76,7 @@ export function resolveColorName(colorName: ValidColorName, colors: ThemeColors)
     return colors.grammar[colorName.slice(GRAMMAR_PREFIX.length) as GrammarColorName];
   }
 
-  return colors[colorName];
+  // `tint` is the classifier's name for a second prefix whose role colour is
+  // taken. The dark theme's tint is the ink of the rest of the word.
+  return colors[colorName === 'tint' ? 'affix' : colorName];
 }

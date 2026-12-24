@@ -3,14 +3,15 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import type { Ref } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import type { TextInputInstance, TextInputProps } from 'react-native';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { FONTS } from '@/constants/fonts';
 import { LAYOUT, LETTER_SPACING } from '@/constants/layout';
 import { useBoldText } from '@/hooks/theme/useBoldText';
 import { useColors } from '@/hooks/theme/useColors';
-import { controlOutline } from '@/utils/colorUtils';
+import type { ThemeColors } from '@/types/ui/theme.types';
+import { controlOutline, isInkTint, withOpacity } from '@/utils/colorUtils';
 
 /**
  * A focused field's ring, drawn as an outline outside the 1pt border. Together
@@ -19,6 +20,25 @@ import { controlOutline } from '@/utils/colorUtils';
  * every time the field gained or lost focus; an outline takes no layout.
  */
 const FOCUS_RING_WIDTH = LAYOUT.INPUT.BORDER_WIDTH.FOCUSED - LAYOUT.INPUT.BORDER_WIDTH.DEFAULT;
+
+/** Tint in the highlight behind selected text, where the tint is the text's own ink. */
+const INK_SELECTION_OPACITY = 0.28;
+
+/**
+ * Android paints `selectionColor` behind the text as given, so an ink tint would
+ * hide the words it selects. The caret and handles keep it whole. iOS thins the
+ * highlight itself.
+ */
+const getSelectionColors = (
+  colors: ThemeColors,
+): Pick<TextInputProps, 'cursorColor' | 'selectionColor' | 'selectionHandleColor'> =>
+  Platform.OS === 'android' && isInkTint(colors)
+    ? {
+        cursorColor: colors.tint,
+        selectionColor: withOpacity(colors.tint, INK_SELECTION_OPACITY),
+        selectionHandleColor: colors.tint,
+      }
+    : { selectionColor: colors.tint };
 
 interface ThemedInputBaseProps extends TextInputProps {
   icon?: IconName;
@@ -118,7 +138,7 @@ export function ThemedInput({
           autoCorrect={multiline}
           multiline={multiline}
           placeholderTextColor={colors.textTertiary}
-          selectionColor={colors.tint}
+          {...getSelectionColors(colors)}
           style={inputStyle}
           textAlignVertical={multiline ? 'top' : 'center'}
           onBlur={handleBlur}

@@ -1,10 +1,12 @@
 import { memo } from 'react';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { Spinner } from '@/components/ui/Spinner';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
+import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
+import { isInkTint, pressedFill } from '@/utils/colorUtils';
 
 /** The bar's own title stops growing about here, and the action should not outgrow it. */
 const MAX_FONT_SCALE = 1.2;
@@ -37,12 +39,18 @@ export interface HeaderTextButtonProps {
  * carries the feedback instead — the same trade
  * `HeaderIconButton` documents.
  *
+ * A tinted label is Material's convention, and it needs a tint. In Dark the tint
+ * is the ink of the title beside it, so there the label sits on a fill, as the
+ * prominent bar button does on iOS.
+ *
  * @example
  * <HeaderTextButton title="Play all" onPress={handlePlayAll} />
  */
 export const HeaderTextButton = memo<HeaderTextButtonProps>(
   ({ title, onPress, loading = false, disabled = false, testID }) => {
+    const colors = useColors();
     const isInert = disabled || loading;
+    const filled = isInkTint(colors) && !isInert;
 
     const { handlePress } = useButtonPress({
       onPress,
@@ -57,23 +65,37 @@ export const HeaderTextButton = memo<HeaderTextButtonProps>(
         accessibilityState={{ busy: loading, disabled: isInert }}
         disabled={isInert}
         hitSlop={LAYOUT.HIT_SLOP.MEDIUM}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.button, pressed && !filled && styles.pressed]}
         testID={testID}
         onPress={handlePress}
       >
-        {loading ? (
-          <Spinner accessibilityLabel={null} size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} />
-        ) : (
-          <ThemedText
-            colorName={disabled ? 'disabled' : 'tint'}
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            numberOfLines={1}
-            skipDefaultColor
-            type="bodyBold"
-          >
-            {title}
-          </ThemedText>
-        )}
+        {({ pressed }) =>
+          loading ? (
+            <Spinner accessibilityLabel={null} size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM} />
+          ) : (
+            <View
+              style={
+                filled && [
+                  styles.fill,
+                  {
+                    backgroundColor: pressed ? pressedFill(colors.tint, colors.text) : colors.tint,
+                  },
+                ]
+              }
+            >
+              <ThemedText
+                colorName={disabled ? 'disabled' : filled ? 'onTint' : 'tint'}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                numberOfLines={1}
+                skipDefaultColor
+                type={filled ? 'label' : 'bodyBold'}
+                weight={filled ? 'semibold' : undefined}
+              >
+                {title}
+              </ThemedText>
+            </View>
+          )
+        }
       </Pressable>
     );
   },
@@ -90,6 +112,13 @@ const styles = StyleSheet.create({
     // On Android the label itself meets the gutter, as the header icons do, and
     // the touch padding is on its inner side.
     ...(Platform.OS === 'android' && { paddingStart: LAYOUT.SPACING.XLARGE, paddingEnd: 0 }),
+  },
+  fill: {
+    alignItems: 'center',
+    borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
+    justifyContent: 'center',
+    minHeight: LAYOUT.BUTTON.HEIGHT.SMALL,
+    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
   },
   pressed: LAYOUT.COMMON_STYLES.PRESSED,
 });

@@ -14,6 +14,7 @@ import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import { useArabicWordAnalysis } from '@/hooks/vocabulary';
 import type { WordTooltipProps } from '@/types/ui/modal.types';
 import { generateColorCodedSegments } from '@/utils/colorCodedTextUtils';
+import { isInkTint } from '@/utils/colorUtils';
 import {
   TOOLTIP_CONSTANTS,
   calculateTooltipDimensions,
@@ -163,6 +164,9 @@ export function WordTooltip({
   // positioning math above placed the bubble against it — flooring again here
   // is what let the rendered box outgrow the box it was positioned as.
   const effectiveHeight = dimensions.tooltipHeight;
+  // It covers running text. On the neutral page a card is one faint step up, so
+  // there it takes the step the mini player has.
+  const surface = isInkTint(colors) ? colors.elevation2 : colors.elevation1;
   const dynamicStyles = {
     tooltip: {
       ...STATIC_STYLES.tooltip,
@@ -170,7 +174,7 @@ export function WordTooltip({
       left: dimensions.tooltipLeft,
       width: dimensions.tooltipWidth,
       height: effectiveHeight,
-      backgroundColor: colors.elevation1,
+      backgroundColor: surface,
       borderColor: colors.border,
       zIndex: TOOLTIP_CONSTANTS.Z_INDEX + 1,
       ...getElevation(colors, 'MODAL'),
@@ -182,7 +186,7 @@ export function WordTooltip({
       borderTopWidth: TOOLTIP_CONSTANTS.ARROW_SIZE,
       borderLeftWidth: TOOLTIP_CONSTANTS.ARROW_SIZE,
       borderRightWidth: TOOLTIP_CONSTANTS.ARROW_SIZE,
-      borderTopColor: colors.elevation1,
+      borderTopColor: surface,
       borderLeftColor: colors.transparent,
       borderRightColor: colors.transparent,
     },

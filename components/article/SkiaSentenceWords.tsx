@@ -47,6 +47,8 @@ import { useSkiaGpuAvailable } from '@/hooks/theme/useSkiaGpuAvailable';
 import { useSentenceSelectedRoots } from '@/hooks/vocabulary/useSentenceSelectedRoots';
 import type { RootId } from '@/types/branded.types';
 import type { SentenceWord } from '@/types/vocabulary.types';
+import type { ThemeColors } from '@/types/ui/theme.types';
+import { isInkTint } from '@/utils/colorUtils';
 import { buildWordParagraph } from '@/utils/skiaParagraphBuilder';
 import {
   layoutSentenceWords,
@@ -108,6 +110,14 @@ const getMarkerHeight = (isHighlighted: boolean, isTarget: boolean, isSelected: 
   }
   return isSelected ? LAYOUT.BORDER.WIDTH.NORMAL : 0;
 };
+
+/**
+ * The rule's colour. In the theme whose tint is the ink of the words, a saved
+ * word's rule steps back to grey: half a page can be saved, and as many white
+ * lines would read as underlined text. The word being pointed at stays white.
+ */
+const getMarkerColor = (height: number, colors: ThemeColors): string =>
+  isInkTint(colors) && height === LAYOUT.BORDER.WIDTH.NORMAL ? colors.chevron : colors.tint;
 
 /**
  * A sentence's Arabic words, painted on ONE Skia canvas.
@@ -276,7 +286,7 @@ const SentenceWordsInternal = function SkiaSentenceWords({
                 <View
                   style={[
                     styles.fallbackMarker,
-                    { height: markerHeight, backgroundColor: colors.tint },
+                    { height: markerHeight, backgroundColor: getMarkerColor(markerHeight, colors) },
                   ]}
                   pointerEvents="none"
                 />
@@ -342,7 +352,7 @@ const SentenceWordsInternal = function SkiaSentenceWords({
                   y={boxes[index]?.y ?? 0}
                   dimmed={word.id === activeWordId}
                   markerHeight={markerHeights[index] ?? 0}
-                  markerColor={colors.tint}
+                  markerColor={getMarkerColor(markerHeights[index] ?? 0, colors)}
                   markerOpacity={highlightFirstWord && index === 0 ? markerPulse : undefined}
                 />
               ))}
