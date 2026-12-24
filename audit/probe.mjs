@@ -72,7 +72,8 @@ function probe(source) {
           text,
           formattedAnalysis: { sections },
           analysis: null,
-          colors: { tint: 't', accent: 'a', text: 'd' },
+          // `tint` is painted in the theme's `affix`, see utils/colorResolution.ts.
+          colors: { tint: 't', affix: 't', accent: 'a', text: 'd' },
           defaultColor: 'd',
         };
         try {
