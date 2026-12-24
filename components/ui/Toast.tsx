@@ -17,6 +17,7 @@ import { getElevation } from '@/constants/elevation';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { ToastType } from '@/types/enums';
+import { isInkTint, tonalSurface } from '@/utils/colorUtils';
 import { selectionFeedback } from '@/utils/haptics';
 
 /** The one thing to do about what the toast says. */
@@ -68,6 +69,13 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET.MEDIUM,
     paddingHorizontal: LAYOUT.SPACING.SMALL,
     marginStart: LAYOUT.SPACING.SMALL,
+  },
+  // As far from the capsule's end as from its top and bottom.
+  actionPlate: {
+    borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
+    marginEnd: -LAYOUT.SPACING.SMALL,
+    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    paddingVertical: LAYOUT.SPACING.TINY,
   },
   actionPressed: LAYOUT.COMMON_STYLES.PRESSED,
   icon: {
@@ -145,6 +153,12 @@ export function Toast({
   const config = TOAST_CONFIG[type];
   const iconColor = config.colorKey ? colors[config.colorKey] : colors.text;
 
+  // Where the tint is the ink, a tinted "Undo" is one more word of the message.
+  const actionPlate = isInkTint(colors) && [
+    styles.actionPlate,
+    { backgroundColor: tonalSurface(colors.elevation3, colors.tint).backgroundColor },
+  ];
+
   const maxToastWidth = windowWidth * MAX_TOAST_WIDTH_RATIO;
 
   // Position: sit close to the nav bar / bottom edge
@@ -208,9 +222,11 @@ export function Toast({
               action.onPress();
             }}
           >
-            <ThemedText colorName="tint" numberOfLines={1} skipDefaultColor type="bodyBold">
-              {action.label}
-            </ThemedText>
+            <View style={actionPlate}>
+              <ThemedText colorName="tint" numberOfLines={1} skipDefaultColor type="bodyBold">
+                {action.label}
+              </ThemedText>
+            </View>
           </Pressable>
         )}
       </View>

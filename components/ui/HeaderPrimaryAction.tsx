@@ -1,4 +1,3 @@
-import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Stack } from 'expo-router';
 import { Platform, View } from 'react-native';
 
@@ -19,16 +18,13 @@ interface HeaderPrimaryActionProps {
   loading?: boolean;
 }
 
-/** A native check, so it cannot change while the app runs. */
-const HAS_GLASS = isLiquidGlassAvailable();
-
 /**
  * The one action a tab exists for, in the bar's trailing slot.
  *
- * iOS: a native bar button in UIKit's prominent style. Apple keeps bar items in
- * one neutral ink and marks the primary action by filling it, never by colouring
- * its label: a tinted "Play all" beside a white pencil read as two bars mixed.
- * Before iOS 26 there is no prominent style, so the label takes that same ink.
+ * iOS: a plain native bar button, the label in the bar's own ink, as Edit is. The
+ * place and a step more weight say it is the first action. Not UIKit's prominent
+ * style: Apple keeps that for finishing a task (Done, Submit), and UIKit picks the
+ * label's colour itself, so Dark's white tint came out as white on white.
  *
  * Android: a Material text button, which is tinted by convention.
  *
@@ -37,14 +33,10 @@ const HAS_GLASS = isLiquidGlassAvailable();
  * Android it is the header view, so the layout passes it as `rightComponent`.
  */
 export function HeaderPrimaryAction(props: HeaderPrimaryActionProps) {
-  return Platform.OS === 'ios' ? (
-    <ProminentBarButton {...props} />
-  ) : (
-    <HeaderTextButton {...props} />
-  );
+  return Platform.OS === 'ios' ? <PlainBarButton {...props} /> : <HeaderTextButton {...props} />;
 }
 
-function ProminentBarButton({ title, onPress, loading = false }: HeaderPrimaryActionProps) {
+function PlainBarButton({ title, onPress, loading = false }: HeaderPrimaryActionProps) {
   const colors = useColors();
   // A bar button has no press lock or haptic of its own.
   const handlePress = usePressLock(() => {
@@ -69,16 +61,13 @@ function ProminentBarButton({ title, onPress, loading = false }: HeaderPrimaryAc
       ) : (
         <Stack.Toolbar.Button
           accessibilityLabel={title}
-          separateBackground
           // The weight as well as the face: the bar's default is regular, and
           // UIKit would look that weight up in the family instead.
           style={{
-            color: HAS_GLASS ? colors.onTint : colors.text,
+            color: colors.text,
             fontFamily: FONTS.ENGLISH_MEDIUM,
             fontWeight: '500',
           }}
-          tintColor={colors.tint}
-          variant="prominent"
           onPress={handlePress}
         >
           {title}

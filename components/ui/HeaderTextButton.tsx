@@ -40,8 +40,8 @@ export interface HeaderTextButtonProps {
  * `HeaderIconButton` documents.
  *
  * A tinted label is Material's convention, and it needs a tint. In Dark the tint
- * is the ink of the title beside it, so there the label sits on a fill, as the
- * prominent bar button does on iOS.
+ * is the ink of the title beside it, so there the label sits on a fill. iOS needs
+ * none: its bar draws every button on glass (`HeaderPrimaryAction`).
  *
  * @example
  * <HeaderTextButton title="Play all" onPress={handlePlayAll} />

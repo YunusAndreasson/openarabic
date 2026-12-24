@@ -42,7 +42,10 @@ export function HeaderSearchBar({
       onChangeText={event => onQueryChange(event.nativeEvent.text)}
       onCancelButtonPress={() => onQueryChange('')}
       onClose={() => onQueryChange('')}
-      // Android SearchView colors (iOS adapts to the theme on its own)
+      // iOS: the caret and Cancel. The rest of the field follows the theme on its
+      // own, but these stay the system's blue unless told.
+      tintColor={colors.tint}
+      // Android SearchView colors
       headerIconColor={colors.text}
       textColor={colors.text}
       hintTextColor={colors.textTertiary}
