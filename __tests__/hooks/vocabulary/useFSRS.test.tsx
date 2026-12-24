@@ -19,7 +19,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { STRINGS } from '@/constants/strings';
 import { useEffect, useRef } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { State } from 'ts-fsrs';
 
 import { createHookTestWrapper } from '@/__tests__/helpers/hookMocks';
@@ -98,6 +98,12 @@ describe('useFSRS Hook', () => {
     // Default mock implementations
     studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => []);
     studyWordsFSRSService.updateWordAndReview = jest.fn(async (..._args: unknown[]) => undefined);
+  });
+
+  // A failed save is tried again a second later on the fake clock. The tests that
+  // make one fail end before that, and the retry would land on a later test's mock.
+  afterEach(() => {
+    jest.clearAllTimers();
   });
 
   describe('Initialization & Setup', () => {
@@ -662,7 +668,9 @@ describe('useFSRS Hook', () => {
       const promise1 = result.current.updateWord(1, 'known');
       const promise2 = result.current.updateWord(1, 'known');
 
-      await Promise.all([promise1, promise2]);
+      const [first, second] = await Promise.all([promise1, promise2]);
+      expect(first.status).toBe('committed');
+      expect(second.status).toBe('rejected');
 
       // Should only call updateWordAndReview once
       expect(studyWordsFSRSService.updateWordAndReview).toHaveBeenCalledTimes(1);
