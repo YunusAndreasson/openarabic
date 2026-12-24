@@ -51,6 +51,8 @@ function layout(
   const ink = night ? colors.lightInk : colors.darkInk;
   const caption = night ? colors.lightCaption : colors.darkCaption;
   const actionInk = night ? colors.lightAccent : colors.forest;
+  // By night the accent is the ink itself, so the kind steps back to the caption.
+  const kindInk = night ? colors.lightCaption : colors.forest;
   const well = night ? colors.darkWell : colors.lightWell;
   const accent = data.contextAccent?.[night ? 'dark' : 'light'] ?? actionInk;
 
@@ -88,7 +90,7 @@ function layout(
   );
 
   const edition = showEdition ? (
-    <Text color={actionInk} maxLines={1} style={{ fontSize: grid.labelSize, fontWeight: '600' }}>
+    <Text color={kindInk} maxLines={1} style={{ fontSize: grid.labelSize, fontWeight: '600' }}>
       {data.kind}
     </Text>
   ) : null;

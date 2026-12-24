@@ -23,7 +23,7 @@ Override the browser with `CHROMIUM_BIN`.
 | `template.mjs`        | HTML/CSS for one slide                                           |
 | `build.mjs`           | renders, flattens, writes `dist/`                                |
 | `feature-graphic.mjs` | the Play feature graphic                                         |
-| `verify.mjs`          | dimensions, alpha, bit depth, Play aspect cap                    |
+| `verify.mjs`          | dimensions, alpha, bit depth, Play aspect cap, capture age       |
 | `captures/ios/`       | source screenshots, 8-bit sRGB, no alpha                         |
 | `metadata/`           | store copy with character limits noted                           |
 
@@ -36,7 +36,8 @@ Override the browser with `CHROMIUM_BIN`.
 - Screenshots are flattened. The separate [Play icon](https://developer.android.com/distribute/google-play/resources/icon-design-specifications)
   uses a full 512×512 square in 32-bit sRGB PNG format. Google supplies the mask and shadow.
   The App Store gets the icon from the iOS build.
-- Play metadata policy bans ranking claims, award icons and price/promo text.
+- Play metadata policy bans ranking claims, award icons and price/promo text, so the feature
+  graphic does not say "Free".
 
 ## Replacing a capture
 
@@ -44,14 +45,15 @@ Drop a new PNG into `captures/ios/` under the same name and re-run. Notes:
 
 - Any modern full-screen iPhone works. The art sits ~1000px wide inside a 1320px canvas, so
   a 1206×2622 capture is downscaled, never upscaled.
-- Capture in **dark theme** — the art direction depends on dark UI against light sage.
+- Capture in **Dark**, signed in, from a build whose Dark theme is the black and white one.
+  `verify.mjs` fails on a capture whose page is tinted: that is the older green or indigo app.
+- Use a real iPhone. An Android capture shows the wrong status bar, tab bar and sheets.
 - **Never crop a capture horizontally.** Phone UI runs edge to edge; cropping the sides cuts
   real content (button labels, the gloss column). This was tried and reverted.
 
 ## Colour
 
-Values come from the resolved output of `constants/colors.ts`. Do **not** read them from
-`app.json`: its `primaryColor` and `expo-notifications.color`, plus `brand/build.py` and
-`brand/DESIGN.md`, still hard-code the stale `#568066`. `constants/colors.ts` moved the
-light tint to `#507A60` for WCAG AA. The feature graphic therefore renders the ring straight
-from `brand/dist/ring/mark.svg` rather than using the pre-built PNGs.
+The slides, the feature graphic and the icon share the app's Dark theme: `PALETTE` in
+`slides.mjs` is `nightOKLCH` in `constants/colors.ts`, resolved to hex. The ground is the app's
+own page colour, so a hairline is the only edge the screen has. Colour comes from the app's
+screens and nowhere else.

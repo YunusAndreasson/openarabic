@@ -11,4 +11,6 @@
     <color name="word_widget_paper">#f3f5fb</color>
     <color name="word_widget_ink">#161929</color>
     <color name="word_widget_caption">#3246a9</color>
+    <color name="word_widget_accent">#3246a9</color>
+    <color name="word_widget_flame">#BC520C</color>
 </resources>

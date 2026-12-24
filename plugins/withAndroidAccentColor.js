@@ -11,15 +11,21 @@ const {
 // between them by its own theme (see hooks/theme/useSystemUITheme.ts).
 const NAME = 'colorAccent';
 
-const withColor = (withResource, value) => config =>
+// The disc behind a notification's icon. expo-notifications writes the day value,
+// the icon's own black; on a dark shade Android would lift that to a grey, so the
+// night takes the ring's white instead.
+const NOTIFICATION = 'notification_icon_color';
+
+const withColor = (withResource, name, value) => config =>
   withResource(config, mod => {
-    mod.modResults = AndroidConfig.Colors.assignColorValue(mod.modResults, { name: NAME, value });
+    mod.modResults = AndroidConfig.Colors.assignColorValue(mod.modResults, { name, value });
     return mod;
   });
 
 module.exports = function withAndroidAccentColor(config, { day, night }) {
-  config = withColor(withAndroidColors, day)(config);
-  config = withColor(withAndroidColorsNight, night)(config);
+  config = withColor(withAndroidColors, NAME, day)(config);
+  config = withColor(withAndroidColorsNight, NAME, night)(config);
+  config = withColor(withAndroidColorsNight, NOTIFICATION, night)(config);
   return withAndroidStyles(config, mod => {
     mod.modResults = AndroidConfig.Styles.assignStylesValue(mod.modResults, {
       add: true,

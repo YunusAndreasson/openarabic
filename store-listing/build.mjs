@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { SLIDES, TARGETS } from './slides.mjs';
+import { PALETTE, SLIDES, TARGETS } from './slides.mjs';
 import { slideHtml } from './template.mjs';
 
 const ROOT = import.meta.dirname;
@@ -48,7 +48,7 @@ function flatten(png, target, out) {
   const args = [
     png,
     '-background',
-    '#F2F7F4',
+    PALETTE.page,
     '-alpha',
     'remove',
     '-alpha',

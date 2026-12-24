@@ -25,16 +25,15 @@ SRC = os.path.join(ROOT, 'src')
 PHI = (1 + 5 ** 0.5) / 2
 
 # ---------------------------------------------------------------- palette
-TINT_LIGHT = '#568066'   # original web and social exports
-TINT_DARK = '#80B88E'    # web and social exports on a dark card
-BG_LIGHT = '#F2F7F4'     # sage.lighter       — the app's light-theme background
-BG_DARK = '#040D07'      # dark web and social background
+# Black and white, from the app's Dark theme (constants/colors.ts, `night`).
+INK = '#F1F0ED'          # night.white    the ring, and all text beside it
+PAGE = '#0A0909'         # night.page     the ground
+RAISED = '#21201F'       # night.raised   the top of the launcher tile
 
-# The app itself: launcher icons and the Play icon. The web and social exports
-# above keep the sage mark.
-TINT_NIGHT = '#809CF7'   # tint.primaryDark   — the app's Dark theme tint
-BG_NIGHT = '#0B0D15'     # night.page         — the app's Dark theme background
-RAISED_NIGHT = '#1D202F' # night.raised
+# The app's Light and Sepia themes keep the green ring (components/ui/BrandRing),
+# and so do the light web exports.
+SAGE = '#568066'
+SAGE_PAPER = '#F2F7F4'   # sage.lighter
 
 # ---------------------------------------------------------------- geometry
 CANVAS = 1024
@@ -120,24 +119,24 @@ def png(svg_text: str, out: str, size: int = CANVAS) -> str:
 
 def launcher_background(inset: float = 0) -> str:
     # Match the default Icon Composer fill over the visible part of the tile.
-    return (f'<defs><linearGradient id="night" x1="0" x2="0" '
+    return (f'<defs><linearGradient id="ground" x1="0" x2="0" '
             f'y1="{inset}" y2="{1 - inset}">'
-            f'<stop stop-color="{RAISED_NIGHT}"/><stop offset="1" stop-color="{BG_NIGHT}"/>'
-            '</linearGradient></defs><rect width="100%" height="100%" fill="url(#night)"/>')
+            f'<stop stop-color="{RAISED}"/><stop offset="1" stop-color="{PAGE}"/>'
+            '</linearGradient></defs><rect width="100%" height="100%" fill="url(#ground)"/>')
 
 
 def build_mobile() -> None:
     out = os.path.join(ROOT, '..', 'assets', 'images')
     # The .icon document owns the materials. Only regenerate its vector layer.
-    ring = compose('ring', D_IOS, TINT_NIGHT, None)
+    ring = compose('ring', D_IOS, INK, None)
     write(f'{out}/OpenArabic.icon/Assets/Ring.svg', ring + '\n')
-    default = compose('ring', D_IOS, TINT_NIGHT, None, backdrop=launcher_background())
+    default = compose('ring', D_IOS, INK, None, backdrop=launcher_background())
     png(default, f'{out}/icon.png')
 
     background = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}">'
                   f'{launcher_background(18 / 108)}</svg>')
     png(background, f'{out}/adaptive-background.png')
-    png(compose('ring', D_ANDROID, TINT_NIGHT, None), f'{out}/adaptive-foreground.png')
+    png(compose('ring', D_ANDROID, INK, None), f'{out}/adaptive-foreground.png')
     png(compose('ring', D_ANDROID, '#FFFFFF', None), f'{out}/adaptive-monochrome.png')
     png(compose('ring', CANVAS * 0.80, '#FFFFFF', None), f'{out}/notification-icon.png')
 
@@ -162,14 +161,14 @@ def build(variant: str) -> None:
     write(os.path.join(SRC, f'mark-{variant}.svg'), src)
     write(f'{out}/mark.svg', src)
 
-    # --- iOS: one appearance-matched pair, using the app's own tokens --------
-    png(compose(variant, d_ios, TINT_LIGHT, BG_LIGHT), f'{out}/icon.png')
-    png(compose(variant, d_ios, TINT_DARK, BG_DARK), f'{out}/icon-dark.png')
+    # --- iOS: the tile, and the flat ground it takes in the dark appearance --
+    png(compose(variant, d_ios, INK, None, backdrop=launcher_background()), f'{out}/icon.png')
+    png(compose(variant, d_ios, INK, PAGE), f'{out}/icon-dark.png')
     # Tinted: iOS supplies the colour, so the artwork is greyscale.
     png(compose(variant, d_ios, '#FFFFFF', '#000000'), f'{out}/icon-tinted.png')
 
     # --- Android: transparent, so the adaptive background layer shows through -
-    png(compose(variant, d_and, TINT_DARK, None), f'{out}/adaptive-foreground.png')
+    png(compose(variant, d_and, INK, None), f'{out}/adaptive-foreground.png')
     png(compose(variant, d_and, '#FFFFFF', None), f'{out}/adaptive-monochrome.png')
 
     # --- Android notification small icon ------------------------------------
@@ -178,23 +177,27 @@ def build(variant: str) -> None:
     # mark is set larger here than in the launcher icon to keep any presence.
     png(compose(variant, CANVAS * 0.80, '#FFFFFF', None), f'{out}/notification.png')
 
-    # --- web / social / splash ----------------------------------------------
-    png(compose(variant, d_ios, TINT_LIGHT, None), f'{out}/mark-light.png')
-    png(compose(variant, d_ios, TINT_DARK, None), f'{out}/mark-dark.png')
-    png(compose(variant, d_ios, TINT_DARK, BG_DARK), f'{out}/splash.png')
+    # --- web / social ---------------------------------------------------------
+    # Transparent, for a dark ground and for a light one.
+    png(compose(variant, d_ios, INK, None), f'{out}/mark-on-dark.png')
+    png(compose(variant, d_ios, PAGE, None), f'{out}/mark-on-light.png')
 
     # logo-web is framed to match the *old* oaLogo.png (mean outer diameter
-    # 770 px on a 1024 canvas) so it is a true drop-in for the website
-    # components and social/lib/card.mjs, which both size it by the whole
-    # canvas and compensate for its internal padding.
-    png(compose(variant, D_WEB, TINT_LIGHT, None), f'{out}/logo-web.png')
-    # ...and the dark-appearance twin, for the social cards, which are dark.
-    png(compose(variant, D_WEB, TINT_DARK, None), f'{out}/logo-web-dark.png')
+    # 770 px on a 1024 canvas) so it is a true drop-in for social/lib/card.mjs
+    # and the app's BrandRing, which both size it by the whole canvas and
+    # compensate for its internal padding.
+    png(compose(variant, D_WEB, INK, None), f'{out}/logo-web.png')
     # A favicon renders at 16 px, so the mark is set larger to keep the stroke
-    # above a pixel.
-    png(compose(variant, D_FAVICON, TINT_LIGHT, None), f'{out}/favicon.png', size=512)
+    # above a pixel. It is opaque: a white ring is lost on a light browser tab.
+    png(compose(variant, D_FAVICON * 0.88, INK, PAGE), f'{out}/favicon.png', size=512)
     # apple-touch-icon: iOS puts no background behind it, so it must be opaque.
-    png(compose(variant, d_ios, TINT_LIGHT, BG_LIGHT), f'{out}/apple-icon.png')
+    png(compose(variant, d_ios, INK, PAGE), f'{out}/apple-icon.png')
+
+    # The green set, for surfaces that are still light: the app's paper themes
+    # (assets/images/oaLogo.png) and admin-dashboard.
+    png(compose(variant, D_WEB, SAGE, None), f'{out}/logo-web-sage.png')
+    png(compose(variant, D_FAVICON, SAGE, None), f'{out}/favicon-sage.png', size=512)
+    png(compose(variant, d_ios, SAGE, SAGE_PAPER), f'{out}/apple-icon-sage.png')
 
     print(f'  {variant:5s} D_ios={d_ios:7.2f}  D_android={d_and:7.2f}  -> brand/dist/{variant}/')
 

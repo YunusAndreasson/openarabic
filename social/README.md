@@ -12,7 +12,7 @@ renderer, hand-signed X OAuth 1.0a, Meta Graph API feed/story).
 
 | Path | What |
 |---|---|
-| `lib/card.mjs` | SVG→resvg renderer. Dark sage card, `SQUARE` (X + Facebook + IG feed) + `STORY` (IG 9:16). `node lib/card.mjs --sample` to preview. |
+| `lib/card.mjs` | SVG→resvg renderer. Black and white card, `SQUARE` (X + Facebook + IG feed) + `STORY` (IG 9:16). `node lib/card.mjs --sample` to preview. |
 | `scripts/fetch-candidates.mjs` | **Read-only** DB scan: ranks `roots` by `sentence_words` usage, excludes queued/posted. |
 | `scripts/queue-add.mjs` | Append vetted words to `queue.json` (dedupes by `root_id`). |
 | `lib/storage.mjs` | Upload a card to Supabase Storage → public JPEG URL (Instagram needs it). |

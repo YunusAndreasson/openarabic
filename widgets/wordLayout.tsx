@@ -35,6 +35,8 @@ export function wordLayout(
   const ink = night ? colors.lightInk : colors.darkInk;
   const caption = night ? colors.lightCaption : colors.darkCaption;
   const actionInk = night ? colors.lightAccent : colors.forest;
+  // By night the accent is the ink itself, so the kind steps back to the caption.
+  const kindInk = night ? colors.lightCaption : colors.forest;
   const well = night ? colors.darkWell : colors.lightWell;
   const accent = props.contextAccent?.[night ? 'dark' : 'light'] ?? actionInk;
   const personal = !!props.generation;
@@ -134,7 +136,7 @@ export function wordLayout(
     <Text
       modifiers={[
         font({ size: grid.labelSize, weight: 'semibold' }),
-        ...(fullColor ? [foregroundStyle(actionInk)] : []),
+        ...(fullColor ? [foregroundStyle(kindInk)] : []),
         lineLimit(1),
         minimumScaleFactor(0.7),
       ]}

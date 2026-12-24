@@ -20,21 +20,22 @@ export const initialFace = {
   illustrated: true,
 };
 
-// By night the app's Dark theme (`nightOKLCH`); by day pale paper with indigo
-// ink, to match the icon. Stored widget entries carry this object by key, so a
+// By night the app's Dark theme (`nightOKLCH`): black, white and the greys
+// between, so what can be tapped is the brightest thing on the paper. By day pale
+// paper with indigo ink. Stored widget entries carry this object by key, so a
 // colour may change and a key may not: `forest` is the accent on light paper.
 const widgetColors = {
-  darkPaper: '#151824',
+  darkPaper: '#171616',
   lightPaper: '#f3f5fb',
   forest: '#3246a9',
-  lightInk: '#eaecf5',
+  lightInk: '#f1f0ed',
   darkInk: '#161929',
-  lightCaption: '#c5c8d6',
+  lightCaption: '#b4b2b0',
   darkCaption: '#4d5166',
   lightWell: '#e1e4f1',
-  darkWell: '#25293b',
-  lightAccent: '#809cf7',
-  lightFlame: '#f2a957',
+  darkWell: '#2b2a29',
+  lightAccent: '#f1f0ed',
+  lightFlame: '#f1f0ed',
   darkFlame: '#BC520C',
 };
 

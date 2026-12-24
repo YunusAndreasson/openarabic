@@ -24,38 +24,32 @@ function fontFace(family, file, weight) {
     src:url(data:font/ttf;base64,${b64}) format('truetype');}`;
 }
 
-// Rendered straight from brand/dist/ring/mark.svg. NOT from the built PNGs — brand/build.py
-// still bakes in the stale #568066, whereas constants/colors.ts moved to #507A60 for WCAG AA.
-const ring = readFileSync(resolve(ROOT, '../brand/dist/ring/mark.svg'), 'utf8').replace(
+// The ring's vector source, which takes its colour here.
+const ring = readFileSync(resolve(ROOT, '../brand/src/mark-ring.svg'), 'utf8').replace(
   'fill="currentColor"',
-  `fill="${PALETTE.tint}"`,
+  `fill="${PALETTE.ink}"`,
 );
 const ringUri = `data:image/svg+xml;base64,${Buffer.from(ring).toString('base64')}`;
 
 const html = `<!doctype html><meta charset="utf-8"><style>
-${fontFace('Inter', 'Inter-Bold.ttf', 700)}${fontFace('Inter', 'Inter-Regular.ttf', 400)}
+${fontFace('Inter', 'Inter-SemiBold.ttf', 600)}
 ${fontFace('Amiri', 'Amiri.ttf', 400)}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:${W}px;height:${H}px;overflow:hidden}
-body{background:${PALETTE.sage};font-family:'Inter',sans-serif;
-  -webkit-font-smoothing:antialiased;display:flex;align-items:center;position:relative}
-/* Balances the right half without crowding the centre, where Play overlays a play button. */
-.arabic{position:absolute;right:96px;top:50%;transform:translateY(-50%);
-  font-family:'Amiri',serif;font-size:150px;line-height:1;color:${PALETTE.tint};
-  direction:rtl;opacity:0.92}
-.lockup{padding-left:78px;max-width:600px}
-.brand{display:flex;align-items:center;gap:22px;margin-bottom:24px}
-.brand img{width:74px;height:74px;display:block}
-.brand h1{font-weight:700;font-size:62px;letter-spacing:-0.028em;color:${PALETTE.ink}}
-.tagline{font-weight:700;font-size:34px;line-height:1.24;letter-spacing:-0.02em;
-  color:${PALETTE.ink};margin-bottom:20px}
-.meta{font-weight:400;font-size:23px;letter-spacing:0.01em;color:${PALETTE.tint}}
+body{background:${PALETTE.page};color:${PALETTE.ink};font-family:'Inter',sans-serif;
+  font-weight:600;-webkit-font-smoothing:antialiased;position:relative}
+/* The lockup of the website's share card: the mark top left, the line bottom left. */
+.brand{position:absolute;left:72px;top:68px;display:flex;align-items:center;gap:15px;
+  font-size:36px;letter-spacing:-0.03em}
+.brand img{width:40px;height:40px;display:block}
+.tagline{position:absolute;left:72px;bottom:66px;font-size:46px;line-height:1.16;
+  letter-spacing:-0.032em}
+/* Centred by its ink, which spans the lockup's top to the tagline's last baseline. */
+.arabic{position:absolute;right:84px;top:50%;transform:translateY(calc(-50% + 51px));
+  font-family:'Amiri',serif;font-weight:400;font-size:236px;line-height:1.5;direction:rtl}
 </style>
-<div class="lockup">
-  <div class="brand"><img src="${ringUri}"><h1>OpenArabic</h1></div>
-  <div class="tagline">Read classical Arabic,<br>even as a beginner</div>
-  <div class="meta">Free · No ads · Works offline</div>
-</div>
+<div class="brand"><img src="${ringUri}">OpenArabic</div>
+<div class="tagline">Read classical Arabic,<br>even as a beginner</div>
 <div class="arabic">اقْرَأْ</div>`;
 
 const work = mkdtempSync(resolve(tmpdir(), 'oa-fg-'));
@@ -81,7 +75,7 @@ try {
     [
       raw,
       '-background',
-      PALETTE.sage,
+      PALETTE.page,
       '-alpha',
       'remove',
       '-alpha',
