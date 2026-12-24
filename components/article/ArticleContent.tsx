@@ -62,8 +62,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     marginTop: -TITLE_HERO_OVERLAP,
     gap: LAYOUT.SPACING.SMALL,
-    paddingBottom: LAYOUT.SPACING.XLARGE,
-    borderBottomWidth: LAYOUT.BORDER.WIDTH.NORMAL,
+    // The first sentence brings the rest of the gap with it.
+    paddingBottom: LAYOUT.SPACING.SMALL,
   },
   credit: {
     gap: LAYOUT.SPACING.TINY,
@@ -119,7 +119,7 @@ const ArticleContentInternal = function ArticleContent({
   const { scrollY, onScrollAnimated } = useArticleScrollHandler();
 
   const headerComponent = (
-    <View style={[styles.intro, { borderBottomColor: colors.border }]}>
+    <View style={styles.intro}>
       <ThemedText
         accessibilityRole="header"
         type={crowded ? 'heading2' : 'heading1'}

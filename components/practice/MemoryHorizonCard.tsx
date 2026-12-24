@@ -56,7 +56,12 @@ export function MemoryHorizonCard({ distribution, onPress }: MemoryHorizonCardPr
     : STRINGS.HORIZON_BAND_A11Y_EMPTY;
 
   return (
-    <BaseCard onPress={onPress} accessibilityLabel={accessibilityLabel}>
+    <BaseCard
+      accessibilityLabel={accessibilityLabel}
+      elevation="none"
+      style={styles.panel}
+      onPress={onPress}
+    >
       <View style={styles.header}>
         <PracticePanelHeader
           label={STRINGS.PRACTICE_TYPICAL_WORD_LABEL}
@@ -98,7 +103,6 @@ export function MemoryHorizonCard({ distribution, onPress }: MemoryHorizonCardPr
             bins={distribution.bins}
             wordsPerDot={distribution.wordsPerDot}
             medianFraction={medianFraction}
-            medianLabel={medianLabel}
             hasDistribution={hasDistribution}
             horizonByRootId={distribution.horizonByRootId}
           />
@@ -111,10 +115,11 @@ export function MemoryHorizonCard({ distribution, onPress }: MemoryHorizonCardPr
 MemoryHorizonCard.displayName = 'MemoryHorizonCard';
 
 const styles = StyleSheet.create({
+  // On the page, like the due count over it.
+  panel: { backgroundColor: 'transparent' },
   header: {
     gap: LAYOUT.SPACING.TINY,
-    paddingTop: LAYOUT.SPACING.LARGE,
-    paddingHorizontal: LAYOUT.SPACING.LARGE,
+    paddingTop: LAYOUT.SPACING.SMALL,
   },
   key: {
     alignItems: 'center',
@@ -144,10 +149,9 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: LAYOUT.SPACING.TINY,
   },
-  // Full-bleed: the canvas is exactly the card's own width, so it must not sit
-  // inside horizontal padding or it overflows the rounded corners.
+  // The canvas is exactly the panel's own width, so it takes no padding.
   band: {
     marginTop: LAYOUT.SPACING.SMALL,
-    paddingBottom: LAYOUT.SPACING.MEDIUM,
+    paddingBottom: LAYOUT.SPACING.SMALL,
   },
 });

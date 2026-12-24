@@ -59,7 +59,7 @@ export function StreakChart({ dailyActivity }: StreakChartProps): JSX.Element {
               type="label"
               align="center"
               colorName={isToday ? 'text' : 'subtleLabelText'}
-              weight={isToday ? 'bold' : undefined}
+              weight={isToday ? 'medium' : undefined}
               style={styles.day}
             >
               {weekdayLetter(day.date)}

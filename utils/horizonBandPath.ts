@@ -83,18 +83,33 @@ export function binX(index: number): number {
  * Quantised to half-points so the texture below comes out to a whole number of
  * pixels — a fractional texture size resamples and the dots go soft.
  */
-export const DOT_RADIUS = Math.max(1.5, Math.min(3.5, Math.floor(BIN_WIDTH - 1) / 2));
+export const DOT_RADIUS = Math.max(1.5, Math.min(2.5, Math.floor(BIN_WIDTH - 1) / 2));
+
+/** Between two dots in a column. At 1 they ran together into a beaded bar. */
+const DOT_GAP = 2;
 
 /** Square texture holding exactly one dot, stamped N times by Atlas. */
 export const DOT_TEXTURE_SIZE = DOT_RADIUS * 2;
 
-const DOT_PITCH = DOT_RADIUS * 2 + 1;
+/**
+ * 3, not 2. Measured on device: a 2pt stub at the track's low opacity was
+ * effectively invisible on the sepia theme — whose accent clamps to a much
+ * lower chroma against warm paper — and the track is the ONLY thing drawn for a
+ * learner who has not practised anything yet. An invisible stage turns that
+ * state back into the blank box it exists to avoid.
+ */
+const STUB_HEIGHT = 3;
+
+/** The dots stand on the track rather than over it, a dot's gap above. */
+const DOT_FLOOR = PLOT_HEIGHT - STUB_HEIGHT - DOT_GAP;
+
+const DOT_PITCH = DOT_RADIUS * 2 + DOT_GAP;
 
 /**
  * How many dots fit in the tallest column before one dot has to stand for more
  * than one word.
  */
-export const DOT_COLUMN_CAP = Math.max(1, Math.floor(PLOT_HEIGHT / DOT_PITCH));
+export const DOT_COLUMN_CAP = Math.max(1, Math.floor(DOT_FLOOR / DOT_PITCH));
 
 /**
  * Words per dot. 1 until a column would overflow, then whatever integer keeps
@@ -112,22 +127,13 @@ export function getWordsPerDot(maxBinCount: number): number {
 export function dotCenter(binIndex: number, depth: number): { x: number; y: number } {
   return {
     x: binX(binIndex) + BIN_WIDTH / 2,
-    y: PLOT_HEIGHT - DOT_RADIUS - depth * DOT_PITCH,
+    y: DOT_FLOOR - DOT_RADIUS - depth * DOT_PITCH,
   };
 }
 
 // ---------------------------------------------------------------------------
 // Paths
 // ---------------------------------------------------------------------------
-
-/**
- * 3, not 2. Measured on device: a 2pt stub at the track's low opacity was
- * effectively invisible on the sepia theme — whose accent clamps to a much
- * lower chroma against warm paper — and the track is the ONLY thing drawn for a
- * learner who has not practised anything yet. An invisible stage turns that
- * state back into the blank box it exists to avoid.
- */
-const STUB_HEIGHT = 3;
 
 /**
  * The empty axis: one short stub per column, built once at module level.

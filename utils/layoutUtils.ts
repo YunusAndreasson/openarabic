@@ -43,11 +43,12 @@ export function exploreRailBasis(width: number): number {
   return width >= EXPANDED_WINDOW_WIDTH ? EXPANDED_WINDOW_WIDTH * 0.75 : width;
 }
 
+/** The topic index is one column on a phone and two where both keep a full line. */
 export function topicColumnCount(width: number, fontScale: number): number {
-  const gap = LAYOUT.SPACING.SMALL;
+  const gap = LAYOUT.SPACING.XXLARGE;
   const available = width - 2 * LAYOUT.SCREEN_HORIZONTAL_PADDING;
   const fitting = Math.floor((available + gap) / (TOPIC_GRID_MIN_COLUMN_WIDTH * fontScale + gap));
-  return Math.max(1, Math.min(width >= EXPANDED_WINDOW_WIDTH ? 4 : 2, fitting));
+  return Math.max(1, Math.min(width >= EXPANDED_WINDOW_WIDTH ? 2 : 1, fitting));
 }
 
 export function fitsPracticePair(width: number, fontScale: number): boolean {

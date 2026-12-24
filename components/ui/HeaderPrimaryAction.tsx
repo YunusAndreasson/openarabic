@@ -74,8 +74,8 @@ function ProminentBarButton({ title, onPress, loading = false }: HeaderPrimaryAc
           // UIKit would look that weight up in the family instead.
           style={{
             color: HAS_GLASS ? colors.onTint : colors.text,
-            fontFamily: FONTS.ENGLISH_SEMIBOLD,
-            fontWeight: '600',
+            fontFamily: FONTS.ENGLISH_MEDIUM,
+            fontWeight: '500',
           }}
           tintColor={colors.tint}
           variant="prominent"

@@ -6,6 +6,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 
 import { ScreenErrorFallback } from '@/components/common';
 import { InsideTabsContext } from '@/components/ui/TabSheet';
+import { FONTS } from '@/constants/fonts';
 import { LAYOUT } from '@/constants/layout';
 import { PRACTICE_DUE_WORDS_LIMIT } from '@/constants/queries';
 import { TAB_SCREENS } from '@/constants/tabs';
@@ -13,12 +14,21 @@ import { useAuth } from '@/hooks/auth';
 import { useColors } from '@/hooks/theme';
 import { useIsTabBarHidden } from '@/hooks/ui/useTabBarAutoHide';
 import { useDueWordsCount } from '@/hooks/vocabulary/useFSRSQueries';
-import { tonalInk, tonalSurface } from '@/utils/colorUtils';
-import { formatDueCount } from '@/utils/dueCountText';
+import { isInkTint, tonalInk, tonalSurface } from '@/utils/colorUtils';
+import { formatDueCount, isDueCountCapped } from '@/utils/dueCountText';
 
 // Let the navigator unwind the active stack before returning to Explore.
 export const unstable_settings = { anchor: 'explore' };
 
+/**
+ * Reaches react-native-screens as an empty string, which it draws as Material's
+ * small dot. expo-router turns a plain empty string into a space, and that is
+ * drawn as a full-size badge with nothing in it.
+ */
+const DOT_BADGE = [''] as unknown as string;
+
+// Android's labels, in the face of the page they stand on.
+const LABEL_FONT = { fontFamily: FONTS.ENGLISH_MEDIUM } as const;
 const LONGEST_TAB_LABEL = Math.max(...TAB_SCREENS.map(screen => screen.title.length));
 // Material gives each one-line label a quarter of the available width.
 const TAB_LABEL_AVERAGE_GLYPH_WIDTH = 0.55;
@@ -39,7 +49,15 @@ export default function TabLayout(): JSX.Element {
 
   // Android's selected pill is tonal, as Material draws it. In solid tint it was
   // the loudest block of colour on every screen, over content the eye came for.
-  const indicatorColor = tonalSurface(colors.elevation1, colors.tint).backgroundColor;
+  // The dark theme has no colour to be tonal in: there a solid white glyph beside
+  // three outlined grey ones already says which tab this is.
+  const inkTint = isInkTint(colors);
+  const indicatorColor = inkTint
+    ? 'transparent'
+    : tonalSurface(colors.background, colors.tint).backgroundColor;
+  // Material pins the badge's leading edge over the glyph, so three figures and a
+  // plus cover it. Past the cap the number says no more than a dot does.
+  const badgeIsDot = Platform.OS === 'android' && isDueCountCapped(dueWordsCount);
   const iconColor = useMemo(
     () => ({
       default: colors.tabIconDefault,
@@ -56,8 +74,8 @@ export default function TabLayout(): JSX.Element {
       : undefined;
   const labelStyle = useMemo(
     () => ({
-      default: { color: colors.tabIconDefault, fontSize: labelFontSize },
-      selected: { color: colors.tabLabelSelected, fontSize: labelFontSize },
+      default: { color: colors.tabIconDefault, ...LABEL_FONT, fontSize: labelFontSize },
+      selected: { color: colors.tabLabelSelected, ...LABEL_FONT, fontSize: labelFontSize },
     }),
     [colors.tabIconDefault, colors.tabLabelSelected, labelFontSize],
   );
@@ -90,7 +108,7 @@ export default function TabLayout(): JSX.Element {
         hidden={isTabBarHidden}
         // The theme's own fill, not the system red: a due count is an invitation,
         // and red is kept for errors and for deleting.
-        badgeBackgroundColor={colors.badge}
+        badgeBackgroundColor={badgeIsDot ? colors.tint : colors.badge}
         // iOS has NO API for badge text color — UIKit always paints system white
         // on whatever background you set. badgeTextColor is Android/Web only
         // (verified in react-native-screens TabsScreen.ios.types.d.ts: only
@@ -114,7 +132,9 @@ export default function TabLayout(): JSX.Element {
         // makes Mail / Photos behave correctly, so we do the same.
         // Android-only: explicit background because there's no system blur to
         // fall back on (otherwise the bar reads as bright white in dark mode).
-        backgroundColor={Platform.OS === 'android' ? colors.elevation1 : undefined}
+        // The page's own colour, so the bar is where the screen ends and not a
+        // slab laid over it.
+        backgroundColor={Platform.OS === 'android' ? colors.background : undefined}
         // Android Material 3 expressive theming (no-op on iOS)
         indicatorColor={indicatorColor}
         rippleColor={colors.navigationRipple}
@@ -140,7 +160,9 @@ export default function TabLayout(): JSX.Element {
                 so the number a learner follows into the tab is the number they
                 find there — including the "+" once the due query clips. */}
             {screen.name === 'practice' && dueWordsCount > 0 && (
-              <NativeTabs.Trigger.Badge>{formatDueCount(dueWordsCount)}</NativeTabs.Trigger.Badge>
+              <NativeTabs.Trigger.Badge>
+                {badgeIsDot ? DOT_BADGE : formatDueCount(dueWordsCount)}
+              </NativeTabs.Trigger.Badge>
             )}
           </NativeTabs.Trigger>
         ))}

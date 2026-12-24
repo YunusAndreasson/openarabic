@@ -3,6 +3,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { rootId } from '@/__tests__/helpers/ids';
+import { PracticeEmptyState } from '@/components/practice/PracticeEmptyState';
 import { ReviewButton } from '@/components/practice/ReviewButton';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { getSingleWordReviewRoute } from '@/utils/routeBuilders';
@@ -16,13 +17,16 @@ jest.mock('@/hooks/vocabulary/useFSRSQueries', () => ({
   useDueWordsCount: () => mockDue,
   useHasStudyWords: () => mockSaved,
 }));
+jest.mock('@/hooks/practice/useAddCommonWords', () => ({
+  useAddCommonWords: () => ({ addWords: () => undefined, isLoading: false, hasWordsAvailable: true }),
+}));
 let mockKnown: { review: undefined } | undefined;
 jest.mock('@/services/firstReview', () => ({
   peekFirstReview: () => mockKnown,
   resumeFirstReview: () => mockResume(),
 }));
 
-describe('Practice header', () => {
+describe('Practice action', () => {
   beforeEach(() => {
     mockDue = 0;
     mockSaved = true;
@@ -63,5 +67,12 @@ describe('Practice header', () => {
     mockSaved = false;
     const view = await render(<ReviewButton />);
     expect(view.toJSON()).toBeNull();
+  });
+
+  test('the empty state still offers to continue an unfinished first review', async () => {
+    mockSaved = false;
+    mockResume.mockResolvedValue({ step: 'answer', word: { rootId: 42 } });
+    const view = await render(<PracticeEmptyState />);
+    expect(await view.findByLabelText('Continue')).toBeTruthy();
   });
 });

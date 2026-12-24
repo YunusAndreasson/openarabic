@@ -58,6 +58,7 @@ describe('ThemedText', () => {
       ['body', undefined, FONTS.ENGLISH_SEMIBOLD],
       ['bodyBold', undefined, FONTS.ENGLISH_BOLD],
       ['heading1', undefined, FONTS.ENGLISH_BOLD],
+      ['body', 'medium', FONTS.ENGLISH_BOLD],
       ['body', 'semibold', FONTS.ENGLISH_BOLD],
     ] as const)('%s with weight %s takes the next face up', async (type, weight, face) => {
       jest.mocked(AccessibilityInfo.isBoldTextEnabled).mockResolvedValueOnce(true);
@@ -169,32 +170,32 @@ describe('ThemedText', () => {
   );
 
   describe('Text Types', () => {
-    test('renders heading1 type with large font and bold family', async () => {
+    test('renders heading1 type with large font and medium family', async () => {
       const { getByText } = await render(<ThemedText type="heading1">Heading 1</ThemedText>);
 
       const element = getByText('Heading 1');
-      expect(element).toHaveStyle({ fontSize: 32, fontFamily: 'Inter-Bold' });
+      expect(element).toHaveStyle({ fontSize: 32, fontFamily: 'Inter-Medium' });
     });
 
     test('renders heading2 type with appropriate font size', async () => {
       const { getByText } = await render(<ThemedText type="heading2">Heading 2</ThemedText>);
 
       const element = getByText('Heading 2');
-      expect(element).toHaveStyle({ fontSize: 24, fontFamily: 'Inter-Bold' });
+      expect(element).toHaveStyle({ fontSize: 24, fontFamily: 'Inter-Medium' });
     });
 
-    test('renders heading3 type with semibold family', async () => {
+    test('renders heading3 type with medium family', async () => {
       const { getByText } = await render(<ThemedText type="heading3">Heading 3</ThemedText>);
 
       const element = getByText('Heading 3');
-      expect(element).toHaveStyle({ fontSize: 18, fontFamily: 'Inter-SemiBold' });
+      expect(element).toHaveStyle({ fontSize: 18, fontFamily: 'Inter-Medium' });
     });
 
-    test('renders bodyBold type with semibold family', async () => {
+    test('renders bodyBold type with medium family', async () => {
       const { getByText } = await render(<ThemedText type="bodyBold">Bold text</ThemedText>);
 
       const element = getByText('Bold text');
-      expect(element).toHaveStyle({ fontSize: 16, fontFamily: 'Inter-SemiBold' });
+      expect(element).toHaveStyle({ fontSize: 16, fontFamily: 'Inter-Medium' });
     });
 
     test('renders caption type with smaller font', async () => {
@@ -204,18 +205,18 @@ describe('ThemedText', () => {
       expect(element).toHaveStyle({ fontSize: 13 });
     });
 
-    test('renders label type with semibold family', async () => {
+    test('renders label type with medium family', async () => {
       const { getByText } = await render(<ThemedText type="label">Label text</ThemedText>);
 
       const element = getByText('Label text');
-      expect(element).toHaveStyle({ fontSize: 13, fontFamily: 'Inter-SemiBold' });
+      expect(element).toHaveStyle({ fontSize: 13, fontFamily: 'Inter-Medium' });
     });
 
     test('renders overline type in sentence case', async () => {
       const { getByText } = await render(<ThemedText type="overline">Continue reading</ThemedText>);
 
       const element = getByText('Continue reading');
-      expect(element).toHaveStyle({ fontSize: 13, fontFamily: 'Inter-SemiBold' });
+      expect(element).toHaveStyle({ fontSize: 13, fontFamily: 'Inter-Medium' });
       // The style prop is an array, so flatten before asking what it contains.
       expect([element.props.style].flat(Infinity).some(s => s && 'textTransform' in s)).toBe(false);
     });

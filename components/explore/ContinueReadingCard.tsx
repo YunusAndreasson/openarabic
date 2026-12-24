@@ -19,9 +19,8 @@ interface ContinueReadingCardProps {
 }
 
 /**
- * One text to resume: cover, title, byline, and how far it has been read along
- * the foot. The only article on Explore with a surface, because picking up where
- * you stopped is one act on the whole of it.
+ * One text to resume: its cover, and beside it the title, the byline and how far
+ * it has been read. On the page, like every other text on Explore.
  */
 export function ContinueReadingCard({
   article,
@@ -32,25 +31,17 @@ export function ContinueReadingCard({
   const prefetchArticle = useArticlePrefetch();
   // In a narrow text column, put the cover above the title.
   const { crowded: stacked, wrapArticleText } = useTextLayout();
-  const hasProgress = progressPercentage > 0;
-
   return (
     <BaseCard
       // A rail stretches every slot to its tallest card, but a card only takes
       // that height if each layer down to its content agrees to grow.
       contentStyle={styles.fill}
-      style={styles.fill}
+      elevation="none"
+      style={[styles.fill, styles.surface]}
       onPress={() => onPress(article)}
       onPressIn={() => prefetchArticle(article.id)}
     >
-      <View
-        style={[
-          styles.content,
-          styles.fill,
-          stacked && styles.stackedContent,
-          hasProgress && styles.withProgress,
-        ]}
-      >
+      <View style={[styles.content, styles.fill, stacked && styles.stackedContent]}>
         <EnhancedImage
           source={generateStorageUrl('images', article.image_url)}
           style={styles.cover}
@@ -64,55 +55,44 @@ export function ContinueReadingCard({
           <ThemedText type="caption" numberOfLines={wrapArticleText ? undefined : 1}>
             {getArticleMetadataWithoutCategory(article)}
           </ThemedText>
+          {progressPercentage > 0 && (
+            <ProgressBar
+              progress={progressPercentage}
+              height={LAYOUT.SPACING.HALF_TINY}
+              fillColor={colors.readingProgressIndicator}
+              backgroundColor={colors.readingProgressBackground}
+              style={styles.progress}
+            />
+          )}
         </View>
       </View>
-
-      {hasProgress && (
-        <ProgressBar
-          progress={progressPercentage}
-          height={LAYOUT.SPACING.TINY}
-          fillColor={colors.readingProgressIndicator}
-          backgroundColor={colors.readingProgressBackground}
-          style={styles.progress}
-        />
-      )}
     </BaseCard>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flexGrow: 1 },
+  // Square, or the corner cuts the end off the progress line.
+  surface: { backgroundColor: 'transparent', borderRadius: LAYOUT.BORDER_RADIUS.NONE },
   content: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: LAYOUT.SPACING.MEDIUM,
-    minHeight: LAYOUT.CARD.HEIGHT.LIST_ITEM,
-    padding: LAYOUT.SPACING.SMALL,
   },
   stackedContent: {
     alignItems: 'stretch',
     flexDirection: 'column',
     gap: LAYOUT.SPACING.SMALL,
-    padding: LAYOUT.CARD.PADDING.COMPACT,
   },
-  // Room for the bar with the card's own padding under and over it.
-  withProgress: { paddingBottom: LAYOUT.SPACING.SMALL * 2 + LAYOUT.PROGRESS_BAR.HEIGHT },
   text: {
     flex: 1,
     gap: LAYOUT.SPACING.HALF_TINY,
   },
   cover: {
     borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
-    height: LAYOUT.CARD.IMAGE.THUMBNAIL.HEIGHT,
-    width: LAYOUT.CARD.IMAGE.THUMBNAIL.WIDTH,
+    // As tall as a two-line title with its byline and progress beside it.
+    aspectRatio: 4 / 3,
+    width: LAYOUT.SPACING.XXXLARGE * 2 + LAYOUT.SPACING.SMALL, // 104
   },
-  // Inside the card on its padding, under the text. On the bottom edge itself the
-  // corners cut the bar to a sliver, and on a light page it hung off the card.
-  progress: {
-    bottom: LAYOUT.SPACING.SMALL,
-    left: LAYOUT.SPACING.SMALL,
-    position: 'absolute',
-    right: LAYOUT.SPACING.SMALL,
-    width: 'auto',
-  },
+  progress: { marginTop: LAYOUT.SPACING.SMALL },
 });

@@ -103,11 +103,11 @@ export function createTabHeaderOptions({
     headerBackButtonDisplayMode: 'minimal',
     // Inter, as everything under it. On Android the title is also the largest
     // text on the tab; at the system size a card's own title outranked it.
-    headerLargeTitleStyle: { fontFamily: FONTS.ENGLISH_BOLD },
+    headerLargeTitleStyle: { fontFamily: FONTS.ENGLISH_MEDIUM },
     headerTitleStyle:
       Platform.OS === 'android'
-        ? { fontFamily: FONTS.ENGLISH_BOLD, fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE }
-        : { fontFamily: FONTS.ENGLISH_SEMIBOLD },
+        ? { fontFamily: FONTS.ENGLISH_MEDIUM, fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE }
+        : { fontFamily: FONTS.ENGLISH_MEDIUM },
   };
 
   // iOS: tools lead, the primary action trails — see `leftComponent`.

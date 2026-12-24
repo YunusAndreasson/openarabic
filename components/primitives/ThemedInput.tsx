@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     paddingVertical: LAYOUT.SPACING.MEDIUM,
     textAlignVertical: 'center',
   },
-  inputBoldText: { fontFamily: FONTS.ENGLISH_SEMIBOLD },
+  inputBoldText: { fontFamily: FONTS.ENGLISH_MEDIUM },
   inputMultiline: {
     minHeight: 0,
     paddingVertical: 0,

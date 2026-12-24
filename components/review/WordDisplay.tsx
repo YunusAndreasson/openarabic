@@ -174,6 +174,9 @@ export function WordDisplay({
 
   const content = (
     <>
+      {fontScale <= 1 && <View style={STATIC_STYLES.heroLead} pointerEvents="none" />}
+
+      {/* Under the lead, so the word's class stands over the word it is about. */}
       <View style={STATIC_STYLES.metaRow}>
         {wordType ? (
           // A step above the caption ink: it is the only tier between the Arabic
@@ -183,8 +186,6 @@ export function WordDisplay({
           </ThemedText>
         ) : null}
       </View>
-
-      {fontScale <= 1 && <View style={STATIC_STYLES.heroLead} pointerEvents="none" />}
 
       <View
         style={[STATIC_STYLES.heroRow, { minHeight: heroBlockHeight(heroFontSize * fontScale) }]}

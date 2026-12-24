@@ -35,8 +35,7 @@ interface WeekAheadCardProps {
  *
  * It leads because the tab badge points here. The badge puts a number on the
  * icon, and that number is the first and largest thing on the screen it opens.
- * It stands on the page itself, with no card: everything else on the screen is
- * on a surface, so the one thing that is not is the one that is read first.
+ * It is read first because it is the largest thing on the screen by far.
  *
  * The detail is still one tap away: each day's count and how many words slip
  * are drawn properly in the /due-words sheet this opens.

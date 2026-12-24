@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.XLARGE,
-    fontFamily: FONTS.ENGLISH_SEMIBOLD,
+    fontFamily: FONTS.ENGLISH_MEDIUM,
     flexShrink: 1,
   },
   label: {

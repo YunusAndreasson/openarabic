@@ -63,7 +63,7 @@ export const ArabicColoringExamples = memo(() => {
     <View style={styles.container}>
       {/* Color Legend */}
       <View style={styles.legendContainer}>
-        <ThemedText type="caption" weight="semibold" style={styles.legendTitle}>
+        <ThemedText type="caption" weight="medium" style={styles.legendTitle}>
           {STRINGS.GRAMMAR_LEGEND_TITLE}
         </ThemedText>
         <View style={styles.legendRow}>

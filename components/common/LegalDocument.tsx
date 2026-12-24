@@ -22,11 +22,7 @@ export const LegalDocument = ({ children }: { children: ReactNode }) => (
   <ScreenScaffold>{children}</ScreenScaffold>
 );
 
-/**
- * A section heading. `heading3` is already SemiBold, so no `weight` is passed —
- * the documents used to add `weight="semibold"` on every one of ~40 headings,
- * which did nothing.
- */
+/** A section heading, or a subsection's at body size. */
 export const DocHeading = ({
   children,
   level = 'section',
@@ -36,8 +32,6 @@ export const DocHeading = ({
 }) => {
   const isSection = level === 'section';
   return (
-    // `bodyBold` is body at semibold — the same thing the documents were
-    // spelling as `type="body" weight="semibold"` on every subsection.
     <ThemedText
       accessibilityRole="header"
       style={isSection ? styles.sectionTitle : styles.subsectionTitle}

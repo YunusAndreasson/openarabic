@@ -52,8 +52,8 @@ const EditModeButtonComponent = ({ type }: EditModeButtonProps) => {
           // Regular to start, semibold to finish, as the system's own Edit does.
           style={{
             color: colors.text,
-            fontFamily: editMode ? FONTS.ENGLISH_SEMIBOLD : FONTS.ENGLISH,
-            fontWeight: editMode ? '600' : '400',
+            fontFamily: editMode ? FONTS.ENGLISH_MEDIUM : FONTS.ENGLISH,
+            fontWeight: editMode ? '500' : '400',
           }}
           onPress={handleBarPress}
         >

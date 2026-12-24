@@ -9,7 +9,8 @@ jest
   .mockImplementation(
     obj => (obj as Record<string, unknown>).android ?? (obj as Record<string, unknown>).default,
   );
-Object.defineProperty(Platform, 'OS', { get: () => 'android' });
+let platformOS: 'android' | 'ios' = 'android';
+Object.defineProperty(Platform, 'OS', { get: () => platformOS });
 
 // Mock expo-router/native-tabs before it's imported by TabLayout
 jest.mock('expo-router/native-tabs', () => {
@@ -385,14 +386,27 @@ describe('Tab navigation', () => {
     expect(getByTestId('tab-practice').props.accessibilityLabel).toBe('Practice');
   });
 
-  test('marks the badge as a floor once the due query clips', async () => {
+  test('marks the badge as a floor on iOS once the due query clips', async () => {
     // The practice screen's lead card prints "100+" for this same count; a bare
     // "100" here would be the one place the two disagree.
+    mockUseDueWordsCount.mockReturnValue(PRACTICE_DUE_WORDS_LIMIT);
+    platformOS = 'ios';
+    try {
+      const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
+
+      expect(getByTestId('tab-badge').props.children).toBe(`${PRACTICE_DUE_WORDS_LIMIT}+`);
+    } finally {
+      platformOS = 'android';
+    }
+  });
+
+  test('draws a dot on Android once the due query clips', async () => {
+    // Material pins the badge over the glyph, so "100+" covered it.
     mockUseDueWordsCount.mockReturnValue(PRACTICE_DUE_WORDS_LIMIT);
 
     const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
-    expect(getByTestId('tab-badge').props.children).toBe(`${PRACTICE_DUE_WORDS_LIMIT}+`);
+    expect(getByTestId('tab-badge').props.children).toEqual(['']);
   });
 
   test('does not show memory capacity badge when no words are due', async () => {

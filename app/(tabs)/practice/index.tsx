@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { JSX } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ScreenStateHandler } from '@/components/common/ScreenStateHandler';
 import { ReviewButton } from '@/components/practice/ReviewButton';
@@ -35,6 +35,7 @@ import { countReviewedToday, isDueWord } from '@/utils/wordClassification';
 
 // Module-level, so the state handler is handed the same element every render.
 const PRACTICE_EMPTY_STATE = <PracticeEmptyState />;
+const REVIEW_BUTTON = <ReviewButton />;
 
 const PRACTICE_DASHBOARD = <PracticeDashboard />;
 
@@ -43,21 +44,15 @@ export default function PracticeScreen(): JSX.Element {
   const { user } = useAuth();
   const root = Number(reviewedRoot);
   if (!user) return <PracticeGate />;
-  return (
-    <>
-      {/* Draws nothing here: it adds itself to the header. */}
-      {Platform.OS === 'ios' && <ReviewButton />}
-      {Number.isSafeInteger(root) && root > 0 ? (
-        <FirstReviewReceipt
-          key={user.id + '-' + root}
-          owner={user.id}
-          root={root as RootId}
-          fallback={PRACTICE_DASHBOARD}
-        />
-      ) : (
-        PRACTICE_DASHBOARD
-      )}
-    </>
+  return Number.isSafeInteger(root) && root > 0 ? (
+    <FirstReviewReceipt
+      key={user.id + '-' + root}
+      owner={user.id}
+      root={root as RootId}
+      fallback={PRACTICE_DASHBOARD}
+    />
+  ) : (
+    PRACTICE_DASHBOARD
   );
 }
 function PracticeDashboard(): JSX.Element {
@@ -242,11 +237,6 @@ function PracticeDashboard(): JSX.Element {
     [miniPlayerClearance],
   );
 
-  // The start-review CTA lives in the navigation bar now (`ReviewButton`), not
-  // as a pinned pill over the list: it is a once-per-visit action, and a
-  // full-width button plus its scrim were spending a thumb's worth of screen
-  // and covering the stat cards the learner came to read.
-
   return (
     <ScreenStateHandler
       isError={Boolean(shouldShowError)}
@@ -278,6 +268,7 @@ function PracticeDashboard(): JSX.Element {
         <View style={styles.vocabularySection}>
           {userId && <ReviewReminderPanel key={userId} owner={userId} />}
           <PracticeStatCards
+            action={REVIEW_BUTTON}
             dueWords={shown.cost.dueWords}
             reviewedToday={shown.cost.reviewedToday}
             distribution={shown.memory.distribution}

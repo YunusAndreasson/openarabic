@@ -7,6 +7,7 @@ import { CenteredTabState } from '@/components/common/CenteredTabState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingState } from '@/components/common/LoadingState';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { ReviewButton } from '@/components/practice/ReviewButton';
 import { ReviewReminderPanel } from '@/components/practice/ReviewReminderPanel';
 import { Icon } from '@/components/ui/Icon';
 import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
@@ -180,6 +181,7 @@ export function FirstReviewReceipt({
           )}
         </View>
       )}
+      {!!due?.length && <ReviewButton />}
     </ScrollView>
   );
 }

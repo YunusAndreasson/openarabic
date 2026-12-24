@@ -812,6 +812,8 @@ export const STRINGS = {
   // Memory horizon hero
   /** The label over the median horizon: "Typical word holds / 3 weeks". */
   PRACTICE_TYPICAL_WORD_LABEL: 'Typical word holds',
+  /** Over the rule in that chart, at the median. */
+  PRACTICE_TYPICAL_RULE_LABEL: 'Typical',
   PRACTICE_SLIPPING_NOW: '{count} slipping',
   PRACTICE_NOTHING_SLIPPING: 'Nothing slipping',
   PRACTICE_SLIPPING_WEEK: '{count} more slip this week',

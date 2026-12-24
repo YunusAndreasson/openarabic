@@ -8,9 +8,11 @@
 export const FONTS = {
   /** Inter - Regular weight for body text */
   ENGLISH: 'Inter-Regular',
-  /** Inter - SemiBold weight for emphasis */
+  /** Inter - Medium, the one step up from body: titles, labels, buttons, numerals */
+  ENGLISH_MEDIUM: 'Inter-Medium',
+  /** Inter - SemiBold, what Regular becomes for a reader with Bold Text on */
   ENGLISH_SEMIBOLD: 'Inter-SemiBold',
-  /** Inter - Bold weight for headings */
+  /** Inter - Bold, what Medium becomes for a reader with Bold Text on */
   ENGLISH_BOLD: 'Inter-Bold',
   /** Default Arabic font with diacritics support */
   ARABIC: 'NotoSansArabic-Regular',

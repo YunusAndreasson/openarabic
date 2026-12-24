@@ -39,7 +39,7 @@ export const AUTH_CONTENT_MAX_WIDTH = 440;
 export const SCROLLABLE_SHEET_DETENT = 0.85;
 /** A short sheet at large text: half the screen holds it, and the rest scrolls or drags up. */
 export const SHORT_SHEET_DETENTS = [0.5, 1];
-export const TOPIC_GRID_MIN_COLUMN_WIDTH = BASE_UNIT * 36;
+export const TOPIC_GRID_MIN_COLUMN_WIDTH = BASE_UNIT * 72;
 
 /** One corner treatment for both native form sheets and Gorhom bottom sheets. */
 const SHEET_CORNER_RADIUS = BASE_UNIT * 6;
@@ -121,12 +121,12 @@ const TYPOGRAPHY_HIERARCHY = {
    * and visibly condensed against the regular text beside it.
    */
   LETTER_SPACING: {
-    /** The one lead numeral on a screen, 56pt → −0.022em */
-    LEAD: -1.24,
+    /** The one lead numeral on a screen, 56pt → −0.035em */
+    LEAD: -1.96,
     /** Large display numerals, 38pt → −0.022em */
     HERO: -0.84,
-    /** heading1, 32pt → −0.020em */
-    DISPLAY: -0.64,
+    /** heading1, 32pt → −0.028em */
+    DISPLAY: -0.9,
     /** body and bodyBold, 16pt → −0.011em */
     BODY: -0.18,
     /** caption, label and overline, 13pt: at this size Inter wants none taken off */
@@ -157,7 +157,7 @@ const TYPOGRAPHY_HIERARCHY = {
         lineHeightMultiplier: 1.4,
       },
       /**
-       * heading2, 24pt → −0.020em.
+       * heading2, 24pt → −0.024em.
        *
        * 1.2, as the headings either side of it. It was 1.1 — tighter than the
        * 32pt heading1, when leading should loosen as type gets smaller — and
@@ -166,7 +166,7 @@ const TYPOGRAPHY_HIERARCHY = {
        * the next line's capitals.
        */
       SECTION_HEADER: {
-        letterSpacing: -0.48,
+        letterSpacing: -0.58,
         lineHeightMultiplier: 1.2,
       },
       AUTHOR_BYLINE: {
@@ -500,7 +500,7 @@ export const LAYOUT = {
   },
 };
 
-/** Shared by regular and semibold body text and layouts measuring a body line. */
+/** Shared by regular and medium body text and layouts measuring a body line. */
 export const BODY_TEXT_METRICS = {
   fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
   letterSpacing: LETTER_SPACING.BODY,

@@ -69,7 +69,7 @@ function SentenceNote({ note }: { note: string }) {
       <ThemedText colorName="subtleLabelText" type="overline">
         {STRINGS.WORD_SENTENCE_NOTE_TITLE}
       </ThemedText>
-      <ThemedText style={styles.noteText} type="body">
+      <ThemedText colorName="secondaryText" style={styles.noteText} type="body">
         {note}
       </ThemedText>
     </View>
@@ -341,20 +341,16 @@ export function WordDetailsBottomSheet({
                     {memory.summaryLabel}
                   </ThemedText>
                 )}
-                {/* An icon, not a full-width button — which is what the word
-                    screen already does with this exact action. As a button it
-                    took a whole row and carried the same weight as "Add to
-                    practice", so the card offered two equal primary actions
-                    when only one of them is.
+              </View>
 
-                    It sits UNDER the word rather than beside it, unlike the
-                    word screen, because that hero is a left-aligned row and
-                    this one is a centred title block; an icon pushed to one
-                    edge of a centred block breaks the centring it belongs to.
-                    Last inside the block so it never separates the word from
-                    its gloss. */}
+              {/* What can be done with the word, in one row: hear it, keep it,
+                  share it. Stacked, the three took more of the sheet than the
+                  word did and pushed its root under the fold. Only the middle
+                  one is filled, so there is still one primary action. */}
+              <View style={styles.actions}>
                 <IconButton
                   icon="volume-high"
+                  size="large"
                   onPress={() => void handlePlayAudio()}
                   disabled={!word.audio_url}
                   backgroundColor={colors.elevation2}
@@ -362,9 +358,7 @@ export function WordDetailsBottomSheet({
                   hapticType="light"
                   accessibilityLabel={STRINGS.PLAY_AUDIO}
                 />
-              </View>
-
-              {(!hideAdd || optimisticIsInStudyList) && (
+                {(!hideAdd || optimisticIsInStudyList) && (
                 <View style={styles.practiceAction}>
                   <ThemedButton
                     title={
@@ -383,21 +377,18 @@ export function WordDetailsBottomSheet({
                     allowTitleWrap
                   />
                 </View>
-              )}
-
-              {shareLink ? (
-                <View style={styles.shareAction}>
-                  <ThemedButton
-                    title={STRINGS.SHARE_WORD}
-                    accessibilityLabel={STRINGS.SHARE_WORD}
+                )}
+                {shareLink ? (
+                  <IconButton
                     icon="share-outline"
-                    variant="ghost"
-                    allowTitleWrap
-                    fullWidth
+                    size="large"
                     onPress={() => void sharePublicLink(shareLink)}
+                    backgroundColor={colors.elevation2}
+                    iconColor={colors.text}
+                    accessibilityLabel={STRINGS.SHARE_WORD}
                   />
-                </View>
-              ) : null}
+                ) : null}
+              </View>
 
               {/* Where the word comes from — the Lane's-grounded account of the
                   root, leading. It is the stronger of the two explanations and
@@ -438,13 +429,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     // Font size handled by ThemedText type="heading3"
   },
-  practiceAction: { marginTop: LAYOUT.SPACING.LARGE },
-  shareAction: { marginTop: LAYOUT.SPACING.SMALL },
-  contentSection: { marginTop: LAYOUT.SPACING.MEDIUM },
-  noteSection: {
-    gap: LAYOUT.SPACING.TINY,
-    marginTop: LAYOUT.SPACING.LARGE,
+  actions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: LAYOUT.SPACING.SMALL,
+    justifyContent: 'center',
+    marginTop: LAYOUT.SPACING.XLARGE,
   },
+  practiceAction: { flex: 1 },
+  contentSection: {
+    gap: LAYOUT.SPACING.XXLARGE,
+    marginTop: LAYOUT.SPACING.XXLARGE,
+  },
+  noteSection: { gap: LAYOUT.SPACING.TINY },
   noteText: {
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.RELAXED,
   },

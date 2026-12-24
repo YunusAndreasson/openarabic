@@ -42,6 +42,7 @@ import nastaliqFont from '@/assets/fonts/Nastaliq.ttf';
 import notoSansFont from '@/assets/fonts/NotoSans.ttf';
 import scheherazadeFont from '@/assets/fonts/Scheherazade.ttf';
 import interRegular from '@/assets/fonts/Inter-Regular.ttf';
+import interMedium from '@/assets/fonts/Inter-Medium.ttf';
 import interSemiBold from '@/assets/fonts/Inter-SemiBold.ttf';
 import interBold from '@/assets/fonts/Inter-Bold.ttf';
 import { AudioErrorBoundary, GlobalMiniPlayer } from '@/components/audio';
@@ -115,8 +116,8 @@ const AUTH_ROUTE_OPTIONS: NativeStackNavigationOptions = {
 };
 
 // The expo-font config plugin (app.json) embeds all fonts natively on both
-// platforms, so useFonts gets an empty map that resolves immediately and the
-// splash-hide path skips a redundant font resolve.
+// platforms, so useFonts only gets the one font no binary has yet (see
+// UPDATE_FONT_MAP).
 //   iOS     — string entries register under their PostScript names, which are
 //             exactly the names the app references.
 //   Android — the `android.fonts` object entries register under the declared
@@ -138,17 +139,23 @@ const RUNTIME_FONT_MAP = {
   'ScheherazadeNew-Regular': scheherazadeFont,
   'NotoNastaliqUrdu-Regular': nastaliqFont,
   'Inter-Regular': interRegular,
+  'Inter-Medium': interMedium,
   'Inter-SemiBold': interSemiBold,
   'Inter-Bold': interBold,
 };
+
+// Newer than the oldest binary on this runtime, so the update carries it and it
+// loads behind the splash. `useFonts` skips a font the binary already has: once
+// app.json embeds this one with the next native change, the entry can go.
+const UPDATE_FONT_MAP = { 'Inter-Medium': interMedium };
 
 // Every Inter file is registered as weight 400, so asking for more would embolden
 // it twice. Header titles take `medium`.
 const ANDROID_NAVIGATION_FONTS = {
   regular: { fontFamily: FONTS.ENGLISH, fontWeight: '400' },
-  medium: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
-  bold: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
-  heavy: { fontFamily: FONTS.ENGLISH_BOLD, fontWeight: '400' },
+  medium: { fontFamily: FONTS.ENGLISH_MEDIUM, fontWeight: '400' },
+  bold: { fontFamily: FONTS.ENGLISH_MEDIUM, fontWeight: '400' },
+  heavy: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
 } as const;
 
 // Protect the local account restore. The native surface matches the default dark theme.
@@ -338,8 +345,10 @@ function AppContent() {
     simpleAudioService.setArticlePlaybackRate(playbackRate);
   }, [playbackRate]);
 
-  // Development and store builds already have the embedded fonts on both platforms.
-  const [fontsLoaded, fontError] = useFonts(NEEDS_RUNTIME_FONTS ? RUNTIME_FONT_MAP : {});
+  // Development and store builds already have the other fonts on both platforms.
+  const [fontsLoaded, fontError] = useFonts(
+    NEEDS_RUNTIME_FONTS ? RUNTIME_FONT_MAP : UPDATE_FONT_MAP,
+  );
 
   // Auth loading only covers initial session resolution. Explore can render cached
   // content or its own loading and offline states while the preload runs.

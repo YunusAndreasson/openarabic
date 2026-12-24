@@ -32,6 +32,7 @@ import { ThemedText } from '@/components/primitives/ThemedText';
 import { HORIZON_TRAVEL, TIMING_CONFIG } from '@/constants/animation';
 import { CHART_OPACITY, getChartColors, getMeterTrackColor } from '@/constants/chartColors';
 import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import type { RootId } from '@/types/branded.types';
@@ -124,7 +125,7 @@ const AXIS_TICKS = HORIZON_BAND_KEYS.map(key => {
 
 const RTL = I18nManager.isRTL;
 /** Closest the median label comes to the card's edge: the card's own text inset. */
-const LABEL_INSET = LAYOUT.SPACING.LARGE;
+const LABEL_INSET = 0;
 const GROW_ORIGIN = vec(0, PLOT_HEIGHT);
 const MEDIAN_DASH_INTERVALS = [3, 4];
 const MEDIAN_TOP = vec(0, 0);
@@ -184,7 +185,6 @@ interface MemoryHorizonBandProps {
   /** False when nothing has been practised: draw the empty axis only. */
   hasDistribution: boolean;
   /** The median horizon in words, set on its own rule. */
-  medianLabel: string;
   /** Each practised word's horizon, so a change can be traced to its dots. */
   horizonByRootId: ReadonlyMap<RootId, number>;
 }
@@ -224,7 +224,6 @@ function MemoryHorizonBandComponent({
   bins,
   wordsPerDot,
   medianFraction,
-  medianLabel,
   hasDistribution,
   horizonByRootId,
 }: MemoryHorizonBandProps): JSX.Element {
@@ -262,7 +261,6 @@ function MemoryHorizonBandComponent({
       travels={fieldState.travels}
       redraws={fieldState.redraws}
       medianFraction={medianFraction}
-      medianLabel={medianLabel}
       hasDistribution={hasDistribution}
     />
   );
@@ -274,7 +272,6 @@ interface HorizonBandCanvasProps {
   travels: number;
   redraws: number;
   medianFraction: number;
-  medianLabel: string;
   hasDistribution: boolean;
 }
 
@@ -284,7 +281,6 @@ function HorizonBandCanvasComponent({
   travels,
   redraws,
   medianFraction,
-  medianLabel,
   hasDistribution,
 }: HorizonBandCanvasProps): JSX.Element {
   const colors = useColors();
@@ -438,7 +434,7 @@ function HorizonBandCanvasComponent({
       {/* The rule names itself, over the plot where no dot can reach it. */}
       <View style={medianRowStyle} pointerEvents="none">
         {hasDistribution && medianFraction > 0 && (
-          <MedianLabel label={medianLabel} position={medianPosition} settle={settle} />
+          <MedianLabel position={medianPosition} settle={settle} />
         )}
       </View>
       <PracticeCanvas
@@ -515,7 +511,6 @@ export const MemoryHorizonBand = memo(MemoryHorizonBandComponent);
 MemoryHorizonBand.displayName = 'MemoryHorizonBand';
 
 interface MedianLabelProps {
-  label: string;
   /** The rule's x, which this follows. */
   position: SharedValue<number>;
   /** The rule's own fade. */
@@ -523,10 +518,11 @@ interface MedianLabelProps {
 }
 
 /**
- * What the median rule stands at, riding over it. Centred on the rule until that
+ * Names the median rule, riding over it. The figure it stands at is the panel's
+ * headline, so it is not said twice. Centred on the rule until that
  * would push it past the card's own inset.
  */
-function MedianLabel({ label, position, settle }: MedianLabelProps): JSX.Element {
+function MedianLabel({ position, settle }: MedianLabelProps): JSX.Element {
   const { ref, onLayout, width: labelWidth } = useMeasuredWidth();
   const follow = useAnimatedStyle(() => {
     const width = labelWidth ?? 0;
@@ -544,7 +540,7 @@ function MedianLabel({ label, position, settle }: MedianLabelProps): JSX.Element
     <View ref={ref} style={styles.medianLabel} onLayout={onLayout}>
       <Animated.View style={follow}>
         <ThemedText type="caption" colorName="secondaryText">
-          {label}
+          {STRINGS.PRACTICE_TYPICAL_RULE_LABEL}
         </ThemedText>
       </Animated.View>
     </View>

@@ -1,7 +1,9 @@
 import { useIsFocused, router } from 'expo-router';
 import { useCallback, useEffect, useState, type JSX } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { HeaderPrimaryAction } from '@/components/ui';
+import { ThemedButton } from '@/components/primitives/ThemedButton';
+import { LAYOUT } from '@/constants/layout';
 import { PRACTICE_DUE_WORDS_LIMIT } from '@/constants/queries';
 import { peekFirstReview, resumeFirstReview, type FirstReview } from '@/services/firstReview';
 import { getSingleWordReviewRoute } from '@/utils/routeBuilders';
@@ -17,15 +19,16 @@ const lookedUp = (owner: string, review: FirstReview | undefined) => ({
 });
 
 /**
- * The Practice tab's primary header action — starts a review session.
+ * The Practice tab's one action: it starts a review session.
  *
- * The screen title supplies the context for Start. Continue only appears
- * when tapping it will resume an unfinished first review. Once caught up,
- * learners can browse articles to find more words.
+ * It stands directly under the due count, which says what Start will start. In
+ * the header it was the brightest thing on the screen and the furthest from the
+ * number it acts on. Continue only appears when tapping it will resume an
+ * unfinished first review. Once caught up there is nothing to start, so the
+ * way to more words is offered without the fill.
  *
- * Reads its own queries rather than taking props, like `DictionaryButton`
- * beside it: on Android the layout mounts it, with no access to the screen's
- * state (see `HeaderPrimaryAction`).
+ * Reads its own queries rather than taking props: the dashboard, the first
+ * review's receipt and the empty state all show it.
  */
 export function ReviewButton(): JSX.Element | null {
   const { session } = useAuth();
@@ -63,22 +66,36 @@ export function ReviewButton(): JSX.Element | null {
   const handleBrowseArticles = useCallback(() => router.navigate(ROUTE_PATHS.EXPLORE_TAB), []);
 
   // Wait for this account's first lookup so Start never flashes before Continue.
-  if (!userId || pending?.owner !== userId) return null;
+  // Its room is held, so the figures below do not move when it arrives.
+  if (!userId || pending?.owner !== userId) {
+    return hasStudyWords ? <View style={styles.room} /> : null;
+  }
 
   // No words saved yet — the screen is showing its empty state, which carries
-  // its own call to action. A second one in the header would compete with it.
+  // its own call to action. A second one beside it would compete with it.
   if (!hasStudyWords && !resumeRoot) {
     return null;
   }
 
   const hasDueWords = !!resumeRoot || dueWordsCount > 0;
 
+  const title = resumeRoot
+    ? STRINGS.CONTINUE
+    : hasDueWords
+      ? STRINGS.REVIEW_CTA
+      : STRINGS.BROWSE_ARTICLES;
+
   return (
-    <HeaderPrimaryAction
-      title={
-        resumeRoot ? STRINGS.CONTINUE : hasDueWords ? STRINGS.REVIEW_CTA : STRINGS.BROWSE_ARTICLES
-      }
+    <ThemedButton
+      fullWidth
+      accessibilityLabel={title}
+      title={title}
+      variant={hasDueWords ? 'filled' : 'outlined'}
       onPress={hasDueWords ? handleStartReview : handleBrowseArticles}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  room: { minHeight: LAYOUT.BUTTON.HEIGHT.MEDIUM },
+});

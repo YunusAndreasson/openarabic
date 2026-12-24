@@ -4,10 +4,13 @@
  * The practice home's surface, deliberately shallow, in the order a learner
  * asks about it:
  *
- *   1. what is due now — the number the tab badge shows, directly under the
- *      header's Start action, with the week's shape beside it;
+ *   1. what is due now — the number the tab badge shows, with the week's shape
+ *      beside it and Start directly under both;
  *   2. how long a typical word holds, and how the rest spread around it;
- *   3. two habit numbers, sharing one surface.
+ *   3. two habit numbers, side by side.
+ *
+ * All of it stands on the page. Hairlines part the three, not surfaces: on a
+ * screen this short, a slab round each figure was louder than the figure.
  *
  * Due leads because the badge points here. Memory led for a while, and the
  * count the learner had just seen on the tab icon was then the smallest number
@@ -24,9 +27,11 @@
  * rise, and it was later removed from the dictionary header too.)
  */
 import { fitsPracticePair } from '@/utils/layoutUtils';
+import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { LAYOUT } from '@/constants/layout';
+import { useColors } from '@/hooks/theme/useColors';
 import type { MemoryHorizonDistribution } from '@/hooks/vocabulary/useMemoryHorizonDistribution';
 import type { DueWordsForecast } from '@/utils/fsrsUtils';
 
@@ -35,6 +40,8 @@ import { MemoryHorizonCard } from './MemoryHorizonCard';
 import { WeekAheadCard } from './WeekAheadCard';
 
 interface PracticeStatCardsProps {
+  /** Start, under the count it works through. */
+  action?: ReactNode;
   dueWords?: number;
   reviewedToday?: number;
   distribution: MemoryHorizonDistribution;
@@ -52,6 +59,7 @@ interface PracticeStatCardsProps {
 }
 
 export function PracticeStatCards({
+  action,
   dueWords = 0,
   reviewedToday = 0,
   distribution,
@@ -66,11 +74,12 @@ export function PracticeStatCards({
 }: PracticeStatCardsProps) {
   const { width, fontScale } = useWindowDimensions();
   const paired = fitsPracticePair(width, fontScale);
+  const rule = { borderTopColor: useColors().cardBorder };
 
   return (
     <View style={styles.container}>
-      <View style={paired ? styles.row : styles.lead}>
-        <View style={paired && styles.column}>
+      <View style={paired ? styles.row : styles.stack}>
+        <View style={[styles.lead, paired && styles.column]}>
           {/* Cost: what is due now, and what each day ahead adds */}
           <WeekAheadCard
             forecast={forecast}
@@ -78,20 +87,23 @@ export function PracticeStatCards({
             reviewedToday={reviewedToday}
             onPress={onDuePress}
           />
+          {action}
         </View>
-        <View style={paired && styles.column}>
+        <View style={paired ? styles.column : [styles.section, rule]}>
           {/* Capability: how far what you know reaches */}
           <MemoryHorizonCard distribution={distribution} onPress={onMemoryPress} />
         </View>
       </View>
       {/* Habit */}
-      <HabitPanel
-        currentStreak={currentStreak}
-        hasStreak={hasStreak}
-        totalReviews={totalReviews}
-        onStreakPress={onStreakPress}
-        onReviewsPress={onReviewsPress}
-      />
+      <View style={[styles.section, rule]}>
+        <HabitPanel
+          currentStreak={currentStreak}
+          hasStreak={hasStreak}
+          totalReviews={totalReviews}
+          onStreakPress={onStreakPress}
+          onReviewsPress={onReviewsPress}
+        />
+      </View>
     </View>
   );
 }
@@ -100,10 +112,10 @@ PracticeStatCards.displayName = 'PracticeStatCards';
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: LAYOUT.SPACING.XLARGE },
-  // The lead stands off the surfaces below it by more than they stand apart.
+  stack: { gap: LAYOUT.SPACING.SECTION },
   lead: { gap: LAYOUT.SPACING.LARGE },
   column: { flex: 1, minWidth: 0 },
-  container: {
-    gap: LAYOUT.SPACING.MEDIUM,
-  },
+  container: { gap: LAYOUT.SPACING.LARGE },
+  // The panels carry their own press margin, which is most of the air under it.
+  section: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: LAYOUT.SPACING.MEDIUM },
 });

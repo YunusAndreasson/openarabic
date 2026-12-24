@@ -1,8 +1,11 @@
 import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { CenteredTabState } from '@/components/common/CenteredTabState';
 import { EmptyState } from '@/components/common/EmptyState';
 import type { IconName } from '@/components/ui/Icon';
+import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 
@@ -13,6 +16,8 @@ interface SeededContentEmptyStateProps {
   onSeed: () => void;
   isSeeding: boolean;
   canSeed: boolean;
+  /** A second action, under the first and as wide. */
+  children?: ReactNode;
 }
 
 /** Empty content state with the app's shared seed-first, browse-second path. */
@@ -23,6 +28,7 @@ export function SeededContentEmptyState({
   onSeed,
   isSeeding,
   canSeed,
+  children,
 }: SeededContentEmptyStateProps) {
   const router = useRouter();
 
@@ -48,6 +54,17 @@ export function SeededContentEmptyState({
               }
         }
       />
+      {children ? <View style={styles.second}>{children}</View> : null}
     </CenteredTabState>
   );
 }
+
+const styles = StyleSheet.create({
+  second: {
+    alignSelf: 'center',
+    marginTop: LAYOUT.SPACING.MEDIUM,
+    maxWidth: LAYOUT.EMPTY_STATE.HINT_MAX_WIDTH + 2 * LAYOUT.SPACING.XLARGE,
+    paddingHorizontal: LAYOUT.SPACING.XLARGE,
+    width: '100%',
+  },
+});

@@ -69,7 +69,7 @@ const STATIC_STYLES = StyleSheet.create({
 });
 
 /** Progress track thickness. Thin enough to read as chrome beside a bare glyph. */
-const PROGRESS_HEIGHT = LAYOUT.SPACING.SMALL - LAYOUT.SPACING.HALF_TINY; // 6
+const PROGRESS_HEIGHT = LAYOUT.SPACING.HALF_TINY;
 
 interface ReviewHeaderProps {
   progress: number;

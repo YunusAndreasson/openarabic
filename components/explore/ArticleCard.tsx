@@ -67,13 +67,7 @@ export function ArticleCardText({
 
   return (
     <View style={styles.text}>
-      {/* The section title's size in the lighter weight: over every other title on
-          the screen, and still under the heading it belongs to. */}
-      <ThemedText
-        type="sectionTitle"
-        weight="semibold"
-        numberOfLines={wrapArticleText ? undefined : TITLE_LINES}
-      >
+      <ThemedText type="heading3" numberOfLines={wrapArticleText ? undefined : TITLE_LINES}>
         {title}
       </ThemedText>
       <ThemedText type="caption" numberOfLines={wrapArticleText ? undefined : 1}>

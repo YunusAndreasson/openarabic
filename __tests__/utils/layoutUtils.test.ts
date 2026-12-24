@@ -61,10 +61,10 @@ describe('createAndroidRipple', () => {
 
 describe('window and text size', () => {
   test('an unfolded window gains columns and larger text gives them back', () => {
-    expect(topicColumnCount(390, 1)).toBe(2);
+    expect(topicColumnCount(390, 1)).toBe(1);
     expect(topicColumnCount(390, 2)).toBe(1);
-    expect(topicColumnCount(840, 1)).toBe(4);
-    expect(topicColumnCount(840, 2)).toBe(2);
+    expect(topicColumnCount(840, 1)).toBe(2);
+    expect(topicColumnCount(840, 2)).toBe(1);
     expect(fitsPracticePair(390, 1)).toBe(false);
     expect(fitsPracticePair(840, 1)).toBe(true);
     expect(fitsPracticePair(840, 2)).toBe(false);

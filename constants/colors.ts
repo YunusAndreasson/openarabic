@@ -410,10 +410,10 @@ const textHierarchyOKLCH = {
     // first of them is the widest: Arabic to its English. 0.72 is the floor: WCAG
     // scores it 8:1 on the page, but the eye reads light-on-dark small type as
     // fainter than that. Do not add a tier below it.
-    subtitle: { l: 0.89, c: 0.004, h: 85 },
-    secondary: { l: 0.82, c: 0.004, h: 80 },
-    tertiary: { l: 0.765, c: 0.004, h: 80 },
-    subtleLabel: { l: 0.72, c: 0.004, h: 80 },
+    subtitle: { l: 0.87, c: 0.004, h: 85 },
+    secondary: { l: 0.78, c: 0.004, h: 80 },
+    tertiary: { l: 0.7, c: 0.004, h: 80 },
+    subtleLabel: { l: 0.665, c: 0.004, h: 80 },
   },
   sepia: {
     subtitle: { l: 0.3337, c: 0.0476, h: 51.1 }, // #4A2F1F

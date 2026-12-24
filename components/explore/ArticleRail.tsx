@@ -19,9 +19,9 @@ interface ArticleRailProps {
 }
 
 /**
- * Horizontal snap rail of compact article cards, for "Continue reading" and
- * "Getting started" on Explore. Cards rather than the cover tiles the browse
- * shelves use: each one is an object to resume, with its progress along the foot.
+ * Horizontal snap rail of compact article rows, for "Continue reading" and
+ * "Getting started" on Explore: a small cover with its text beside it, where the
+ * browse shelves put the text under a large one.
  * Full-bleed: cards scroll under the screen edges while the resting position
  * keeps the first card on the standard screen padding, flush with the section
  * label above it.

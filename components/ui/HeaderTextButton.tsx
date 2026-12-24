@@ -89,7 +89,7 @@ export const HeaderTextButton = memo<HeaderTextButtonProps>(
                 numberOfLines={1}
                 skipDefaultColor
                 type={filled ? 'label' : 'bodyBold'}
-                weight={filled ? 'semibold' : undefined}
+                weight={filled ? 'medium' : undefined}
               >
                 {title}
               </ThemedText>

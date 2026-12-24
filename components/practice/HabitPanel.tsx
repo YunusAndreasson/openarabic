@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native';
 import { AnimatedCount, BaseCard } from '@/components/common';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
-import { useColors } from '@/hooks/theme/useColors';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
 
 import { PracticePanelHeader } from './PracticePanelHeader';
@@ -20,11 +19,8 @@ interface HabitPanelProps {
 }
 
 /**
- * The two habit numbers, as halves of one surface.
- *
- * They were two tiles, which gave the quietest numbers on the screen as many
- * boxes as the two panels above them together. Each half still opens its own
- * sheet and answers a press on its own.
+ * The two habit numbers, side by side on the page. Each half opens its own sheet
+ * and answers a press on its own.
  *
  * There was a third, "Revisit", counting words forgotten twice or more. It is
  * gone because the scheduler already brings a forgotten word back sooner, so it
@@ -38,11 +34,10 @@ export function HabitPanel({
   onStreakPress,
   onReviewsPress,
 }: HabitPanelProps): JSX.Element {
-  const colors = useColors();
   const { crowded: stacked } = useTextLayout();
 
   return (
-    <BaseCard contentStyle={stacked ? undefined : styles.row}>
+    <View style={!stacked && styles.row}>
       <HabitFigure
         label={STRINGS.STREAK_LABEL}
         value={currentStreak}
@@ -59,12 +54,6 @@ export function HabitPanel({
         stacked={stacked}
         onPress={onStreakPress}
       />
-      <View
-        style={[
-          stacked ? styles.ruleAcross : styles.ruleDown,
-          { backgroundColor: colors.cardBorder },
-        ]}
-      />
       {/* `0` here, not "—": zero reviews is a measured fact for a new learner,
           and the one effort number that cannot be taken away. */}
       <HabitFigure
@@ -74,7 +63,7 @@ export function HabitPanel({
         stacked={stacked}
         onPress={onReviewsPress}
       />
-    </BaseCard>
+    </View>
   );
 }
 
@@ -105,7 +94,6 @@ function HabitFigure({
       accessibilityLabel={accessibilityLabel}
       contentStyle={styles.figure}
       elevation="none"
-      pressFeedback="highlight"
       style={[styles.half, !stacked && styles.halfRow]}
       onPress={onPress}
     >
@@ -115,7 +103,7 @@ function HabitFigure({
       <AnimatedCount
         value={value}
         placeholder={placeholder}
-        type="sectionTitle"
+        type="heading2"
         colorName={live ? 'live' : 'text'}
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -128,19 +116,11 @@ function HabitFigure({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  // The panel around the two owns the rounded surface.
-  half: { borderRadius: LAYOUT.BORDER_RADIUS.NONE },
+  // The outset gives a press some air while the text stays on the page gutter.
+  half: { backgroundColor: 'transparent', marginHorizontal: -LAYOUT.SPACING.SMALL },
   halfRow: { flex: 1, minWidth: 0 },
   figure: {
     gap: LAYOUT.SPACING.TINY,
-    padding: LAYOUT.SPACING.LARGE,
-  },
-  ruleDown: {
-    marginVertical: LAYOUT.SPACING.MEDIUM,
-    width: StyleSheet.hairlineWidth,
-  },
-  ruleAcross: {
-    height: StyleSheet.hairlineWidth,
-    marginHorizontal: LAYOUT.SPACING.LARGE,
+    padding: LAYOUT.SPACING.SMALL,
   },
 });

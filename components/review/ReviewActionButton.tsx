@@ -193,15 +193,12 @@ export const ReviewActionButton = ({
       </ThemedText>
       {sublabel ? (
         <ThemedText
-          skipDefaultColor
           type="caption"
+          colorName="secondaryText"
           numberOfLines={1}
-          // The outcome hue at full strength. It used to be the same hue at 70%
-          // opacity, which on the old near-black fill left the interval as a
-          // smudge. On the card fill the hue reads cleanly at full strength, and
-          // size and weight are tier enough on their own — 13pt regular under
-          // 16pt semibold — so it stays lit rather than dimmed.
-          style={[STATIC_STYLES.sublabel, { color }]}
+          // Neutral: the label alone carries the outcome's colour, and the
+          // interval is what that outcome buys.
+          style={STATIC_STYLES.sublabel}
         >
           {sublabel}
         </ThemedText>

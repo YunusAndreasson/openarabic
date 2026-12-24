@@ -24,6 +24,7 @@ import type {
   AnimatedStyleProp as AppAnimatedStyleProp,
   ReanimatedCSSAnimationStyle,
 } from '@/types/ui/base.types';
+import { isInkTint } from '@/utils/colorUtils';
 import { capitalizeFirstLetter } from '@/utils/stringUtils';
 
 import { WordDisplay } from './WordDisplay';
@@ -529,23 +530,22 @@ export function ReviewFlipCard({
     return faceStyle(flipProgress.get(), 1, restShadowOpacity);
   });
 
-  // Dark mode carries no shadow, same as BaseCard. This card doesn't compensate
-  // with a border or a step up to elevation2 either — `colors.card` is already
-  // +4% L above the page background (night.card vs. night.page), which is the
-  // app's actual separation mechanism everywhere else (BaseCard, ArticleCard,
-  // PlaylistItemCard). Stepping up to elevation2 and adding a border on top was
-  // doing that job twice, and made this the only card in the app with either a
-  // stroke or a background a full level lighter than plain `card`.
+  // In the dark theme the word stands on the page itself: a face the page's own
+  // colour, so it still hides the other one through the turn, with no slab round
+  // a single word and nothing to outshine it. The grades under it are then the
+  // only surfaces on the screen, and the verdict ring draws the card's edge when
+  // there is something to say. Light and sepia keep a card, lifted by its shadow.
+  const surface = isInkTint(colors) ? colors.background : colors.card;
   const surfaceStyle = useMemo(
     () => [
       {
-        backgroundColor: colors.card,
+        backgroundColor: surface,
         shadowColor: colors.shadow,
         ...FLIP_SHADOW,
         shadowOpacity: restShadowOpacity,
       },
     ],
-    [colors.card, colors.shadow, restShadowOpacity],
+    [surface, colors.shadow, restShadowOpacity],
   );
 
   // Recentre for the new card. cancelAnimation first: the committed card is

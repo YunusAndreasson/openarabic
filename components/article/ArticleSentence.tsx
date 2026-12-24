@@ -104,15 +104,17 @@ const ArticleSentenceInternal = function ArticleSentence({
       {sentence.english && <ThemedText style={englishTextStyle}>{sentence.english}</ThemedText>}
 
       {words.length ? (
-        <SkiaSentenceWords
-          words={words}
-          onWordPress={onWordPress}
-          onWordLongPress={onWordLongPress}
-          highlightFirstWord={highlightFirstWord}
-          activeWordIdSV={activeWordIdSV}
-          highlightRootId={highlightRootId}
-          selectedRootIds={selectedRootIds}
-        />
+        <View style={styles.arabic}>
+          <SkiaSentenceWords
+            words={words}
+            onWordPress={onWordPress}
+            onWordLongPress={onWordLongPress}
+            highlightFirstWord={highlightFirstWord}
+            activeWordIdSV={activeWordIdSV}
+            highlightRootId={highlightRootId}
+            selectedRootIds={selectedRootIds}
+          />
+        </View>
       ) : (
         <ThemedText type="arabic" style={styles.plainArabic}>
           {sentence.arabic}
@@ -126,7 +128,13 @@ ArticleSentenceInternal.displayName = 'ArticleSentence';
 
 export const ArticleSentence = memo(ArticleSentenceInternal, areArticleSentencePropsEqual);
 
+/** Between one sentence's Arabic and the next one's English. */
+const PAIR_GAP = LAYOUT.SPACING.XXLARGE;
+
 const styles = StyleSheet.create({
+  // An Arabic line keeps headroom for its marks, which the first line under the
+  // English reads as extra space between the two.
+  arabic: { marginTop: -LAYOUT.SPACING.TINY },
   container: {
     marginVertical: 0,
     overflow: 'visible',
@@ -134,8 +142,8 @@ const styles = StyleSheet.create({
   plainArabic: { paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING },
   englishText: {
     fontFamily: FONTS.ENGLISH,
-    paddingTop: LAYOUT.SPACING.XLARGE,
-    paddingBottom: LAYOUT.SPACING.TINY, // Small gap before its Arabic text
+    // Over twice the gap to its own Arabic below, so a pair reads as one thing.
+    paddingTop: PAIR_GAP,
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
 });

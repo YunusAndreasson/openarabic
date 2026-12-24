@@ -69,10 +69,10 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.ENGLISH,
     ...BODY_TEXT_METRICS,
   },
-  // Same tracking as `body`: the two differ by weight alone, so a semibold
+  // Same tracking as `body`: the two differ by weight alone, so a medium
   // title and the regular text beside it share one rhythm.
   bodyBold: {
-    fontFamily: FONTS.ENGLISH_SEMIBOLD,
+    fontFamily: FONTS.ENGLISH_MEDIUM,
     ...BODY_TEXT_METRICS,
   },
   // Secondary by colour (`textTertiary` — see DEFAULT_COLOR_BY_TYPE), not opacity.
@@ -88,20 +88,20 @@ const styles = StyleSheet.create({
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.LOOSE,
   },
   display: {
-    fontFamily: FONTS.ENGLISH_BOLD,
+    fontFamily: FONTS.ENGLISH_MEDIUM,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.LEAD,
     letterSpacing: LETTER_SPACING.LEAD,
     // 60. One line of digits: no descenders, and nothing ever wraps under it.
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.LEAD + LAYOUT.SPACING.TINY,
   },
   heading1: {
-    fontFamily: FONTS.ENGLISH_BOLD,
+    fontFamily: FONTS.ENGLISH_MEDIUM,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.HUGE,
     letterSpacing: LETTER_SPACING.DISPLAY,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.HUGE * LINE_HEIGHT_MULTIPLIERS.TIGHT,
   },
   heading2: {
-    fontFamily: FONTS.ENGLISH_BOLD,
+    fontFamily: FONTS.ENGLISH_MEDIUM,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE,
     letterSpacing: TEXT_STYLES.SECTION_HEADER.letterSpacing,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE * TEXT_STYLES.SECTION_HEADER.lineHeightMultiplier,
@@ -109,19 +109,19 @@ const styles = StyleSheet.create({
   // Over the titles it groups by size AND weight. As `heading3` a section
   // title was set exactly like the playlist rows beneath it.
   sectionTitle: {
-    fontFamily: FONTS.ENGLISH_BOLD,
+    fontFamily: FONTS.ENGLISH_MEDIUM,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.SECTION,
     letterSpacing: TEXT_STYLES.SECTION_TITLE.letterSpacing,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SECTION * TEXT_STYLES.SECTION_TITLE.lineHeightMultiplier,
   },
   heading3: {
-    fontFamily: FONTS.ENGLISH_SEMIBOLD,
+    fontFamily: FONTS.ENGLISH_MEDIUM,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.LARGE,
     letterSpacing: TEXT_STYLES.CARD_TITLE.letterSpacing,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.LARGE * TEXT_STYLES.CARD_TITLE.lineHeightMultiplier,
   },
   label: {
-    fontFamily: FONTS.ENGLISH_SEMIBOLD,
+    fontFamily: FONTS.ENGLISH_MEDIUM,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
     letterSpacing: LETTER_SPACING.SLIGHT_POSITIVE,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL,
@@ -140,7 +140,7 @@ const BASE_STYLE_MAP = {
   heading2: styles.heading2,
   heading3: styles.heading3,
   label: styles.label,
-  // A quiet section label, and the same 13pt semibold as `label`: one style
+  // A quiet section label, and the same 13pt medium as `label`: one style
   // under two names, by reference so they cannot drift. `label` names a control
   // or a field, `overline` the heading over a group. It used to be its own
   // style — 11pt ALL CAPS at +1.0 tracking, about +0.09em, four times the
@@ -206,12 +206,14 @@ function useScaledLineHeight(
 const WEIGHT_FONT_MAP = {
   bold: FONTS.ENGLISH_BOLD,
   normal: FONTS.ENGLISH,
+  medium: FONTS.ENGLISH_MEDIUM,
   semibold: FONTS.ENGLISH_SEMIBOLD,
 } as const satisfies Record<NonNullable<ThemedTextProps['weight']>, string>;
 
 /** The next face up, for a reader with Bold Text on. Bold is the heaviest shipped. */
 const HEAVIER_FACE = {
   [FONTS.ENGLISH]: FONTS.ENGLISH_SEMIBOLD,
+  [FONTS.ENGLISH_MEDIUM]: FONTS.ENGLISH_BOLD,
   [FONTS.ENGLISH_SEMIBOLD]: FONTS.ENGLISH_BOLD,
   [FONTS.ENGLISH_BOLD]: FONTS.ENGLISH_BOLD,
 } as const;
