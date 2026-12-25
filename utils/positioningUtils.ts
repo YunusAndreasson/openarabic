@@ -17,8 +17,6 @@ export const TOOLTIP_CONSTANTS = {
   // the bubble and its arrow 12px down over the word.
   HEIGHT: MIN_TOUCH_TARGET.MEDIUM,
   CHAR_WIDTH: 9, // Approximate average char width at fontSize 15 for tighter estimate (tests expect 9)
-  BOOKMARK_WIDTH: 32,
-  GAP_WIDTH: 8,
 } as const;
 
 // ===== TOOLTIP POSITIONING INTERFACES =====
@@ -34,6 +32,7 @@ export interface TooltipDimensions {
   tooltipTop: number;
   tooltipWidth: number;
   tooltipHeight: number;
+  /** Where the arrow's point is, from the bubble's left edge. */
   arrowLeft: number;
 }
 
@@ -44,57 +43,23 @@ export interface TooltipDimensions {
  * Uses window coordinates directly - no coordinate conversion needed
  * @param layout - The layout information for the target element (window coordinates)
  * @param text - The text content to display
- * @param hasBookmark - Whether the tooltip has a bookmark button
- * @param measuredWidth - Optional measured width of the tooltip content
  * @param containerWidth - The actual width of the container (for right boundary checks)
  * @returns Calculated tooltip dimensions and positioning
  */
 export const calculateTooltipDimensions = (
   layout: TooltipLayout,
   text: string,
-  hasBookmark: boolean,
-  measuredWidth: number | undefined,
   /** The live window width: the right edge to keep clear of, and the cap's basis. */
   containerWidth: number,
   fontScale = 1,
 ): TooltipDimensions => {
-  const {
-    ARROW_SIZE,
-    MIN_PADDING,
-    SCREEN_MARGIN,
-    MIN_WIDTH,
-    HEIGHT,
-    CHAR_WIDTH,
-    BOOKMARK_WIDTH,
-    GAP_WIDTH,
-  } = TOOLTIP_CONSTANTS;
+  const { ARROW_SIZE, MIN_PADDING, SCREEN_MARGIN, MIN_WIDTH, HEIGHT, CHAR_WIDTH } =
+    TOOLTIP_CONSTANTS;
 
-  // Estimate text width with accurate calculation
   const textWidth = text.length * CHAR_WIDTH * fontScale;
-
-  // Add space for bookmark if present
-  const bookmarkWidth = hasBookmark ? BOOKMARK_WIDTH : 0;
-  const gapWidth = hasBookmark ? GAP_WIDTH : 0;
-
-  // Reserve space for chevron (always present)
-  const chevronWidth = 24; // Approximate width of chevron icon
-
-  // Calculate total content width
-  const contentWidth = textWidth + bookmarkWidth + gapWidth + chevronWidth;
-
-  // Calculate tooltip width with padding
-  const estimatedTooltipWidth = Math.max(contentWidth + MIN_PADDING * 2, MIN_WIDTH);
-
-  // Use measured width if available, but cap it at a reasonable maximum
-  // CRITICAL: Allow wider tooltips for long English words to prevent truncation
-  const maxReasonableWidth = Math.min(containerWidth * 0.9, 400); // 90% of the window or 400px for long words
-  const baseWidth =
-    measuredWidth && measuredWidth > 0 && measuredWidth <= maxReasonableWidth
-      ? measuredWidth
-      : Math.min(estimatedTooltipWidth, maxReasonableWidth);
-
-  // Ensure minimum width and reasonable maximum
-  const finalTooltipWidth = Math.max(MIN_WIDTH, Math.min(baseWidth, maxReasonableWidth));
+  // 90% of the window, or 400px for long words
+  const maxWidth = Math.min(containerWidth * 0.9, 400);
+  const finalTooltipWidth = Math.max(MIN_WIDTH, Math.min(textWidth + MIN_PADDING * 2, maxWidth));
 
   // Calculate tooltip height
   const lineCount = Math.max(1, Math.ceil(textWidth / (finalTooltipWidth - MIN_PADDING * 2)));
@@ -130,16 +95,9 @@ export const calculateTooltipDimensions = (
     arrowLeft = wordCenterX - tooltipLeft;
   }
 
-  // Ensure arrow stays within tooltip bounds and points to word center when possible
-  const minArrowLeft = ARROW_SIZE + 8; // Extra margin from left edge
-  const maxArrowLeft = finalTooltipWidth - ARROW_SIZE - 8; // Extra margin from right edge
-  arrowLeft = Math.max(minArrowLeft, Math.min(arrowLeft, maxArrowLeft));
-
-  // If arrow is too far from word center, try to center it better
-  const idealArrowLeft = finalTooltipWidth / 2;
-  if (Math.abs(arrowLeft - idealArrowLeft) > finalTooltipWidth * 0.3) {
-    arrowLeft = Math.max(minArrowLeft, Math.min(idealArrowLeft, maxArrowLeft));
-  }
+  // The arrow points at the word, as far round the bubble's corners as it can go.
+  const cornerRoom = ARROW_SIZE + 8;
+  arrowLeft = Math.max(cornerRoom, Math.min(arrowLeft, finalTooltipWidth - cornerRoom));
 
   return {
     tooltipLeft,

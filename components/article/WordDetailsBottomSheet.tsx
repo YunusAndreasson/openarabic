@@ -1,17 +1,26 @@
 import { BottomSheetErrorBoundary, ColoredGloss, RootExplanation } from '@/components/common';
+import { Prose } from '@/components/common/Prose';
 import { SkiaColoredArabic } from '@/components/common/SkiaColoredArabic';
 import { BrandedBottomSheet, IconButton } from '@/components/ui';
 import type { BrandedBottomSheetMethods } from '@/components/ui/BrandedBottomSheet';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { startTransition, useCallback, useEffect, useOptimistic, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import {
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+} from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WordParts } from '@/components/article/WordParts';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { useToast } from '@/components/providers';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS, getArabicHeroFontSize } from '@/constants/layout';
+import { LAYOUT, getArabicHeroFontSize } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useWordAudioPlayback } from '@/hooks/audio/useWordAudioPlayback';
 import { useColors } from '@/hooks/theme/useColors';
@@ -24,6 +33,7 @@ import { preload } from 'expo-audio';
 
 import { audioCache } from '@/services/audioCache';
 import type { StudyWordPressOptions } from '@/hooks/articles/useStudyWordMutations';
+import type { RootId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import type { SentenceWord, StudyWordIntent } from '@/types/vocabulary.types';
 import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
@@ -31,7 +41,7 @@ import { paintArabic } from '@/utils/arabicGrammar/coloring';
 import { handleError } from '@/utils/errorHandling';
 import { getWordShareLink, sharePublicLink } from '@/utils/publicShare';
 import { generateStorageUrl } from '@/utils/storageUtils';
-import { cleanWordText } from '@/utils/stringUtils';
+import { cleanGloss, cleanWordText } from '@/utils/stringUtils';
 
 export interface WordDetailsBottomSheetProps {
   isVisible: boolean;
@@ -49,22 +59,14 @@ export interface WordDetailsBottomSheetProps {
 }
 
 /**
- * The grammar note for this word IN THIS SENTENCE.
+ * The grammar note for this word IN THIS SENTENCE, which is what the tap asked
+ * about: its voice, its mood and what triggered it, which noun a suffix reaches
+ * back to. So it comes first, and the root, which is about the dictionary entry
+ * behind the word, comes after. The headings keep the two apart; unlabelled, they
+ * read as two opinions on one word.
  *
- * Two things share this card and they are not the same claim: the root block
- * above describes the dictionary entry, this describes the form actually on the
- * page — its voice, its mood and what triggered it, which noun a suffix reaches
- * back to. Unlabelled, as it used to be, the two read as two opinions on one
- * word; the heading is what makes them legible as a pair.
- *
- * Open, not behind a disclosure. It was collapsed on the argument that this card
- * opens on a plain word tap and must stay light — but the note is the answer to
- * the question the tap asked, and a card that makes you tap twice for it is not
- * lighter, just slower. Being plain text again also puts it back in reach of a
- * screen reader, which a labelled `Pressable` had taken it out of.
- *
- * Local to this file rather than shared: `grammar_note` has exactly one render
- * site in the app, and `components/common/` is for what two surfaces share.
+ * Every word has a note and one tap in four has no root. With the note on top the
+ * card looks the same for both, and a root that arrives late moves nothing.
  */
 function SentenceNote({ note }: { note: string }) {
   return (
@@ -72,11 +74,23 @@ function SentenceNote({ note }: { note: string }) {
       <ThemedText colorName="subtleLabelText" type="overline">
         {STRINGS.WORD_SENTENCE_NOTE_TITLE}
       </ThemedText>
-      <ThemedText colorName="secondaryText" style={styles.noteText} type="body">
-        {note}
-      </ThemedText>
+      <Prose>{note}</Prose>
     </View>
   );
+}
+
+/**
+ * Where the word comes from: the Lane's-grounded account of its root, and nothing
+ * at all for a word that has none.
+ *
+ * On its own so that it can come second. A root and its family are the largest
+ * part of the card, and drawing them with the word, or redrawing the word when
+ * they arrive, held up the sheet while it was opening.
+ */
+function RootSection({ rootId }: { rootId: RootId }) {
+  // Null, since React takes an initial `undefined` for none and defers nothing.
+  const enrichment = useRootEnrichment(useDeferredValue(rootId, null) ?? undefined);
+  return enrichment ? <RootExplanation enrichment={enrichment} variant="sheet" /> : null;
 }
 
 export function WordDetailsBottomSheet({
@@ -102,6 +116,7 @@ export function WordDetailsBottomSheet({
 
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const { showToast } = useToast();
   const sheetRef = useRef<BrandedBottomSheetMethods>(null);
   const openingGeneration = useRef(0);
@@ -123,9 +138,6 @@ export function WordDetailsBottomSheet({
   // Correct, and non-obvious enough to say out loud.
   const studyWord = useStudyWordByRoot(word?.root_id ?? undefined);
   const memory = useWordMemory(studyWord);
-  // Keyed on the same root the add/remove button acts on, so the explanation
-  // describes the dictionary entry behind the inflected form on screen.
-  const enrichment = useRootEnrichment(word?.root_id ?? undefined);
   // Use consolidated word audio playback hook
   const playWordAudio = useWordAudioPlayback({ showErrorToast: true });
   // Scales with the learner's reading size, like the review card's hero. It was
@@ -265,15 +277,14 @@ export function WordDetailsBottomSheet({
     });
   };
 
-  const analysis = analyzeWord(
-    cleanWordText(word?.word_form || ''),
-    cleanWordText(word?.english || ''),
-  );
+  const written = word?.word_form ?? '';
+  // A mark that stands alone (؛) is all there is to show.
+  const analysis = analyzeWord(cleanWordText(written) || written, cleanGloss(word?.english ?? ''));
 
   return (
     <BrandedBottomSheet
       ref={sheetRef}
-      sizing="large"
+      sizing="medium"
       isVisible={isVisible && !!selectedWord}
       onClose={onClose}
     >
@@ -313,6 +324,8 @@ export function WordDetailsBottomSheet({
                   text={analysis.arabic}
                   segments={paintArabic(analysis, colors)}
                   fontSize={heroFontSize}
+                  // A phrase shrinks to one line rather than run off both edges.
+                  wordMaxWidth={windowWidth - LAYOUT.SCREEN_HORIZONTAL_PADDING * 2}
                 />
                 {word.english && (
                   <ColoredGloss
@@ -347,16 +360,17 @@ export function WordDetailsBottomSheet({
                   word did and pushed its root under the fold. Only the middle
                   one is filled, so there is still one primary action. */}
               <View style={styles.actions}>
-                <IconButton
-                  icon="volume-high"
-                  size="large"
-                  onPress={() => void handlePlayAudio()}
-                  disabled={!word.audio_url}
-                  backgroundColor={colors.elevation2}
-                  iconColor={colors.text}
-                  hapticType="light"
-                  accessibilityLabel={STRINGS.PLAY_AUDIO}
-                />
+                {word.audio_url ? (
+                  <IconButton
+                    icon="volume-high"
+                    size="large"
+                    onPress={() => void handlePlayAudio()}
+                    backgroundColor={colors.elevation2}
+                    iconColor={colors.text}
+                    hapticType="light"
+                    accessibilityLabel={STRINGS.PLAY_AUDIO}
+                  />
+                ) : null}
                 {(!hideAdd || optimisticIsInStudyList) && (
                   <View style={styles.practiceAction}>
                     <ThemedButton
@@ -389,21 +403,9 @@ export function WordDetailsBottomSheet({
                 ) : null}
               </View>
 
-              {/* Where the word comes from — the Lane's-grounded account of the
-                  root, leading. It is the stronger of the two explanations and
-                  the one the learner cannot get anywhere else in the reader, so
-                  it goes first and its usage note and family list remain
-                  visible in the scrolling sheet; see RootExplanation.
-
-                  Absent entirely for a word we have no entry for. No
-                  placeholder: a row that exists only to say it has nothing
-                  would fire on roughly one tap in six. */}
               <View style={styles.contentSection}>
-                {enrichment && <RootExplanation enrichment={enrichment} variant="sheet" />}
-
-                {/* And why it looks like THIS, here. Scoped to the occurrence,
-                    which the root block above structurally cannot be. */}
                 {word.grammar_note && <SentenceNote note={word.grammar_note} />}
+                <RootSection rootId={word.root_id} />
               </View>
             </>
           )}
@@ -441,7 +443,4 @@ const styles = StyleSheet.create({
     marginTop: LAYOUT.SPACING.XXLARGE,
   },
   noteSection: { gap: LAYOUT.SPACING.TINY },
-  noteText: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.RELAXED,
-  },
 });

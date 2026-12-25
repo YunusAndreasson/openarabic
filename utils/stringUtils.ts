@@ -245,3 +245,13 @@ export function cleanWordText(text: string): string {
   // Preserves Arabic diacritics (tashkeel) which are in Unicode range 0x064B-0x0652
   return text.replace(/[,.:;!?()[\]{}"'`\-—–/\\،؛؟«»]/g, '').trim();
 }
+
+/**
+ * A word's English as it was written, without the comma or full stop its
+ * sentence left on it. The marks inside it are part of what it says: "al-Jawzi",
+ * "the Prophet's family", "forbidden/sacred", "[18:5]".
+ */
+export function cleanGloss(gloss: string): string {
+  const text = gloss.trim();
+  return text.replace(/^[\s,;:.]+|[\s,;:.]+$/g, '') || text;
+}

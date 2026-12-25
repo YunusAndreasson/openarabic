@@ -28,7 +28,10 @@ beforeEach(() => {
 test('readers share one load per selected face, even when a previous face finishes late', async () => {
   const noto = Promise.withResolvers<string>();
   mockFont = 'NotoSansArabic-Regular';
-  mockRead.mockReturnValueOnce(noto.promise).mockResolvedValueOnce('amiri');
+  mockRead
+    .mockReturnValueOnce(noto.promise)
+    .mockResolvedValueOnce('amiri')
+    .mockResolvedValueOnce('fallback');
   const first = await renderHook(useSkiaFonts);
   const second = await renderHook(useSkiaFonts);
   expect(mockRead).toHaveBeenCalledTimes(1);
@@ -40,6 +43,8 @@ test('readers share one load per selected face, even when a previous face finish
   const amiri = first.result.current.fontManager;
   expect(amiri).toBeTruthy();
   expect(mockRegister).toHaveBeenCalledWith('amiri', 'Amiri');
+  // Amiri has no one-letter honorifics; Noto draws those.
+  expect(mockRegister).toHaveBeenCalledWith('fallback', 'Noto Sans Arabic');
 
   await act(async () => {
     noto.resolve('noto');
@@ -55,18 +60,23 @@ test('readers share one load per selected face, even when a previous face finish
   expect(first.result.current.fontManager).toBeTruthy();
   expect(first.result.current.fontManager).not.toBe(amiri);
   expect(first.result.current.fontManager).toBe(second.result.current.fontManager);
-  expect(mockRead).toHaveBeenCalledTimes(2);
+  expect(mockRead).toHaveBeenCalledTimes(3);
 });
 
 test('a later subscriber retries a failed face and wakes existing readers', async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   mockFont = 'ScheherazadeNew-Regular';
-  mockRead.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('scheherazade');
+  mockRead
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce('fallback')
+    .mockResolvedValueOnce('scheherazade')
+    // The chosen face is shown even if its fallback won't load.
+    .mockRejectedValueOnce(new Error('offline'));
   const first = await renderHook(useSkiaFonts);
   expect(first.result.current.isReady).toBe(false);
 
   const second = await renderHook(useSkiaFonts);
-  expect(mockRead).toHaveBeenCalledTimes(2);
+  expect(mockRead).toHaveBeenCalledTimes(4);
   expect(mockRegister).toHaveBeenCalledWith('scheherazade', 'Scheherazade New');
   expect(first.result.current.isReady).toBe(true);
   expect(first.result.current.fontManager).toBe(second.result.current.fontManager);

@@ -6,7 +6,7 @@ import {
   TextDirection,
 } from 'react-native-skia';
 
-import type { SkiaFontFamily } from '@/constants/fonts';
+import { SKIA_FALLBACK_FAMILY, type SkiaFontFamily } from '@/constants/fonts';
 import type { ColoredSegment } from '@/types/vocabulary.types';
 
 /** Strut height multiplier for consistent Arabic diacritics spacing */
@@ -72,7 +72,7 @@ const buildParagraphFromSegments = (
     for (const segment of segments) {
       builder.pushStyle({
         color: Skia.Color(segment.color),
-        fontFamilies: [fontFamily],
+        fontFamilies: [fontFamily, SKIA_FALLBACK_FAMILY],
         fontSize,
         letterSpacing,
       });

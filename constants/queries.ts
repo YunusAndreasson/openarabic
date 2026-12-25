@@ -717,6 +717,27 @@ export const rootEnrichmentQueries = {
       ...CACHE_TIMES.STATIC,
       retry: retryWhileOnline(1),
     }),
+  /**
+   * Every root of one text in a single request, each put where `detail` reads it.
+   * A reader who has looked up one word looks up more, and each of those cards
+   * then opens complete.
+   */
+  article: (articleId: ArticleId, rootIds: RootId[]) =>
+    queryOptions({
+      queryKey: ['root-enrichment-article', articleId] as const,
+      queryFn: async ({ client }) => {
+        const found = await rootEnrichmentService.getByRootIds(rootIds, managedRequest());
+        for (const rootId of rootIds) {
+          client.setQueryData(
+            rootEnrichmentQueries.detail(rootId).queryKey,
+            found.get(rootId) ?? null,
+          );
+        }
+        return true;
+      },
+      ...CACHE_TIMES.STATIC,
+      retry: retryWhileOnline(1),
+    }),
 } as const;
 
 /** One immutable review batch: its roots, and the signature its key is named by. */

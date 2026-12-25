@@ -39,7 +39,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
   return {
     ...base,
     default: React.forwardRef((props: object, ref: unknown) => {
-      React.useImperativeHandle(ref, () => ({ close: mockSheetClose, expand: jest.fn() }));
+      React.useImperativeHandle(ref, () => ({ close: mockSheetClose, snapToIndex: jest.fn() }));
       return React.createElement(View, { ...props, testID: 'native-word-sheet' });
     }),
   };
@@ -1084,8 +1084,9 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       mockEnrichment.mockReturnValue(undefined);
       const { rerender } = await renderSheet();
       const sheet = () => screen.getByTestId('native-word-sheet');
+      const heights = sheet().props.snapPoints;
+      expect(heights.at(-1)).toBe('85%');
       expect(sheet()).toHaveProp('enableDynamicSizing', false);
-      expect(sheet()).toHaveProp('snapPoints', ['85%']);
 
       mockEnrichment.mockReturnValue(enrichment());
       await rerender(
@@ -1098,7 +1099,27 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
       expect(screen.getByText('ك ت ب')).toBeTruthy();
       expect(sheet()).toHaveProp('enableDynamicSizing', false);
-      expect(sheet()).toHaveProp('snapPoints', ['85%']);
+      expect(sheet()).toHaveProp('snapPoints', heights);
+    });
+
+    test('comes after the note, so a root that arrives late moves nothing', async () => {
+      mockEnrichment.mockReturnValue(enrichment());
+      await render(
+        <WordDetailsBottomSheet
+          isVisible
+          word={{ ...mockWord, grammar_note: 'The object of the verb.' }}
+          onClose={mockOnClose}
+          onAddToStudy={mockOnAddToStudy}
+        />,
+      );
+      const headings = new RegExp(
+        `^(${STRINGS.WORD_SENTENCE_NOTE_TITLE}|${STRINGS.WORD_ROOT_SECTION_TITLE})$`,
+      );
+
+      expect(screen.getAllByText(headings).map(heading => heading.props.children)).toEqual([
+        STRINGS.WORD_SENTENCE_NOTE_TITLE,
+        STRINGS.WORD_ROOT_SECTION_TITLE,
+      ]);
     });
 
     test('renders nothing at all for a word with no entry', async () => {
@@ -1116,8 +1137,8 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       const { getByText } = await renderSheet();
 
       expect(getByText('ك ت ب')).toBeTruthy();
-      // Both variants read the radicals the same way: transliteration + sense.
-      expect(getByText(/k-t-b .* to write, inscribe/)).toBeTruthy();
+      expect(getByText('k-t-b')).toBeTruthy();
+      expect(getByText('to write, inscribe')).toBeTruthy();
       expect(getByText(STRINGS.WORD_ROOT_SECTION_TITLE)).toBeTruthy();
       expect(getByText(/runs through every word/)).toBeTruthy();
       expect(getByText(STRINGS.WORD_ROOT_FAMILY_TITLE)).toBeTruthy();
@@ -1211,9 +1232,40 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // one accessibility element and takes the note out of TalkBack's reach.
       const { getByText } = await renderWithNote(NOTE);
 
-      const note = getByText(NOTE);
+      const note = getByText(NOTE, { exact: false });
       expect(note).toBeTruthy();
       expect(note.props.numberOfLines).toBeUndefined();
+    });
+  });
+
+  describe('Words that are not plain words', () => {
+    const show = (word: Partial<SentenceWord>) =>
+      render(
+        <WordDetailsBottomSheet
+          isVisible
+          word={{ ...mockWord, ...word }}
+          onClose={mockOnClose}
+          onAddToStudy={mockOnAddToStudy}
+        />,
+      );
+
+    test.each([
+      ['الْجَوْزِيِّ', 'al-Jawzi,', 'al-Jawzi'],
+      ['مُحَمَّدٍ', "Muhammad's", "Muhammad's"],
+      ['حَرَامٌ', 'inviolable/forbidden', 'inviolable/forbidden'],
+    ])('%s keeps the marks inside its English', async (word_form, english, shown) => {
+      await show({ word_form, english });
+      expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
+    });
+
+    test('a punctuation mark is shown as itself, not as an empty card', async () => {
+      await show({ word_form: '؛', english: ';' });
+      expect(screen.getAllByText('؛').length).toBeGreaterThan(0);
+    });
+
+    test('offers no sound for a word without a recording', async () => {
+      await show({ audio_url: null });
+      expect(screen.queryByLabelText(STRINGS.PLAY_AUDIO)).toBeNull();
     });
   });
 });

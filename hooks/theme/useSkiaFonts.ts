@@ -8,7 +8,7 @@ import madinaFont from '@/assets/fonts/Madina.otf';
 import nastaliqFont from '@/assets/fonts/Nastaliq.ttf';
 import notoSansFont from '@/assets/fonts/NotoSans.ttf';
 import scheherazadeFont from '@/assets/fonts/Scheherazade.ttf';
-import { SKIA_FONT_FAMILY_MAP, type SkiaFontFamily } from '@/constants/fonts';
+import { SKIA_FALLBACK_FAMILY, SKIA_FONT_FAMILY_MAP, type SkiaFontFamily } from '@/constants/fonts';
 import { useAppSelector } from '@/store/hooks';
 import { selectArabicFont, selectArabicFontSize } from '@/store/settingsSlice';
 import { createExternalStore } from '@/utils/createExternalStore';
@@ -32,21 +32,31 @@ const FONT_SOURCES: Record<SkiaFontFamily, number> = {
   'Noto Nastaliq Urdu': nastaliqFont,
 };
 
+const loadTypeface = async (family: SkiaFontFamily) => {
+  const asset = Image.resolveAssetSource(FONT_SOURCES[family]);
+  if (!asset) throw new Error(`Couldn't resolve the font asset for ${family}`);
+  return Skia.Typeface.MakeFromData(await Skia.Data.fromURI(asset.uri));
+};
+
 // Each face gets its own immutable provider. Switching while an earlier load is
 // pending never exposes the wrong face or wakes subscribers to another family.
-function createFontStore(family: string, source: number) {
+function createFontStore(family: SkiaFontFamily) {
   const store = createExternalStore<SkTypefaceFontProvider | null>(null);
   let loading = false;
 
   async function load() {
     loading = true;
     try {
-      const asset = Image.resolveAssetSource(source);
-      if (!asset) throw new Error(`Couldn't resolve the font asset for ${family}`);
-      const data = await Skia.Data.fromURI(asset.uri);
-      const typeface = Skia.Typeface.MakeFromData(data);
+      const [typeface, fallback] = await Promise.all([
+        loadTypeface(family),
+        // A missing fallback costs a few rare letters, never the chosen face.
+        family === SKIA_FALLBACK_FAMILY
+          ? null
+          : loadTypeface(SKIA_FALLBACK_FAMILY).catch(() => null),
+      ]);
       const manager = Skia.TypefaceFontProvider.Make();
       manager.registerFont(typeface, family);
+      if (fallback) manager.registerFont(fallback, SKIA_FALLBACK_FAMILY);
       store.set(manager);
     } catch (error) {
       if (__DEV__) console.warn(`[useSkiaFonts] Failed to load ${family}`, error);
@@ -67,7 +77,7 @@ function createFontStore(family: string, source: number) {
 }
 
 const fontStores = Object.fromEntries(
-  Object.entries(FONT_SOURCES).map(([family, source]) => [family, createFontStore(family, source)]),
+  (Object.keys(FONT_SOURCES) as SkiaFontFamily[]).map(family => [family, createFontStore(family)]),
 ) as Record<SkiaFontFamily, ReturnType<typeof createFontStore>>;
 
 export interface UseSkiaFontsResult {

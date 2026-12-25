@@ -1048,8 +1048,6 @@ export const STRINGS = {
   WORD_ROOT_SECTION_TITLE: 'Root',
   /** The compact root story shown after a learner marks a review as forgotten. */
   REVIEW_ROOT_INSIGHT_TITLE: 'Root insight',
-  /** Transliteration and shared sense, under the radicals. */
-  WORD_ROOT_SUMMARY: '{transliteration} · {meaning}',
   WORD_ROOT_SENSES_TITLE: 'Senses',
   /**
    * "Words from this root", not "Related words": relatedness is a vaguer claim

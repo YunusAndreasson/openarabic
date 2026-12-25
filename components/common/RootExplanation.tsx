@@ -3,9 +3,10 @@ import { StyleSheet, View } from 'react-native';
 // Direct paths, not the barrel: this file lives in `common`, so importing its
 // own barrel would pull in every sibling and close an import cycle.
 import { ListRow } from '@/components/common/ListRow';
+import { Prose } from '@/components/common/Prose';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { DisclosureChevron } from '@/components/ui/DisclosureChevron';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS, getCompactArabicFontSize } from '@/constants/layout';
+import { LAYOUT, getCompactArabicFontSize } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useDebouncedArabicFontSize } from '@/hooks/theme/useDebouncedArabicFontSize';
 import type { RootId } from '@/types/branded.types';
@@ -93,10 +94,6 @@ export const RootExplanation = ({
   const arabicFontSize = getCompactArabicFontSize(useDebouncedArabicFontSize(100));
 
   const { triliteralRoot, rootTransliteration, rootMeaning } = enrichment;
-  const summary = fillTemplate(STRINGS.WORD_ROOT_SUMMARY, {
-    transliteration: rootTransliteration,
-    meaning: rootMeaning,
-  });
   const rootA11y = fillTemplate(STRINGS.WORD_ROOT_A11Y, {
     root: rootTransliteration,
     meaning: rootMeaning,
@@ -113,30 +110,19 @@ export const RootExplanation = ({
       <ThemedText colorName="subtleLabelText" type="overline">
         {STRINGS.WORD_ROOT_SECTION_TITLE}
       </ThemedText>
-      {/* Radicals lead: they are the payload, and the transliteration plus the
-          shared sense sit under them as the reading of it.
-
-          align="left" because the radicals are a heading here, not running
-          text. Arabic defaults to RTL layout, which pinned "ق ل ب" to the
-          right screen edge — a whole column away from the label above it and
-          the transliteration directly beneath, so the three lines read as
-          three unrelated things instead of one. */}
-      <View accessible accessibilityLabel={rootA11y} style={styles.rootBlock}>
-        <ThemedText align="left" style={{ fontSize: arabicFontSize }} type="arabicCompact">
+      <View accessible accessibilityLabel={rootA11y} style={styles.entry}>
+        <View style={styles.reading}>
+          <ThemedText type="body">{rootMeaning}</ThemedText>
+          <ThemedText type="caption">{rootTransliteration}</ThemedText>
+        </View>
+        <ThemedText style={{ fontSize: arabicFontSize }} type="arabicCompact">
           {triliteralRoot}
-        </ThemedText>
-        <ThemedText colorName="secondaryText" type="body">
-          {summary}
         </ThemedText>
       </View>
     </>
   );
 
-  const prose = enrichment.usageNote ? (
-    <ThemedText colorName="secondaryText" style={styles.prose} type="body">
-      {enrichment.usageNote}
-    </ThemedText>
-  ) : null;
+  const prose = enrichment.usageNote ? <Prose>{enrichment.usageNote}</Prose> : null;
 
   /**
    * Shown outright on both surfaces, never behind a chevron.
@@ -244,32 +230,38 @@ const FamilyRow = ({ member, arabicFontSize, onOpen, canOpen }: FamilyRowProps) 
   const { rootId } = member;
   const isLinkable = rootId != null && !!onOpen && (canOpen?.(rootId) ?? true);
 
+  // English on the left and Arabic on the right, as in every index in the app: a
+  // learner can run down either column. Stacked, a word with a plural took four
+  // lines, and the marks of one ran into the words above it.
   const content = (
-    <View style={styles.flex}>
-      <View style={styles.familyHeading}>
-        <ThemedText style={{ fontSize: arabicFontSize }} type="arabicCompact">
-          {member.letters}
-        </ThemedText>
+    <View style={styles.entry}>
+      <View style={styles.reading}>
+        <ThemedText type="body">{member.meaning}</ThemedText>
         {!!member.transliteration && (
           <ThemedText type="caption">{member.transliteration}</ThemedText>
         )}
       </View>
-      <ThemedText colorName="secondaryText" type="caption">
-        {member.meaning}
-      </ThemedText>
-      {/* The one field a learner cannot derive. Broken plurals are irregular by
-          definition (عَالِم -> عُلَمَاء), so where Lane's states one it is worth a
-          line; the morphological pattern, which IS derivable and reads as a
-          formula, deliberately is not. Its own row so the Arabic never sits
-          inside a left-to-right sentence — mixed-direction runs reorder. */}
-      {!!member.plural && (
-        <View style={styles.familyHeading}>
-          <ThemedText type="caption">{STRINGS.WORD_ROOT_PLURAL}</ThemedText>
-          <ThemedText style={{ fontSize: arabicFontSize }} type="arabicCompact">
-            {member.plural}
-          </ThemedText>
-        </View>
-      )}
+      <View style={styles.arabic}>
+        <ThemedText style={{ fontSize: arabicFontSize }} type="arabicCompact">
+          {member.letters}
+        </ThemedText>
+        {/* The one field a learner cannot derive. Broken plurals are irregular by
+            definition (عَالِم -> عُلَمَاء), so where Lane's states one it is worth a
+            line; the morphological pattern, which IS derivable and reads as a
+            formula, deliberately is not. */}
+        {!!member.plural && (
+          <View style={styles.plural}>
+            <ThemedText type="caption">{STRINGS.WORD_ROOT_PLURAL}</ThemedText>
+            <ThemedText
+              colorName="secondaryText"
+              style={{ fontSize: arabicFontSize }}
+              type="arabicCompact"
+            >
+              {member.plural}
+            </ThemedText>
+          </View>
+        )}
+      </View>
     </View>
   );
 
@@ -279,6 +271,8 @@ const FamilyRow = ({ member, arabicFontSize, onOpen, canOpen }: FamilyRowProps) 
     return (
       <ListRow density="compact" divider>
         {content}
+        {/* Holds the chevron's place, so the Arabic stays one straight column. */}
+        {onOpen ? <View style={styles.noChevron} /> : null}
       </ListRow>
     );
   }
@@ -302,12 +296,26 @@ const styles = StyleSheet.create({
   sheetSection: {
     gap: LAYOUT.SPACING.SMALL,
   },
-  rootBlock: {
-    gap: LAYOUT.SPACING.TINY,
+  entry: {
+    alignItems: 'center',
+    flex: 1,
+    flexDirection: 'row',
+    gap: LAYOUT.SPACING.MEDIUM,
   },
-  prose: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.RELAXED,
-    marginTop: LAYOUT.SPACING.SMALL,
+  reading: {
+    flex: 1,
+  },
+  arabic: {
+    alignItems: 'flex-end',
+    flexShrink: 1,
+  },
+  plural: {
+    alignItems: 'baseline',
+    flexDirection: 'row',
+    gap: LAYOUT.SPACING.SMALL,
+  },
+  noChevron: {
+    width: LAYOUT.BUTTON.ICON_SIZE.DISCLOSURE,
   },
   block: {
     gap: LAYOUT.SPACING.TINY,
@@ -324,14 +332,6 @@ const styles = StyleSheet.create({
   senseText: {
     flex: 1,
     gap: LAYOUT.SPACING.TINY,
-  },
-  familyHeading: {
-    alignItems: 'baseline',
-    flexDirection: 'row',
-    gap: LAYOUT.SPACING.SMALL,
-  },
-  flex: {
-    flex: 1,
   },
   source: {
     marginTop: LAYOUT.SPACING.LARGE,

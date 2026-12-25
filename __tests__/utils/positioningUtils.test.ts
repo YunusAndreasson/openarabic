@@ -30,8 +30,6 @@ describe('Positioning Utilities', () => {
       expect(TOOLTIP_CONSTANTS.MIN_WIDTH).toBe(120);
       expect(TOOLTIP_CONSTANTS.HEIGHT).toBe(44);
       expect(TOOLTIP_CONSTANTS.CHAR_WIDTH).toBe(9);
-      expect(TOOLTIP_CONSTANTS.BOOKMARK_WIDTH).toBe(32);
-      expect(TOOLTIP_CONSTANTS.GAP_WIDTH).toBe(8);
     });
   });
 
@@ -44,13 +42,7 @@ describe('Positioning Utilities', () => {
     };
 
     test('should calculate dimensions for simple text without bookmark', () => {
-      const result = calculateTooltipDimensions(
-        mockLayout,
-        'Hello',
-        false,
-        undefined,
-        WINDOW_WIDTH,
-      );
+      const result = calculateTooltipDimensions(mockLayout, 'Hello', WINDOW_WIDTH);
 
       expect(result.tooltipTop).toBe(156); // 200 - 44
       expect(result.tooltipWidth).toBeGreaterThanOrEqual(TOOLTIP_CONSTANTS.MIN_WIDTH);
@@ -58,23 +50,9 @@ describe('Positioning Utilities', () => {
       expect(result.arrowLeft).toBeGreaterThanOrEqual(TOOLTIP_CONSTANTS.ARROW_SIZE);
     });
 
-    test('should calculate dimensions for text with bookmark', () => {
-      const result = calculateTooltipDimensions(mockLayout, 'Hello', true, undefined, WINDOW_WIDTH);
-
-      expect(result.tooltipTop).toBe(156);
-      expect(result.tooltipWidth).toBeGreaterThanOrEqual(TOOLTIP_CONSTANTS.MIN_WIDTH);
-      expect(result.tooltipHeight).toBe(TOOLTIP_CONSTANTS.HEIGHT);
-    });
-
     test('should handle long text', () => {
       const longText = 'This is a very long text that should increase the tooltip width';
-      const result = calculateTooltipDimensions(
-        mockLayout,
-        longText,
-        false,
-        undefined,
-        WINDOW_WIDTH,
-      );
+      const result = calculateTooltipDimensions(mockLayout, longText, WINDOW_WIDTH);
 
       expect(result.tooltipWidth).toBeGreaterThan(TOOLTIP_CONSTANTS.MIN_WIDTH);
     });
@@ -87,7 +65,7 @@ describe('Positioning Utilities', () => {
         height: 30,
       };
 
-      const result = calculateTooltipDimensions(edgeLayout, 'Test', false, undefined, WINDOW_WIDTH);
+      const result = calculateTooltipDimensions(edgeLayout, 'Test', WINDOW_WIDTH);
       expect(result.tooltipLeft).toBe(TOOLTIP_CONSTANTS.SCREEN_MARGIN);
     });
 
@@ -99,7 +77,7 @@ describe('Positioning Utilities', () => {
         height: 30,
       };
 
-      const result = calculateTooltipDimensions(edgeLayout, 'Test', false, undefined, WINDOW_WIDTH);
+      const result = calculateTooltipDimensions(edgeLayout, 'Test', WINDOW_WIDTH);
 
       // Tooltip should respect SCREEN_MARGIN (16px)
       expect(result.tooltipLeft).toBeGreaterThanOrEqual(TOOLTIP_CONSTANTS.SCREEN_MARGIN);
@@ -114,7 +92,7 @@ describe('Positioning Utilities', () => {
       };
 
       const containerWidth = 350; // Container is 350px wide
-      const result = calculateTooltipDimensions(layout, 'Test', false, undefined, containerWidth);
+      const result = calculateTooltipDimensions(layout, 'Test', containerWidth);
 
       // With containerWidth=350, right boundary should be at 350 - 16 = 334px
       // Tooltip should not exceed this boundary
@@ -131,13 +109,7 @@ describe('Positioning Utilities', () => {
       };
 
       const containerWidth = 335; // Container is 335px wide
-      const result = calculateTooltipDimensions(
-        layout,
-        'Long text for tooltip',
-        false,
-        undefined,
-        containerWidth,
-      );
+      const result = calculateTooltipDimensions(layout, 'Long text for tooltip', containerWidth);
 
       // Right boundary at containerWidth - SCREEN_MARGIN = 335 - 16 = 319px
       const rightEdge = result.tooltipLeft + result.tooltipWidth;
@@ -147,15 +119,24 @@ describe('Positioning Utilities', () => {
     test('caps a long tooltip at 90% of the window it is given', () => {
       const narrowWindow = 300;
       const longText = 'An English gloss long enough to outgrow any narrow window';
-      const result = calculateTooltipDimensions(
-        mockLayout,
-        longText,
-        false,
-        undefined,
-        narrowWindow,
-      );
+      const result = calculateTooltipDimensions(mockLayout, longText, narrowWindow);
 
       expect(result.tooltipWidth).toBeLessThanOrEqual(narrowWindow * 0.9);
+    });
+
+    test.each([
+      ['at the left edge', 16],
+      ['in the middle', 180],
+      ['at the right edge', 320],
+    ])('the arrow points at a word %s', (_where, x) => {
+      const word = { x, y: 200, width: 60, height: 40 };
+      const { tooltipLeft, arrowLeft } = calculateTooltipDimensions(
+        word,
+        'ostentatious display of making things easy',
+        390,
+      );
+
+      expect(tooltipLeft + arrowLeft).toBeCloseTo(x + 30);
     });
   });
 });

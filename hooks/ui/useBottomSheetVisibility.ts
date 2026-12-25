@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useAndroidBackHandler } from '@/hooks/ui/useAndroidBackHandler';
 
 /**
- * Controls a BottomSheet's visibility by calling expand() / close()
+ * Controls a BottomSheet's visibility by calling snapToIndex() / close()
  * based on the isVisible flag. Returns the ref to pass to the BottomSheet component.
  */
 export function useBottomSheetVisibility(isVisible: boolean, dismissible = true) {
@@ -12,7 +12,8 @@ export function useBottomSheetVisibility(isVisible: boolean, dismissible = true)
 
   useEffect(() => {
     if (isVisible) {
-      ref.current?.expand();
+      // The first stop, which for most sheets is the only one.
+      ref.current?.snapToIndex(0);
     } else {
       ref.current?.close();
     }

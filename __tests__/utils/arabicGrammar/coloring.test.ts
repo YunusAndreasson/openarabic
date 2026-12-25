@@ -47,6 +47,8 @@ describe('getWordParts', () => {
       ['كِتَابِ', 'book', undefined],
       ['ـهِ', 'his', 'pronoun'],
     ]);
+    // A bracket is no letter to join to.
+    expect(named('﴿وَمَا', 'and what')[0]).toEqual(['وَ', 'and', 'conjunction']);
     // د joins to nothing after it.
     expect(named('وَلَدُهُ', 'his child')).toEqual([
       ['وَلَدُ', 'child', undefined],

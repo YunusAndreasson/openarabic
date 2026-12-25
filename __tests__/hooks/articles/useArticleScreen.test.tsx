@@ -29,6 +29,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/hooks/auth/useAuth');
 jest.mock('@/hooks/articles/useArticleData');
+jest.mock('@/hooks/articles/useArticleRootsPrefetch');
 jest.mock('@/hooks/articles/useReadLaterToggle');
 jest.mock('@/hooks/articles/useStudyWordMutations');
 jest.mock('@/hooks/articles/useArticleWordInteractions');

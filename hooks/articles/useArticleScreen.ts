@@ -13,6 +13,7 @@ import { STRINGS } from '@/constants/strings';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { analytics } from '@/services/analytics';
 import { useArticleData } from '@/hooks/articles/useArticleData';
+import { useArticleRootsPrefetch } from '@/hooks/articles/useArticleRootsPrefetch';
 import { useReadLaterToggle } from '@/hooks/articles/useReadLaterToggle';
 import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import { useArticleWordInteractions } from '@/hooks/articles/useArticleWordInteractions';
@@ -134,6 +135,8 @@ export function useArticleScreen({
     handleRootPress,
     refetchStudyWords,
   });
+
+  useArticleRootsPrefetch(wordDetailsModal.isVisible ? articleId : undefined, sentenceWordsMap);
 
   // Restoring a sentence also reveals later sentences below it. Those previews
   // must not advance the bookmark on every open/close cycle.

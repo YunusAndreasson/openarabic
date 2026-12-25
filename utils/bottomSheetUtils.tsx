@@ -152,3 +152,22 @@ export const COMMON_BOTTOM_SHEET_PROPS = {
 
 /** A dynamically sized sheet never grows past this share of the window's height. */
 export const SHEET_MAX_HEIGHT_RATIO = 0.85;
+
+/** A sheet that answers one question leaves the page it was asked from in view. */
+const SHEET_MEDIUM_HEIGHT_RATIO = 0.6;
+/** What such an answer needs at the default text size: a word, its parts, its actions, a note. */
+const SHEET_MEDIUM_MIN_HEIGHT = 540;
+
+/**
+ * The heights a `medium` sheet stops at: the answer first, then as far as a sheet
+ * goes. One stop where the answer already needs nearly all of it, on a small
+ * phone or with large text.
+ */
+export function getMediumSnapPoints(windowHeight: number, fontScale: number): string[] {
+  const medium = Math.max(
+    SHEET_MEDIUM_HEIGHT_RATIO,
+    (SHEET_MEDIUM_MIN_HEIGHT * fontScale) / windowHeight,
+  );
+  const stops = medium < SHEET_MAX_HEIGHT_RATIO - 0.1 ? [medium] : [];
+  return [...stops, SHEET_MAX_HEIGHT_RATIO].map(ratio => `${Math.round(ratio * 100)}%`);
+}

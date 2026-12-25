@@ -63,6 +63,8 @@ interface WordPart {
 
 /** Letters that never join to the one after them. */
 const ENDS_ITS_SHAPE = /[اأإآٱءؤدذرزوةى][\p{M}]*$/u;
+/** Ends in a letter: a quotation bracket or a space joins to nothing. */
+const STARTS_A_JOIN = /\p{L}\p{M}*$/u;
 const TATWEEL = '\u0640';
 const GAP = '…';
 
@@ -83,8 +85,9 @@ const leftover = (runs: Run[]): string =>
 /** A piece of a word drawn with the joining strokes it has inside it: ـهُ, بِـ, يَـ…ـونَ. */
 function shaped(arabic: string, { start, end }: Span): string {
   const text = arabic.slice(start, end);
-  const joinsBack = start > 0 && !ENDS_ITS_SHAPE.test(arabic.slice(0, start));
-  const joinsOn = end < arabic.length && !ENDS_ITS_SHAPE.test(text);
+  const joins = (before: string) => STARTS_A_JOIN.test(before) && !ENDS_ITS_SHAPE.test(before);
+  const joinsBack = joins(arabic.slice(0, start));
+  const joinsOn = STARTS_A_JOIN.test(arabic.slice(end)[0] ?? '') && joins(text);
   return (joinsBack ? TATWEEL : '') + text + (joinsOn ? TATWEEL : '');
 }
 

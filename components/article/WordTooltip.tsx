@@ -19,7 +19,7 @@ import {
   calculateTooltipDimensions,
   type TooltipLayout,
 } from '@/utils/positioningUtils';
-import { cleanWordText } from '@/utils/stringUtils';
+import { cleanGloss, cleanWordText } from '@/utils/stringUtils';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -116,9 +116,7 @@ export function WordTooltip({
     animationOptions: PRESS_ANIMATION_BUTTON,
   });
 
-  // Keep gloss separators, contractions and bracketed teaching cues intact.
-  const cleanedText = text.trim();
-  const analysis = analyzeWord(cleanWordText(arabicWord || ''), cleanedText);
+  const analysis = analyzeWord(cleanWordText(arabicWord || ''), cleanGloss(text));
 
   const dimensions = (() => {
     if (!layout) return DEFAULT_DIMENSIONS;
@@ -132,14 +130,7 @@ export function WordTooltip({
       height: layout.height,
     };
 
-    return calculateTooltipDimensions(
-      adjustedLayout,
-      analysis.english,
-      false,
-      undefined,
-      windowWidth,
-      fontScale,
-    );
+    return calculateTooltipDimensions(adjustedLayout, analysis.english, windowWidth, fontScale);
   })();
 
   // `TOOLTIP_CONSTANTS.HEIGHT` already is the touch-target floor, and the
@@ -163,7 +154,7 @@ export function WordTooltip({
     },
     arrow: {
       ...STATIC_STYLES.arrow,
-      left: dimensions.arrowLeft,
+      left: dimensions.arrowLeft - TOOLTIP_CONSTANTS.ARROW_SIZE,
       top: effectiveHeight,
       borderTopWidth: TOOLTIP_CONSTANTS.ARROW_SIZE,
       borderLeftWidth: TOOLTIP_CONSTANTS.ARROW_SIZE,

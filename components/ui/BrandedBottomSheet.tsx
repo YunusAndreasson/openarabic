@@ -8,26 +8,29 @@ import { SPRING_CONFIG } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
 import { useBottomSheetDynamicStyles } from '@/hooks/ui/useBottomSheetDynamicStyles';
 import { useBottomSheetVisibility } from '@/hooks/ui/useBottomSheetVisibility';
+import { useScreenReaderEnabled } from '@/hooks/ui/useScreenReaderEnabled';
 import {
   BottomSheetBackdrop,
   ClearBottomSheetBackdrop,
   FixedBottomSheetBackdrop,
   COMMON_BOTTOM_SHEET_PROPS,
   SHEET_MAX_HEIGHT_RATIO,
+  getMediumSnapPoints,
 } from '@/utils/bottomSheetUtils';
 
 export interface BrandedBottomSheetMethods {
   close: () => void;
 }
 
-const LARGE_SNAP_POINTS = [`${SHEET_MAX_HEIGHT_RATIO * 100}%`];
-
 interface BrandedBottomSheetProps {
   ref?: Ref<BrandedBottomSheetMethods>;
   isVisible: boolean;
   dismissible?: boolean;
-  /** Use a stable height when asynchronously loaded content can change during entry. */
-  sizing?: 'content' | 'large';
+  /**
+   * `medium` opens at a height of its own and pulls up to a taller one, so content
+   * that is still loading can't change the height while the sheet opens.
+   */
+  sizing?: 'content' | 'medium';
   /** Leave the page behind undimmed, for a sheet that changes how it looks. */
   clearBackdrop?: boolean;
   onClose: () => void;
@@ -58,7 +61,9 @@ export function BrandedBottomSheet({
   const bottomSheetRef = useBottomSheetVisibility(isVisible, dismissible);
   const dynamicStyles = useBottomSheetDynamicStyles();
   const animationConfigs = useBottomSheetSpringConfigs(SPRING_CONFIG.BOTTOM_SHEET);
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
+  const isScreenReaderOn = useScreenReaderEnabled();
+  const snapPoints = getMediumSnapPoints(windowHeight, fontScale);
 
   // Request the animation without clearing the caller's content. onClose is
   // the completion notification for buttons, back, backdrop and swipe alike.
@@ -66,7 +71,7 @@ export function BrandedBottomSheet({
     bottomSheetRef,
   ]);
 
-  // expand() is a no-op until Gorhom measures its dynamic snap point. Mount at
+  // snapToIndex() is a no-op until Gorhom measures its dynamic snap point. Mount at
   // the open index on first presentation, including a restored reader sheet.
   // Keep the host for subsequent ref-driven close animations and reopens.
   if (!hasOpened) {
@@ -85,7 +90,11 @@ export function BrandedBottomSheet({
       // ONE VoiceOver element, so nothing inside it — "Add to practice", every
       // picker option, the time picker — could be focused or activated.
       accessible={false}
-      snapPoints={sizing === 'large' ? LARGE_SNAP_POINTS : undefined}
+      // Below its tallest stop a sheet can only be dragged, not scrolled, and a
+      // screen reader has no drag. It gets the tallest stop at once.
+      snapPoints={
+        sizing === 'content' ? undefined : isScreenReaderOn ? snapPoints.slice(-1) : snapPoints
+      }
       enableDynamicSizing={sizing === 'content'}
       animationConfigs={animationConfigs}
       onClose={onClose}

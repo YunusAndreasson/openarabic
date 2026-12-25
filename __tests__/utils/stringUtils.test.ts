@@ -13,6 +13,7 @@ import { describe, expect, test } from '@jest/globals';
 
 import {
   capitalizeFirstLetter,
+  cleanGloss,
   formatArticleMetadata,
   formatCount,
   getAuthorDisplayName,
@@ -21,6 +22,18 @@ import {
 } from '../../utils/stringUtils';
 
 describe('stringUtils', () => {
+  test.each([
+    [' al-Jawzi, ', 'al-Jawzi'],
+    ['he said:', 'he said'],
+    ["the Prophet's family", "the Prophet's family"],
+    ['forbidden/sacred', 'forbidden/sacred'],
+    ['[18:5]', '[18:5]'],
+    [';', ';'],
+    ['', ''],
+  ])('cleanGloss(%j) keeps every mark that is part of the meaning', (gloss, shown) => {
+    expect(cleanGloss(gloss)).toBe(shown);
+  });
+
   describe('formatCount', () => {
     test.each([
       [0, '0'],

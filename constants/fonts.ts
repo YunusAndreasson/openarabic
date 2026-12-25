@@ -51,6 +51,13 @@ export const SKIA_FONT_FAMILY_MAP = {
 export type SkiaFontFamily = (typeof SKIA_FONT_FAMILY_MAP)[ArabicFontName];
 
 /**
+ * Stands in for the letters a chosen face doesn't have. Noto has every one the
+ * texts use; Amiri, Nastaliq and Madina lack the one-letter honorifics (﵁, ﵇)
+ * and drew an empty box in their place.
+ */
+export const SKIA_FALLBACK_FAMILY: SkiaFontFamily = 'Noto Sans Arabic';
+
+/**
  * Narrows a persisted font choice to a face the app can actually render.
  *
  * `settings` is rehydrated from storage with no migration step, so a name a
