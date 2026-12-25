@@ -3,9 +3,12 @@
 // (positions 3-4), sentence_words 59283-59300. Provenance, gaps and credits are
 // recorded in onboarding/2026-11/openarabic/dev/content/content.md.
 //
-// - gloss: sentence_words.english. form: sentence_words.word_form, unchanged.
+// - gloss: sentence_words.english. form: sentence_words.word_form, unchanged
+//   (59285 took its vowels on 2026-12-25, with the database).
 // - practice: the occurrence's saved dictionary entry (roots row of
-//   sentence_words.root_id). Absent for وَقَعْتُ, whose entry is malformed.
+//   sentence_words.root_id) at export. On 2026-12-25 the database moved some
+//   occurrences to their basic entry, such as كَنْزٍ to 12810. The ids here stay:
+//   a first review saved from this page finds its sentence by them.
 // - origin: root_enrichment for root_id 18276.
 // - audio: sentence_words.audio_url per occurrence; the excerpt recording joins
 //   the two sentences' Arabic recordings (article_sentences.audio_url).
@@ -39,7 +42,7 @@ export const passageFixture: BundledPassage = {
           practice: { occurrenceId: 59284, rootId: 9470, letters: 'رَأَيْتُ', meaning: 'saw' },
         },
         {
-          form: 'كتابًا',
+          form: 'كِتَابًا',
           gloss: 'a book',
           audio: require('./audio/words/w7106_02.mp3') as number,
           practice: { occurrenceId: 59285, rootId: 18274, letters: 'كِتَابًا', meaning: 'a book' },
@@ -66,6 +69,7 @@ export const passageFixture: BundledPassage = {
           form: 'وَقَعْتُ',
           gloss: 'I stumbled upon',
           audio: require('./audio/words/w7106_06.mp3') as number,
+          practice: { occurrenceId: 59289, rootId: 6351, letters: 'وَقَعَ', meaning: 'fall, happen' },
         },
         {
           form: 'عَلَى',

@@ -2,7 +2,15 @@ import { expect, jest, test } from '@jest/globals';
 import { StyleSheet, Text } from 'react-native';
 import * as paragraphs from '@/utils/skiaParagraphBuilder';
 import { mockReviewStorage } from '@/__tests__/helpers/reviewStorage';
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import { createHookTestWrapper } from '@/__tests__/helpers/hookMocks';
 import { createTestWord } from '@/__tests__/helpers/fsrsTestHelpers';
 import { FirstReviewReceipt } from '@/components/practice/FirstReviewReceipt';
@@ -48,7 +56,7 @@ jest.mock('@/services/installAttribution', () => ({ trackActivated: jest.fn() })
 async function openReviewForBook() {
   mockReviewStorage();
   const line = loadFirstPage().sentences[0]!;
-  const word = line.words.find(w => w.form === 'كتابًا')!;
+  const word = line.words.find(w => w.form === 'كِتَابًا')!;
   const entry = word.practice!;
   const root = entry.rootId as RootId;
   await startFirstReview({
@@ -89,7 +97,7 @@ async function openReviewForBook() {
   return { line, entry, root, sentence, view, reveal, queryClient };
 }
 
-test('without a GPU, revealing كتابًا wraps complete words at the measured card width', async () => {
+test('without a GPU, revealing كِتَابًا wraps complete words at the measured card width', async () => {
   const shape = jest.spyOn(paragraphs, 'buildWordParagraph');
   const { line, sentence, reveal } = await openReviewForBook();
   await fireEvent.press(reveal);
@@ -103,7 +111,9 @@ test('without a GPU, revealing كتابًا wraps complete words at the measured
   for (const width of [329, 148]) {
     await fireEvent(row, 'layout', { nativeEvent: { layout: { width } } });
     for (const { form } of line.words) {
-      const text = screen.getByText(form, { includeHiddenElements: true });
+      const text = within(screen.getByLabelText(sentence)).getByText(form, {
+        includeHiddenElements: true,
+      });
       expect(text.props.numberOfLines).toBe(1);
       expect(text.props.adjustsFontSizeToFit).toBe(true);
       expect(StyleSheet.flatten(text.props.style).maxWidth).toBe(width);
