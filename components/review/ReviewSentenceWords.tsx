@@ -13,7 +13,7 @@ import type { ReviewCard } from '@/services/firstReview';
 import type { ExampleWord } from '@/services/sentences';
 import type { ColoredSegment } from '@/types/vocabulary.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
-import { layoutSentenceWords } from '@/utils/sentenceWordLayout';
+import { layoutSentenceWords, RULE_GAP } from '@/utils/sentenceWordLayout';
 import { buildWordParagraph, measureParagraphCanvas } from '@/utils/skiaParagraphBuilder';
 
 const COLUMN_GAP = LAYOUT.SPACING.TINY + LAYOUT.SPACING.HALF_TINY;
@@ -88,6 +88,8 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
             scale,
             outerWidth: canvas.width * scale,
             height: canvas.height * scale + LAYOUT.SPACING.TINY,
+            inkTop: canvas.inkTop * scale,
+            inkFoot: canvas.inkFoot * scale,
             marginLeft: 0,
           };
         })
@@ -115,7 +117,7 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
     >
       {layout ? (
         <StillCanvas width={width} height={layout.height} revision={revision}>
-          {painted.map(({ word, paragraph, canvas, scale, height, outerWidth }, index) => {
+          {painted.map(({ word, paragraph, canvas, scale, outerWidth }, index) => {
             const box = layout.words[index];
             if (!box || !paragraph) return null;
             return (
@@ -131,7 +133,7 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
                 {word.isTarget && (
                   <Rect
                     x={box.x + UNDERLINE_INSET}
-                    y={box.y + height - UNDERLINE_HEIGHT}
+                    y={box.foot + RULE_GAP}
                     width={Math.max(0, outerWidth - 2 * UNDERLINE_INSET)}
                     height={UNDERLINE_HEIGHT}
                     color={colors.tint}

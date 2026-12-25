@@ -146,6 +146,83 @@ describe('SkiaSentenceWords', () => {
     });
   });
 
+  describe('the sentence as it is written', () => {
+    const text = (view: RenderResult, index: number) =>
+      view.getByTestId(`sentence-word-${index}`).props;
+
+    test('draws the punctuation with its word, and reads out the word alone', async () => {
+      const build = jest.spyOn(paragraphs, 'buildWordParagraph');
+      const view = await render(
+        <SkiaSentenceWords
+          words={WORDS}
+          arabic="كتاب جميل جدا؟"
+          onWordPress={jest.fn()}
+          selectedRootIds={NO_SELECTION}
+        />,
+      );
+      await layOut(view);
+
+      expect(build.mock.calls.at(-1)?.[0]).toMatchObject({ word: WORDS[2], after: '؟' });
+      expect(text(view, 2).accessibilityLabel).toBe('جدا');
+    });
+
+    test('shows a part that has no word, without making it a button', async () => {
+      const onWordPress = jest.fn();
+      const view = await render(
+        <SkiaSentenceWords
+          words={WORDS}
+          arabic="كتاب مفيد جميل جدا"
+          onWordPress={onWordPress}
+          selectedRootIds={NO_SELECTION}
+        />,
+      );
+      await layOut(view);
+
+      expect(text(view, 1)).toMatchObject({
+        accessibilityLabel: 'مفيد',
+        accessibilityRole: 'text',
+      });
+      expect(text(view, 2)).toMatchObject({
+        accessibilityLabel: 'جميل',
+        accessibilityRole: 'button',
+      });
+    });
+
+    test('keeps the colours of a sentence that has an empty word row', async () => {
+      const view = await render(
+        <SkiaSentenceWords
+          words={[WORDS[0]!, createWord(1, { word_form: '' }), WORDS[2]!]}
+          arabic="كتاب جدا"
+          selectedRootIds={NO_SELECTION}
+        />,
+      );
+      await layOut(view);
+
+      // Plain text is the fallback, and it has no grammar colours.
+      expect(view.queryByText('كتاب')).toBeNull();
+      expect(view.getByTestId('sentence-word-1').props.accessibilityLabel).toBe('جدا');
+      expect(view.queryByTestId('sentence-word-2')).toBeNull();
+    });
+
+    test('takes a new canvas for another sentence, and keeps it for a new text size', async () => {
+      const mounted = jest.fn();
+      jest.mocked(Canvas).mockImplementation(function MockCanvas() {
+        React.useEffect(() => mounted(), []);
+        return <></>;
+      });
+      const sentence = (arabic: string, words = WORDS) => (
+        <SkiaSentenceWords words={words} arabic={arabic} selectedRootIds={NO_SELECTION} />
+      );
+      const view = await render(sentence('كتاب جميل جدا'));
+      await layOut(view);
+      await layOut(view, 80);
+      expect(mounted).toHaveBeenCalledTimes(1);
+
+      await view.rerender(sentence('كتاب', [WORDS[0]!]));
+      expect(mounted).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('the word whose tooltip is open', () => {
     // The canvas renders nothing under the reset Skia mock; pass its children
     // through so the per-word groups are recorded.
@@ -395,6 +472,18 @@ describe('SkiaSentenceWords', () => {
 
       expect(screen.getByText('كتاب')).toBeTruthy();
       expect(screen.getByText('جدا')).toBeTruthy();
+    });
+
+    test('keeps the punctuation of the sentence', async () => {
+      const view = await render(
+        <SkiaSentenceWords
+          words={WORDS}
+          arabic="﴿كتاب جميل﴾ جدا."
+          selectedRootIds={NO_SELECTION}
+        />,
+      );
+
+      for (const text of ['﴿كتاب', 'جميل﴾', 'جدا.']) expect(view.getByText(text)).toBeTruthy();
     });
 
     test('keeps the whole inflected form on one line at its intrinsic width', async () => {

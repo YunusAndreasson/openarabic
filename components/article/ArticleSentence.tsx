@@ -103,10 +103,11 @@ const ArticleSentenceInternal = function ArticleSentence({
     <View style={[styles.container, containerStyle]}>
       {sentence.english && <ThemedText style={englishTextStyle}>{sentence.english}</ThemedText>}
 
-      {words.length ? (
+      {(words.length > 0 || sentence.arabic) && (
         <View style={styles.arabic}>
           <SkiaSentenceWords
             words={words}
+            arabic={sentence.arabic}
             onWordPress={onWordPress}
             onWordLongPress={onWordLongPress}
             highlightFirstWord={highlightFirstWord}
@@ -115,10 +116,6 @@ const ArticleSentenceInternal = function ArticleSentence({
             selectedRootIds={selectedRootIds}
           />
         </View>
-      ) : (
-        <ThemedText type="arabic" style={styles.plainArabic}>
-          {sentence.arabic}
-        </ThemedText>
       )}
     </View>
   );
@@ -139,7 +136,6 @@ const styles = StyleSheet.create({
     marginVertical: 0,
     overflow: 'visible',
   },
-  plainArabic: { paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING },
   englishText: {
     fontFamily: FONTS.ENGLISH,
     // Over twice the gap to its own Arabic below, so a pair reads as one thing.

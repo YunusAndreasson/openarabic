@@ -15,9 +15,6 @@ const STRUT_HEIGHT_MULTIPLIER = 1.8;
 /** Layout width for single words — wide enough that nothing ever wraps. */
 export const PARAGRAPH_LAYOUT_WIDTH = 2000;
 
-/** Subtle letter spacing for improved Arabic readability (0.15px) */
-const ARABIC_LETTER_SPACING = 0.15;
-
 const makeParagraphStyle = (
   fontFamily: SkiaFontFamily,
   fontSize: number,
@@ -40,7 +37,6 @@ interface ParagraphBaseConfig {
   fontManager?: SkTypefaceFontProvider | null;
   textDirection?: TextDirection;
   maxWidth?: number;
-  letterSpacing?: number;
 }
 
 export interface ParagraphConfig extends ParagraphBaseConfig {
@@ -60,7 +56,6 @@ const buildParagraphFromSegments = (
     fontManager,
     textDirection = TextDirection.RTL,
     maxWidth = PARAGRAPH_LAYOUT_WIDTH,
-    letterSpacing = ARABIC_LETTER_SPACING,
   }: ParagraphBaseConfig,
 ): SkParagraph | null => {
   try {
@@ -74,7 +69,8 @@ const buildParagraphFromSegments = (
         color: Skia.Color(segment.color),
         fontFamilies: [fontFamily, SKIA_FALLBACK_FAMILY],
         fontSize,
-        letterSpacing,
+        // Never spaced: any spacing takes a face's joined marks apart, such as
+        // the kasra Scheherazade sets under a shadda.
       });
       builder.addText(segment.text);
       builder.pop();
@@ -93,16 +89,19 @@ const buildParagraphFromSegments = (
   }
 };
 
-/** How far a word's glyphs paint outside its text advance box, in px. */
-export interface InkOverhang {
+/** Where a word's glyphs paint, against its text advance box, in px. */
+interface Ink {
   /** Ink extending left of the advance box (0 when the glyphs stay inside). */
   left: number;
   /** Ink extending right of the advance box (0 when the glyphs stay inside). */
   right: number;
+  /** The highest and the lowest ink, from the top of the paragraph. */
+  top: number;
+  bottom: number;
 }
 
 /**
- * Measures the exact horizontal ink bleed of a laid-out single-line paragraph.
+ * Measures where a laid-out single-line paragraph really paints.
  *
  * Calligraphic Arabic faces paint well beyond their glyph advances, so a canvas
  * sized to the advance alone clips the edge glyphs. `getPath` renders the line
@@ -117,7 +116,7 @@ export interface InkOverhang {
  * @param paragraph A paragraph already laid out at `layoutWidth`
  * @param layoutWidth The width passed to `paragraph.layout()`
  */
-const measureInkOverhang = (paragraph: SkParagraph, layoutWidth: number): InkOverhang | null => {
+const measureInk = (paragraph: SkParagraph, layoutWidth: number): Ink | null => {
   try {
     const path = paragraph.getPath(0);
     if (!path) {
@@ -138,6 +137,8 @@ const measureInkOverhang = (paragraph: SkParagraph, layoutWidth: number): InkOve
     return {
       left: Math.max(0, layoutWidth - advance - ink.x),
       right: Math.max(0, ink.x + ink.width - layoutWidth),
+      top: ink.y,
+      bottom: ink.y + ink.height,
     };
   } catch {
     return null;
@@ -145,43 +146,29 @@ const measureInkOverhang = (paragraph: SkParagraph, layoutWidth: number): InkOve
 };
 
 /**
- * Vertical paint reserve around the line box, in em (fraction of font size).
+ * Room around the line box, in em (fraction of font size).
  *
  * `forceStrutHeight` pins the line box to `STRUT_HEIGHT_MULTIPLIER` em whatever
- * face is selected, but a face's glyphs do not agree to live inside it. Measured
- * against real corpus articles (`paragraph.getPath(0).computeTightBounds()` vs
- * `getHeight()`), the ink runs past the *bottom* of that box in four of the five
- * bundled faces — up to 0.30em for Scheherazade — while none of them reach its
- * top. Reserving space above and below lets the glyphs paint in full.
+ * face is selected, but a face's glyphs do not agree to live inside it. This is
+ * what 98 of 100 words need, measured on every word form of the texts
+ * (2026-12-25), so a line of ordinary words has the same height as the next.
  *
- * Per family and in em, for two reasons. In em because the old reserve was a
- * flat 8px above and 6px below: ample at the 13px floor and not nearly enough at
- * the 44px ceiling, so turning the reading size up quietly sliced the tails off
- * ن ج ي. Per family because a single reserve big enough for Scheherazade would
- * spend ~13px of dead leading a line on Noto Sans, which is the default face and
- * needs almost none.
+ * No reserve holds them all: a shadda over a kaf stands 0.5em above the box in
+ * Madina, and Nastaliq climbs up to 1.1em. The rest is measured per word
+ * (`inkTop`, `inkFoot`), and the line it stands on makes room for it.
  *
- * Deliberately NOT a per-word measurement, unlike the horizontal ink bleed: the
- * words of a sentence are laid out in a centred row, so a per-word height would
- * shift each word's baseline by half its own overhang. These are constant for a
- * given (family, size), which keeps every baseline in a line identical.
- *
- * Values are the measured maxima plus roughly 0.09em of headroom for glyph
- * combinations the corpus sample did not contain.
+ * In em, or turning the reading size up would cut the tails off ن ج ي. Per
+ * family, because room enough for Nastaliq is dead leading in Noto Sans.
  *
  * Keyed by `SkiaFontFamily`, so the table is total over the faces the app ships
- * and there is no default row to fall through to. As an open `Record<string,
- * …>` a family name that drifted out of step with `SKIA_FONT_FAMILY_MAP` landed
- * on a flat 0.4em bottom reserve — the Scheherazade figure — which on the
- * default face is ~13px of dead leading per line, silently, with the layout
- * still looking plausible.
+ * and there is no default row to fall through to.
  */
 const VERTICAL_INK_EM: Record<SkiaFontFamily, { top: number; bottom: number }> = {
-  'Noto Sans Arabic': { top: 0.2, bottom: 0.12 },
-  'Digital Khatt New Madina': { top: 0.2, bottom: 0.3 },
-  Amiri: { top: 0.2, bottom: 0.36 },
-  'Scheherazade New': { top: 0.2, bottom: 0.4 },
-  'Noto Nastaliq Urdu': { top: 0.2, bottom: 0.32 },
+  'Noto Sans Arabic': { top: 0.1, bottom: 0 },
+  'Digital Khatt New Madina': { top: 0.2, bottom: 0.1 },
+  Amiri: { top: 0.15, bottom: 0.05 },
+  'Scheherazade New': { top: 0.1, bottom: 0.1 },
+  'Noto Nastaliq Urdu': { top: 0.6, bottom: 0.3 },
 };
 
 /**
@@ -190,7 +177,7 @@ const VERTICAL_INK_EM: Record<SkiaFontFamily, { top: number; bottom: number }> =
  * reserve the canvas clips edge glyphs and the paragraph can force-break
  * the word onto a hidden second line.
  *
- * Only used when the real bleed cannot be measured — see `measureInkOverhang`,
+ * Only used when the real bleed cannot be measured — see `measureInk`,
  * whose measurement supersedes these estimates whenever it returns one.
  */
 const INK_BLEED_EM: Record<SkiaFontFamily, number> = {
@@ -215,8 +202,9 @@ export interface ParagraphCanvasMetrics {
   inkRight: number;
   /** y to paint the paragraph at: the diacritic headroom above the line box. */
   paintY: number;
-  /** Paint-only reserve below the line box, where the descenders run. */
-  inkBottom: number;
+  /** The highest and the lowest ink, from the top of the canvas. It can lie outside. */
+  inkTop: number;
+  inkFoot: number;
 }
 
 /**
@@ -233,11 +221,18 @@ export const measureParagraphCanvas = (
     fontSize,
     fontFamily,
     bottomGap = 0,
-  }: { fontSize: number; fontFamily: SkiaFontFamily; bottomGap?: number },
+    fitInk = false,
+  }: {
+    fontSize: number;
+    fontFamily: SkiaFontFamily;
+    bottomGap?: number;
+    /** Grow the canvas round a word that paints outside the usual room. */
+    fitInk?: boolean;
+  },
 ): ParagraphCanvasMetrics => {
   const vertical = VERTICAL_INK_EM[fontFamily];
-  const paintY = Math.ceil(fontSize * vertical.top);
-  const inkBottom = Math.ceil(fontSize * vertical.bottom);
+  let paintY = Math.ceil(fontSize * vertical.top);
+  let inkBottom = Math.ceil(fontSize * vertical.bottom);
 
   // Nothing shaped yet (the font manager loads once per session). Reserve the
   // line the word is about to occupy rather than a flat 60x40, which held the
@@ -247,29 +242,67 @@ export const measureParagraphCanvas = (
   if (!paragraph) {
     const height = Math.ceil(fontSize * STRUT_HEIGHT_MULTIPLIER) + paintY + inkBottom + bottomGap;
     const width = Math.ceil(fontSize * 3);
-    return { width, height, layoutWidth: width, inkLeft: 0, inkRight: 0, paintY, inkBottom };
+    return {
+      width,
+      height,
+      layoutWidth: width,
+      inkLeft: 0,
+      inkRight: 0,
+      paintY,
+      inkTop: 0,
+      inkFoot: height - bottomGap,
+    };
   }
 
   // Real painted extent where the native module can report it, per-family
   // estimate everywhere else.
-  const overhang = measureInkOverhang(paragraph, PARAGRAPH_LAYOUT_WIDTH);
+  const ink = measureInk(paragraph, PARAGRAPH_LAYOUT_WIDTH);
   const estimate = Math.ceil(fontSize * INK_BLEED_EM[fontFamily]);
-  const inkLeft = overhang ? Math.ceil(overhang.left) : estimate;
-  const inkRight = overhang ? Math.ceil(overhang.right) : estimate;
+  const inkLeft = ink ? Math.ceil(ink.left) : estimate;
+  const inkRight = ink ? Math.ceil(ink.right) : estimate;
 
   // Right-aligned RTL text hugs the layout right edge, so the left reserve
   // has to widen the layout box itself while the right reserve only widens
   // the canvas around it.
   const layoutWidth = Math.ceil(paragraph.getMaxIntrinsicWidth()) + inkLeft;
 
+  const lineHeight = Math.ceil(paragraph.getHeight());
+  if (fitInk && ink) {
+    paintY = Math.max(paintY, Math.ceil(-ink.top));
+    inkBottom = Math.max(inkBottom, Math.ceil(ink.bottom) - lineHeight);
+  }
+
   return {
     width: layoutWidth + inkRight,
-    height: Math.ceil(paragraph.getHeight()) + paintY + inkBottom + bottomGap,
+    height: lineHeight + paintY + inkBottom + bottomGap,
     layoutWidth,
     inkLeft,
     inkRight,
     paintY,
-    inkBottom,
+    inkTop: ink ? paintY + ink.top : 0,
+    inkFoot: paintY + (ink ? ink.bottom : lineHeight + inkBottom),
+  };
+};
+
+/**
+ * How wide the punctuation drawn with a word is, on its left and on its right.
+ *
+ * @param paragraph A paragraph already laid out at `PARAGRAPH_LAYOUT_WIDTH`
+ */
+export const measureSides = (
+  paragraph: SkParagraph | null,
+  before: number,
+  text: number,
+  after: number,
+): { left: number; right: number } => {
+  if (!paragraph || before + after === 0) return { left: 0, right: 0 };
+  const boxes = paragraph.getRectsForRange(before, before + text);
+  if (boxes.length === 0) return { left: 0, right: 0 };
+  const left = Math.min(...boxes.map(box => box.x));
+  const right = Math.max(...boxes.map(box => box.x + box.width));
+  return {
+    left: Math.max(0, left - (PARAGRAPH_LAYOUT_WIDTH - paragraph.getMaxIntrinsicWidth())),
+    right: Math.max(0, PARAGRAPH_LAYOUT_WIDTH - right),
   };
 };
 
@@ -310,6 +343,9 @@ export const hasGrammarColour = (
 
 interface WordParagraphConfig {
   word: { word_form: string; coloredSegments?: ParagraphConfig['segments'] };
+  /** Punctuation drawn with the word, in the plain colour. */
+  before?: string;
+  after?: string;
   colors: WordParagraphColors;
   /** The single run's colour when the word carries no grammar colour. Defaults to `arabicText`. */
   plainColor?: string;
@@ -331,6 +367,8 @@ interface WordParagraphConfig {
  */
 export const buildWordParagraph = ({
   word,
+  before = '',
+  after = '',
   colors,
   plainColor = colors.arabicText,
   fontSize,
@@ -345,18 +383,21 @@ export const buildWordParagraph = ({
 
   if (hasGrammarColour(segments, colors)) {
     return buildColoredParagraph({
-      segments,
+      segments: [
+        { text: before, color: plainColor },
+        ...segments,
+        { text: after, color: plainColor },
+      ].filter(segment => segment.text),
       fontSize,
       fontFamily,
       fontManager,
       textDirection: TextDirection.RTL,
       maxWidth: PARAGRAPH_LAYOUT_WIDTH,
-      letterSpacing: 0,
     });
   }
 
   return buildSimpleParagraph({
-    text: word.word_form,
+    text: before + word.word_form + after,
     fontSize,
     color: plainColor,
     fontFamily,

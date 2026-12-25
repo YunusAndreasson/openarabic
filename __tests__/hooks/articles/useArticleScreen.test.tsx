@@ -714,6 +714,40 @@ describe('useArticleScreen Hook', () => {
       );
     });
 
+    test('a text that was read to its end opens at the start', async () => {
+      const scrollToIndex = jest.fn();
+      const openAt = async (initialLastSentenceRead: number) => {
+        jest.mocked(useReadingProgress).mockReturnValue({
+          updateProgress: mockUpdateProgress,
+          scheduleProgressUpdate: mockUpdateProgress,
+          isInitialProgressReady: true,
+          initialLastSentenceRead,
+          hadExistingProgressOnMount: true,
+        } as any);
+        const { result, unmount } = await renderHook(() =>
+          useArticleScreen({ id: '1', showToast: mockShowToast }),
+        );
+        await act(() => {
+          result.current.scrollViewRef.current = { scrollToIndex } as any;
+          result.current.handleFlashListLoad();
+        });
+        await act(() => {
+          jest.advanceTimersToNextFrame();
+          jest.advanceTimersToNextFrame();
+        });
+        const last = result.current.sortedSentences.length - 1;
+        await unmount();
+        return last;
+      };
+
+      const last = await openAt(5);
+      expect(scrollToIndex).toHaveBeenCalledTimes(1);
+      await openAt(last);
+
+      expect(scrollToIndex).toHaveBeenCalledTimes(1);
+      expect(mockShowToast).toHaveBeenCalledTimes(1);
+    });
+
     test('a restored article records progress again once its sentence has scrolled away', async () => {
       jest.mocked(useReadingProgress).mockReturnValue({
         updateProgress: mockUpdateProgress,

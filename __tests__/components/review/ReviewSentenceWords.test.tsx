@@ -50,7 +50,9 @@ test.each([
         getPath: () => ({
           computeTightBounds: () => ({
             x: paragraphs.PARAGRAPH_LAYOUT_WIDTH - glyphWidth - leftInk,
+            y: 0,
             width: glyphWidth + leftInk + rightInk,
+            height: fontSize * 2,
           }),
         }),
       } as unknown as SkParagraph;
@@ -85,7 +87,7 @@ test('draws once when the layout only adds the fraction to a known width', async
   jest.spyOn(paragraphs, 'buildWordParagraph').mockReturnValue({
     getMaxIntrinsicWidth: () => 40,
     getHeight: () => 40,
-    getPath: () => ({ computeTightBounds: () => ({ x: 0, width: 40 }) }),
+    getPath: () => ({ computeTightBounds: () => ({ x: 0, y: 0, width: 40, height: 40 }) }),
   } as unknown as SkParagraph);
   const view = await render(<ReviewSentenceWords sentence="كتب" />);
   const layout = async (width: number) => {

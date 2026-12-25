@@ -135,6 +135,27 @@ describe('buildWordParagraph', () => {
     expect(runs).toEqual([{ color: '#8fb397', text: 'فَإِذَا' }]);
   });
 
+  test('draws the punctuation round a word in the plain colour, not in a grammar colour', () => {
+    const runs = recordRuns();
+
+    buildWordParagraph({
+      word: word({
+        word_form: 'فَإِذَا',
+        coloredSegments: [{ text: 'فَإِذَا', color: '#8fb397' }],
+      }),
+      before: '﴿',
+      after: '؟',
+      colors: COLORS,
+      ...FONTS,
+    });
+
+    expect(runs).toEqual([
+      { color: '#1a1a1a', text: '﴿' },
+      { color: '#8fb397', text: 'فَإِذَا' },
+      { color: '#1a1a1a', text: '؟' },
+    ]);
+  });
+
   test('an empty word builds no paragraph rather than an invisible one', () => {
     recordRuns();
 

@@ -25,6 +25,7 @@ const createMockParagraph = () => ({
   getMinIntrinsicWidth: () => 80,
   getMaxIntrinsicWidth: () => 85, // Slightly wider for accurate measurement
   layout: () => {},
+  getRectsForRange: () => [],
   // Null keeps callers on their estimate-based fallback, so canvas geometry in
   // tests stays deterministic instead of depending on mocked glyph outlines.
   getPath: () => null,

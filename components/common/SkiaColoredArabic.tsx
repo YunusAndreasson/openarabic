@@ -83,7 +83,7 @@ const SkiaColoredArabicInternal = function SkiaColoredArabic({
   );
 
   const canvas = useMemo(
-    () => measureParagraphCanvas(paragraph, { fontSize, fontFamily }),
+    () => measureParagraphCanvas(paragraph, { fontSize, fontFamily, fitInk: true }),
     [paragraph, fontSize, fontFamily],
   );
 

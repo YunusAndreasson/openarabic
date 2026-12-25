@@ -4,17 +4,14 @@ import type { SkiaFontFamily } from '@/constants/fonts';
 import { LAYOUT } from '@/constants/layout';
 import { measureParagraphCanvas, type ParagraphCanvasMetrics } from '@/utils/skiaParagraphBuilder';
 
-/**
- * Clear space between the deepest descender and the marker rule.
- *
- * Sits below the descender reserve `measureParagraphCanvas` returns, so the rule
- * clears the real ink rather than the line box — which is why it used to cross
- * the tails on every face but Noto Sans.
- *
- * Arabic descends a long way below the baseline (ن, ج, ي), and a rule drawn
- * flush against that tail crowds the harf and hurts legibility.
- */
+/** Room at the foot of a word's box for the rule under a saved word. */
 export const MARKER_UNDERLINE_GAP = 6;
+
+/** Clear space between a line's lowest ink and the rule under one of its words. */
+export const RULE_GAP = 3;
+
+/** What a line keeps free under its ink: that space, and the rule itself. */
+const RULE_ROOM = RULE_GAP + LAYOUT.BORDER.WIDTH.FOCUSED;
 
 /** Horizontal padding of a word's box, either side of its glyphs. */
 export const WORD_PADDING = LAYOUT.SPACING.MICRO;
@@ -77,6 +74,8 @@ export interface PlacedWord {
   x: number;
   /** Top edge of the word's box. */
   y: number;
+  /** The lowest ink on the word's line, so the rules under a line are level. */
+  foot: number;
 }
 
 export interface SentenceLayout {
@@ -94,9 +93,13 @@ export interface SentenceLayout {
  * first on its line: a word wider than the line keeps a line of its own and
  * overflows to the left, as Yoga lets it. Words are centred vertically on their
  * line.
+ *
+ * Lines are evenly spaced until the ink of one would run into the line above it
+ * or out of the block. Then the line moves down by what is missing.
  */
 export const layoutSentenceWords = (
-  words: readonly Pick<SentenceWordMetrics, 'outerWidth' | 'height' | 'marginLeft'>[],
+  words: readonly (Pick<SentenceWordMetrics, 'outerWidth' | 'height' | 'marginLeft'> &
+    Partial<Pick<SentenceWordMetrics, 'inkTop' | 'inkFoot'>>)[],
   availableWidth: number,
   gap: number = SENTENCE_WORD_GAP,
   { rowGap = gap, centered = false } = {},
@@ -120,24 +123,31 @@ export const layoutSentenceWords = (
     lines.push({ indices: line, width: lineWidth });
   }
 
-  const placed: PlacedWord[] = words.map(() => ({ x: 0, y: 0 }));
+  const placed: PlacedWord[] = words.map(() => ({ x: 0, y: 0, foot: 0 }));
   let top = 0;
+  let inkAbove = 0;
+  let height = 0;
 
-  lines.forEach(({ indices, width }, lineIndex) => {
+  for (const { indices, width } of lines) {
     const lineHeight = Math.max(...indices.map(index => words[index]?.height ?? 0));
+    const inset = (index: number) => (lineHeight - (words[index]?.height ?? 0)) / 2;
+    const highest = Math.min(...indices.map(index => inset(index) + (words[index]?.inkTop ?? 0)));
+    top = Math.max(top, inkAbove - highest);
+    const foot =
+      top + Math.max(...indices.map(index => inset(index) + (words[index]?.inkFoot ?? 0)));
+
     let right = centered ? (availableWidth + width) / 2 : availableWidth;
     for (const index of indices) {
       const word = words[index];
       if (!word) continue;
       const outerLeft = right - word.outerWidth;
-      placed[index] = {
-        x: outerLeft + word.marginLeft,
-        y: top + (lineHeight - word.height) / 2,
-      };
+      placed[index] = { x: outerLeft + word.marginLeft, y: top + inset(index), foot };
       right = outerLeft - gap;
     }
-    top += lineHeight + (lineIndex < lines.length - 1 ? rowGap : 0);
-  });
+    inkAbove = foot + RULE_ROOM;
+    height = Math.max(top + lineHeight, inkAbove);
+    top += lineHeight + rowGap;
+  }
 
-  return { words: placed, height: top };
+  return { words: placed, height };
 };

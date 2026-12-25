@@ -2,7 +2,7 @@ import type { FlashListRef, ViewToken } from '@shopify/flash-list';
 import { FlashList } from '@shopify/flash-list';
 import { memo, type ReactElement, type RefObject } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -113,6 +113,7 @@ const ArticleContentInternal = function ArticleContent({
 
   // React Compiler auto-memoizes
   const { width: windowWidth, crowded } = useTextLayout();
+  const { height: windowHeight } = useWindowDimensions();
   const headerHeight = calculateHeaderHeight(insets.top, windowWidth);
 
   // High-performance scroll handler - runs on UI thread (no cross-thread calls)
@@ -180,6 +181,9 @@ const ArticleContentInternal = function ArticleContent({
               data={sortedSentences}
               renderItem={renderSentenceItem}
               keyExtractor={sentenceKeyExtractor}
+              // A sentence's canvas is blank until its first frame, so draw it
+              // a screen before it is read.
+              drawDistance={windowHeight}
               contentContainerStyle={contentContainerStyle}
               ListHeaderComponent={headerComponent}
               ListFooterComponent={footerComponent}

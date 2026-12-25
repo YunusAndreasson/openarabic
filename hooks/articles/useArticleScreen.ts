@@ -200,9 +200,13 @@ export function useArticleScreen({
     setIsFlashListReady(true);
   }, []);
 
-  const restoringPosition =
-    targetSentenceId != null ||
-    (!disableAutoScroll && hadExistingProgressOnMount && initialLastSentenceRead > 0);
+  // A text read to its end opens at the start: there is nothing left to resume.
+  const canResume =
+    !disableAutoScroll &&
+    hadExistingProgressOnMount &&
+    initialLastSentenceRead > 0 &&
+    initialLastSentenceRead < sortedSentences.length - 1;
+  const restoringPosition = targetSentenceId != null || canResume;
 
   // Handle viewable items changed to track current sentence
   const handleViewableItemsChanged = useCallback(
@@ -256,8 +260,6 @@ export function useArticleScreen({
   useEffect(() => {
     const totalSentences = sortedSentences?.length ?? 0;
     const requestedIndex = sortedSentences.findIndex(sentence => sentence.id === targetSentenceId);
-    const canResume =
-      !disableAutoScroll && hadExistingProgressOnMount && initialLastSentenceRead > 0;
 
     if (
       !hasScrolledToPositionRef.current &&
@@ -336,9 +338,8 @@ export function useArticleScreen({
     isLoadingArticle,
     article,
     sortedSentences,
-    disableAutoScroll,
+    canResume,
     targetSentenceId,
-    hadExistingProgressOnMount,
     initialLastSentenceRead,
     showToast,
     readerTopClearance,

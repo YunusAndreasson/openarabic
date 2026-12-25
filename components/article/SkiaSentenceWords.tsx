@@ -49,10 +49,12 @@ import type { RootId } from '@/types/branded.types';
 import type { SentenceWord } from '@/types/vocabulary.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
 import { isInkTint } from '@/utils/colorUtils';
-import { buildWordParagraph } from '@/utils/skiaParagraphBuilder';
+import { buildWordParagraph, measureSides } from '@/utils/skiaParagraphBuilder';
+import { sentencePieces } from '@/utils/sentencePieces';
 import {
   layoutSentenceWords,
   measureSentenceWord,
+  RULE_GAP,
   WORD_PADDING,
   type SentenceWordMetrics,
 } from '@/utils/sentenceWordLayout';
@@ -80,6 +82,8 @@ const getActiveWordLayer = () => {
 
 export interface SkiaSentenceWordsProps {
   words: SentenceWord[];
+  /** The sentence as it is written. It gives the words their punctuation and order. */
+  arabic?: string;
   /** Tap: open the word's tooltip, anchored on the frame passed. */
   onWordPress?: (word: SentenceWord, layout: LayoutRectangle) => void;
   /** Long-press: instant save to practice (toggle) */
@@ -144,6 +148,7 @@ const getMarkerColor = (height: number, colors: ThemeColors): string =>
  */
 const SentenceWordsInternal = function SkiaSentenceWords({
   words,
+  arabic = '',
   onWordPress,
   onWordLongPress,
   highlightFirstWord = false,
@@ -227,29 +232,42 @@ const SentenceWordsInternal = function SkiaSentenceWords({
     );
   }, [highlightFirstWord, markerPulse]);
 
-  const markerHeights = words.map((word, index) =>
-    getMarkerHeight(
-      highlightFirstWord && index === 0,
-      highlightRootId != null && word.root_id === highlightRootId,
-      selectedRootIds.has(word.root_id),
-    ),
+  const pieces = sentencePieces(words, arabic);
+  const firstWord = pieces.findIndex(piece => piece.word);
+  const markerHeights = pieces.map(({ word }, index) =>
+    word
+      ? getMarkerHeight(
+          highlightFirstWord && index === firstWord,
+          highlightRootId != null && word.root_id === highlightRootId,
+          selectedRootIds.has(word.root_id),
+        )
+      : 0,
   );
 
   // Paragraphs are built and measured together, from fresh: the ink overhang is
   // measured on the paragraph as laid out at `PARAGRAPH_LAYOUT_WIDTH`, and the
   // canvas lays it out again at its own width when it draws.
   // Until the block has a width there is no canvas or hit target to draw.
-  const wordsToPaint = gpuAvailable && fontManager && availableWidth !== null ? words : [];
-  const paintedWords = wordsToPaint.map(word => {
+  const piecesToPaint = gpuAvailable && fontManager && availableWidth !== null ? pieces : [];
+  const paintedWords = piecesToPaint.map(({ position, word, text, before, after }) => {
     const shape = (size: number) => {
       const paragraph = buildWordParagraph({
-        word,
+        word: word ?? { word_form: text },
+        before,
+        after,
         colors,
         fontSize: size,
         fontFamily,
         fontManager,
       });
-      return { word, paragraph, metrics: measureSentenceWord(paragraph, size, fontFamily) };
+      return {
+        position,
+        word,
+        text,
+        paragraph,
+        metrics: measureSentenceWord(paragraph, size, fontFamily),
+        sides: measureSides(paragraph, before.length, text.length, after.length),
+      };
     };
     const shaped = shape(fontSize);
     // Keep a long vocalised word intact on a narrow window at large type.
@@ -264,12 +282,14 @@ const SentenceWordsInternal = function SkiaSentenceWords({
   if (!gpuAvailable || !fontManager || paintedWords.some(({ paragraph }) => !paragraph)) {
     return (
       <View style={[styles.wordsContainer, styles.fallbackRow]}>
-        {words.map((word, index) => {
+        {pieces.map(({ position, word, text, before, after }, index) => {
           const markerHeight = markerHeights[index] ?? 0;
           return (
             <WordTarget
-              key={`word-${word.position}`}
+              key={`word-${position}`}
+              position={position}
               word={word}
+              text={text}
               onWordPress={onWordPress}
               onWordLongPress={onWordLongPress}
               style={styles.fallbackWord}
@@ -280,7 +300,7 @@ const SentenceWordsInternal = function SkiaSentenceWords({
                 adjustsFontSizeToFit
                 style={{ color: colors.arabicText }}
               >
-                {word.word_form}
+                {before + text + after}
               </ThemedText>
               {markerHeight > 0 && (
                 <View
@@ -332,7 +352,11 @@ const SentenceWordsInternal = function SkiaSentenceWords({
         style={{ height: blockHeight }}
       >
         {layout && (
+          // The list hands this row to another sentence as it scrolls. A canvas
+          // keeps its last picture until the next one is drawn, stretched to its
+          // new size, so each sentence takes a canvas of its own.
           <Canvas
+            key={arabic}
             style={{
               position: 'absolute',
               top: 0,
@@ -343,27 +367,33 @@ const SentenceWordsInternal = function SkiaSentenceWords({
             pointerEvents="none"
           >
             <Group transform={[{ translateX: -paintLeft }]}>
-              {paintedWords.map(({ word, paragraph, metrics }, index) => (
+              {paintedWords.map(({ position, word, paragraph, metrics, sides }, index) => (
                 <SentenceWordPaint
-                  key={`word-${word.position}`}
+                  key={`word-${position}`}
                   paragraph={paragraph}
                   metrics={metrics}
+                  sides={sides}
                   x={boxes[index]?.x ?? 0}
                   y={boxes[index]?.y ?? 0}
-                  dimmed={word.id === activeWordId}
+                  markerY={(layout.words[index]?.foot ?? 0) + RULE_GAP}
+                  dimmed={word?.id === activeWordId}
                   markerHeight={markerHeights[index] ?? 0}
                   markerColor={getMarkerColor(markerHeights[index] ?? 0, colors)}
-                  markerOpacity={highlightFirstWord && index === 0 ? markerPulse : undefined}
+                  markerOpacity={
+                    highlightFirstWord && index === firstWord ? markerPulse : undefined
+                  }
                 />
               ))}
             </Group>
           </Canvas>
         )}
         {layout &&
-          paintedWords.map(({ word, metrics }, index) => (
+          paintedWords.map(({ position, word, text, metrics }, index) => (
             <WordTarget
-              key={`word-${word.position}`}
+              key={`word-${position}`}
+              position={position}
               word={word}
+              text={text}
               onWordPress={onWordPress}
               onWordLongPress={onWordLongPress}
               style={{
@@ -386,6 +416,9 @@ interface SentenceWordPaintProps {
   /** Top-left of the word's box in the canvas. */
   x: number;
   y: number;
+  /** How wide the punctuation on either side is: the marker is the word's alone. */
+  sides: { left: number; right: number };
+  markerY: number;
   /** The word's tooltip is open. */
   dimmed: boolean;
   markerHeight: number;
@@ -396,15 +429,17 @@ interface SentenceWordPaintProps {
 
 /**
  * One word inside the sentence canvas: its paragraph, dimmed while its tooltip
- * is open, and its marker rule at the foot of its box. The rule spans the glyph
- * advance (the box less its padding and ink reserves) and is withheld until
- * there is a word to mark.
+ * is open, and its marker rule under its line. The rule spans the word's glyph
+ * advance (the box less its padding, ink reserves and punctuation) and is
+ * withheld until there is a word to mark.
  */
 function SentenceWordPaint({
   paragraph,
   metrics,
+  sides,
   x,
   y,
+  markerY,
   dimmed,
   markerHeight,
   markerColor,
@@ -427,9 +462,9 @@ function SentenceWordPaint({
       </Group>
       {markerHeight > 0 && (
         <Rect
-          x={glyphLeft + metrics.inkLeft}
-          y={y + metrics.height - markerHeight}
-          width={metrics.width - metrics.inkLeft - metrics.inkRight}
+          x={glyphLeft + metrics.inkLeft + sides.left}
+          y={markerY}
+          width={metrics.width - metrics.inkLeft - metrics.inkRight - sides.left - sides.right}
           height={markerHeight}
           color={markerColor}
           opacity={markerOpacity ?? LAYOUT.OPACITY.FULL}
@@ -440,7 +475,11 @@ function SentenceWordPaint({
 }
 
 interface WordTargetProps {
-  word: SentenceWord;
+  /** Place in the sentence. */
+  position: number;
+  /** Missing for text that has no word: it is read out, and takes no press. */
+  word?: SentenceWord;
+  text: string;
   onWordPress?: (word: SentenceWord, layout: LayoutRectangle) => void;
   onWordLongPress?: (word: SentenceWord, layout?: LayoutRectangle) => void;
   style: StyleProp<ViewStyle>;
@@ -459,18 +498,27 @@ interface WordTargetProps {
  * action (VoiceOver's actions rotor, TalkBack's long-press), since
  * press-and-hold is not something a screen-reader user can aim at a word.
  */
-function WordTarget({ word, onWordPress, onWordLongPress, style, children }: WordTargetProps) {
+function WordTarget({
+  position,
+  word,
+  text,
+  onWordPress,
+  onWordLongPress,
+  style,
+  children,
+}: WordTargetProps) {
   // Measured fresh on every press, on the box itself: the tooltip anchors on it.
   const pressableRef = useRef<ComponentRef<typeof View>>(null);
   const targets = useContext(ArticleWordTargets);
+  const wordId = word?.id;
   useEffect(() => {
     const node = pressableRef.current;
-    if (!targets || !node) return;
-    targets.set(word.id, node);
+    if (!targets || !node || wordId === undefined) return;
+    targets.set(wordId, node);
     return () => {
-      if (targets.get(word.id) === node) targets.delete(word.id);
+      if (targets.get(wordId) === node) targets.delete(wordId);
     };
-  }, [targets, word.id]);
+  }, [targets, wordId]);
   // Async measurement callbacks must not fire into an unmounted word.
   const isMountedRef = useRef(true);
   useEffect(() => {
@@ -480,13 +528,13 @@ function WordTarget({ word, onWordPress, onWordLongPress, style, children }: Wor
     };
   }, []);
 
-  const testID = `sentence-word-${word.position}`;
+  const testID = `sentence-word-${position}`;
   const accessibilityProps = {
-    accessibilityLabel: word.word_form,
+    accessibilityLabel: text,
     accessibilityLanguage: 'ar',
   } as const;
 
-  if (!onWordPress && !onWordLongPress) {
+  if (!word || (!onWordPress && !onWordLongPress)) {
     return (
       <View
         style={style}
