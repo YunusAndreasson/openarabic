@@ -9,7 +9,7 @@ import { ArticleNotFoundError, type Article } from '@/types/articles.types';
 import type { ArticleId } from '@/types/branded.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
 import type { SentenceWord, StudyWord } from '@/types/vocabulary.types';
-import { computeColoredSegments } from '@/utils/arabicWordAnalysis';
+import { computeColoredSegments } from '@/utils/arabicGrammar/coloring';
 
 const EMPTY_STUDY_WORDS: StudyWord[] = [];
 

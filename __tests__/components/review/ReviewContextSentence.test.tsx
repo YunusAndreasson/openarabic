@@ -75,8 +75,8 @@ function makeExample(overrides: Partial<WordExample> = {}): WordExample {
         rootId: 42,
         isTarget: true,
         coloredSegments: [
-          { text: 'ال', color: DEFINITE_ARTICLE, type: 'prefix' },
-          { text: 'كتاب', color: ARABIC_TEXT, type: 'root' },
+          { text: 'ال', color: DEFINITE_ARTICLE },
+          { text: 'كتاب', color: ARABIC_TEXT },
         ],
       }),
     ],

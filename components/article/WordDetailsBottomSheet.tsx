@@ -1,4 +1,5 @@
-import { BottomSheetErrorBoundary, ColorCodedText, RootExplanation } from '@/components/common';
+import { BottomSheetErrorBoundary, ColoredGloss, RootExplanation } from '@/components/common';
+import { SkiaColoredArabic } from '@/components/common/SkiaColoredArabic';
 import { BrandedBottomSheet, IconButton } from '@/components/ui';
 import type { BrandedBottomSheetMethods } from '@/components/ui/BrandedBottomSheet';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
@@ -25,6 +26,8 @@ import { audioCache } from '@/services/audioCache';
 import type { StudyWordPressOptions } from '@/hooks/articles/useStudyWordMutations';
 import { ToastType } from '@/types/enums';
 import type { SentenceWord, StudyWordIntent } from '@/types/vocabulary.types';
+import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
+import { paintArabic } from '@/utils/arabicGrammar/coloring';
 import { handleError } from '@/utils/errorHandling';
 import { getWordShareLink, sharePublicLink } from '@/utils/publicShare';
 import { generateStorageUrl } from '@/utils/storageUtils';
@@ -262,6 +265,11 @@ export function WordDetailsBottomSheet({
     });
   };
 
+  const analysis = analyzeWord(
+    cleanWordText(word?.word_form || ''),
+    cleanWordText(word?.english || ''),
+  );
+
   return (
     <BrandedBottomSheet
       ref={sheetRef}
@@ -301,29 +309,20 @@ export function WordDetailsBottomSheet({
             <>
               {/* Arabic Word Title */}
               <View style={styles.titleSection}>
-                <ColorCodedText
-                  text={cleanWordText(word.word_form || '')}
-                  arabicWord={cleanWordText(word.word_form || '')}
-                  englishTranslation={cleanWordText(word.english || '')}
-                  arabicFontSize={heroFontSize}
-                  defaultColor={colors.arabicText}
-                  isArabic={true}
-                  precomputedSegments={word.coloredSegments}
+                <SkiaColoredArabic
+                  text={analysis.arabic}
+                  segments={paintArabic(analysis, colors)}
+                  fontSize={heroFontSize}
                 />
                 {word.english && (
-                  <ColorCodedText
-                    text={cleanWordText(word.english)}
-                    arabicWord={cleanWordText(word.word_form || '')}
+                  <ColoredGloss
+                    analysis={analysis}
                     type="heading3"
+                    colorName="secondaryText"
                     style={styles.englishTranslation}
-                    defaultColor={colors.secondaryText}
-                    isArabic={false}
                   />
                 )}
-                <WordParts
-                  arabic={cleanWordText(word.word_form || '')}
-                  english={cleanWordText(word.english || '')}
-                />
+                <WordParts analysis={analysis} />
                 {/* One line, and only for a word with a review behind it.
                     A word practised forty times and one never seen used to
                     render identically here.
@@ -359,24 +358,24 @@ export function WordDetailsBottomSheet({
                   accessibilityLabel={STRINGS.PLAY_AUDIO}
                 />
                 {(!hideAdd || optimisticIsInStudyList) && (
-                <View style={styles.practiceAction}>
-                  <ThemedButton
-                    title={
-                      optimisticIsInStudyList
-                        ? STRINGS.REMOVE_FROM_PRACTICE
-                        : STRINGS.ADD_TO_PRACTICE
-                    }
-                    variant={optimisticIsInStudyList ? 'outlined' : 'filled'}
-                    // ThemedButton fires the press haptic itself — its default,
-                    // `selection`, the apt type for a toggle. This used to be a
-                    // manual selectionFeedback() on top of the button's own, so
-                    // one save buzzed twice.
-                    onPress={handleAddToStudy}
-                    loading={isStudyStateLoading || isToggling}
-                    fullWidth
-                    allowTitleWrap
-                  />
-                </View>
+                  <View style={styles.practiceAction}>
+                    <ThemedButton
+                      title={
+                        optimisticIsInStudyList
+                          ? STRINGS.REMOVE_FROM_PRACTICE
+                          : STRINGS.ADD_TO_PRACTICE
+                      }
+                      variant={optimisticIsInStudyList ? 'outlined' : 'filled'}
+                      // ThemedButton fires the press haptic itself — its default,
+                      // `selection`, the apt type for a toggle. This used to be a
+                      // manual selectionFeedback() on top of the button's own, so
+                      // one save buzzed twice.
+                      onPress={handleAddToStudy}
+                      loading={isStudyStateLoading || isToggling}
+                      fullWidth
+                      allowTitleWrap
+                    />
+                  </View>
                 )}
                 {shareLink ? (
                   <IconButton

@@ -3,7 +3,7 @@ import type { ViewInstance } from 'react-native';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { ThemedText } from '@/components/primitives/ThemedText';
+import { ColoredGloss } from '@/components/common/ColoredGloss';
 import { TIMING_CONSTANTS } from '@/constants/animation';
 import { STRINGS } from '@/constants/strings';
 import { getElevation } from '@/constants/elevation';
@@ -11,9 +11,8 @@ import { LAYOUT } from '@/constants/layout';
 import { PRESS_ANIMATION_BUTTON } from '@/hooks/animations';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
-import { useArabicWordAnalysis } from '@/hooks/vocabulary';
 import type { WordTooltipProps } from '@/types/ui/modal.types';
-import { generateColorCodedSegments } from '@/utils/colorCodedTextUtils';
+import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
 import { isInkTint } from '@/utils/colorUtils';
 import {
   TOOLTIP_CONSTANTS,
@@ -119,23 +118,7 @@ export function WordTooltip({
 
   // Keep gloss separators, contractions and bracketed teaching cues intact.
   const cleanedText = text.trim();
-  const cleanedArabicWord = cleanWordText(arabicWord || '');
-
-  // Arabic word analysis for English color-coding
-  const { formattedAnalysis, analysis } = useArabicWordAnalysis(
-    cleanedArabicWord,
-    cleanedText,
-    !!(cleanedArabicWord && cleanedText),
-  );
-
-  // React Compiler auto-memoizes these derivations
-  const coloredSegments = generateColorCodedSegments({
-    text: cleanedText,
-    formattedAnalysis,
-    analysis,
-    colors,
-    defaultColor: colors.text,
-  });
+  const analysis = analyzeWord(cleanWordText(arabicWord || ''), cleanedText);
 
   const dimensions = (() => {
     if (!layout) return DEFAULT_DIMENSIONS;
@@ -149,10 +132,9 @@ export function WordTooltip({
       height: layout.height,
     };
 
-    const displayedText = coloredSegments.map(s => s.text).join('');
     return calculateTooltipDimensions(
       adjustedLayout,
-      displayedText,
+      analysis.english,
       false,
       undefined,
       windowWidth,
@@ -204,7 +186,7 @@ export function WordTooltip({
       <Animated.View entering={ENTER_ANIMATION} style={dynamicStyles.tooltip} testID="word-tooltip">
         <AnimatedPressable
           accessibilityRole={onOpenWordDetails ? 'button' : 'text'}
-          accessibilityLabel={coloredSegments.map(segment => segment.text).join('')}
+          accessibilityLabel={analysis.english}
           accessibilityHint={onOpenWordDetails ? STRINGS.OPEN_WORD_DETAILS_HINT : undefined}
           onPress={handlePress}
           onPressIn={handlePressIn}
@@ -214,17 +196,7 @@ export function WordTooltip({
           style={[STATIC_STYLES.contentContainer, animatedStyle]}
         >
           <View style={STATIC_STYLES.textContainer}>
-            <ThemedText skipDefaultColor style={STATIC_STYLES.singleLineText}>
-              {coloredSegments.map(segment => (
-                <ThemedText
-                  key={segment.key}
-                  skipDefaultColor
-                  style={[STATIC_STYLES.singleLineText, { color: segment.color }]}
-                >
-                  {segment.text}
-                </ThemedText>
-              ))}
-            </ThemedText>
+            <ColoredGloss analysis={analysis} style={STATIC_STYLES.singleLineText} />
           </View>
         </AnimatedPressable>
         <View style={dynamicStyles.arrow} />

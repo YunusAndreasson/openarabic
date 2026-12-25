@@ -25,7 +25,7 @@ import type { ColoredSegment, SentenceWord } from '@/types/vocabulary.types';
 const TARGET = 7 as unknown as RootId;
 const LEMMA = 'فَسَادٌ';
 
-const segments: ColoredSegment[] = [{ text: 'و', color: '#fff', type: 'prefix' }];
+const segments: ColoredSegment[] = [{ text: 'و', color: '#fff' }];
 
 function word(overrides: Partial<SentenceWord> & Pick<SentenceWord, 'word_form'>): SentenceWord {
   return {

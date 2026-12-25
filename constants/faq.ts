@@ -102,7 +102,7 @@ export const FAQ_DATA: FAQCategoryData[] = [
         id: 'arabic-text-coloring',
         question: 'Why is Arabic text coloured in the app?',
         answer:
-          'Arabic text is colour-coded so you can see how words are built from smaller parts at a glance.\n\nThe colour tells you what a part does, not where it sits in the word. ال (the) keeps its own colour whether it starts the word or follows a preposition; possessive endings like ي (my), ك (your) and ه (his) share a different one. The English translation is coloured to match, so each Arabic part lines up with the English word it becomes. Tap a word in a text to see each part with its own meaning.\n\nWhy only multi-word phrases? A single word like "house" doesn\'t benefit from colour-coding. But "and the house" shows how و (and) + ال (the) attach to the root word—helping you understand Arabic grammar naturally as you read.\n\nA word in [brackets] was added to the English. Arabic writes "the" in places where English leaves it out, so the brackets mark a word supplied to show you the match.\n\nSee the coloured examples below.',
+          'Each colour stands for one job. An Arabic part and the English it becomes share a colour, so you can see how the word is built. Tap a word in a text to see its parts one by one.\n\nA word in [brackets] is written in Arabic but left out in English.',
         category: FAQCategoryEnum.FEATURES,
       },
     ],

@@ -13,6 +13,8 @@ import { fsrsQueries } from '@/constants/queries';
 import { resumeFirstReview, startFirstReview } from '@/services/firstReview';
 import { loadFirstReviewCard, sendFirstReview } from '@/services/firstReviewRpc';
 import { loadFirstPage } from '@/services/firstPage';
+import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
+import { getArabicRuns } from '@/utils/arabicGrammar/coloring';
 import type { RootId } from '@/types/branded.types';
 
 jest.mock('@/hooks/auth/useProvideAuth', () => ({ useProvideAuth: jest.fn() }));
@@ -66,7 +68,7 @@ async function openReviewForBook() {
   const sentence = line.words.map(w => w.form).join(' ');
   let offset = 0;
   const segments = line.words.flatMap((w, i) =>
-    [...(i ? [{ text: ' ' }] : []), ...(w.segments ?? [{ text: w.form }])].map(run => {
+    [...(i ? [{ text: ' ' }] : []), ...getArabicRuns(analyzeWord(w.form, w.gloss))].map(run => {
       const segment = { ...run, offset };
       offset += run.text.length;
       return segment;

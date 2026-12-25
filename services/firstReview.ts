@@ -1,7 +1,6 @@
 import { widgetGradeSubmitted } from '@/services/widgets/publish';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
-import type { PassageWord } from '@/services/firstPage';
 
 import { ANALYTICS_EVENTS as EVENTS, type AnalyticsEventName } from '@/constants/analytics';
 import { CONFIDENCE_TO_RATING } from '@/constants/fsrs';
@@ -17,6 +16,7 @@ import type { RootId } from '@/types/branded.types';
 import type { FSRSWordUpdate } from '@/types/fsrs.types';
 import type { WordConfidence } from '@/types/review.types';
 import type { StudyWord } from '@/types/vocabulary.types';
+import type { Run } from '@/utils/arabicGrammar/coloring';
 import { createSerialQueue } from '@/utils/createSerialQueue';
 import { gradeWord } from '@/utils/fsrsScheduler';
 
@@ -31,7 +31,7 @@ export interface ReviewCard {
   letters: string;
   meaning: string;
   sentence: string;
-  segments?: readonly (NonNullable<PassageWord['segments']>[number] & { offset: number })[];
+  segments?: readonly (Run & { offset: number })[];
   translation: string;
 }
 export interface GradeAttempt {

@@ -13,7 +13,7 @@ import { useReviewRootEnrichments } from '@/hooks/review/useReviewRootEnrichment
 import type { WordExample } from '@/services/sentences';
 import type { RootEnrichment } from '@/types/rootEnrichment.types';
 import type { StudyWord } from '@/types/vocabulary.types';
-import { computeColoredSegments } from '@/utils/arabicWordAnalysis';
+import { computeColoredSegments } from '@/utils/arabicGrammar/coloring';
 import * as errorHandling from '@/utils/errorHandling';
 import { reportQueryFailure } from '@/utils/queryMeta';
 import { SupabaseRequestError, type RequestOptions } from '@/utils/supabaseHelpers';
@@ -26,7 +26,7 @@ jest.mock('@/hooks/theme/useColors', () => ({
   useColors: () => mockColors,
 }));
 
-jest.mock('@/utils/arabicWordAnalysis', () => ({
+jest.mock('@/utils/arabicGrammar/coloring', () => ({
   computeColoredSegments: jest.fn(() => []),
 }));
 
@@ -89,9 +89,7 @@ describe('review enrichment batches', () => {
     mockColors = { text: '#111111' };
     jest
       .mocked(computeColoredSegments)
-      .mockImplementation((word, _english, colors) => [
-        { text: word, color: colors.text, type: 'root' },
-      ]);
+      .mockImplementation((word, _english, colors) => [{ text: word, color: colors.text }]);
     sentencesService.getExamplesForRoots.mockImplementation(
       async (ids: number[]) => new Map(ids.map(id => [id, example(id)])),
     );

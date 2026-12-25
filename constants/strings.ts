@@ -1345,37 +1345,19 @@ export const STRINGS = {
   ERROR_EMPTY_EMAIL: 'Enter your email address',
   // Help centre: the grammar colour guide under "Why is Arabic text coloured?"
   GRAMMAR_LEGEND_TITLE: 'Colour guide',
-  /**
-   * One name per colour the reader paints, keyed by `colors.grammar` role. Two
-   * roles borrow a colour in GRAMMATICAL_ROLE_COLORS: standalone pronouns are
-   * painted in the verb-ending colour, so that row names both.
-   */
+  /** One name per colour the reader paints, keyed by `colors.grammar` role. */
   GRAMMAR_LEGEND: {
-    definiteArticle: 'The (ال)',
+    article: 'Article',
     preposition: 'Preposition',
     conjunction: 'Joining word',
-    particle: 'Particle',
-    possessive: 'Possessive',
-    subjectPrefix: 'Subject marker',
-    verbConjugation: 'Verb ending or pronoun',
-    plural: 'Plural',
+    subject: 'Who does it',
+    pronoun: 'Attached pronoun',
+    number: 'Plural or two',
     negation: 'Negation',
-    interrogative: 'Question word',
-    demonstrative: 'This / that',
-    futureTense: 'Future (سـ)',
+    particle: 'Particle',
   },
   GRAMMAR_LEGEND_SINGLE_WORD_NOTE:
     'A single word like "house" is never coloured: the colours show how the parts of a phrase line up with its English, and one word has nothing to line up.',
-  /** The worked phrases under the guide: the English each is coloured against, and its parts. */
-  GRAMMAR_EXAMPLES: {
-    AND_THE_HOUSE: { english: 'and the house', breakdown: 'و (and) + ال (the) + root word' },
-    WITH_MY_BOOK: { english: 'with my book', breakdown: 'ب (with) + root + ي (my)' },
-    SO_THEY_SAID: { english: 'so they said', breakdown: 'ف (so) + root + وا (they/plural)' },
-    TO_THE_MUSLIMS: {
-      english: 'to the Muslims',
-      breakdown: 'ل (to) + ال (the) + root + ين (plural)',
-    },
-  },
   HELP_SEARCH_PLACEHOLDER: 'Search help',
   HELP_SEARCH_RESULTS_SINGULAR: 'result',
   HELP_SEARCH_RESULTS_PLURAL: 'results',

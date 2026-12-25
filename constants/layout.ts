@@ -200,12 +200,6 @@ export const MIN_TOUCH_TARGET = {
   MEDIUM: Platform.OS === 'android' ? TOUCH_TARGETS.LARGE : TOUCH_TARGETS.MEDIUM,
 };
 
-// Status indicator constants for consistent visual feedback
-export const STATUS_INDICATOR = {
-  DOT_SIZE: 6, // Small status dots used in cards and headers
-  DOT_RADIUS: 3, // Perfect circle radius for 6px dots
-} as const;
-
 /**
  * Progress threshold for considering an article completed (90%)
  * Articles above this threshold are treated as finished and excluded from "Continue Reading"

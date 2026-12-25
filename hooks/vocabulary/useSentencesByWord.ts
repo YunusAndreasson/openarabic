@@ -8,7 +8,7 @@ import { useColors } from '@/hooks/theme/useColors';
 import type { SentenceWithWords } from '@/services/sentences';
 import type { RootId } from '@/types/branded.types';
 import type { SentenceWord } from '@/types/vocabulary.types';
-import { computeColoredSegments } from '@/utils/arabicWordAnalysis';
+import { computeColoredSegments } from '@/utils/arabicGrammar/coloring';
 
 interface UseSentencesByWordOptions {
   /** The root ID to find sentences for */

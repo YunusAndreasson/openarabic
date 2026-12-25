@@ -12,7 +12,7 @@
  * - Better gradients: Smoother color transitions
  */
 
-import type { ThemeColors } from '@/types/ui/theme.types';
+import type { GrammarRole, ThemeColors } from '@/types/ui/theme.types';
 import { convertFlatPalette, convertNestedPalette, withAlpha } from '@/utils/colorUtils';
 
 // =============================================================================
@@ -151,50 +151,6 @@ const chartAccentOKLCH = {
 } as const;
 
 /**
- * Violet - Purple tones for infixes (verb form transformations)
- * Hue range: 300-320° (purple-violet)
- * Represents transformation - the role of infixes in verb forms VII, VIII, X
- */
-const violetOKLCH = {
-  light: { l: 0.55, c: 0.12, h: 300 }, // Medium purple for light mode
-  // Orchid: the grammar palette's future tense holds 298° in this theme.
-  dark: { l: 0.655, c: 0.106, h: 322 },
-  sepia: { l: 0.5, c: 0.1, h: 320 }, // Muted purple-pink for sepia
-} as const;
-
-/**
- * Indigo - the fallback ink for diacritics
- * Hue range: 260-270° (indigo blue) in light and sepia. The dark grammar palette
- * uses the blues on both sides of it, so there the role is a rose.
- */
-const indigoOKLCH = {
-  light: { l: 0.52, c: 0.11, h: 265 }, // Rich indigo for light mode
-  dark: { l: 0.84, c: 0.065, h: 351 },
-  sepia: { l: 0.48, c: 0.09, h: 270 }, // Muted blue-purple for sepia
-} as const;
-
-/**
- * Affix - the fallback ink for a second prefix whose role colour is already used
- * in the word (بِ and لِ are both prepositions). Light and sepia give it their
- * tint. The dark tint is the ink the rest of the word is set in, so there it is a
- * dusty red no role uses: ΔE2000 17 from the nearest.
- */
-const affixOKLCH = {
-  dark: { l: 0.68, c: 0.11, h: 10 },
-} as const;
-
-/**
- * Coral - Warm terracotta for definite article
- * Hue range: 30-40° (coral/terracotta)
- * Earthy warm tone distinct from error red
- */
-const coralOKLCH = {
-  light: { l: 0.62, c: 0.1, h: 35 }, // Warm coral for light mode
-  dark: { l: 0.72, c: 0.11, h: 35 }, // Light coral for dark mode
-  sepia: { l: 0.58, c: 0.09, h: 40 }, // Terracotta for sepia mode
-} as const;
-
-/**
  * Pure Values - Green-tinted neutrals
  */
 const pureOKLCH = {
@@ -210,94 +166,63 @@ const sepiaPureOKLCH = {
 } as const;
 
 /**
- * Grammar Color Family - Dedicated educational palette for grammar concept coloring
- * Hue range: 50-270° (golden → green → cyan → blue → purple-violet), 42-298° in dark
- * 12 perceptually distinct colors with 15-25° spacing for visual clarity
- * Common co-occurring pairs get 40°+ separation (definiteArticle↔preposition = 40°)
- * Lightness adjusts per theme: light (0.515-0.555), dark (0.655-0.87), sepia (0.495-0.53)
- * Chroma alternates high/low in the green band (125-200°) for perceptual distinction
+ * Grammar: one colour for each thing a part of an Arabic word can do.
  *
- * The light and sepia lightnesses are set by contrast, not taste: every colour
- * here paints body-size English in the word sheet as well as the Arabic, so each
- * must clear WCAG AA 4.5:1 on its own page background. They previously sat at
- * 0.52-0.62 / 0.5-0.6, where ten of the twelve landed between 3.2:1 and 4.5:1 —
- * legible as large Arabic, under the bar as a gloss. Hue and chroma are
- * untouched, so the palette's relationships are unchanged; the closest pair is
- * still periwinkle/violet in sepia at the same 19.1 RGB as before.
+ * Eight, because eight is what can be told apart. There used to be twelve, seven of
+ * them neighbouring greens, and in light the closest two were ΔE2000 5 from each
+ * other: the match between an Arabic part and its English could not be seen.
  *
- * The dark values are a set of their own: mineral pigments, a quarter less chroma
- * than the light ones' neighbours would suggest, because on a page with no other
- * colour a little goes a long way. What keeps them apart is not strength but a
- * search over all fourteen inks at once (these twelve, the fallback rose and the
- * orchid) with each role held to its own hue family, so `the` is still clay and
- * `and` still blue. Neighbouring hues alternate in lightness, which is what
- * separates them on a phone. The closest pair is ΔE2000 13.9 (it was 12.1 at the
- * higher chroma) and none is nearer than 19 to the white they sit beside.
- * `themeContrast.test.ts` holds contrast in all three themes, and those two
- * distances in this one.
+ * They were chosen by a search over all eight at once, in each theme. Parts that
+ * meet inside one word (فَأَخْبَرْتُهُ is so + I + him) are held at least 20 apart, any
+ * two at least 14, and every one 20 or more from the ink beside it. Neighbouring
+ * hues alternate in lightness, which is what is left to go by with red-green colour
+ * blindness. Each role keeps one hue in all three themes.
+ *
+ * All clear AA (4.5:1) as body text, since they paint the gloss as well as the
+ * Arabic. `themeContrast.test.ts` holds the contrasts and the distances.
  */
 const grammarOKLCH = {
-  golden: {
-    light: { l: 0.555, c: 0.11, h: 50 },
-    dark: { l: 0.761, c: 0.091, h: 42 },
-    sepia: { l: 0.53, c: 0.09, h: 53 },
+  article: {
+    light: { l: 0.535, c: 0.095, h: 44 },
+    dark: { l: 0.761, c: 0.091, h: 40 },
+    sepia: { l: 0.49, c: 0.112, h: 45 },
   },
-  amber: {
-    light: { l: 0.545, c: 0.12, h: 90 },
-    dark: { l: 0.72, c: 0.1, h: 81 },
-    sepia: { l: 0.525, c: 0.1, h: 93 },
+  preposition: {
+    light: { l: 0.541, c: 0.11, h: 94 },
+    dark: { l: 0.72, c: 0.105, h: 86 },
+    sepia: { l: 0.519, c: 0.106, h: 97 },
   },
-  lime: {
-    light: { l: 0.54, c: 0.13, h: 110 },
-    dark: { l: 0.87, c: 0.1, h: 104 },
-    sepia: { l: 0.52, c: 0.11, h: 113 },
+  conjunction: {
+    light: { l: 0.54, c: 0.109, h: 256 },
+    dark: { l: 0.65, c: 0.1, h: 242 },
+    sepia: { l: 0.52, c: 0.105, h: 254 },
   },
-  olive: {
-    light: { l: 0.52, c: 0.14, h: 125 },
-    dark: { l: 0.655, c: 0.091, h: 112 },
-    sepia: { l: 0.5, c: 0.12, h: 128 },
+  pronoun: {
+    light: { l: 0.526, c: 0.134, h: 149 },
+    dark: { l: 0.67, c: 0.105, h: 142 },
+    sepia: { l: 0.503, c: 0.123, h: 153 },
   },
-  yellowGreen: {
-    light: { l: 0.54, c: 0.08, h: 140 },
-    dark: { l: 0.87, c: 0.085, h: 139 },
-    sepia: { l: 0.515, c: 0.06, h: 142 },
+  subject: {
+    light: { l: 0.487, c: 0.08, h: 198 },
+    dark: { l: 0.825, c: 0.095, h: 189 },
+    sepia: { l: 0.42, c: 0.072, h: 195 },
   },
-  sage: {
-    light: { l: 0.52, c: 0.14, h: 155 },
-    dark: { l: 0.702, c: 0.1, h: 145 },
-    sepia: { l: 0.5, c: 0.12, h: 157 },
+  number: {
+    light: { l: 0.52, c: 0.13, h: 341 },
+    dark: { l: 0.68, c: 0.105, h: 341 },
+    sepia: { l: 0.44, c: 0.1, h: 341 },
   },
-  mintGreen: {
-    light: { l: 0.535, c: 0.08, h: 170 },
-    dark: { l: 0.67, c: 0.1, h: 180 },
-    sepia: { l: 0.515, c: 0.06, h: 172 },
+  negation: {
+    light: { l: 0.47, c: 0.135, h: 20 },
+    dark: { l: 0.64, c: 0.085, h: 22 },
+    sepia: { l: 0.51, c: 0.15, h: 14 },
   },
-  seafoam: {
-    light: { l: 0.515, c: 0.14, h: 185 },
-    dark: { l: 0.87, c: 0.075, h: 186 },
-    sepia: { l: 0.495, c: 0.12, h: 187 },
+  particle: {
+    light: { l: 0.4, c: 0.125, h: 305 },
+    dark: { l: 0.79, c: 0.1, h: 297 },
+    sepia: { l: 0.38, c: 0.133, h: 299 },
   },
-  teal: {
-    light: { l: 0.535, c: 0.08, h: 200 },
-    dark: { l: 0.736, c: 0.1, h: 208 },
-    sepia: { l: 0.52, c: 0.06, h: 202 },
-  },
-  skyBlue: {
-    light: { l: 0.54, c: 0.1, h: 225 },
-    dark: { l: 0.86, c: 0.078, h: 233 },
-    sepia: { l: 0.52, c: 0.08, h: 227 },
-  },
-  periwinkle: {
-    light: { l: 0.545, c: 0.09, h: 250 },
-    dark: { l: 0.665, c: 0.082, h: 246 },
-    sepia: { l: 0.525, c: 0.07, h: 252 },
-  },
-  violet: {
-    light: { l: 0.55, c: 0.08, h: 270 },
-    dark: { l: 0.755, c: 0.068, h: 298 },
-    sepia: { l: 0.525, c: 0.06, h: 272 },
-  },
-} as const;
+} as const satisfies Record<GrammarRole, unknown>;
 
 /**
  * Autumn Sepia Family - Warm nostalgic tones
@@ -434,10 +359,6 @@ const chevron = convertFlatPalette(chevronOKLCH);
 const disabled = convertFlatPalette(disabledOKLCH);
 const semantic = convertFlatPalette(semanticOKLCH);
 const chartAccent = convertFlatPalette(chartAccentOKLCH);
-const violet = convertFlatPalette(violetOKLCH);
-const indigo = convertFlatPalette(indigoOKLCH);
-const affix = convertFlatPalette(affixOKLCH);
-const coral = convertFlatPalette(coralOKLCH);
 const sepiaPure = convertFlatPalette(sepiaPureOKLCH);
 
 const pure = {
@@ -468,10 +389,6 @@ const basePalette = {
   chevron,
   disabled,
   semantic,
-  violet,
-  indigo,
-  affix,
-  coral,
   pure,
   autumn,
   sepiaPure,
@@ -530,41 +447,16 @@ const elevation = {
   },
 } as const;
 
-// =============================================================================
-// GRAMMAR COLORS FACTORY
-// =============================================================================
-
-/**
- * Factory function to create grammar color palette for any theme variant.
- * Single source of truth for grammar role → color mapping.
- *
- * Frequency-based assignment with maximum hue separation for co-occurring roles:
- *   - definiteArticle: golden (50°) - 40° from preposition (co-occur in بِالْحَقِّ)
- *   - preposition: amber (90°) - Highest frequency (27x)
- *   - particle: lime (110°) - 20° from prep
- *   - negation: olive (125°) - High C, low L for contrast with neighbors
- *   - plural: yellowGreen (140°) - Low C, high L (alternating pattern)
- *   - possessive: sage (155°) - High C, low L; 2nd highest frequency (24x)
- *   - verbConjugation: mintGreen (170°) - Low C, high L (alternating pattern)
- *   - interrogative: seafoam (185°) - High C, low L
- *   - demonstrative: teal (200°) - Low C, high L
- *   - subjectPrefix: skyBlue (225°) - 25° gap
- *   - conjunction: periwinkle (250°) - 3rd highest frequency (26x)
- *   - futureTense: violet (270°) - Lowest frequency (1x)
- */
+/** The grammar palette as one theme paints it. */
 const createGrammarColors = (variant: 'light' | 'dark' | 'sepia') => ({
-  preposition: basePalette.grammar.amber[variant],
-  possessive: basePalette.grammar.sage[variant],
-  particle: basePalette.grammar.lime[variant],
-  interrogative: basePalette.grammar.seafoam[variant],
-  verbConjugation: basePalette.grammar.mintGreen[variant],
-  negation: basePalette.grammar.olive[variant],
-  subjectPrefix: basePalette.grammar.skyBlue[variant],
-  plural: basePalette.grammar.yellowGreen[variant],
-  demonstrative: basePalette.grammar.teal[variant],
-  conjunction: basePalette.grammar.periwinkle[variant],
-  futureTense: basePalette.grammar.violet[variant],
-  definiteArticle: basePalette.grammar.golden[variant],
+  article: basePalette.grammar.article[variant],
+  preposition: basePalette.grammar.preposition[variant],
+  conjunction: basePalette.grammar.conjunction[variant],
+  pronoun: basePalette.grammar.pronoun[variant],
+  subject: basePalette.grammar.subject[variant],
+  number: basePalette.grammar.number[variant],
+  negation: basePalette.grammar.negation[variant],
+  particle: basePalette.grammar.particle[variant],
 });
 
 // =============================================================================
@@ -587,9 +479,6 @@ const lightColors: ThemeColors = {
   error: basePalette.semantic.error,
   success: basePalette.semantic.success,
   warning: basePalette.semantic.warning,
-  accent: basePalette.indigo.light, // Grammar accent (e.g., diacritics), not a status colour
-  affix: basePalette.tint.primary,
-  violet: basePalette.violet.light,
 
   // Text hierarchy. `text`, `secondaryText` and `textTertiary` are above; the
   // two content inks name what they paint and resolve to a tier.
@@ -657,7 +546,6 @@ const lightColors: ThemeColors = {
   modalIndicator: basePalette.forest.lighter,
   white: basePalette.pure.white,
 
-  // Grammar color palette - see createGrammarColors() for role/color documentation
   grammar: createGrammarColors('light'),
 } as const;
 
@@ -675,9 +563,6 @@ const darkColors: ThemeColors = {
   error: basePalette.semantic.errorDark,
   success: basePalette.semantic.successDark,
   warning: basePalette.semantic.warningDark,
-  accent: basePalette.indigo.dark, // Grammar accent (e.g., diacritics), not a status colour
-  affix: basePalette.affix.dark, // The other themes use their tint; here that is the ink itself
-  violet: basePalette.violet.dark,
 
   // Text hierarchy
   arabicText: basePalette.night.white, // = text
@@ -739,7 +624,6 @@ const darkColors: ThemeColors = {
   modalIndicator: basePalette.night.dim,
   white: basePalette.night.white,
 
-  // Grammar color palette - see createGrammarColors() for role/color documentation
   grammar: createGrammarColors('dark'),
 } as const;
 
@@ -761,9 +645,6 @@ const sepiaColors: ThemeColors = {
   error: basePalette.autumn.semantic.error,
   success: basePalette.autumn.semantic.success,
   warning: basePalette.autumn.semantic.warning,
-  accent: basePalette.indigo.sepia, // Grammar accent (e.g., diacritics), not a status colour
-  affix: basePalette.autumn.accent.primary,
-  violet: basePalette.violet.sepia,
 
   // Text hierarchy
   arabicText: basePalette.autumn.darkest, // = text
@@ -827,7 +708,6 @@ const sepiaColors: ThemeColors = {
   modalIndicator: basePalette.autumn.lighter,
   white: basePalette.sepiaPure.white,
 
-  // Grammar color palette - see createGrammarColors() for role/color documentation
   grammar: createGrammarColors('sepia'),
 } as const;
 

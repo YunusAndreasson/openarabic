@@ -3,6 +3,8 @@ import type { SaveWord } from '@/services/readerSave';
 import { loadFirstPage } from '@/services/firstPage';
 import type { FirstReview, GradeAttempt, ReviewCard } from '@/services/firstReview';
 import { checkAuthentication, supabase } from '@/services/supabase';
+import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
+import { getArabicRuns } from '@/utils/arabicGrammar/coloring';
 import { mapToStudyWord } from '@/utils/typeMappers';
 
 async function sentenceFor(word: SaveWord) {
@@ -20,7 +22,7 @@ async function sentenceFor(word: SaveWord) {
       segments: line.words
         .flatMap((word, index) => [
           ...(index ? [{ text: ' ' }] : []),
-          ...(word.segments ?? [{ text: word.form }]),
+          ...getArabicRuns(analyzeWord(word.form, word.gloss)),
         ])
         .map(segment => {
           const run = { ...segment, offset };
