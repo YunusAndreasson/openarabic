@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Open Arabic · Cover studies VII · Revisions</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 0 4vw 50px;
+      max-width: 1600px;
+      background: #141514;
+      color: #f5eee1;
+      font: 15px/1.5 system-ui;
+      --gold: #e5bc83;
+      --rule: #41413b;
+    }
+    header,
+    nav,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    header b {
+      font: 23px Georgia;
+    }
+    small,
+    em {
+      font: 600 11px/1.4 system-ui;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .push {
+      margin-left: auto;
+    }
+    button,
+    textarea {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 8px 13px;
+    }
+    button {
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: var(--gold);
+    }
+    button[aria-pressed='true'],
+    .gold {
+      color: #191812;
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+    h1,
+    h2 {
+      font: normal clamp(32px, 4.4vw, 70px)/1.07 Georgia;
+      letter-spacing: -0.03em;
+      margin: 10px 0;
+    }
+    h2 {
+      font-size: clamp(26px, 3vw, 46px);
+    }
+    p {
+      max-width: 72ch;
+      color: #c6c5bd;
+      margin: 8px 0 16px;
+    }
+    .intro {
+      margin: 4vh 0 3vh;
+    }
+    .grid,
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px 18px;
+    }
+    .pair {
+      grid-template-columns: 1fr 1fr;
+    }
+    .tile,
+    .picture {
+      width: 100%;
+      display: block;
+      padding: 0;
+      border: none;
+      text-align: left;
+    }
+    .tile:hover img,
+    .picture:hover img {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1.618;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+    .tile span {
+      display: block;
+      font: 22px Georgia;
+      margin: 9px 0 3px;
+    }
+    .tile div {
+      color: #bdb9b2;
+    }
+    .tile em {
+      float: right;
+      margin-top: 12px;
+    }
+    .picture {
+      cursor: zoom-in;
+    }
+    .picture small {
+      display: block;
+      margin-bottom: 8px;
+    }
+    .pair + section {
+      padding: 16px 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    nav {
+      margin: 20px 0;
+    }
+    .row {
+      margin-bottom: 10px;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      resize: vertical;
+      font-size: 16px;
+    }
+    footer {
+      color: #b6b4ac;
+      font-size: 13px;
+      border-top: 1px solid var(--rule);
+      border-bottom: 0;
+      margin-top: 24px;
+    }
+    dialog {
+      border: none;
+      background: #101110;
+      color: inherit;
+      max-width: 99vw;
+      padding: 10px;
+    }
+    dialog::backdrop {
+      background: #000e;
+    }
+    dialog img {
+      object-fit: contain;
+      aspect-ratio: auto;
+      max-height: 82vh;
+      width: auto;
+      max-width: 94vw;
+      cursor: zoom-in;
+    }
+    dialog img.full {
+      max-height: none;
+      max-width: none;
+      cursor: zoom-out;
+    }
+    dialog nav {
+      position: sticky;
+      top: 0;
+      left: 0;
+      background: #101110;
+      margin: 0;
+      padding: 4px;
+    }
+    a {
+      color: var(--gold);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .pair + section {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+    }
+    @media (max-width: 650px) {
+      body {
+        font-size: 14px;
+      }
+      header b {
+        font-size: 20px;
+      }
+      header small {
+        display: none;
+      }
+      .grid,
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      .pair {
+        gap: 12px;
+      }
+      button {
+        font-size: 13px;
+        padding: 7px 9px;
+      }
+      header,
+      nav {
+        gap: 6px;
+      }
+      header {
+        padding: 12px 0;
+      }
+      nav {
+        margin: 12px 0;
+      }
+      .picture small {
+        margin-bottom: 4px;
+      }
+      .pair + section {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 14px;
+      }
+      .tile span {
+        font-size: 20px;
+      }
+      .row {
+        gap: 6px;
+      }
+    }
+
+    @media (min-width: 1150px) {
+      .grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    .group {
+      margin: 28px 0 15px;
+      border-top: 1px solid var(--rule);
+      padding-top: 17px;
+      font-size: 30px;
+    }
+    select {
+      max-width: 100%;
+      background: #242423;
+      color: inherit;
+      padding: 9px;
+      border-radius: 6px;
+      border: 1px solid var(--rule);
+      font: inherit;
+    }
+    .tile div {
+      font-size: 13px;
+    }
+    .tile em {
+      letter-spacing: 0.5px;
+    }
+  </style>
+  <header>
+    <b>Open Arabic</b><small>Cover studies &nbsp; / &nbsp; VII</small
+    ><span class="push" id="count"></span><button id="save">Export picks</button>
+  </header>
+  <main></main>
+  <footer>
+    Private review only · AI-generated interpretations · No changes to live articles<span
+      class="push"
+      id="status"
+      >Choices stay in this browser</span
+    >
+  </footer>
+  <dialog>
+    <nav>
+      <button id="close">Close ×</button><button id="swap">Switch image</button
+      ><a class="push" download>Save image</a>
+    </nav>
+    <img alt="Full cover" />
+  </dialog>
+  <script>
+    const data = [
+      {
+        group: 'The river and the road',
+        id: 291,
+        name: 'Hold back the tide',
+        note: 'Luqman turns the demand around. Before the man can drink the river, his opponent must stop the tide. A single pole against two currents gives that challenge its scale.',
+        title: "Luqman's Response to Injustice",
+        summary:
+          "Luqman the wise helps a servant by teaching him a clever verbal trick to counter a gambler's demand to drink an entire river, suggesting a counter-demand instead.",
+        also: [],
+      },
+      {
+        group: 'The river and the road',
+        id: 573,
+        name: 'The third question',
+        note: 'The porter puts his bundle down and asks again. The advice that saves a man begins with someone noticing his distress.',
+        title: "Luqman's Wisdom and Trial",
+        summary:
+          "A moral narrative showing Luqman's wisdom as he guides his servant through a test of trust and clever speech.",
+        also: [],
+      },
+      {
+        group: 'The river and the road',
+        id: 529,
+        name: 'Afraid to ask',
+        note: 'The traveler has reached the city with water and provisions. He searches the faces around him, reluctant to ask a stranger for help.',
+        title: 'A Stranger Finds the Prophet',
+        summary:
+          "A visitor investigates a claimant, recognizes Muhammad as God's Messenger, embraces Islam, and proclaims the testimony despite persecution.",
+        also: [],
+      },
+      {
+        group: 'Conviction and community',
+        id: 396,
+        name: 'Weighing the message',
+        note: 'The reader looks up from the text. His expression carries the question of what convinces someone that a message is true.',
+        title: 'Proof of the True Messenger',
+        summary:
+          "God establishes definitive proof of His Messenger's truth, stating He would never support a fabricator who justifies violence and corruption by falsely claiming divine command.",
+        also: [],
+      },
+      {
+        group: 'Conviction and community',
+        id: 527,
+        name: 'A steady hand',
+        note: 'Two men in a present-day congregation respond to loss in different ways. One can barely stand and the other steadies him.',
+        title: 'Abu Bakr After the Prophet',
+        summary:
+          "After the Prophet's ﷺ death, Abu Bakr affirmed God's eternal life, rejected devotion to the deceased, and secured the community's pledge of allegiance.",
+        also: [],
+      },
+      {
+        group: 'Conviction and community',
+        id: 544,
+        name: 'Leaving the stage',
+        note: 'The speaker leaves the spotlight for a place in the row. The passage asks a student to put the teaching into practice by joining the congregation.',
+        title: 'Humility Over Fame',
+        summary:
+          'A warning to students to pursue sincere obedience, keep the five prayers in congregation, and truly understand hadith rather than merely copying or seeking reputation.',
+        also: [],
+      },
+    ];
+    const $ = s => document.querySelector(s),
+      key = 'oa.cover.review.7.rework',
+      main = $('main'),
+      dialog = $('dialog'),
+      labels = ['Use proposal', 'Keep current', 'Rework'];
+    const groups = [...new Set(data.map(r => r.group))];
+    let group = '',
+      filter = '',
+      original = false,
+      scrollBack = 0;
+    function matches(r) {
+      const c = votes[r.id]?.choice || 'Undecided';
+      return (!group || r.group === group) && (!filter || c === filter);
+    }
+    function step(dir) {
+      for (let j = i + dir; j >= 0 && j < data.length; j += dir) if (matches(data[j])) return j;
+      return -1;
+    }
+    function resume() {
+      filter = 'Undecided';
+      group = '';
+      go(data.findIndex(matches));
+    }
+    let votes = {},
+      i = -1,
+      side = 1;
+    function warn() {
+      $('#status').textContent = 'Storage unavailable · Export before closing';
+    }
+    try {
+      votes = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {
+      warn();
+    }
+    function update() {
+      $('#count').textContent = data.filter(r => votes[r.id]?.choice).length + ' / ' + data.length;
+      try {
+        localStorage.setItem(key, JSON.stringify(votes));
+      } catch {
+        warn();
+      }
+    }
+    function path(r, n) {
+      return n ? 'proposals/' + r.id + '.png' : 'current/' + r.id + '.webp';
+    }
+    function go(n) {
+      if (i < 0 && n >= 0) scrollBack = window.scrollY;
+      const restore = i >= 0 && n < 0;
+      i = n;
+      update();
+      window.scrollTo(0, 0);
+      if (i < 0) {
+        const pending = data.filter(r => !votes[r.id]?.choice).length;
+        main.innerHTML =
+          `<section class="intro"><small>Open Arabic &nbsp; / &nbsp; 2079 &nbsp; · &nbsp; 6 revised covers</small><h1>A second look</h1>
+ <p>Six new proposals for the articles you marked for rework. Your earlier choices are saved separately. Open a cover to compare it with the original at the Explore card ratio. Tap either image to enlarge it.</p>
+ <div class="row"><button class="gold" onclick="resume()" ${pending ? '' : 'disabled'}>${pending === data.length ? 'Start review' : pending ? 'Resume · ' + pending + ' left' : 'Review complete'} →</button>
+ <select aria-label="Collection" id="group" onchange="group=this.value;go(-1)"><option value="">All collections</option>${groups.map(g => `<option ${g === group ? 'selected' : ''}>${g}</option>`).join('')}</select>
+ <select aria-label="Decision" id="filter" onchange="filter=this.value;go(-1)"><option value="">All decisions</option>${['Undecided', ...labels].map(c => `<option ${c === filter ? 'selected' : ''}>${c}</option>`).join('')}</select>
+ <button onclick="original=!original;go(-1)">${original ? 'Show proposals' : 'Show originals'}</button></div></section>` +
+          (groups
+            .map((g, k) => {
+              const rows = data.filter(r => r.group === g && matches(r));
+              if (!rows.length) return '';
+              return (
+                `<h2 class="group"><small>${String(k + 1).padStart(2, '0')} &nbsp;</small> ${g}</h2><div class="grid">` +
+                rows
+                  .map(
+                    r =>
+                      `<button class="tile" onclick="go(${data.indexOf(r)})"><img loading="lazy" src="${path(r, !original)}" alt="${r.title}"><em>${votes[r.id]?.choice || ''}</em><span>${r.name}</span><div>${r.id} &nbsp;·&nbsp; ${r.title}</div></button>`,
+                  )
+                  .join('') +
+                '</div>'
+              );
+            })
+            .join('') || '<p>No covers match these filters.</p>');
+        if (restore) window.scrollTo(0, scrollBack);
+        return;
+      }
+      const r = data[i],
+        v = (votes[r.id] ??= {});
+      main.innerHTML = `<nav><button onclick="go(-1)">Gallery</button><small class="push">${i + 1} / ${data.length}</small><button aria-label="Previous" onclick="go(${step(-1)})">←</button><button onclick="go(${step(1)})">${step(1) < 0 ? 'Finish' : 'Next'} →</button></nav>
+ <small>${r.group} &nbsp; · &nbsp; #${r.id} &nbsp; / &nbsp; ${r.name}</small><h2>${r.title}</h2><p>${r.summary}</p>
+ <div class="pair">${[0, 1].map(n => `<button class="picture" onclick="zoom(${n})"><small>${n ? 'Proposal' : 'Current'} &nbsp; ↗</small><img alt="${n ? 'Proposed' : 'Current'} cover for ${r.title}" src="${path(r, n)}"></button>`).join('')}</div>
+ <section><div><small>Editorial note</small><p>${r.note}</p>${r.also.length ? 'Current image also on ' + r.also.map(x => '#' + x).join(', ') : ''}</div><div><div class="row">${labels.map((l, k) => `<button aria-pressed="${v.choice === l}" onclick="choose(${k})">${l}</button>`).join('')}</div><textarea rows="2" placeholder="Optional notes…" aria-label="Review notes"></textarea></div></section>`;
+      $('textarea').value = v.note || '';
+      $('textarea').oninput = e => {
+        v.note = e.target.value;
+        update();
+      };
+    }
+    function choose(k) {
+      let v = votes[data[i].id];
+      v.choice = v.choice === labels[k] ? '' : labels[k];
+      document
+        .querySelectorAll('.row button')
+        .forEach(b => b.setAttribute('aria-pressed', v.choice === b.textContent));
+      update();
+    }
+    function zoom(n) {
+      side = n;
+      let img = $('dialog img');
+      img.className = '';
+      img.src = path(data[i], n);
+      $('a').href = img.src;
+      $('#swap').textContent = n ? 'See current' : 'See proposal';
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTo(0, 0);
+    }
+    $('#close').onclick = () => dialog.close();
+    $('#swap').onclick = () => zoom(1 - side);
+    $('dialog img').onclick = e => e.target.classList.toggle('full');
+    document.onkeydown = e => {
+      if (e.target.tagName === 'TEXTAREA' || i < 0) return;
+      if (dialog.open) {
+        if (e.key.startsWith('Arrow')) zoom(1 - side);
+        return;
+      }
+      if (e.key === 'ArrowRight') go(step(1));
+      if (e.key === 'ArrowLeft') go(step(-1));
+      if (e.key === 'Escape') go(-1);
+    };
+    $('#save').onclick = () => {
+      let a = document.createElement('a');
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            data
+              .map(r =>
+                [r.id, r.title, votes[r.id]?.choice || 'Undecided', votes[r.id]?.note || ''].join(
+                  '  ·  ',
+                ),
+              )
+              .join('\n\n'),
+          ],
+          { type: 'text/plain' },
+        ),
+      );
+      a.download = 'open-arabic-review-7-rework.txt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    go(-1);
+  </script>
+</html>

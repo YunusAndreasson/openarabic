@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Open Arabic · Cover studies VII</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 0 4vw 50px;
+      max-width: 1600px;
+      background: #141514;
+      color: #f5eee1;
+      font: 15px/1.5 system-ui;
+      --gold: #e5bc83;
+      --rule: #41413b;
+    }
+    header,
+    nav,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    header b {
+      font: 23px Georgia;
+    }
+    small,
+    em {
+      font: 600 11px/1.4 system-ui;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .push {
+      margin-left: auto;
+    }
+    button,
+    textarea {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 8px 13px;
+    }
+    button {
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: var(--gold);
+    }
+    button[aria-pressed='true'],
+    .gold {
+      color: #191812;
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+    h1,
+    h2 {
+      font: normal clamp(32px, 4.4vw, 70px)/1.07 Georgia;
+      letter-spacing: -0.03em;
+      margin: 10px 0;
+    }
+    h2 {
+      font-size: clamp(26px, 3vw, 46px);
+    }
+    p {
+      max-width: 72ch;
+      color: #c6c5bd;
+      margin: 8px 0 16px;
+    }
+    .intro {
+      margin: 4vh 0 3vh;
+    }
+    .grid,
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px 18px;
+    }
+    .pair {
+      grid-template-columns: 1fr 1fr;
+    }
+    .tile,
+    .picture {
+      width: 100%;
+      display: block;
+      padding: 0;
+      border: none;
+      text-align: left;
+    }
+    .tile:hover img,
+    .picture:hover img {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1.618;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+    .tile span {
+      display: block;
+      font: 22px Georgia;
+      margin: 9px 0 3px;
+    }
+    .tile div {
+      color: #bdb9b2;
+    }
+    .tile em {
+      float: right;
+      margin-top: 12px;
+    }
+    .picture {
+      cursor: zoom-in;
+    }
+    .picture small {
+      display: block;
+      margin-bottom: 8px;
+    }
+    .pair + section {
+      padding: 16px 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    nav {
+      margin: 20px 0;
+    }
+    .row {
+      margin-bottom: 10px;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      resize: vertical;
+      font-size: 16px;
+    }
+    footer {
+      color: #b6b4ac;
+      font-size: 13px;
+      border-top: 1px solid var(--rule);
+      border-bottom: 0;
+      margin-top: 24px;
+    }
+    dialog {
+      border: none;
+      background: #101110;
+      color: inherit;
+      max-width: 99vw;
+      padding: 10px;
+    }
+    dialog::backdrop {
+      background: #000e;
+    }
+    dialog img {
+      object-fit: contain;
+      aspect-ratio: auto;
+      max-height: 82vh;
+      width: auto;
+      max-width: 94vw;
+      cursor: zoom-in;
+    }
+    dialog img.full {
+      max-height: none;
+      max-width: none;
+      cursor: zoom-out;
+    }
+    dialog nav {
+      position: sticky;
+      top: 0;
+      left: 0;
+      background: #101110;
+      margin: 0;
+      padding: 4px;
+    }
+    a {
+      color: var(--gold);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .pair + section {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+    }
+    @media (max-width: 650px) {
+      body {
+        font-size: 14px;
+      }
+      header b {
+        font-size: 20px;
+      }
+      header small {
+        display: none;
+      }
+      .grid,
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      .pair {
+        gap: 12px;
+      }
+      button {
+        font-size: 13px;
+        padding: 7px 9px;
+      }
+      header,
+      nav {
+        gap: 6px;
+      }
+      header {
+        padding: 12px 0;
+      }
+      nav {
+        margin: 12px 0;
+      }
+      .picture small {
+        margin-bottom: 4px;
+      }
+      .pair + section {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 14px;
+      }
+      .tile span {
+        font-size: 20px;
+      }
+      .row {
+        gap: 6px;
+      }
+    }
+
+    @media (min-width: 1150px) {
+      .grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+    .group {
+      margin: 28px 0 15px;
+      border-top: 1px solid var(--rule);
+      padding-top: 17px;
+      font-size: 30px;
+    }
+    select {
+      max-width: 100%;
+      background: #242423;
+      color: inherit;
+      padding: 9px;
+      border-radius: 6px;
+      border: 1px solid var(--rule);
+      font: inherit;
+    }
+    .tile div {
+      font-size: 13px;
+    }
+    .tile em {
+      letter-spacing: 0.5px;
+    }
+  </style>
+  <header>
+    <b>Open Arabic</b><small>Cover studies &nbsp; / &nbsp; VII</small
+    ><span class="push" id="count"></span><button id="save">Export picks</button>
+  </header>
+  <main></main>
+  <footer>
+    Private review only · AI-generated interpretations · No changes to live articles<span
+      class="push"
+      id="status"
+      >Choices stay in this browser</span
+    >
+  </footer>
+  <dialog>
+    <nav>
+      <button id="close">Close ×</button><button id="swap">Switch image</button
+      ><a class="push" download>Save image</a>
+    </nav>
+    <img alt="Full cover" />
+  </dialog>
+  <script>
+    const data = [
+      {
+        group: 'The city in motion',
+        id: 335,
+        name: 'Between two trains',
+        note: 'The text locates our life in the present, between what has passed and what is to come. A traveler moves forward as two trains rush past.',
+        title: 'Repentance and Resolve',
+        summary:
+          'The past is corrected by repentance and seeking forgiveness, while the future is secured by resolute abstinence and good intention. This inner work brings ease and salvation.',
+        also: [320],
+      },
+      {
+        group: 'The city in motion',
+        id: 320,
+        name: 'Under the canopy',
+        note: 'A leaf becomes a vaulted ceiling. The woman’s upward gaze gives a sense of the awe described in the text.',
+        title: "Reflecting on God's Names",
+        summary:
+          "God's manifestation through different divine attributes—like majesty, mercy, or justice—evokes corresponding states in the servant, from consuming love and hope to humility and restraint.",
+        also: [335],
+      },
+      {
+        group: 'The city in motion',
+        id: 535,
+        name: 'At a distance',
+        note: 'The narrator describes walking in the moon’s shade. Two modern pedestrians keep a respectful distance beside a silver river.',
+        title: 'Paradise for the Sincere',
+        summary:
+          'Gabriel conveyed to the Prophet ﷺ an extraordinary promise: whoever dies without associating partners with God enters Paradise.',
+        also: [],
+      },
+      {
+        group: 'The city in motion',
+        id: 377,
+        name: 'One call',
+        note: 'The account opens over a meal and speaks of a gathering within reach of one voice. An outdoor iftar brings those two images together.',
+        title: "The Prophet's Intercession",
+        summary:
+          'On Judgment Day, the great prophets decline to intercede—but Prophet Muhammad ﷺ is granted the honor of intercession, securing Paradise for countless followers.',
+        also: [],
+      },
+      {
+        group: 'The city in motion',
+        id: 537,
+        name: 'Speaking for others',
+        note: 'The travelers need someone to speak on their behalf. One woman steps forward to the counter as the others listen.',
+        title: 'Intercession on Judgment Day',
+        summary:
+          'The Prophet ﷺ describes his intercession before God on the Day of Resurrection—pleading for believers until declarations of faith deliver souls from Hell.',
+        also: [],
+      },
+      {
+        group: 'The things we do for each other',
+        id: 444,
+        name: 'The spill',
+        note: 'Anas remembers ten years without a harsh word. A stall owner’s reaction to a costly mistake brings that patience into an ordinary working day.',
+        title: "The Prophet's Character",
+        summary:
+          'The Prophet ﷺ embodied the finest manners—patient, generous, gentle. His rank among all creation calls for continuous blessings upon him.',
+        also: [],
+      },
+      {
+        group: 'The things we do for each other',
+        id: 302,
+        name: 'The yellow bicycle',
+        note: 'A stranger clears the path. Her shadow takes up far more space than the small favor would suggest.',
+        title: 'Small Deeds, Great Reward',
+        summary:
+          'Sincere dhikr and small righteous deeds carry true weight before God and can outweigh larger but insincere actions.',
+        also: [],
+      },
+      {
+        group: 'The things we do for each other',
+        id: 332,
+        name: 'The fan',
+        note: 'A power cut makes one small gesture of care visible in a whole block of dark windows.',
+        title: 'Knowing God Through His Acts',
+        summary:
+          "Affirm God's attributes by witnessing His lordship in sovereignty, wisdom, mercy, decree, and generosity—a testimony that deepens knowledge of the Divine.",
+        also: [],
+      },
+      {
+        group: 'The things we do for each other',
+        id: 435,
+        name: 'Every word',
+        note: 'A boy looks up from the table. The story of a scholar’s upbringing begins with a child paying attention at home.',
+        title: 'Raised in the Prophet’s Household',
+        summary:
+          "Raised in the household of the Prophet's ﷺ wife, this scholar absorbed wisdom and piety, growing to speak with the words of the truthful.",
+        also: [400, 524],
+      },
+      {
+        group: 'The things we do for each other',
+        id: 330,
+        name: 'Two together',
+        note: 'The refrain about two companions and the detail of coarse cloth come together in a work shirt and an arm around a friend.',
+        title: 'Abu Bakr: First Champion of Islam',
+        summary:
+          'Abu Bakr al-Siddiq’s early embrace of Islam, his steadfastness in faith, his unmatched generosity, and his unique closeness to the Prophet ﷺ, even in death.',
+        also: [],
+      },
+      {
+        group: 'The river wager',
+        id: 291,
+        name: 'One glass',
+        note: 'A wager leaves a man owing an entire river. The glass in his hand puts a measure on the absurdity.',
+        title: "Luqman's Response to Injustice",
+        summary:
+          "Luqman the wise helps a servant by teaching him a clever verbal trick to counter a gambler's demand to drink an entire river, suggesting a counter-demand instead.",
+        also: [296, 532],
+      },
+      {
+        group: 'The river wager',
+        id: 573,
+        name: 'A way out',
+        note: 'The other telling of the wager turns on a clever answer. Look at the listener’s face as he understands it.',
+        title: "Luqman's Wisdom and Trial",
+        summary:
+          "A moral narrative showing Luqman's wisdom as he guides his servant through a test of trust and clever speech.",
+        also: [],
+      },
+      {
+        group: 'The river wager',
+        id: 423,
+        name: 'For the donkey',
+        note: 'The medicine has the full attention of both patient and owner. Trouble begins with the instructions.',
+        title: 'Reflections on Literal Obedience',
+        summary:
+          "A foolish man's literal interpretation of a medicine's instructions leads to his donkey's death, humorously illustrating the consequences of miscommunication.",
+        also: [],
+      },
+      {
+        group: 'The river wager',
+        id: 562,
+        name: 'Two out of three',
+        note: 'The article lists three surprising claims and asks which two to believe. One raised eyebrow offers a verdict.',
+        title: 'On Foolishness and Wisdom',
+        summary:
+          'Is foolishness inborn or acquired? Prophetic and scholarly wisdom draws a sharp line—with guidance on discernment and correction.',
+        also: [299],
+      },
+      {
+        group: 'The river wager',
+        id: 576,
+        name: 'The threshold',
+        note: 'A visitor leaves a message about changing a threshold. The two sides of the doorway hold different meanings for the same words.',
+        title: 'Stories of Prophetic Judgments',
+        summary:
+          'Prophets resolved disputes with extraordinary wisdom—these anecdotes show how divine insight cuts through human conflicts.',
+        also: [],
+      },
+      {
+        group: 'Hearing and learning',
+        id: 341,
+        name: 'A question',
+        note: 'The lesson unfolds through questions. A modern student’s hand draws the attention of the entire circle.',
+        title: 'When Gabriel Came to Teach',
+        summary:
+          'Gabriel comes to the Prophet Muhammad ﷺ in human form to ask about Islam, faith, and spiritual excellence—and his answers define the religion itself.',
+        also: [],
+      },
+      {
+        group: 'Hearing and learning',
+        id: 282,
+        name: 'First words',
+        note: 'A teacher listens to a newcomer trying an unfamiliar phrase. The image follows the instruction to teach a new believer.',
+        title: 'Early Converts to Islam',
+        summary:
+          'ʿAmir is brought before the Prophet ﷺ, declares the shahāda, and the Companions are instructed to teach him, recite the Qurʾān to him, and free his captive.',
+        also: [],
+      },
+      {
+        group: 'Hearing and learning',
+        id: 529,
+        name: 'The way through',
+        note: 'A traveler arrives with questions. The first step in his search is finding someone who knows the way.',
+        title: 'A Stranger Finds the Prophet',
+        summary:
+          "A visitor investigates a claimant, recognizes Muhammad as God's Messenger, embraces Islam, and proclaims the testimony despite persecution.",
+        also: [],
+      },
+      {
+        group: 'Hearing and learning',
+        id: 402,
+        name: 'In other hands',
+        note: 'A sign language interpreter conveys the words of a speaker we cannot see. The congregation appears in the glass.',
+        title: 'The Messenger as Conveyor of Revelation',
+        summary:
+          "A messenger's speech is merely a conveyance of divine commands. While attributed to him as the transmitter, the originating words are God's alone.",
+        also: [396],
+      },
+      {
+        group: 'Hearing and learning',
+        id: 400,
+        name: 'Before sunrise',
+        note: 'A pilgrim’s view across the wet courtyard in Medina gives the familiar dome a human scale.',
+        title: 'Signs of the Messenger in Medina',
+        summary:
+          "Denying prophethood defames God. Tyrants and false prophets, lacking divine signs and support, serve as contrasting proof of the true Messenger's authenticity.",
+        also: [435, 524],
+      },
+      {
+        group: 'The call',
+        id: 277,
+        name: 'Down the spiral',
+        note: 'A man pauses on a long descent. His hand still grips the rail and a little green remains at the edge of the frame.',
+        title: "Adam's Descent",
+        summary:
+          "An admonition against sin reveals how Adam's departure from Paradise, through divine wisdom, led to his humility, repentance, and his role as Earth's vicegerent.",
+        also: [431],
+      },
+      {
+        group: 'The call',
+        id: 431,
+        name: 'Before you go',
+        note: 'A father gives his grown son a few words of advice. The hand over his heart asks him to take them seriously.',
+        title: "Adam's Warning",
+        summary:
+          "A sermon urging believers to reflect on Satan's deception that caused Adam's expulsion from Paradise and to choose obedience to God to avoid His displeasure.",
+        also: [277],
+      },
+      {
+        group: 'The call',
+        id: 458,
+        name: 'On the same branch',
+        note: 'The poem begins with a fresh branch and a dry twig. A city gardener finds both at eye level.',
+        title: 'Adam and the Rebel',
+        summary:
+          "A poetic reflection on God's praise, the ordering of creation, the selection of Adam, and the rebellion of Satan that highlights moral distinctions between sincere devotion and hypocrisy.",
+        also: [526],
+      },
+      {
+        group: 'The call',
+        id: 442,
+        name: 'The object of attention',
+        note: 'A crowd raises a thousand screens toward one person. One listener turns away. The picture asks what we give our attention to.',
+        title: 'The Sin of Idolatry',
+        summary:
+          'Associating partners with God is the gravest sin, unforgivable by Allah and guaranteeing Hell for any who die having committed it.',
+        also: [],
+      },
+      {
+        group: 'The call',
+        id: 381,
+        name: 'Four directions',
+        note: 'The account opens with a call to gather. A technician tends the loudspeakers that carry a call to an entire neighborhood.',
+        title: 'A Prophet Warns His People',
+        summary:
+          'The Prophet ﷺ declares that every prophet must guide and warn his people, foretells future trials, and commands believers to uphold faith, justice, and rightful leadership.',
+        also: [],
+      },
+      {
+        group: 'What we believe',
+        id: 396,
+        name: 'The seal',
+        note: 'An examiner looks for evidence of a message’s origin in a small impression in wax.',
+        title: 'Proof of the True Messenger',
+        summary:
+          "God establishes definitive proof of His Messenger's truth, stating He would never support a fabricator who justifies violence and corruption by falsely claiming divine command.",
+        also: [402],
+      },
+      {
+        group: 'What we believe',
+        id: 406,
+        name: 'The projection',
+        note: 'An enormous voice fills an empty theater. The technician at the switch knows how easily it can disappear.',
+        title: 'False Prophets',
+        summary:
+          "God's complete lordship necessitates guidance for creation, and His perfect attributes prove He would not support a false prophet who spreads corruption.",
+        also: [],
+      },
+      {
+        group: 'What we believe',
+        id: 316,
+        name: 'The unraised hand',
+        note: 'A vote makes the question of obedience visible. One man keeps his arms folded.',
+        title: 'Obedience to God and Authority',
+        summary:
+          "The Quran commands obedience to Allah, His Messenger, and those in authority—but Abu Bakr's own words define the limits of that obedience.",
+        also: [],
+      },
+      {
+        group: 'What we believe',
+        id: 387,
+        name: 'In plain sight',
+        note: 'A clear strip in the condensation lets the passenger’s expression show through. The passage speaks of what becomes visible in a face.',
+        title: 'Preparing for Judgment Day',
+        summary:
+          "On Judgment Day, one's true inner state is revealed, dictating their fate; no earthly power can save the soul from divine justice.",
+        also: [],
+      },
+      {
+        group: 'What we believe',
+        id: 417,
+        name: 'A second to think',
+        note: 'The courier’s fingers rest on the brake while the world behind him moves at speed.',
+        title: 'Think Before You Act',
+        summary:
+          'Spiritual prudence calls for using thoughtful foresight to avoid immediate pleasures or small gains that lead to greater future harm and to pursue actions with good consequences.',
+        also: [],
+      },
+      {
+        group: 'What passes between us',
+        id: 369,
+        name: 'A sliver of daylight',
+        note: 'Three hikers in a modern cave bring the account back to its three voices. Look at how little space the boulder leaves.',
+        title: 'Three Men Saved by Sincerity',
+        summary:
+          'A hadith tells of three men saved from a cave-in by each recalling a sincere, selfless deed and praying to God for deliverance.',
+        also: [],
+      },
+      {
+        group: 'What passes between us',
+        id: 376,
+        name: 'A change in the wind',
+        note: 'The narration describes a long peace followed by a wind. A family on a balcony offers a present-day echo of the change in the air.',
+        title: 'The Return of Jesus',
+        summary:
+          "A hadith foretells the false messiah's arrival, Jesus' return to defeat him, a period of peace, a final divine wind, and the ultimate resurrection and judgment of mankind.",
+        also: [283],
+      },
+      {
+        group: 'What passes between us',
+        id: 433,
+        name: 'In the lift',
+        note: 'One person in an elevator catches a narrow strip of light. For an instant his private sorrow is visible.',
+        title: "Grief of the Prophet's Grandson",
+        summary:
+          "An eyewitness portrait of the Prophet's ﷺ grandson: outwardly solemn, overwhelmed by grief—yet carrying his sorrow with a humility that moved all who saw him.",
+        also: [527, 543],
+      },
+      {
+        group: 'What passes between us',
+        id: 527,
+        name: 'At the front',
+        note: 'An empty microphone faces a congregation. The image asks how a community finds its next voice after a loss.',
+        title: 'Abu Bakr After the Prophet',
+        summary:
+          "After the Prophet's ﷺ death, Abu Bakr affirmed God's eternal life, rejected devotion to the deceased, and secured the community's pledge of allegiance.",
+        also: [433, 543],
+      },
+      {
+        group: 'What passes between us',
+        id: 543,
+        name: 'The echo',
+        note: 'One whisper multiplies in the train windows. The modern scene follows the rumor and leaves the person it concerns out of view.',
+        title: 'Aisha Cleared of Slander',
+        summary:
+          "A false accusation struck the Prophet's ﷺ wife Aisha—and divine revelation cleared her name.",
+        also: [433, 527],
+      },
+      {
+        group: 'Family and hospitality',
+        id: 454,
+        name: 'The first look',
+        note: 'Two generations lean toward a third. The older woman’s hand catches her surprise at the sight of new life.',
+        title: "God's Promise of New Life",
+        summary:
+          "Praising divine creation, it depicts parental joy, hardship, and an old woman's fearful disbelief upon receiving a miraculous promise of childbirth.",
+        also: [],
+      },
+      {
+        group: 'Family and hospitality',
+        id: 511,
+        name: 'After the dream',
+        note: 'A man sits wide awake while the room is still dark. A single fish moves through the light that keeps him company.',
+        title: 'A Night of Reckoning',
+        summary:
+          'A dream prompts a man to confess killing his mother while drunk, leading him to perform charity, free slaves, and adopt lifelong repentance.',
+        also: [],
+      },
+      {
+        group: 'Family and hospitality',
+        id: 520,
+        name: 'The same row',
+        note: 'A patient joins the congregation from a wheelchair. The line of bowed heads continues at a different height.',
+        title: 'Prayer During Illness',
+        summary:
+          "Aisha describes the Prophet's ﷺ final illness and the moment he entrusted others to lead prayer.",
+        also: [],
+      },
+      {
+        group: 'Family and hospitality',
+        id: 526,
+        name: 'In the shade',
+        note: 'The journey account pauses for milk and shelter from the sun. A roadside host offers a traveler’s view of that kindness.',
+        title: 'A Night with the Prophet',
+        summary:
+          'An eyewitness recalls a night with the Prophet ﷺ—shared provisions, hospitality, and divine protection from pursuers.',
+        also: [458],
+      },
+      {
+        group: 'Family and hospitality',
+        id: 568,
+        name: 'Among the jasmine',
+        note: 'A present-day couple walks through a night flower market. A passing light picks out the lace of the wedding veil.',
+        title: "The Prophet's Marriage to Khadijah",
+        summary:
+          'Khadijah, a wealthy and noble Qurayshi woman, chose the Prophet ﷺ as her husband, and elders affirmed his lineage and significance.',
+        also: [],
+      },
+      {
+        group: 'Keeping watch',
+        id: 525,
+        name: 'At his post',
+        note: 'A mountain lookout watches the line of headlights move away. His decision to remain echoes the order at the heart of the account.',
+        title: 'A Companion at Battle',
+        summary:
+          "A companion recounts the chaos of battle—orders, combat, prisoners—and the Prophet's ﷺ steady guidance amid enemy taunts.",
+        also: [],
+      },
+      {
+        group: 'Keeping watch',
+        id: 530,
+        name: 'Before departure',
+        note: 'A friend has reached the coach in time to warn a passenger. The glass leaves us wondering how much he heard.',
+        title: 'Warning Before the Battle of Badr',
+        summary:
+          'Before the Battle of Badr, a Meccan chieftain was warned of his prophesied death but was shamed into joining the battle, where he was ultimately killed.',
+        also: [],
+      },
+      {
+        group: 'Keeping watch',
+        id: 533,
+        name: 'Night passage',
+        note: 'The account describes a shepherd bringing his flock at night. A single lantern traces a route through volcanic rock.',
+        title: 'The Secret Migration',
+        summary:
+          'The Prophet Muhammad ﷺ and Abu Bakr fled Mecca under cover of darkness, sheltering three nights in a cave while loyal companions covertly protected them.',
+        also: [],
+      },
+      {
+        group: 'Keeping watch',
+        id: 528,
+        name: 'One by one',
+        note: 'The gatekeeper, the well and three shadows recall the sequence of visitors without showing their faces.',
+        title: 'Three Companions Promised Paradise',
+        summary:
+          'The Prophet ﷺ admitted Abu Bakr, Umar, and Uthman one by one, giving each glad tidings of Paradise—though Uthman was warned of coming trials.',
+        also: [],
+      },
+      {
+        group: 'Keeping watch',
+        id: 521,
+        name: 'The game stops',
+        note: 'The encounter begins among boys at play. In this present-day courtyard everyone looks up at the same instant.',
+        title: 'A Night with the Companions',
+        summary:
+          'The Prophet ﷺ encounters a man suspected of claiming prophethood, and the companions respond with vigilance.',
+        also: [],
+      },
+      {
+        group: 'What the scholar carries',
+        id: 544,
+        name: 'Graduation day',
+        note: 'The gold on the graduate’s gown catches the light as he bends to straighten an older man’s sandals.',
+        title: 'Humility Over Fame',
+        summary:
+          'A warning to students to pursue sincere obedience, keep the five prayers in congregation, and truly understand hadith rather than merely copying or seeking reputation.',
+        also: [],
+      },
+      {
+        group: 'What the scholar carries',
+        id: 545,
+        name: 'The pencil stops',
+        note: 'One student looks up while the others are still writing. She gives the words a moment to sink in.',
+        title: 'Sincerity in Prophetic Knowledge',
+        summary:
+          'The author refutes claims that hadith distracts from worship, condemns its misuse to corrupt faith, and urges sincere piety and adherence',
+        also: [],
+      },
+      {
+        group: 'What the scholar carries',
+        id: 558,
+        name: 'What he saved',
+        note: 'A scholar in a modern station carries a bundle of damaged books. The image brings the account of exile and book burning into the present.',
+        title: "An Exiled Scholar's Trials",
+        summary:
+          'An elderly scholar endured book burnings, humiliation, exile, and forced servitude—yet his faith and legacy outlasted every trial.',
+        also: [],
+      },
+      {
+        group: 'What the scholar carries',
+        id: 561,
+        name: 'In the wings',
+        note: 'The audience is still laughing. The speaker steps behind the curtain and lets his face change.',
+        title: 'Sermons, Wit, and Sorrow',
+        summary:
+          'A medieval scholar captivated audiences with eloquent sermons and disarming humor—even as he bore the heartbreak of a disobedient son.',
+        also: [510],
+      },
+      {
+        group: 'What the scholar carries',
+        id: 298,
+        name: 'Before the route begins',
+        note: 'A parked bus driver has a quiet moment for remembrance. The mirror brings his lips and the beads close together.',
+        title: 'Words That Nourish the Heart',
+        summary:
+          'Proper dhikr uses complete, meaningful phrases that nourish the heart, affirm tawhid, and safeguard the believer from misguided practices.',
+        also: [],
+      },
+    ];
+    const $ = s => document.querySelector(s),
+      key = 'oa.cover.review.7',
+      main = $('main'),
+      dialog = $('dialog'),
+      labels = ['Use proposal', 'Keep current', 'Rework'];
+    const groups = [...new Set(data.map(r => r.group))];
+    let group = '',
+      filter = '',
+      original = false,
+      scrollBack = 0;
+    function matches(r) {
+      const c = votes[r.id]?.choice || 'Undecided';
+      return (!group || r.group === group) && (!filter || c === filter);
+    }
+    function step(dir) {
+      for (let j = i + dir; j >= 0 && j < data.length; j += dir) if (matches(data[j])) return j;
+      return -1;
+    }
+    function resume() {
+      filter = 'Undecided';
+      group = '';
+      go(data.findIndex(matches));
+    }
+    let votes = {},
+      i = -1,
+      side = 1;
+    function warn() {
+      $('#status').textContent = 'Storage unavailable · Export before closing';
+    }
+    try {
+      votes = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {
+      warn();
+    }
+    function update() {
+      $('#count').textContent = data.filter(r => votes[r.id]?.choice).length + ' / ' + data.length;
+      try {
+        localStorage.setItem(key, JSON.stringify(votes));
+      } catch {
+        warn();
+      }
+    }
+    function path(r, n) {
+      return n ? 'proposals/' + r.id + '.png' : 'current/' + r.id + '.webp';
+    }
+    function go(n) {
+      if (i < 0 && n >= 0) scrollBack = window.scrollY;
+      const restore = i >= 0 && n < 0;
+      i = n;
+      update();
+      window.scrollTo(0, 0);
+      if (i < 0) {
+        const pending = data.filter(r => !votes[r.id]?.choice).length;
+        main.innerHTML =
+          `<section class="intro"><small>Open Arabic &nbsp; / &nbsp; 2079 &nbsp; · &nbsp; 50 cover studies</small><h1>The city in motion</h1>
+ <p>Fifty new interpretations of the articles, including present-day parallels to historical accounts. Open a cover to compare it with the original at the Explore card ratio. Tap either image to enlarge it.</p>
+ <div class="row"><button class="gold" onclick="resume()" ${pending ? '' : 'disabled'}>${pending === data.length ? 'Start review' : pending ? 'Resume · ' + pending + ' left' : 'Review complete'} →</button>
+ <select aria-label="Collection" id="group" onchange="group=this.value;go(-1)"><option value="">All collections</option>${groups.map(g => `<option ${g === group ? 'selected' : ''}>${g}</option>`).join('')}</select>
+ <select aria-label="Decision" id="filter" onchange="filter=this.value;go(-1)"><option value="">All decisions</option>${['Undecided', ...labels].map(c => `<option ${c === filter ? 'selected' : ''}>${c}</option>`).join('')}</select>
+ <button onclick="original=!original;go(-1)">${original ? 'Show proposals' : 'Show originals'}</button></div></section>` +
+          (groups
+            .map((g, k) => {
+              const rows = data.filter(r => r.group === g && matches(r));
+              if (!rows.length) return '';
+              return (
+                `<h2 class="group"><small>${String(k + 1).padStart(2, '0')} &nbsp;</small> ${g}</h2><div class="grid">` +
+                rows
+                  .map(
+                    r =>
+                      `<button class="tile" onclick="go(${data.indexOf(r)})"><img loading="lazy" src="${path(r, !original)}" alt="${r.title}"><em>${votes[r.id]?.choice || ''}</em><span>${r.name}</span><div>${r.id} &nbsp;·&nbsp; ${r.title}</div></button>`,
+                  )
+                  .join('') +
+                '</div>'
+              );
+            })
+            .join('') || '<p>No covers match these filters.</p>');
+        if (restore) window.scrollTo(0, scrollBack);
+        return;
+      }
+      const r = data[i],
+        v = (votes[r.id] ??= {});
+      main.innerHTML = `<nav><button onclick="go(-1)">Gallery</button><small class="push">${i + 1} / ${data.length}</small><button aria-label="Previous" onclick="go(${step(-1)})">←</button><button onclick="go(${step(1)})">${step(1) < 0 ? 'Finish' : 'Next'} →</button></nav>
+ <small>${r.group} &nbsp; · &nbsp; #${r.id} &nbsp; / &nbsp; ${r.name}</small><h2>${r.title}</h2><p>${r.summary}</p>
+ <div class="pair">${[0, 1].map(n => `<button class="picture" onclick="zoom(${n})"><small>${n ? 'Proposal' : 'Current'} &nbsp; ↗</small><img alt="${n ? 'Proposed' : 'Current'} cover for ${r.title}" src="${path(r, n)}"></button>`).join('')}</div>
+ <section><div><small>Editorial note</small><p>${r.note}</p>${r.also.length ? 'Current image also on ' + r.also.map(x => '#' + x).join(', ') : ''}</div><div><div class="row">${labels.map((l, k) => `<button aria-pressed="${v.choice === l}" onclick="choose(${k})">${l}</button>`).join('')}</div><textarea rows="2" placeholder="Optional notes…" aria-label="Review notes"></textarea></div></section>`;
+      $('textarea').value = v.note || '';
+      $('textarea').oninput = e => {
+        v.note = e.target.value;
+        update();
+      };
+    }
+    function choose(k) {
+      let v = votes[data[i].id];
+      v.choice = v.choice === labels[k] ? '' : labels[k];
+      document
+        .querySelectorAll('.row button')
+        .forEach(b => b.setAttribute('aria-pressed', v.choice === b.textContent));
+      update();
+    }
+    function zoom(n) {
+      side = n;
+      let img = $('dialog img');
+      img.className = '';
+      img.src = path(data[i], n);
+      $('a').href = img.src;
+      $('#swap').textContent = n ? 'See current' : 'See proposal';
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTo(0, 0);
+    }
+    $('#close').onclick = () => dialog.close();
+    $('#swap').onclick = () => zoom(1 - side);
+    $('dialog img').onclick = e => e.target.classList.toggle('full');
+    document.onkeydown = e => {
+      if (e.target.tagName === 'TEXTAREA' || i < 0) return;
+      if (dialog.open) {
+        if (e.key.startsWith('Arrow')) zoom(1 - side);
+        return;
+      }
+      if (e.key === 'ArrowRight') go(step(1));
+      if (e.key === 'ArrowLeft') go(step(-1));
+      if (e.key === 'Escape') go(-1);
+    };
+    $('#save').onclick = () => {
+      let a = document.createElement('a');
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            data
+              .map(r =>
+                [r.id, r.title, votes[r.id]?.choice || 'Undecided', votes[r.id]?.note || ''].join(
+                  '  ·  ',
+                ),
+              )
+              .join('\n\n'),
+          ],
+          { type: 'text/plain' },
+        ),
+      );
+      a.download = 'open-arabic-review-7.txt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    go(-1);
+  </script>
+</html>
