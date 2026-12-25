@@ -152,6 +152,7 @@ export const RULES: readonly ColoredWord[] = [
   ['بِهَذِهِ', 'with these', { preposition: ['بِ', 'with'], particle: ['هَذِهِ', 'these'] }],
   ['كَذَلِكَ', 'like that', { preposition: ['كَ', 'like'], particle: ['ذَلِكَ', 'that'] }],
   ['فَلَمَّا', 'then when', { conjunction: ['فَ', 'then'], particle: ['لَمَّا', 'when'] }],
+  ['وَلَقَدْ', 'and indeed', { conjunction: ['وَ', 'and'], particle: ['لَقَدْ', 'indeed'] }],
   ['وَقَدْ', 'and he had', { conjunction: ['وَ', 'and'], particle: ['قَدْ', 'had'] }],
   ['سَوْفَ', 'will soon', {}],
   ['وَاللّٰهِ', 'by Allah', { preposition: ['وَ', 'by'] }],

@@ -113,6 +113,7 @@ const words: readonly SmallWord[] = [
   word('particle', 'لولا', ['if not for', 'were it not for', 'had it not been for', 'why not']),
   word('particle', 'لما', ['when', 'after', 'once', 'since', 'why'], { vowel: 'a' }),
   word('particle', 'قد', ['indeed', 'already', 'has', 'have', 'had', 'may', 'might', 'has already', 'have already', 'had already', 'surely', 'certainly'], { vowel: 'a' }),
+  word('particle', 'لقد', ['indeed', 'surely', 'certainly', 'truly', 'verily', 'already', 'has', 'have', 'had'], { vowel: 'a' }),
   word('particle', 'إنما', ['only', 'rather', 'indeed', 'merely', 'indeed only', 'only truly', 'but rather']),
   word('particle', 'كأنما', ['as if', 'as though']),
   word('particle', 'أما', ['as for', 'but as for']),
