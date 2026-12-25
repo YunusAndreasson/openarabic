@@ -100,7 +100,11 @@ export function getWordParts(analysis: WordAnalysis): WordPart[] {
   if (parts.length === 0) return [];
 
   const arabicRuns = getArabicRuns(analysis);
-  const stem = { arabic: leftover(arabicRuns), english: leftover(getEnglishRuns(analysis)) };
+  const englishRuns = getEnglishRuns(analysis).map((run, i, runs) =>
+    // "duties" without its ending is "duty".
+    runs[i + 1]?.role === 'number' ? { ...run, text: run.text.replace(/ie$/, 'y') } : run,
+  );
+  const stem = { arabic: leftover(arabicRuns), english: leftover(englishRuns) };
   if (stem.arabic) {
     if (!stem.english) return [];
   } else if (parts.length < 2 || !isGrammarOnly(stem.english)) {
@@ -116,7 +120,7 @@ export function getWordParts(analysis: WordAnalysis): WordPart[] {
         {
           role,
           arabic: spans.map(span => shaped(arabic, span)).join(GAP),
-          english: role === 'number' && meaning === 's' ? '-s' : meaning,
+          english: role === 'number' && /^e?s$/.test(meaning) ? `-${meaning}` : meaning,
         },
       ];
     }),

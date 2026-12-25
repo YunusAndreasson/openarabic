@@ -143,7 +143,7 @@ export const RULES: readonly ColoredWord[] = [
   ['يَدَيْهِ', 'his hands', { pronoun: ['هِ', 'his'] }],
   ['الْمُؤْمِنُونَ', 'the believers', { article: ['الْ', 'the'], number: ['ونَ', 's'] }],
   ['الْمُؤْمِنِينَ', 'of the believers', { article: ['الْ', 'the'], number: ['ينَ', 's'] }],
-  ['الظُّلُمَاتِ', 'the darknesses', { article: ['ال', 'the'], number: ['اتِ', 's'] }],
+  ['الظُّلُمَاتِ', 'the darknesses', { article: ['ال', 'the'], number: ['اتِ', 'es'] }],
   ['مُسْلِمَاتٌ', 'Muslim women', {}],
   ['رَجُلَانِ', 'two men', { number: ['انِ', 'two'] }],
   ['رَجُلَيْنِ', 'of two men', { number: ['يْنِ', 'two'] }],

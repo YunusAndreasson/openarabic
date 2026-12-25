@@ -73,6 +73,13 @@ describe('getWordParts', () => {
     ]);
   });
 
+  test.each([
+    ['وَاجِبَاتٌ', 'some duties', 'some duty', '-s'],
+    ['ظُلُمَاتٌ', 'some darknesses', 'some darkness', '-es'],
+  ])('leaves a whole English word when the plural is off %s', (arabic, english, stem, ending) => {
+    expect(named(arabic, english).map(part => part[1])).toEqual([stem, ending]);
+  });
+
   test('names a word made only of small parts', () => {
     expect(named('إِنَّهُ', 'indeed it is')).toEqual([
       ['إِنَّـ', 'indeed', 'particle'],

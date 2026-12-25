@@ -161,7 +161,7 @@ function opensPresent(letters: readonly Letter[], at: number, end: number): bool
   return true;
 }
 
-/** Where a noun's regular plural shows in English: the "s" of "believers". */
+/** Where a noun's regular plural shows in English: the "s" of "believers", the "es" of "excesses". */
 function claimPlural(gloss: Gloss): Span | undefined {
   for (let i = 0; i < gloss.tokens.length; i++) {
     const { word, hyphened, end } = gloss.tokens[i] ?? { word: '', hyphened: false, end: 0 };
@@ -171,7 +171,7 @@ function claimPlural(gloss: Gloss): Span | undefined {
     if (hyphened || !gloss.isFree(i)) continue;
     if (/^\p{L}{3,}s$/u.test(word) && !/(?:ss|us|is|ous|'s)$/.test(word)) {
       gloss.take(i);
-      return { start: end - 1, end };
+      return { start: end - (/(?:ss|x|ch|sh)es$/.test(word) ? 2 : 1), end };
     }
   }
   return undefined;
