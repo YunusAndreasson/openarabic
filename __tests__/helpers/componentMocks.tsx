@@ -30,6 +30,8 @@ import type {
 } from 'react-native';
 import { View, Text, ScrollView, Image } from 'react-native';
 
+import { MOCK_GRAMMAR_COLORS } from '@/__tests__/setup/mockGrammarColors';
+
 // ============================================================================
 // THEME / COLORS MOCKS
 // ============================================================================
@@ -67,10 +69,8 @@ const mockColors = {
   // Grammar/category colors
   primary: '#2563eb',
   secondary: '#7c3aed',
-  accent: '#dc2626',
   tertiary: '#ea580c',
   quaternary: '#059669',
-  violet: '#8B5CF6',
 
   // Elevation colors
   elevation1: '#F5F5F5',
@@ -101,21 +101,7 @@ const mockColors = {
   progressIndicator: '#3b82f6',
   wordDueUnderline: '#FF5722',
 
-  // Grammar colors (nested object for ColorCodedText)
-  grammar: {
-    preposition: '#AF8E2A',
-    possessive: '#6B9B77',
-    particle: '#A4A537',
-    interrogative: '#3BACDA',
-    verbConjugation: '#4AB088',
-    negation: '#8D9544',
-    subjectPrefix: '#6D9DCE',
-    plural: '#94A642',
-    demonstrative: '#2B9BBF',
-    conjunction: '#8996D1',
-    futureTense: '#9B8DD6',
-    definiteArticle: '#C7894A',
-  },
+  grammar: MOCK_GRAMMAR_COLORS,
 };
 
 /**

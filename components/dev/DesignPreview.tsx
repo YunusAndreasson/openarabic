@@ -53,7 +53,7 @@ import settings from '@/store/settingsSlice';
 import theme, { setTheme } from '@/store/themeSlice';
 import type { RootId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
-import type { GrammarColorName } from '@/types/ui/theme.types';
+import type { GrammarRole } from '@/types/ui/theme.types';
 import type { DueWordsForecast } from '@/utils/fsrsUtils';
 import { BIN_COUNT, getHorizonBinIndex, getWordsPerDot } from '@/utils/horizonBandPath';
 import { tallyBands } from '@/utils/list';
@@ -107,20 +107,16 @@ const SAMPLE_FORECAST: DueWordsForecast[] = [24, 9, 14, 6, 11, 4, 8].map((newlyD
   totalWords: SAMPLE_MEMORY.totalWords,
 }));
 
-/** Every grammar colour on a word of its own, so the twelve are judged together. */
-const GRAMMAR_SAMPLES: Record<GrammarColorName, string> = {
-  definiteArticle: 'ال',
+/** Every grammar colour on a word of its own, so the eight are judged together. */
+const GRAMMAR_SAMPLES: Record<GrammarRole, string> = {
+  article: 'ال',
   preposition: 'مِنْ',
-  particle: 'إِنَّ',
-  negation: 'لَمْ',
-  plural: 'ونَ',
-  possessive: 'هُمْ',
-  verbConjugation: 'وا',
-  interrogative: 'هَلْ',
-  demonstrative: 'هَذَا',
-  subjectPrefix: 'يَـ',
   conjunction: 'ثُمَّ',
-  futureTense: 'سَوْفَ',
+  pronoun: 'هُمْ',
+  subject: 'يَـ',
+  number: 'ونَ',
+  negation: 'لَمْ',
+  particle: 'إِنَّ',
 };
 
 export function DesignPreview() {
@@ -274,7 +270,7 @@ function Reader() {
   return (
     <>
       <View style={styles.grammar}>
-        {(Object.keys(GRAMMAR_SAMPLES) as GrammarColorName[]).map(role => (
+        {(Object.keys(GRAMMAR_SAMPLES) as GrammarRole[]).map(role => (
           <ThemedText key={role} type="arabicCompact" style={{ color: colors.grammar[role] }}>
             {GRAMMAR_SAMPLES[role]}
           </ThemedText>

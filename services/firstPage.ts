@@ -1,12 +1,10 @@
 import { passageFixture } from '@/assets/first-page/passage';
-import type { ThemeColors } from '@/types/ui/theme.types';
 
 export interface PassageWord {
   form: string;
   gloss: string;
   /** Static Metro audio module. A missing recording never falls back to the network. */
   audio?: number;
-  segments?: readonly { text: string; role?: keyof ThemeColors['grammar'] }[];
   /** Present only after an occurrence-to-dictionary join has been verified. */
   practice?: { occurrenceId: number; rootId: number; letters: string; meaning: string };
   origin?: { letters: string; meaning: string; note: string };

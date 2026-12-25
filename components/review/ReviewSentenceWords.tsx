@@ -36,7 +36,8 @@ function splitWords(sentence: string, runs: ReviewCard['segments'], colors: Them
       ?.filter(run => run.offset >= position && run.offset < end)
       .map(run => ({
         text: run.text,
-        color: run.role ? colors.grammar[run.role] : colors.arabicText,
+        // A card stored by an older version may name a role that no longer exists.
+        color: (run.role && colors.grammar[run.role]) ?? colors.arabicText,
       }));
     return { position, wordForm, coloredSegments };
   });

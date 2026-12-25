@@ -3,33 +3,17 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
-import { useArabicWordAnalysis } from '@/hooks/vocabulary';
-import { generateColorCodedSegments } from '@/utils/colorCodedTextUtils';
-import { getWordParts } from '@/utils/wordParts';
-
-interface WordPartsProps {
-  arabic: string;
-  english: string;
-}
+import type { WordAnalysis } from '@/utils/arabicGrammar/analyzeWord';
+import { getWordParts } from '@/utils/arabicGrammar/coloring';
 
 /**
  * The coloured parts of a word, each over its own meaning. The colours say that
  * a word is built from parts; this says what each one is, where the reader is
  * already looking. Nothing for a word with a single part.
  */
-export function WordParts({ arabic, english }: WordPartsProps) {
+export function WordParts({ analysis }: { analysis: WordAnalysis }) {
   const colors = useColors();
-  const { coloredSegments, formattedAnalysis, analysis } = useArabicWordAnalysis(arabic, english);
-  const parts = getWordParts(
-    coloredSegments,
-    generateColorCodedSegments({
-      text: english,
-      formattedAnalysis,
-      analysis,
-      colors,
-      defaultColor: colors.text,
-    }),
-  );
+  const parts = getWordParts(analysis);
   if (parts.length === 0) return null;
 
   return (
@@ -39,15 +23,15 @@ export function WordParts({ arabic, english }: WordPartsProps) {
       style={styles.row}
       testID="word-parts"
     >
-      {parts.map(part => {
-        const color = { color: part.color };
+      {parts.map(({ arabic, english, role }) => {
+        const color = { color: role ? colors.grammar[role] : colors.text };
         return (
-          <View key={part.color} style={styles.part}>
+          <View key={role ?? 'stem'} style={styles.part}>
             <ThemedText type="arabicCompact" align="center" skipDefaultColor style={color}>
-              {part.arabic}
+              {arabic}
             </ThemedText>
             <ThemedText type="caption" align="center" skipDefaultColor style={color}>
-              {part.english}
+              {english}
             </ThemedText>
           </View>
         );

@@ -301,8 +301,7 @@ interface WordParagraphColors {
  *
  * A segment set painted only in `text`/`arabicText` is the same picture as
  * plain text, so every caller draws the cheaper single run for it. The one
- * definition for the reader's words, `SkiaColoredArabic` and `ColorCodedText`,
- * which each used to spell the comparison out.
+ * definition for the reader's words and `SkiaColoredArabic`.
  */
 export const hasGrammarColour = (
   segments: readonly Pick<ColoredSegment, 'color'>[],

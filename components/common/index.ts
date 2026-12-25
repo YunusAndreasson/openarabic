@@ -12,9 +12,8 @@ export { BottomSheetErrorBoundary } from './BottomSheetErrorBoundary';
 export { BottomSheetHeader } from './BottomSheetHeader';
 export { BottomSheetStateHandler } from './BottomSheetStateHandler';
 
-export { ColorCodedText } from './ColorCodedText';
+export { ColoredGloss } from './ColoredGloss';
 export { ComponentErrorBoundary } from './ComponentErrorBoundary';
-export { Dot } from './Dot';
 export { EmailLink } from './EmailLink';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';

@@ -22,7 +22,7 @@ import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
 import { ArticleNotFoundError, type Article } from '@/types/articles.types';
 import type { BookmarkItem } from '@/types/bookmark.types';
 import type { StudyWord } from '@/types/vocabulary.types';
-import * as wordAnalysis from '@/utils/arabicWordAnalysis';
+import * as coloring from '@/utils/arabicGrammar/coloring';
 import { articleId, authorId, categoryId, rootId, userId } from '@/__tests__/helpers/ids';
 
 // Mock only the service layer (network boundary)
@@ -194,7 +194,7 @@ describe('useArticleData', () => {
     );
 
     await unmount();
-    const colorWord = jest.spyOn(wordAnalysis, 'computeColoredSegments');
+    const colorWord = jest.spyOn(coloring, 'computeColoredSegments');
     const reopened = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
     expect(reopened.result.current.sentenceWordsMap.get(2)).toEqual(words);
     expect(colorWord).not.toHaveBeenCalled();

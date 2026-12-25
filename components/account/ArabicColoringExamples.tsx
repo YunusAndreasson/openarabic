@@ -1,161 +1,120 @@
-import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { WordParts } from '@/components/article/WordParts';
+import { ColoredGloss } from '@/components/common/ColoredGloss';
+import { SkiaColoredArabic } from '@/components/common/SkiaColoredArabic';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { ColorCodedText, Dot } from '@/components/common';
 import { BODY_TEXT_METRICS, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
+import type { GrammarRole } from '@/types/ui/theme.types';
+import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
+import { paintArabic } from '@/utils/arabicGrammar/coloring';
 
 /**
- * The legend names the colours a reader actually meets, in the order they meet
- * them. Words are coloured by grammatical role, not by whether a part sits at
- * the front or the back — an earlier legend of Prefix/Suffix/Diacritic/Infix
- * described the `ComponentType` fallbacks, which the renderer almost never uses,
- * and had the two commonest cases backwards: ال is a prefix painted in the
- * article's colour, ـه is a suffix painted in the possessive's.
- *
- * Every `grammar.*` colour the reader paints has a row: this is
- * `GRAMMATICAL_ROLE_COLORS` (constants/arabicWordComponents.ts) read from the
- * colour's side. It used to stop at eight, so particles (إن، قد), question
- * words (ما، كم), "this/that" (هذا، ذلك) and the future (سـ، سوف) all appeared
- * in articles with no name. Two roles borrow a colour there and are named with
- * it: standalone pronouns (هو، نحن) are painted in the verb-ending colour, and
- * case endings in the particle colour.
- *
- * Keys index `colors.grammar`, so the swatches cannot drift from the paint.
+ * Every colour the reader paints, named, with a piece of Arabic and its English in
+ * it, in the order a reader meets them. Typed by role, so a new one can't be left out.
  */
-const LEGEND = [
-  'definiteArticle',
-  'preposition',
-  'conjunction',
-  'particle',
-  'possessive',
-  'subjectPrefix',
-  'verbConjugation',
-  'plural',
-  'negation',
-  'interrogative',
-  'demonstrative',
-  'futureTense',
-] as const satisfies readonly (keyof typeof STRINGS.GRAMMAR_LEGEND)[];
+const LEGEND = Object.entries({
+  article: ['الـ', 'the'],
+  conjunction: ['وَ', 'and'],
+  preposition: ['بِـ', 'with'],
+  pronoun: ['ـهُ', 'his'],
+  subject: ['يَـ', 'he'],
+  number: ['ـُونَ', '-s'],
+  negation: ['لَا', 'not'],
+  particle: ['إِنَّ', 'indeed'],
+} satisfies Record<GrammarRole, [string, string]>) as [GrammarRole, [string, string]][];
 
-/** One worked phrase per combination of parts the legend names. */
+/** Real phrases through the real analyser, so the guide can't promise what the reader won't do. */
 const EXAMPLES = [
-  // Conjunction + Article
-  { arabic: 'وَالْبَيْتِ', ...STRINGS.GRAMMAR_EXAMPLES.AND_THE_HOUSE },
-  // Preposition + Possessive
-  { arabic: 'بِكِتَابِي', ...STRINGS.GRAMMAR_EXAMPLES.WITH_MY_BOOK },
-  // Conjunction + Verb + Plural
-  { arabic: 'فَقَالُوا', ...STRINGS.GRAMMAR_EXAMPLES.SO_THEY_SAID },
-  // Preposition + Article + Plural
-  { arabic: 'لِلْمُسْلِمِينَ', ...STRINGS.GRAMMAR_EXAMPLES.TO_THE_MUSLIMS },
-] as const;
+  analyzeWord('وَالْبَيْتِ', 'and the house'),
+  analyzeWord('بِكِتَابِي', 'with my book'),
+  analyzeWord('فَقَالُوا', 'so they said'),
+  analyzeWord('لِلْمُسْلِمِينَ', 'to the Muslims'),
+];
 
-/**
- * Displays interactive colored examples of Arabic text analysis
- * Shows how prefixes, suffixes, and other components are identified and colored
- */
-export const ArabicColoringExamples = memo(() => {
+/** The colour guide under "Why is Arabic text coloured?" in the help centre. */
+export function ArabicColoringExamples() {
   const colors = useColors();
 
   return (
     <View style={styles.container}>
-      {/* Color Legend */}
-      <View style={styles.legendContainer}>
-        <ThemedText type="caption" weight="medium" style={styles.legendTitle}>
-          {STRINGS.GRAMMAR_LEGEND_TITLE}
-        </ThemedText>
-        <View style={styles.legendRow}>
-          {LEGEND.map(role => (
-            <View key={role} style={styles.legendItem}>
-              <Dot color={colors.grammar[role]} />
-              <ThemedText type="caption">{STRINGS.GRAMMAR_LEGEND[role]}</ThemedText>
+      <ThemedText type="label">{STRINGS.GRAMMAR_LEGEND_TITLE}</ThemedText>
+      <View>
+        {LEGEND.map(([role, [arabic, english]]) => {
+          const color = { color: colors.grammar[role] };
+          return (
+            <View key={role} accessible style={[styles.role, { borderTopColor: colors.border }]}>
+              <ThemedText type="caption" style={styles.name}>
+                {STRINGS.GRAMMAR_LEGEND[role]}
+              </ThemedText>
+              <ThemedText skipDefaultColor style={color}>
+                {english}
+              </ThemedText>
+              <ThemedText
+                type="arabicCompact"
+                skipDefaultColor
+                align="right"
+                style={[styles.sample, color]}
+              >
+                {arabic}
+              </ThemedText>
             </View>
-          ))}
-        </View>
+          );
+        })}
       </View>
 
-      {EXAMPLES.map(example => (
-        <View key={example.arabic} style={styles.exampleContainer}>
-          <View style={styles.arabicRow}>
-            <ColorCodedText
-              text={example.arabic}
-              arabicWord={example.arabic}
-              englishTranslation={example.english}
-              isArabic={true}
-              arabicFontSize={LAYOUT.TYPOGRAPHY.SCALE.HUGE}
-            />
-          </View>
-          <View style={styles.translationRow}>
-            <ColorCodedText
-              text={example.english}
-              arabicWord={example.arabic}
-              englishTranslation={example.english}
-              isArabic={false}
-              type="body"
-            />
-          </View>
-          <ThemedText type="caption" style={styles.explanation}>
-            {/* English formulas start LTR even when their first term is Arabic. */}
-            {'\u200e'}
-            {example.breakdown}
-          </ThemedText>
+      {EXAMPLES.map(analysis => (
+        <View
+          key={analysis.arabic}
+          style={[styles.example, { borderTopColor: colors.border }]}
+          testID="coloring-example"
+        >
+          <SkiaColoredArabic
+            text={analysis.arabic}
+            segments={paintArabic(analysis, colors)}
+            fontSize={LAYOUT.TYPOGRAPHY.SCALE.HUGE}
+          />
+          <ColoredGloss analysis={analysis} />
+          <WordParts analysis={analysis} />
         </View>
       ))}
 
-      {/* Note about single words */}
-      <View style={[styles.noteContainer, { borderTopColor: colors.border }]}>
-        <ThemedText type="caption" style={styles.noteText}>
-          {STRINGS.GRAMMAR_LEGEND_SINGLE_WORD_NOTE}
-        </ThemedText>
-      </View>
+      <ThemedText type="caption" style={[styles.note, { borderTopColor: colors.border }]}>
+        {STRINGS.GRAMMAR_LEGEND_SINGLE_WORD_NOTE}
+      </ThemedText>
     </View>
   );
-});
-
-ArabicColoringExamples.displayName = 'ArabicColoringExamples';
+}
 
 const styles = StyleSheet.create({
   container: {
     gap: LAYOUT.SPACING.MEDIUM,
-    marginTop: LAYOUT.SPACING.SMALL,
+    marginTop: LAYOUT.SPACING.MEDIUM,
   },
-  legendContainer: {
-    gap: LAYOUT.SPACING.TINY,
-  },
-  legendTitle: {
-    marginBottom: LAYOUT.SPACING.TINY,
-  },
-  legendRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: LAYOUT.SPACING.MEDIUM,
-  },
-  legendItem: {
-    flexDirection: 'row',
+  role: {
     alignItems: 'center',
-    gap: LAYOUT.SPACING.TINY,
-  },
-  exampleContainer: {
-    gap: LAYOUT.SPACING.TINY,
-    paddingVertical: LAYOUT.SPACING.SMALL,
-  },
-  arabicRow: {
-    alignItems: 'flex-end', // Right-align Arabic text
-  },
-  translationRow: {
-    alignItems: 'flex-start', // Left-align English text
-  },
-  explanation: {
-    marginTop: LAYOUT.SPACING.TINY,
-  },
-  noteContainer: {
-    marginTop: LAYOUT.SPACING.SMALL,
-    paddingTop: LAYOUT.SPACING.MEDIUM,
     borderTopWidth: LAYOUT.BORDER.WIDTH.NORMAL,
+    flexDirection: 'row',
+    paddingVertical: LAYOUT.SPACING.TINY,
   },
-  noteText: {
+  name: {
+    flex: 1,
+  },
+  // Wide enough for the widest sample, so the English stands in a column of its own.
+  sample: {
+    minWidth: LAYOUT.SPACING.XXLARGE * 2,
+  },
+  example: {
+    alignItems: 'center',
+    borderTopWidth: LAYOUT.BORDER.WIDTH.NORMAL,
+    gap: LAYOUT.SPACING.SMALL,
+    paddingTop: LAYOUT.SPACING.MEDIUM,
+  },
+  note: {
+    borderTopWidth: LAYOUT.BORDER.WIDTH.NORMAL,
     lineHeight: BODY_TEXT_METRICS.lineHeight,
+    paddingTop: LAYOUT.SPACING.MEDIUM,
   },
 });

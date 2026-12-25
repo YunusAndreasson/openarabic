@@ -4,6 +4,8 @@ import { STRINGS } from '@/constants/strings';
 import { loadFirstPage } from '@/services/firstPage';
 import type { SaveWord } from '@/services/readerSave';
 import type { StudyWord } from '@/types/vocabulary.types';
+import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
+import { getArabicRuns } from '@/utils/arabicGrammar/coloring';
 import { MILLISECONDS_PER_HOUR, MILLISECONDS_PER_DAY } from '@/utils/dateTimeUtils';
 import { cooldownReviewTimestampMs, createDueWordFilter } from '@/utils/newWordPacing';
 import { dueTimestampMs } from '@/utils/wordClassification';
@@ -32,7 +34,9 @@ function publicOccurrences() {
   return page.sentences.flatMap((sentence, lineIndex) =>
     sentence.words.map((word, i) => {
       const first = Math.max(0, Math.min(i - 1, sentence.words.length - 3));
-      const role = word.segments?.findLast(segment => segment.role)?.role;
+      const role = getArabicRuns(analyzeWord(word.form, word.gloss)).findLast(
+        run => run.role,
+      )?.role;
       const context = sentence.words.slice(first, first + 3).map(w => w.form);
       return {
         arabic: word.form,

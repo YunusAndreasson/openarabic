@@ -39,10 +39,6 @@ export interface ThemeColors {
   elevation2: string;
   elevation3: string;
   white: string;
-  accent: string;
-  /** A second prefix whose role colour is taken. The classifier calls it `tint`. */
-  affix: string;
-  violet: string;
 
   modalIndicator: string;
 
@@ -61,21 +57,25 @@ export interface ThemeColors {
   chartThreshold: string;
   chartAccent: string;
 
-  // Grammar color palette - dedicated educational colors for grammar concepts
-  grammar: {
-    preposition: string;
-    possessive: string;
-    particle: string;
-    interrogative: string;
-    verbConjugation: string;
-    negation: string;
-    subjectPrefix: string;
-    plural: string;
-    demonstrative: string;
-    conjunction: string;
-    futureTense: string;
-    definiteArticle: string;
-  };
+  /** One colour for each thing a part of an Arabic word can do. */
+  grammar: Record<GrammarRole, string>;
 }
 
-export type GrammarColorName = keyof ThemeColors['grammar'];
+/** What a part does in its word, whatever its place there. */
+export type GrammarRole =
+  /** ال "the" */
+  | 'article'
+  /** بِـ "with", فِي "in" */
+  | 'preposition'
+  /** وَ "and", فَـ "so" */
+  | 'conjunction'
+  /** Attached, whoever isn't doing it: ـهُ "him", "his" */
+  | 'pronoun'
+  /** Who does it: يَـ "he", ـتُ "I", هُوَ "he" */
+  | 'subject'
+  /** ـَيْنِ "two", ـُونَ and ـَات "-s" */
+  | 'number'
+  /** لَا, لَمْ "not" */
+  | 'negation'
+  /** The small words: إِنَّ "indeed", مَا "what", هَذَا "this", سَـ "will" */
+  | 'particle';

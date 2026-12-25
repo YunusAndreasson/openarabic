@@ -18,9 +18,16 @@
  */
 
 import { describe, expect, test } from '@jest/globals';
-import { converter, differenceCiede2000, wcagContrast } from 'culori';
+import {
+  converter,
+  differenceCiede2000,
+  filterDeficiencyDeuter,
+  parse,
+  wcagContrast,
+} from 'culori';
 
 import { Colors, type SolidColorName } from '@/constants/colors';
+import type { GrammarRole } from '@/types/ui/theme.types';
 import {
   isInkTint,
   mixColors,
@@ -62,9 +69,6 @@ const HUE_INKS = [
   'error',
   'success',
   'warning',
-  'accent',
-  'affix',
-  'violet',
   'tabLabelSelected',
 ] as const satisfies readonly SolidColorName[];
 
@@ -191,36 +195,54 @@ describe('theme contrast', () => {
 
 /**
  * A reader tells one role from the next, and any of them from the plain word
- * around it, by hue alone, so the distances are held here as the contrasts are
- * above. The dark theme is the one that quiets them, so it is the one at risk.
+ * around it, by colour alone, so the distances are held here as the contrasts are
+ * above. Parts that meet in one word are held further apart than the rest: they are
+ * the ones being compared. Counted in the published texts, these are the pairs.
  */
-describe('dark grammar palette', () => {
-  const { grammar, arabicText, accent, affix, violet } = Colors.dark;
+const MEET_IN_A_WORD: readonly (readonly [GrammarRole, GrammarRole])[] = [
+  ['article', 'conjunction'],
+  ['article', 'preposition'],
+  ['article', 'number'],
+  ['conjunction', 'negation'],
+  ['conjunction', 'number'],
+  ['conjunction', 'particle'],
+  ['conjunction', 'preposition'],
+  ['conjunction', 'pronoun'],
+  ['conjunction', 'subject'],
+  ['negation', 'particle'],
+  ['number', 'preposition'],
+  ['particle', 'preposition'],
+  ['particle', 'pronoun'],
+  ['particle', 'subject'],
+  ['preposition', 'pronoun'],
+  ['pronoun', 'subject'],
+];
+
+describe.each(THEMES)('%s grammar palette', (_theme, { grammar, arabicText }) => {
   const distance = differenceCiede2000();
-  const roles = Object.entries(grammar);
+  const roles = Object.keys(grammar) as GrammarRole[];
+  const close = (pairs: readonly (readonly [GrammarRole, GrammarRole])[], least: number) =>
+    pairs.filter(([one, other]) => distance(grammar[one], grammar[other]) < least);
 
   test('no two roles are close enough to confuse', () => {
-    for (const [index, [role, ink]] of roles.entries()) {
-      for (const [other, otherInk] of roles.slice(index + 1)) {
-        expect({ role, other, distinct: distance(ink, otherInk) >= 13 }).toEqual({
-          role,
-          other,
-          distinct: true,
-        });
-      }
-    }
+    expect(
+      close(
+        roles.flatMap((one, i) => roles.slice(i + 1).map(other => [one, other] as const)),
+        14,
+      ),
+    ).toEqual([]);
+    expect(close(MEET_IN_A_WORD, 20)).toEqual([]);
   });
 
-  test('no role reads as uncoloured Arabic, or as a fallback ink', () => {
-    for (const [role, ink] of roles) {
-      for (const [name, flat] of Object.entries({ arabicText, accent, affix, violet })) {
-        expect({ role, name, distinct: distance(ink, flat) >= 13 }).toEqual({
-          role,
-          name,
-          distinct: true,
-        });
-      }
-    }
+  // One reader in twelve men sees reds and greens as one hue. Lightness is what is left.
+  test('parts of one word stay apart in red-green colour blindness', () => {
+    const deuteranopia = filterDeficiencyDeuter(1);
+    const seen = (role: GrammarRole) => deuteranopia(parse(grammar[role])!);
+    expect(MEET_IN_A_WORD.filter(([a, b]) => distance(seen(a), seen(b)) < 8)).toEqual([]);
+  });
+
+  test('no role reads as uncoloured Arabic', () => {
+    expect(roles.filter(role => distance(grammar[role], arabicText) < 20)).toEqual([]);
   });
 });
 
@@ -230,7 +252,7 @@ describe('dark grammar palette', () => {
  */
 describe('dark is monochrome', () => {
   const toOklch = converter('oklch');
-  const SPENDS_HUE = ['grammar', 'accent', 'affix', 'violet', 'error', 'success', 'warning'];
+  const SPENDS_HUE = ['grammar', 'error', 'success', 'warning'];
 
   test('nothing but grammar and verdicts has a hue', () => {
     const tinted = Object.entries(Colors.dark)

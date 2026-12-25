@@ -67,10 +67,6 @@ const PUNCTUATION_REGEX =
  * Arabic marks a learner never types: harakat and shadda (064B–065F), the
  * superscript alef (0670), the Quranic annotation signs (0610–061A and
  * 06D6–06ED), and tatweel (0640), which is decoration rather than a letter.
- *
- * Wider than `DIACRITIC_REGEX_GLOBAL` in `utils/arabicAnalysis/constants.ts` on
- * purpose — that one serves the grammar classifier, which must not lose
- * anything it reasons about.
  */
 const ARABIC_MARKS_REGEX = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 
@@ -84,12 +80,10 @@ const ARABIC_MARKS_REGEX = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640
  * the fold every such query misses. None of these letters occur in the Arabic
  * corpus, so folding them can only add matches, never merge two real words.
  *
- * NOTE THE DIVERGENCE FROM `normalizeArabic`
- * (`utils/arabicAnalysis/normalization.ts`): that function deliberately
- * preserves `أ` so the classifier can tell the first-person prefix from the
- * prosthetic alef of Form VII–X verbs. That distinction is signal there and
- * noise here — someone searching for `أحمد` and someone searching for `احمد`
- * want the same texts. Do not "fix" either function into the other.
+ * The grammar colours (`utils/arabicGrammar`) keep `أ` apart from `ا`,
+ * because only the first can be "I". That distinction is signal there and noise
+ * here: someone searching for `أحمد` and someone searching for `احمد` want the
+ * same texts.
  */
 const ARABIC_LETTER_FOLDS: [RegExp, string][] = [
   [/[\u0622\u0623\u0625\u0671]/g, '\u0627'], // alef madda / hamza above / hamza below / wasla → alef
@@ -103,14 +97,11 @@ const WHITESPACE_REGEX = /\s+/g;
 /**
  * A NOTE ON THE SLASH, which this file folds away rather than to a space.
  *
- * `normalizeEnglish` (`utils/arabicAnalysis/normalization.ts`) turns `/` into a
- * space on purpose: an alternative gloss like "he/it" welded into "heit" is
- * unmatchable for anything comparing whole tokens, and that welding was a real
- * bug in the voice matcher. Here it is harmless and slightly better — every
- * comparison in this feature is a substring test, so "heit" is still found by
- * "he", by "it", by "he it" and by "he/it", while spacing it would lose the
- * last of those. Do not align the two functions without checking which kind of
- * comparison the caller does.
+ * Anything that compares whole words must turn `/` into a space: "he/it" welded
+ * into "heit" matches neither, which was a real bug in the voice matcher. Here it
+ * is harmless and slightly better — every comparison in this feature is a
+ * substring test, so "heit" is still found by "he", by "it", by "he it" and by
+ * "he/it", while spacing it would lose the last of those.
  */
 
 /**

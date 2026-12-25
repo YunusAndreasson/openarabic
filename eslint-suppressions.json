@@ -82,11 +82,6 @@
       "count": 1
     }
   },
-  "components/account/ArabicColoringExamples.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 1
-    }
-  },
   "components/account/FeedbackForm.tsx": {
     "mobile/compiler-memoization": {
       "count": 2
@@ -196,11 +191,6 @@
   "components/common/BottomSheetErrorBoundary.tsx": {
     "mobile/compiler-memoization": {
       "count": 1
-    }
-  },
-  "components/common/ColorCodedText.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 3
     }
   },
   "components/common/EmailLink.tsx": {
@@ -900,34 +890,9 @@
       "count": 1
     }
   },
-  "utils/arabicAnalysis/colorSegments.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "utils/arabicAnalysis/componentDetection.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "utils/arabicAnalysis/prefixDetection.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "utils/arabicWordAnalysis.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "utils/bottomSheetUtils.tsx": {
     "mobile/compiler-memoization": {
       "count": 3
-    }
-  },
-  "utils/colorCodedTextUtils.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
     }
   },
   "utils/colorUtils.ts": {
