@@ -1,7 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { APP_SESSION_ID, featuredQueries } from '@/constants/queries';
+import { APP_SESSION_ID } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
 import { useFSRSData } from '@/components/providers/FSRSDataProvider';
 import { useArticlesByDueWords } from '@/hooks/articles/useArticlesByDueWords';
@@ -45,16 +44,7 @@ export function useMultipleFeaturedArticles(
   scope: string = 'global',
 ): MultipleFeaturedArticlesResult {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
   const currentSessionId = APP_SESSION_ID;
-
-  // A background preload may finish after the reader sees the rail. Only use
-  // a pick that was already available when this screen opened.
-  const [initialPick] = useState(() => ({
-    scope,
-    userId: user?.id,
-    data: queryClient.getQueryData(featuredQueries.selection(scope, 0).queryKey),
-  }));
 
   // Use due words hook for Strategy 1
   const {
@@ -314,16 +304,6 @@ export function useMultipleFeaturedArticles(
       }
     }
   }, [refreshKey, hasArticles, allQueriesReady, isRefreshing, selectionLogic]);
-
-  if (
-    refreshKey === 0 &&
-    initialPick.scope === scope &&
-    initialPick.userId === user?.id &&
-    initialPick.data &&
-    selectedArticles.type === 'random'
-  ) {
-    return { ...selectedArticles, articles: initialPick.data.articles };
-  }
 
   // During refresh, return frozen selection to prevent flickering.
   // Reading frozenSelectionRef during render is intentional: the ref is an imperatively-set snapshot

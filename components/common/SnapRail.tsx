@@ -1,7 +1,13 @@
-import { Children, createContext, memo, useContext, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, type SharedValue } from 'react-native-reanimated';
+import { Children, createContext, memo, useContext, useState, type ReactNode } from 'react';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
+import { PictureGate } from '@/components/ui/PictureGate';
 import { LAYOUT } from '@/constants/layout';
 
 /**
@@ -37,6 +43,9 @@ interface SnapRailProps {
   itemWidth: number;
   /** Kept at the rail's offset on the UI thread, for cards that move with it. */
   scrollOffset?: SharedValue<number>;
+  /** The rail is nowhere near the screen: its pictures wait. */
+  picturesHeld?: boolean;
+  onLayout?: (event: LayoutChangeEvent) => void;
   children: ReactNode;
 }
 
@@ -68,12 +77,30 @@ interface SnapRailProps {
  * rail gives each one an equal-width slot; a horizontal content container
  * stretches its children to the tallest, so cards that fill their slot come out
  * the same height without anyone measuring anything.
+ *
+ * **Pictures load when they are about to be seen.** The cards on screen and the
+ * next one load at once, the rest as the rail first moves. Explore used to fetch
+ * every cover on it at launch, some fifty, to show five.
  */
-const SnapRailComponent = ({ itemWidth, scrollOffset, children }: SnapRailProps) => {
+const SnapRailComponent = ({
+  itemWidth,
+  scrollOffset,
+  picturesHeld = false,
+  onLayout,
+  children,
+}: SnapRailProps) => {
+  const { width } = useWindowDimensions();
+  const [hasMoved, setHasMoved] = useState(false);
+  const movedOnUI = useSharedValue(false);
   const slotStyle = { width: itemWidth };
   const interval = itemWidth + RAIL_ITEM_SPACING;
+  const firstPictures = Math.ceil(width / interval) + 1;
   const handleScroll = useAnimatedScrollHandler(event => {
     scrollOffset?.set(event.contentOffset.x);
+    if (!movedOnUI.get() && event.contentOffset.x !== 0) {
+      movedOnUI.set(true);
+      scheduleOnRN(setHasMoved, true);
+    }
   });
 
   return (
@@ -86,7 +113,8 @@ const SnapRailComponent = ({ itemWidth, scrollOffset, children }: SnapRailProps)
       // array said.
       snapToAlignment="start"
       snapToInterval={interval}
-      onScroll={scrollOffset ? handleScroll : undefined}
+      onLayout={onLayout}
+      onScroll={handleScroll}
       style={styles.rail}
     >
       {/* `Children.map` keeps each child's key, so callers key their cards as
@@ -94,13 +122,17 @@ const SnapRailComponent = ({ itemWidth, scrollOffset, children }: SnapRailProps)
       {Children.map(children, (child, index) =>
         child === null || child === undefined ? null : (
           <View style={slotStyle}>
-            {scrollOffset ? (
-              <RailSlotContext value={{ offset: scrollOffset, start: index * interval, interval }}>
-                {child}
-              </RailSlotContext>
-            ) : (
-              child
-            )}
+            <PictureGate value={!picturesHeld && (hasMoved || index < firstPictures)}>
+              {scrollOffset ? (
+                <RailSlotContext
+                  value={{ offset: scrollOffset, start: index * interval, interval }}
+                >
+                  {child}
+                </RailSlotContext>
+              ) : (
+                child
+              )}
+            </PictureGate>
           </View>
         ),
       )}

@@ -8,7 +8,6 @@ import React from 'react';
 import { createPostgrestErrorMock } from '@/__tests__/helpers/serviceMocks';
 import { useAppPreloader } from '@/hooks/app/useAppPreloader';
 import { articlesService } from '@/services/articles';
-import { categoriesService } from '@/services/categories';
 import { readingProgressService } from '@/services/readingProgress';
 import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
 import { retryWhileOnline } from '@/utils/queryRetry';
@@ -19,10 +18,7 @@ jest.mock('@/services/supabase', () => ({
   checkAuthentication: jest.fn(),
 }));
 jest.mock('@/services/articles', () => ({
-  articlesService: { getArticles: jest.fn(), getArticlesByIds: jest.fn() },
-}));
-jest.mock('@/services/categories', () => ({
-  categoriesService: { getCategories: jest.fn() },
+  articlesService: { getArticles: jest.fn() },
 }));
 jest.mock('@/services/readingProgress', () => ({
   readingProgressService: { getBulkProgress: jest.fn() },
@@ -33,9 +29,6 @@ jest.mock('@/services/studyWordsFSRS', () => ({
 let mockUser: { id: string } | null = null;
 jest.mock('@/hooks/auth/useAuth', () => ({
   useAuth: () => ({ user: mockUser }),
-}));
-jest.mock('@/hooks/articles/useMultipleFeaturedArticles', () => ({
-  MAX_FEATURED_ARTICLES: 10,
 }));
 jest.mock('@/utils/runWhenIdle', () => ({ runWhenIdle: jest.fn() }));
 
@@ -59,8 +52,6 @@ describe('useAppPreloader background warmup', () => {
       },
     });
     jest.mocked(articlesService.getArticles).mockImplementation(noConnection);
-    jest.mocked(articlesService.getArticlesByIds).mockImplementation(noConnection);
-    jest.mocked(categoriesService.getCategories).mockImplementation(noConnection);
     jest.mocked(readingProgressService.getBulkProgress).mockImplementation(noConnection);
     jest.mocked(studyWordsFSRSService.getFSRSWords).mockImplementation(noConnection);
   });
@@ -87,7 +78,6 @@ describe('useAppPreloader background warmup', () => {
     });
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
     expect(articlesService.getArticles).not.toHaveBeenCalled();
-    expect(categoriesService.getCategories).not.toHaveBeenCalled();
     expect(studyWordsFSRSService.getFSRSWords).not.toHaveBeenCalled();
   });
 
@@ -116,6 +106,6 @@ describe('useAppPreloader background warmup', () => {
     });
 
     expect(result.current.isLoaded).toBe(true);
-    expect(categoriesService.getCategories).toHaveBeenCalledTimes(1);
+    expect(articlesService.getArticles).toHaveBeenCalledTimes(1);
   });
 });

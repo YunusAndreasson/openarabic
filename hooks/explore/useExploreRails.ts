@@ -11,13 +11,19 @@ import { useBulkReadingProgress } from '@/hooks/articles/useReadingProgress';
 import { useAuth } from '@/hooks/auth/useAuth';
 import type { ReadingProgress } from '@/services/readingProgress';
 import type { Article } from '@/types/articles.types';
-import { deduplicateArticlesByImage, pickStarterArticles } from '@/utils/articleUtils';
-import { seededRandom, shuffleArray } from '@/utils/list';
+import { pickStarterArticles } from '@/utils/articleUtils';
+import { seededRandom, shuffleArray, shuffleInPlaces } from '@/utils/list';
 import { getSavedReadingProgress } from '@/utils/savedReadingProgress';
 import { calculateProgressPercentage, getArticleProgressPercentage } from '@/utils/progressUtils';
 
 /** How many cards the lead rail ("Continue reading" / "Getting started") carries. */
 const MAX_LEAD_ARTICLES = 5;
+/** Texts finished before "Getting started" no longer describes the learner. */
+const PAST_STARTING_FINISHED = 3;
+/** Featured cards settled on the first frame: one in full and the edge of the next. */
+const FIRST_FEATURED = 2;
+/** Kept to step in when the progress that arrives says one of those is half-read. */
+const SPARE_FEATURED = 3;
 const MAX_ARTICLES_PER_DISCOVERY_RAIL = 8;
 const SHORT_ARTICLE_MAX_SENTENCES = 10;
 /** Eight minutes and up. At 15 the "Deep dives" shelf held texts of four. */
@@ -110,7 +116,8 @@ function getContinueReading(
     }
   }
 
-  partial.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  // ISO timestamps, so the plain comparison sorts them; localeCompare asks the system each time.
+  partial.sort((a, b) => Number(a.updatedAt < b.updatedAt) - Number(a.updatedAt > b.updatedAt));
   return partial
     .slice(0, MAX_LEAD_ARTICLES)
     .map(({ article, progress }) => ({ article, progress }));
@@ -128,12 +135,17 @@ function getContinueReading(
  * chooses from what is left:
  *
  * 1. **Lead** — "Continue reading" when anything is part-read, otherwise
- *    "Getting started". The starter rail stands down while the "Get started"
- *    checklist is up: the card and a rail headed "Getting started" one line
- *    apart said the same thing twice. The starter texts then lead Featured,
- *    which sits directly under the card, so they stay one tap away.
- * 2. **Featured** — the personalised pick, minus anything already claimed.
+ *    "Getting started", until a few texts are finished. The starter rail stands
+ *    down while the "Get started" checklist is up: the card and a rail headed
+ *    "Getting started" one line apart said the same thing twice. The starter
+ *    texts then lead Featured, which sits directly under the card, so they stay
+ *    one tap away.
+ * 2. **Featured** — the personalised pick, minus anything already claimed. Its
+ *    first two cards claim here; a pick that arrives later takes what the
+ *    shelves left.
  * 3. **Discovery** — what is left, in claim order (see `DISCOVERY_RAILS`).
+ *
+ * A cover is claimed with its text, so no photograph appears twice either.
  *
  * Featured and Discovery hold unread texts only (progress === 0). A part-read
  * text lives under Continue reading and nowhere else, so its card always
@@ -168,13 +180,25 @@ export function useExploreRails(
   }
 
   const claimed = new Set<number>();
+  // Some texts share a photograph. Two cards with one picture read as one text
+  // shown twice, so a cover is claimed along with its text.
+  const covers = new Set<string>();
   const isUnread = (article: Article) =>
     getArticleProgressPercentage(progressMap, article.id) === 0;
+  const isFree = (article: Article) =>
+    isUnread(article) && !claimed.has(article.id) && !covers.has(article.image_url);
+  const claim = (article: Article) => {
+    claimed.add(article.id);
+    if (article.image_url) covers.add(article.image_url);
+  };
 
   // 1. Lead
   const continueReading = getContinueReading(articlesData, progressMap);
+  const finishedCount = articlesData.filter(
+    article => getArticleProgressPercentage(progressMap, article.id) >= COMPLETION_THRESHOLD,
+  ).length;
   const starterItems =
-    continueReading.length > 0
+    continueReading.length > 0 || finishedCount >= PAST_STARTING_FINISHED
       ? []
       : pickStarterArticles(articlesData, progressMap, MAX_LEAD_ARTICLES);
 
@@ -184,66 +208,65 @@ export function useExploreRails(
   if (continueReading.length > 0) {
     lead = { title: STRINGS.CONTINUE_READING, items: continueReading, resumes: true };
   } else if (isChecklistVisible) {
-    pinnedToFeatured = starterItems.map(item => item.article).filter(isUnread);
+    pinnedToFeatured = starterItems.map(item => item.article);
   } else if (starterItems.length > 0) {
     lead = { title: STRINGS.SECTION_GETTING_STARTED, items: starterItems, resumes: false };
   }
 
-  for (const item of lead?.items ?? []) {
-    claimed.add(item.article.id);
-  }
+  for (const item of lead?.items ?? []) claim(item.article);
 
   // 2. Featured. Its own pick is already unread-only once progress has loaded;
   // the check holds that for the provisional pick it shows before then.
   const featured: Article[] = [];
-  if (refreshKey === 0 && !pinnedToFeatured.length) {
-    const available = (article: Article) => !claimed.has(article.id) && isUnread(article);
+  const feature = (articles: Article[], limit: number) => {
+    for (const article of articles) {
+      if (featured.length >= limit) break;
+      if (!isFree(article)) continue;
+      claim(article);
+      featured.push(article);
+    }
+  };
+
+  if (pinnedToFeatured.length > 0) {
+    feature(pinnedToFeatured, MAX_FEATURED_ARTICLES);
+  } else if (refreshKey === 0) {
+    let settled: Article[];
     if (firstPicks === null) {
-      // One full card and the edge of the next are visible on the first frame.
-      const picks = featuredPicks.some(available)
+      const order = featuredPicks.some(isFree)
         ? featuredPicks
         : shuffleArray(articlesData, seededRandom(APP_SESSION_ID));
-      pinnedToFeatured = picks.filter(available).slice(0, 2);
-      setFirstPicks(pinnedToFeatured.map(article => article.id));
+      settled = order.filter(isFree).slice(0, FIRST_FEATURED + SPARE_FEATURED);
+      setFirstPicks(settled.map(article => article.id));
     } else {
-      for (const id of firstPicks) {
-        const article = articlesData.find(item => item.id === id);
-        if (article && available(article)) pinnedToFeatured.push(article);
-      }
+      settled = firstPicks
+        .map(id => articlesData.find(item => item.id === id))
+        .filter(article => article !== undefined);
     }
+    feature(settled, FIRST_FEATURED);
   }
-
-  for (const article of [...pinnedToFeatured, ...featuredPicks]) {
-    if (featured.length >= MAX_FEATURED_ARTICLES) break;
-    if (claimed.has(article.id) || !isUnread(article)) continue;
-    claimed.add(article.id);
-    featured.push(article);
-  }
+  // The personalised picks can come seconds after the page, and the shelves below
+  // are in sight by then. They fill in around the shelves; only a refresh, which
+  // is asked for, may take a text off one.
+  if (refreshKey > 0) feature(featuredPicks, MAX_FEATURED_ARTICLES);
 
   // 3. Discovery
   const discovery: DiscoveryRail[] = [];
   for (const rail of DISCOVERY_RAILS) {
-    const candidates = articlesData.filter(
-      article => !claimed.has(article.id) && isUnread(article) && rail.matches(article),
-    );
-    // Seeded by APP_SESSION_ID and the rail, so a rail's order is stable within
-    // a session and fresh on the next launch.
-    const picked = deduplicateArticlesByImage(
-      shuffleArray(candidates, seededRandom(APP_SESSION_ID ^ rail.seed)).slice(
-        0,
-        MAX_ARTICLES_PER_DISCOVERY_RAIL,
-      ),
-    );
-    if (picked.length === 0) continue;
-    for (const article of picked) {
-      claimed.add(article.id);
+    // Seeded by APP_SESSION_ID, the refresh and the rail, so a rail's order holds
+    // until the learner asks for a new one, and is fresh on the next launch.
+    const seed = APP_SESSION_ID ^ (rail.seed + refreshKey * DISCOVERY_RAILS.length);
+    const candidates = articlesData.filter(rail.matches);
+    const items: ArticleRailItem[] = [];
+    for (const article of shuffleInPlaces(candidates, item => item.id, seed)) {
+      if (items.length >= MAX_ARTICLES_PER_DISCOVERY_RAIL) break;
+      if (!isFree(article)) continue;
+      claim(article);
+      items.push({ article });
     }
-    discovery.push({
-      key: rail.key,
-      title: rail.title,
-      items: picked.map(article => ({ article })),
-    });
+    if (items.length > 0) discovery.push({ key: rail.key, title: rail.title, items });
   }
+
+  feature(featuredPicks, MAX_FEATURED_ARTICLES);
 
   return { lead, featured, discovery };
 }

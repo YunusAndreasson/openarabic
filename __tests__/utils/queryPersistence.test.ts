@@ -107,13 +107,6 @@ describe('Query Persistence', () => {
     const shouldDehydrateQuery = PERSISTENCE_OPTIONS.dehydrateOptions.shouldDehydrateQuery;
 
     describe('static data keys', () => {
-      test('should persist categories query', () => {
-        const query = createMockQuery(['categories']);
-        expect(
-          shouldDehydrateQuery(query as unknown as Parameters<typeof shouldDehydrateQuery>[0]),
-        ).toBeTruthy();
-      });
-
       test('should persist authors query', () => {
         const query = createMockQuery(['authors']);
         expect(
@@ -234,8 +227,8 @@ describe('Query Persistence', () => {
     describe('query status checks', () => {
       test('should NOT persist queries without success status', () => {
         const query = {
-          queryKey: ['categories'],
-          queryHash: JSON.stringify(['categories']),
+          queryKey: ['authors'],
+          queryHash: JSON.stringify(['authors']),
           state: { data: {}, error: null, status: 'loading' },
         };
         expect(
@@ -245,8 +238,8 @@ describe('Query Persistence', () => {
 
       test('should NOT persist queries with error status', () => {
         const query = {
-          queryKey: ['categories'],
-          queryHash: JSON.stringify(['categories']),
+          queryKey: ['authors'],
+          queryHash: JSON.stringify(['authors']),
           state: { data: null, error: new Error('test'), status: 'error' },
         };
         expect(
@@ -256,8 +249,8 @@ describe('Query Persistence', () => {
 
       test('should NOT persist queries with pending status', () => {
         const query = {
-          queryKey: ['categories'],
-          queryHash: JSON.stringify(['categories']),
+          queryKey: ['authors'],
+          queryHash: JSON.stringify(['authors']),
           state: { data: undefined, error: null, status: 'pending' },
         };
         expect(

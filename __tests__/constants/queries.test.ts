@@ -11,7 +11,6 @@ import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
 import {
   audioQueries,
   estimateDueWordsFromCache,
-  featuredQueries,
   fsrsQueries,
   readingProgressQueries,
   skipUnless,
@@ -191,13 +190,6 @@ describe('query factories', () => {
   describe('client-only keys', () => {
     test('the session-completion stamp lives under the user’s fsrs-words prefix', () => {
       expect(fsrsQueries.lastCompletedAtKey(USER)).toEqual(['fsrs-words', USER, 'lastCompletedAt']);
-    });
-
-    test('a featured pick is keyed by scope, refresh and app session', () => {
-      const [name, scope, refreshKey, session] = featuredQueries.selection('global', 0).queryKey;
-
-      expect([name, scope, refreshKey]).toEqual(['featured-articles', 'global', 0]);
-      expect(typeof session).toBe('number');
     });
   });
 

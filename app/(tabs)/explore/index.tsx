@@ -1,7 +1,7 @@
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import type { JSX } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { SectionLabel } from '@/components/common';
@@ -20,28 +20,29 @@ import { articleQueries, readingProgressQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useExploreCatalog } from '@/hooks/explore/useExploreCatalog';
-import { useExploreRails } from '@/hooks/explore/useExploreRails';
+import { useExploreRails, type DiscoveryRail } from '@/hooks/explore/useExploreRails';
 import { useOnboardingChecklist } from '@/hooks/onboarding/useOnboardingChecklist';
 import { useOpenFirstText } from '@/hooks/onboarding/useOpenFirstText';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
 import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
+import type { Article } from '@/types/articles.types';
 import type { CategoryId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import { mediumFeedback } from '@/utils/haptics';
 import { getCategoryFilterRoute } from '@/utils/routeBuilders';
 
-/**
- * Generic helper to build entities (categories/authors) with article counts
- * All categories/authors are guaranteed to have articles
- */
-function buildEntitiesWithCounts<T extends { id: number; name: string }>(
-  entities: T[],
-  counts: Record<number, number>,
-): (T & { count: number })[] {
-  return entities.map(entity => ({
-    ...entity,
-    count: counts[entity.id] || 0,
-  }));
+/** The shelves before their first turn to render. */
+const NO_SHELVES: DiscoveryRail[] = [];
+
+/** The topics the texts are filed under, by name. The texts carry them, so the index needs no request of its own. */
+function topicsOf(articles: Article[]) {
+  const topics = new Map<number, { id: number; name: string; count: number }>();
+  for (const { category } of articles) {
+    const topic = topics.get(category.id) ?? { id: category.id, name: category.name, count: 0 };
+    topic.count += 1;
+    topics.set(category.id, topic);
+  }
+  return [...topics.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
@@ -70,13 +71,6 @@ export default function ExploreScreen(): JSX.Element {
   // empty states each send the learner here with their hint already read, and
   // the toast repeated that hint word for word four seconds later.
 
-  const { data: categoriesData = [] } = useQuery(articleQueries.categories());
-  // Ref for stable callback access to latest categoriesData
-  const categoriesDataRef = useRef(categoriesData);
-  useEffect(() => {
-    categoriesDataRef.current = categoriesData;
-  });
-
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const { articlesData, isCatalogLoading, hasCatalogFailed, refetchCatalog } =
@@ -88,24 +82,10 @@ export default function ExploreScreen(): JSX.Element {
 
   // Every article rail on the tab, chosen together so no text appears twice
   const rails = useExploreRails(articlesData, refreshKey, checklist.isChecklistVisible);
+  // Below the first screen, so what is on it does not wait for thirty more cards.
+  const shelves = useDeferredValue(rails.discovery, NO_SHELVES);
 
-  // Build category counts from articles
-  const categoryCounts = useMemo(() => {
-    const counts: Record<number, number> = {};
-    for (const article of articlesData) {
-      counts[article.category.id] = (counts[article.category.id] || 0) + 1;
-    }
-    return counts;
-  }, [articlesData]);
-
-  // Build categories list with counts (only show categories with articles, sorted alphabetically)
-  const categoriesWithArticles = useMemo(
-    () =>
-      buildEntitiesWithCounts(categoriesData, categoryCounts)
-        .filter(c => c.count > 0)
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [categoriesData, categoryCounts],
-  );
+  const topics = useMemo(() => topicsOf(articlesData), [articlesData]);
 
   const handleRefresh = useCallback(async () => {
     if (isRefreshing) return;
@@ -134,13 +114,8 @@ export default function ExploreScreen(): JSX.Element {
     void handleRefresh();
   }, [handleRefresh]);
 
-  const handleSelectFilter = useCallback((id: number, _name?: string, filterType?: string) => {
-    if (filterType === 'category') {
-      const category = categoriesDataRef.current.find(c => c.id === id);
-      if (category) {
-        router.push(getCategoryFilterRoute(id as CategoryId, category.name));
-      }
-    }
+  const handleSelectTopic = useCallback((id: number, name?: string) => {
+    router.push(getCategoryFilterRoute(id as CategoryId, name));
   }, []);
 
   // Optimized header component - memoize individual sections
@@ -166,11 +141,7 @@ export default function ExploreScreen(): JSX.Element {
     sections.push(
       <View key="categories-wrapper">
         <SectionLabel title={STRINGS.SECTION_CATEGORIES} />
-        <FilterSection
-          items={categoriesWithArticles}
-          onSelect={handleSelectFilter}
-          filterType="category"
-        />
+        <FilterSection items={topics} onSelect={handleSelectTopic} />
       </View>,
     );
 
@@ -182,10 +153,10 @@ export default function ExploreScreen(): JSX.Element {
     sections.push(<HardestWordsSection key="hardest-words" />);
 
     // Discovery sections (compact horizontal cards: beginner, short reads, long reads, advanced)
-    sections.push(<DiscoverySections key="discovery" rails={rails.discovery} />);
+    sections.push(<DiscoverySections key="discovery" rails={shelves} />);
 
     return sections;
-  }, [articlesData, rails, categoriesWithArticles, handleSelectFilter, checklist]);
+  }, [articlesData, rails, shelves, topics, handleSelectTopic, checklist]);
 
   return (
     <ArticleList

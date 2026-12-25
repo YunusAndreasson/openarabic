@@ -5,37 +5,27 @@ import { useCallback, useRef, useState } from 'react';
 import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
 import {
   articleQueries,
-  featuredQueries,
   fsrsQueries,
   PRACTICE_DUE_WORDS_LIMIT,
   readingProgressQueries,
 } from '@/constants/queries';
 import { resumeFirstReview } from '@/services/firstReview';
 import { useAuth } from '@/hooks/auth/useAuth';
-import { articlesService } from '@/services/articles';
-import type { Article } from '@/types/articles.types';
-import {
-  filterArticlesContainingRoots,
-  getBeginnerArticles,
-  getRandomItems,
-} from '@/utils/articleUtils';
 import { breadcrumb, handleError } from '@/utils/errorHandling';
 import { runWhenIdle } from '@/utils/runWhenIdle';
 import { prefetchArticleImages } from '@/utils/prefetchArticleImages';
-import { MAX_FEATURED_ARTICLES } from '@/hooks/articles/useMultipleFeaturedArticles';
 
 // Background cache warming gets one attempt even when offline. A paused
 // retry could otherwise keep the preload lock held until reconnection.
 const PRELOAD_OPTIONS = { networkMode: 'offlineFirst', retry: false } as const;
 
-/** The startup pick: the global scope's first selection of this app session. */
-const startupFeaturedKey = () => featuredQueries.selection('global', 0).queryKey;
+/** Rows of the Playlist tab in sight when it opens. */
+const PLAYLIST_FIRST_SCREEN = 10;
 
 interface AppPreloaderResult {
   isLoaded: boolean;
   preloadAppData: () => Promise<void>;
   prefetchVocabularyData: () => Promise<boolean>;
-  prefetchFeaturedArticles: () => Promise<boolean>;
 }
 
 /**
@@ -47,82 +37,6 @@ export const useAppPreloader = (): AppPreloaderResult => {
   const [isLoaded, setIsLoaded] = useState(false);
   const preloadLockRef = useRef(false);
 
-  // Pre-select featured articles to prevent glitching when library loads
-  const prefetchFeaturedArticles = useCallback(async () => {
-    if (!user?.id) return false;
-
-    // CHECK: If featured articles already cached for this session, don't recalculate
-    // APP_SESSION_ID (in the key) ensures fresh selection on each app launch
-    const existingFeatured = queryClient.getQueryData(startupFeaturedKey());
-    if (existingFeatured) {
-      return true; // Already have featured articles for this session, use cached selection
-    }
-
-    try {
-      // The three inputs are read together. The preloader has already started
-      // all of them, so these join those fetches (or hit the cache) instead of
-      // queueing one round trip behind another.
-      const [allArticles, allStudyWords, dueWords] = await Promise.all([
-        queryClient.query({
-          ...articleQueries.all(),
-          ...PRELOAD_OPTIONS,
-          staleTime: 'static',
-        }),
-        queryClient.query({
-          ...fsrsQueries.all(user.id),
-          ...PRELOAD_OPTIONS,
-          staleTime: 'static',
-        }),
-        queryClient.query({
-          ...fsrsQueries.due(user.id),
-          ...PRELOAD_OPTIONS,
-          staleTime: 'static',
-        }),
-      ]);
-
-      if (allArticles.length === 0) return false;
-
-      const hasAnyStudyWords = allStudyWords.length > 0;
-
-      const dueWordRootIds = new Set(dueWords.map(word => word.root_id));
-
-      // Perform intelligent featured article selection
-      const performIntelligentSelection = (): Article[] => {
-        if (dueWordRootIds.size > 0) {
-          const dueWordArticles = filterArticlesContainingRoots(
-            allArticles,
-            dueWordRootIds,
-            queryClient.getQueryData(articleQueries.withStats().queryKey),
-          );
-
-          if (dueWordArticles.length > 0) {
-            return getRandomItems(dueWordArticles, MAX_FEATURED_ARTICLES);
-          }
-        }
-
-        // Fallback to beginner articles for new users
-        if (!user?.id || !hasAnyStudyWords) {
-          const beginnerArticles = getBeginnerArticles(allArticles);
-          if (beginnerArticles.length > 0) {
-            return getRandomItems(beginnerArticles, MAX_FEATURED_ARTICLES);
-          }
-        }
-
-        // Final fallback: random selection
-        return getRandomItems(allArticles, MAX_FEATURED_ARTICLES);
-      };
-
-      // Cache the featured articles for immediate use. Only the articles are
-      // kept — they are all the featured rail reads.
-      queryClient.setQueryData(startupFeaturedKey(), { articles: performIntelligentSelection() });
-
-      return true;
-    } catch {
-      // Featured articles prefetch failed - silently continue with cached or default content
-      return false;
-    }
-  }, [user, queryClient]);
-
   // Progressive loading: Load critical data first, then user-specific data
   const preloadCriticalData = useCallback(async () => {
     // Lock is handled by preloadAppData, no need to check here
@@ -132,15 +46,10 @@ export const useAppPreloader = (): AppPreloaderResult => {
       // Start or Continue before the tab first opens.
       if (user?.id) void resumeFirstReview(user.id).catch(() => undefined);
 
-      // Load static data first (categories, basic articles list).
+      // Load the catalog first.
       // `query()` with `staleTime: 'static'` serves an entry that already has
       // data and fetches one that does not — what the deprecated
       // ensureQueryData did.
-      const categoriesPromise = queryClient.query({
-        ...articleQueries.categories(),
-        ...PRELOAD_OPTIONS,
-        staleTime: 'static',
-      });
       const articlesPromise = queryClient.query({
         ...articleQueries.all(),
         ...PRELOAD_OPTIONS,
@@ -183,58 +92,10 @@ export const useAppPreloader = (): AppPreloaderResult => {
       userWordsReady?.catch(() => undefined);
 
       // Wait for BOTH articles AND reading progress to complete
-      const [, articles] = await Promise.all([
-        categoriesPromise,
-        articlesPromise,
-        readingProgressPromise,
-      ]);
+      await Promise.all([articlesPromise, readingProgressPromise]);
 
-      // Pre-compute and cache featured articles for immediate availability
-      // CRITICAL: Only generate new featured articles if none exist for this session
-      // This prevents articles from changing on app resume (backgrounding/foregrounding)
-      if (articles.length > 0) {
-        runWhenIdle(() => {
-          try {
-            // Skip generation if featured articles already cached for this session
-            if (queryClient.getQueryData(startupFeaturedKey())) {
-              return; // Use existing cached selection
-            }
-
-            const featured: Article[] = getRandomItems(articles, MAX_FEATURED_ARTICLES);
-
-            // Cache featured articles immediately with consistent query key
-            // Include APP_SESSION_ID to ensure fresh articles on each app launch
-            queryClient.setQueryData(startupFeaturedKey(), { articles: featured });
-
-            // Prefetch images and details for featured articles with error handling
-            const imagePrefetch = prefetchArticleImages(featured.map(article => article.image_url));
-
-            // Only the first card and a glimpse of the second are visible.
-            // Avoid warming ten complete readers (including every word).
-            const featuredIds = featured.slice(0, 2).map(a => a.id);
-            const bulkPrefetchPromise = articlesService
-              .getArticlesByIds(featuredIds)
-              .then(fetchedArticles => {
-                // Populate individual query caches to maintain compatibility with existing code
-                fetchedArticles.forEach(article => {
-                  queryClient.setQueryData(articleQueries.detail(article.id).queryKey, article);
-                });
-              })
-              .catch(() => null); // Silently handle prefetch failures
-
-            // Fire-and-forget; do not block loader
-            Promise.allSettled([imagePrefetch, bulkPrefetchPromise]).catch((error: unknown) => {
-              Sentry.captureException(error, {
-                tags: { location: 'preloader:featured-prefetch' },
-              });
-            });
-          } catch {
-            // ignore prefetch errors
-          }
-        });
-      }
-
-      // Prefetch bookmark images for instant loading when user opens bookmarks.
+      // Prefetch bookmark images for instant loading when user opens bookmarks:
+      // the first screen of them, not a whole library's worth on every launch.
       // Read through the reading-list query (`query()` + `staleTime: 'static'`
       // reuses its cache entry) rather than a request of its own.
       if (user?.id) {
@@ -245,7 +106,9 @@ export const useAppPreloader = (): AppPreloaderResult => {
                 ...readingProgressQueries.readingList(user.id),
                 staleTime: 'static',
               });
-              await prefetchArticleImages(readingList.map(item => item.articles.image_url));
+              await prefetchArticleImages(
+                readingList.slice(0, PLAYLIST_FIRST_SCREEN).map(item => item.articles.image_url),
+              );
             } catch {
               // Ignore bookmark prefetch errors
             }
@@ -257,15 +120,8 @@ export const useAppPreloader = (): AppPreloaderResult => {
       if (userWordsReady) {
         try {
           await userWordsReady;
-
-          // Preload featured articles to prevent glitching when library loads
-          try {
-            await prefetchFeaturedArticles();
-          } catch {
-            // Ignore featured articles prefetch errors - will fall back to on-demand selection
-          }
         } catch {
-          // Ignore errors - will fall back to random selection
+          // Each query reports its own failure
         }
       }
 
@@ -299,7 +155,7 @@ export const useAppPreloader = (): AppPreloaderResult => {
 
       setIsLoaded(true);
     }
-  }, [queryClient, user, prefetchFeaturedArticles]);
+  }, [queryClient, user]);
 
   const preloadAppData = useCallback(async () => {
     if (!user?.id || preloadLockRef.current) {
@@ -339,6 +195,5 @@ export const useAppPreloader = (): AppPreloaderResult => {
     isLoaded,
     preloadAppData,
     prefetchVocabularyData,
-    prefetchFeaturedArticles,
   };
 };

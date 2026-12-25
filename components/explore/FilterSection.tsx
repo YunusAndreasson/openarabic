@@ -40,8 +40,7 @@ interface FilterItem {
 
 interface FilterSectionProps {
   items: FilterItem[];
-  onSelect: (id: number, name?: string, filterType?: string) => void;
-  filterType?: string; // Optional filter type to pass to onSelect
+  onSelect: (id: number, name?: string) => void;
 }
 
 /**
@@ -130,15 +129,11 @@ const rowStyles = StyleSheet.create({
   hangingArabic: { transform: [{ translateY: -LAYOUT.SPACING.TINY }] },
 });
 
-export function FilterSection({
-  items,
-  onSelect,
-  filterType,
-}: FilterSectionProps): JSX.Element | null {
+export function FilterSection({ items, onSelect }: FilterSectionProps): JSX.Element | null {
   const colors = useColors();
   const { width, fontScale } = useWindowDimensions();
   const columns = topicColumnCount(width, fontScale);
-  const handleSelect = (id: number, name?: string) => () => onSelect(id, name, filterType);
+  const handleSelect = (id: number, name?: string) => () => onSelect(id, name);
 
   if (!items?.length) {
     return null;

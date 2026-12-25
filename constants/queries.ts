@@ -21,7 +21,7 @@ import type { BookmarkItem } from '@/types/bookmark.types';
  * so a cancelled or superseded fetch stops downloading pages.
  */
 
-import { queryOptions, skipToken, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, replaceEqualDeep, skipToken, type QueryClient } from '@tanstack/react-query';
 
 /**
  * Unique session identifier generated once per app launch.
@@ -42,7 +42,6 @@ import { articlesService } from '@/services/articles';
 import { buildReadingListTracks, READING_LIST_TRACKS_ERROR_REPORT } from '@/services/audioPlaylist';
 import { authorsService } from '@/services/authors';
 import { bookmarkService } from '@/services/bookmark';
-import { categoriesService } from '@/services/categories';
 import { readingProgressService } from '@/services/readingProgress';
 import { dictionaryService } from '@/services/dictionary';
 import { rootEnrichmentService } from '@/services/rootEnrichment';
@@ -53,7 +52,6 @@ import {
 } from '@/services/studyStreak';
 import { sentencesService } from '@/services/sentences';
 import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
-import type { Article } from '@/types/articles.types';
 import type { ArticleId, RootId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
 import type { AudioLanguage } from '@/types/enums';
@@ -338,12 +336,27 @@ export const articleQueries = {
       queryKey: ['articles'] as const,
       networkMode: 'offlineFirst',
       refetchOnReconnect: 'always',
-      queryFn: ({ signal }) =>
-        publicArticleCache.read('catalog.json', () =>
+      queryFn: async ({ client, signal }) => {
+        const live = await publicArticleCache.read('catalog.json', () =>
           articlesService.getArticles(managedRequest(signal)),
-        ),
+        );
+        // Explore is already showing the saved catalog. The texts that have not
+        // changed since stay the same objects, so it redraws only those that have.
+        const saved = client.getQueryData(articleQueries.saved().queryKey);
+        return saved ? replaceEqualDeep(saved, live) : live;
+      },
       ...CACHE_TIMES.ARTICLES, // Infinity staleTime
       retry: retryWhileOnline(3),
+    }),
+
+  /** Yesterday's catalog from the device, shown until {@link articleQueries.all} answers. */
+  saved: () =>
+    queryOptions({
+      queryKey: ['saved-article-catalog'] as const,
+      queryFn: () => publicArticleCache.savedCatalog(),
+      networkMode: 'always',
+      gcTime: 0,
+      retry: false,
     }),
 
   /**
@@ -401,18 +414,6 @@ export const articleQueries = {
     }),
 
   /**
-   * All categories (static, rarely change)
-   * Used for filter sections and navigation
-   */
-  categories: () =>
-    queryOptions({
-      queryKey: ['categories'] as const,
-      queryFn: () => categoriesService.getCategories(managedRequest()),
-      ...CACHE_TIMES.STATIC, // 48 hours
-      retry: retryWhileOnline(3),
-    }),
-
-  /**
    * All unique authors (static, rarely change)
    * Used for filter sections and navigation
    */
@@ -431,31 +432,9 @@ export const articleQueries = {
   invalidateAll: (queryClient: QueryClient) => {
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: ['articles'] }),
-      queryClient.invalidateQueries({ queryKey: ['categories'] }),
       queryClient.invalidateQueries({ queryKey: ['authors'] }),
     ]);
   },
-} as const;
-
-/**
- * A featured-articles pick, cached client-side for the session — never
- * fetched. Only the articles are kept: they are all any consumer reads.
- */
-export interface FeaturedSelection {
-  articles: Article[];
-}
-
-/**
- * Featured-article picks, one cache entry per scope and refresh. APP_SESSION_ID
- * in the key gives every app launch a fresh pick; tagged so reads and writes
- * of the entry are typed without a generic.
- */
-export const featuredQueries = {
-  selection: (scope: string, refreshKey: number) =>
-    queryOptions<FeaturedSelection>({
-      queryKey: ['featured-articles', scope, refreshKey, APP_SESSION_ID],
-      queryFn: skipToken,
-    }),
 } as const;
 
 /**

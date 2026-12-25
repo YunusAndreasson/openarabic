@@ -36,7 +36,7 @@
   },
   "app/(tabs)/explore/index.tsx": {
     "mobile/compiler-memoization": {
-      "count": 6
+      "count": 5
     }
   },
   "app/(tabs)/explore/search.tsx": {
@@ -501,11 +501,8 @@
     }
   },
   "hooks/app/useAppPreloader.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "mobile/compiler-memoization": {
-      "count": 4
+      "count": 3
     },
     "react-hooks/memo-dependencies": {
       "count": 1

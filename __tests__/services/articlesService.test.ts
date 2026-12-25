@@ -290,13 +290,4 @@ describe('articlesService', () => {
       );
     });
   });
-
-  describe('getArticlesByIds', () => {
-    test('should handle empty array without database call', async () => {
-      const result = await articlesService.getArticlesByIds([]);
-
-      expect(result).toEqual([]);
-      expect(fromMock).not.toHaveBeenCalled();
-    });
-  });
 });

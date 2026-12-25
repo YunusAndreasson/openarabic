@@ -53,3 +53,24 @@ test('shows saved articles while the live catalog loads and respects an empty re
     queryClient.clear();
   }
 });
+
+test('a live catalog that says the same leaves the texts on screen untouched', async () => {
+  const { wrapper, queryClient } = createHookTestWrapper();
+  const saved = [{ title: 'Same' }, { title: 'Old' }] as Article[];
+  const disk = jest.spyOn(publicArticleCache, 'savedCatalog').mockResolvedValue(saved);
+  const live = Promise.withResolvers<Article[]>();
+  jest.mocked(articlesService.getArticles).mockReturnValue(live.promise);
+  try {
+    const { result } = await renderHook(() => useExploreCatalog(false), { wrapper });
+    await waitFor(() => expect(result.current.articlesData).toEqual(saved));
+    const [same] = result.current.articlesData;
+    await act(async () => {
+      live.resolve([{ title: 'Same' }, { title: 'New' }] as Article[]);
+    });
+    await waitFor(() => expect(result.current.articlesData[1]?.title).toBe('New'));
+    expect(result.current.articlesData[0]).toBe(same);
+  } finally {
+    disk.mockRestore();
+    queryClient.clear();
+  }
+});

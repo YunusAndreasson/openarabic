@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import {
   RefreshControl,
   ScrollView,
@@ -13,6 +13,12 @@ import { CenteredTabState } from '@/components/common/CenteredTabState';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
+import { createExternalStore } from '@/utils/createExternalStore';
+
+import { FeedReach } from './feedReach';
+
+/** How often a scroll on iOS reports how far down it is, in ms. */
+const REACH_THROTTLE_MS = 100;
 
 interface ArticleListProps {
   onRefresh?: () => void;
@@ -56,6 +62,9 @@ export function ArticleList({
   scrollEventThrottle,
 }: ArticleListProps) {
   const colors = useColors();
+  const [reach] = useState(() => createExternalStore(0));
+  const noteReach = (offset: number, screen: number) =>
+    reach.update(furthest => Math.max(furthest, offset + 2 * screen));
 
   const refreshControl = (
     <RefreshControl
@@ -86,8 +95,13 @@ export function ArticleList({
   return (
     <ScrollView
       testID="explore-feed"
-      onScroll={onScroll}
-      scrollEventThrottle={scrollEventThrottle}
+      onLayout={event => noteReach(0, event.nativeEvent.layout.height)}
+      onScroll={event => {
+        const { contentOffset, layoutMeasurement } = event.nativeEvent;
+        noteReach(contentOffset.y, layoutMeasurement.height);
+        onScroll?.(event);
+      }}
+      scrollEventThrottle={scrollEventThrottle ?? REACH_THROTTLE_MS}
       // `flex: 1` makes the ScrollView fill the route's content view — required
       // so UIKit treats it as the screen's primary scrollable and runs the
       // large-title collapse on scroll. Background is set so we don't see the
@@ -100,7 +114,7 @@ export function ArticleList({
       // Required for iOS native large title collapse on scroll
       contentInsetAdjustmentBehavior="automatic"
     >
-      {ListHeaderComponent}
+      <FeedReach value={reach}>{ListHeaderComponent}</FeedReach>
     </ScrollView>
   );
 }

@@ -13,7 +13,6 @@ const THROTTLE_TIME = 1000; // 1 second
 
 // Pre-defined sets for faster lookups
 const PERSIST_KEYS = new Set([
-  'categories', // Static data - safe to persist
   'authors', // Static data - safe to persist
   // 'articles' and 'filtered-articles' excluded: too large for Android's 2MB CursorWindow limit
   // They are fetched fresh on app start anyway

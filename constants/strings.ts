@@ -1265,7 +1265,6 @@ export const STRINGS = {
   ARTICLE_NOT_FOUND: 'Article not found',
   ARTICLE_NOT_FOUND_HINT: 'It may have been removed, or the link may be broken.',
   ARTICLE_NOT_FOUND_GO_BACK: 'Go back',
-  FAILED_TO_LOAD_FILTER_OPTIONS: "Couldn't load filters. " + tryAgain,
   FAILED_TO_LOAD_AUTHORS: "Couldn't load authors. " + tryAgain,
   FAILED_TO_GENERATE_AUDIO_TRACK: "Couldn't generate track. " + tryAgain,
   FAILED_TO_GET_ENHANCED_AUDIO_TRACKS: "Couldn't get tracks. " + tryAgain,

@@ -23,10 +23,6 @@ const errorConfig = {
   loadById: createServiceErrorConfig('article', 'load', {
     toastMessage: STRINGS.FAILED_TO_LOAD_ARTICLE,
   }),
-  bulkLoad: createServiceErrorConfig('articles', 'load', {
-    toastMessage: STRINGS.FAILED_TO_LOAD_ARTICLES,
-    analyticsEventName: 'Articles_Bulk_Load_Error',
-  }),
   loadSearchCorpus: createServiceErrorConfig('articles', 'load', {
     toastMessage: STRINGS.FAILED_TO_LOAD_ARTICLES,
     analyticsEventName: 'Articles_Search_Corpus_Load_Error',
@@ -179,29 +175,6 @@ export const articlesService = {
     }
 
     return mapToArticle(data);
-  },
-
-  // Optimized bulk fetch method to prevent N+1 queries
-  async getArticlesByIds(ids: ArticleId[]): Promise<Article[]> {
-    if (ids.length === 0) {
-      return [];
-    }
-
-    const data = await executeQuery(
-      () =>
-        supabase
-          .from('articles')
-          .select(DETAIL_VIEW_COLUMNS)
-          .in('id', ids)
-          .eq('published', true)
-          .overrideTypes<ArticleRow[], { merge: false }>(),
-      {
-        ...errorConfig.bulkLoad,
-        analyticsProperties: { count: ids.length },
-      },
-    );
-
-    return mapToArticles(data);
   },
 
   /**
