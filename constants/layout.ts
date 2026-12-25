@@ -561,11 +561,10 @@ export const getCompactArabicTextStyle = (
 ): TextStyle => {
   const size = getCompactArabicFontSize(fontSize);
   const { LOOSE, ARABIC } = TYPOGRAPHY_HIERARCHY.LINE_HEIGHT_MULTIPLIERS;
-  // Nastaliq steps down across a word and runs past the tight line at both ends,
-  // where Android cuts it. It gets the reading line instead, and gives the extra
-  // back as margin so its rows stay the height of the other faces'.
-  const inkRoom =
-    fontFamily === 'NotoNastaliqUrdu-Regular' ? Math.ceil((size * (ARABIC - LOOSE)) / 2) : 0;
+  // Stacked marks run past the tight line in every face, and Nastaliq's letters do
+  // too; Android cuts what runs over. The text gets the reading line instead, and
+  // gives the extra back as margin so a row stays as tall as LOOSE makes it.
+  const inkRoom = Math.ceil((size * (ARABIC - LOOSE)) / 2);
   return {
     ...getArabicTextStyle(size, {}, fontFamily),
     lineHeight: Math.round(size * LOOSE) + inkRoom * 2,
