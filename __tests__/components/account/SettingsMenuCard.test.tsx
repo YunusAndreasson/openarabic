@@ -32,4 +32,19 @@ describe('SettingsMenuCard', () => {
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Ten' }));
     expect(onSelect).toHaveBeenCalledWith(10);
   });
+
+  test('asks the menu for the full width, so the value cannot slide over the icon', async () => {
+    await render(
+      <SettingsMenuCard
+        icon="mic-outline"
+        label="Voice answers"
+        options={OPTIONS}
+        value={5}
+        onSelect={jest.fn()}
+      />,
+    );
+    const [trigger] = screen.getByRole('menuitem', { name: 'Five' }).parent?.children ?? [];
+    expect(trigger).toHaveStyle({ width: '100%' });
+    expect(trigger).toHaveProp('collapsable', false);
+  });
 });

@@ -1,4 +1,5 @@
 import { MenuView } from '@expo/ui/community/menu';
+import { StyleSheet, View } from 'react-native';
 
 import type { IconName } from '@/components/ui';
 import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
@@ -47,13 +48,25 @@ export function SettingsMenuCard<T extends string | number>({
         onSelect(chosen.id);
       }}
     >
-      <SettingsCard
-        icon={icon}
-        label={label}
-        subtitle={subtitle}
-        rightType="menu"
-        rightText={options.find(({ id }) => id === value)?.title ?? ''}
-      />
+      {/* `collapsable` keeps this view native: the menu reads its size from it. */}
+      <View collapsable={false} style={styles.fullWidth}>
+        <SettingsCard
+          icon={icon}
+          label={label}
+          subtitle={subtitle}
+          rightType="menu"
+          rightText={options.find(({ id }) => id === value)?.title ?? ''}
+        />
+      </View>
     </MenuView>
   );
 }
+
+const styles = StyleSheet.create({
+  // The menu lays its trigger out at no more than the row's width, not at exactly
+  // that. Without a width of its own the row shrinks to its value, the label gets
+  // no room, and the value is drawn over the icon.
+  fullWidth: {
+    width: '100%',
+  },
+});
