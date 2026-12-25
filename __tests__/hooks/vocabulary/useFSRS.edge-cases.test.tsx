@@ -516,17 +516,9 @@ describe('useFSRS Hook - Edge Cases', () => {
         await result.current.updateWord(rootId(2), 'known');
       });
 
-      // Word 1 comes back from the drill. The FIRST correct recall does NOT
-      // graduate it — the drill criterion is two correct recalls.
-      await waitFor(() => {
-        expect(result.current.currentWord?.root_id).toBe(1);
-      });
-
-      await act(async () => {
-        await result.current.updateWord(rootId(1), 'known');
-      });
-
-      // It returns once more; the second correct recall meets criterion → done.
+      // Word 1 comes back from the drill. The criterion is two correct recalls
+      // with other cards between them, and there are no other cards left: a
+      // second ask would be the word just answered, straight back on screen.
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
       });
@@ -540,6 +532,28 @@ describe('useFSRS Hook - Edge Cases', () => {
       });
 
       expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    test('asks a missed word a second time while other cards are left', async () => {
+      const words = [1, 2, 3].map(id => createMockStudyWord({ root_id: rootId(id) }));
+      studyWordsFSRSService.getFSRSWords = jest.fn(async () => words);
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      await waitFor(() => expect(result.current.currentWord).not.toBeNull());
+      const grade = async (confidence: 'known' | 'unknown') => {
+        const id = result.current.currentWord!.root_id;
+        await act(async () => {
+          await result.current.updateWord(id, confidence);
+        });
+        return id;
+      };
+
+      const asked = [await grade('unknown'), await grade('unknown'), await grade('known')];
+      while (!result.current.isComplete) asked.push(await grade('known'));
+
+      // The first word is recalled while the second still waits, so it is asked
+      // again; the second is then alone, and one recall ends the session.
+      expect(asked.filter(id => id === asked[0])).toHaveLength(3);
+      expect(asked.every((id, index) => id !== asked[index - 1])).toBe(true);
     });
 
     test('prevents false completion when words remain in spacing queue', async () => {

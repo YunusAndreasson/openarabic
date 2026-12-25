@@ -379,7 +379,16 @@ export function useFSRS({
         // so it fell due while still inside the recent window.
         updateSpacingCounters(rootId);
 
-        if (decision.requeue) {
+        // The second correct recall only counts after other cards. With none
+        // left it would be the word just answered, straight back on the screen,
+        // as if "Knew it" had not registered.
+        const { words, offset } = backlogRef.current;
+        const cardsBetween =
+          queueRef.current.size() > 0 ||
+          offset < words.length ||
+          spacingQueueRef.current.spacedWords.length > 0;
+
+        if (decision.requeue && (missed || cardsBetween)) {
           // Re-ask within this session. The FSRS-advanced copy continues from the
           // new (Relearning/Review) state; `decision.lag` is counted down by
           // the spacing counters and the word is served the card it reaches 0.
@@ -541,7 +550,11 @@ export function useFSRS({
             // handleError normalises via toError — never JSON.stringify a thrown
             // value into the message, that is how a whole payload ends up as a
             // Sentry issue title.
-            void handleError(error, { toastType: ToastType.IMPORTANT });
+            // The next card is already up, so there is nothing here to try again.
+            void handleError(error, {
+              toastMessage: STRINGS.REVIEW_ANSWER_UNSAVED,
+              toastType: ToastType.IMPORTANT,
+            });
             return false;
           })
           .finally(() => {

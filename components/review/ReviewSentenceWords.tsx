@@ -106,7 +106,12 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
       accessibilityLanguage="ar"
       accessibilityLabel={sentence}
       style={[styles.container, !layout && styles.row]}
-      onLayout={event => setWidth(event.nativeEvent.layout.width)}
+      onLayout={event => {
+        const { width: laidOut } = event.nativeEvent.layout;
+        // `offsetWidth` is a whole number. Taking the fraction too would draw
+        // the same sentence a second time, and on Android show it that much later.
+        setWidth(current => (Math.abs(current - laidOut) < 1 ? current : laidOut));
+      }}
     >
       {layout ? (
         <StillCanvas width={width} height={layout.height} revision={revision}>

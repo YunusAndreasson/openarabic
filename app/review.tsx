@@ -473,7 +473,7 @@ function ReviewContent({
   // Every English name the corpus gives each admitted word. Same bounded,
   // non-blocking batch-level prefetch as the examples above; it only widens what
   // voice grading accepts, so a session runs unchanged without it.
-  const glossAlternates = useReviewGlossAlternates(enrichmentBatches);
+  const glossAlternates = useReviewGlossAlternates(enrichmentBatches, voice.enabled);
   const currentAlternates = currentWord
     ? (glossAlternates.get(currentWord.root_id) ?? EMPTY_GLOSSES)
     : EMPTY_GLOSSES;

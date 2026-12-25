@@ -23,6 +23,9 @@ const HERO = {
   SCALE: 2,
   MIN: 40,
   MAX: 64,
+  /** The most of a short screen's height the word may take, so a small phone has
+   *  room for the answer. 64 from about 850 up, 48 on a 640-high one. */
+  SCREEN_SHARE: 0.075,
   /** Letters (excluding diacritics) past which the hero steps down, so a long
    *  word stays on one line instead of wrapping into the divider below it. */
   STEP_DOWN_AT: 7,
@@ -42,8 +45,16 @@ const STATIC_STYLES = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
-  scroll: { width: '100%' },
-  scrollBody: { alignItems: 'center', flexGrow: 1 },
+  // As tall as its content until the card is full, and it scrolls from there. It
+  // runs to the card's edge, past the face's padding, so a cut line shows that
+  // there is more.
+  scroll: {
+    width: '100%',
+    flexGrow: 1,
+    flexShrink: 1,
+    marginBottom: -LAYOUT.CARD.PADDING.COMFORTABLE,
+  },
+  scrollBody: { alignItems: 'center', paddingBottom: LAYOUT.CARD.PADDING.COMFORTABLE },
   metaRow: {
     minHeight: LAYOUT.SPACING.XLARGE,
     justifyContent: 'center',
@@ -69,8 +80,8 @@ const STATIC_STYLES = StyleSheet.create({
     // Measured on device against both faces: this lands the block a little
     // above true centre on each, which is where the eye expects it.
     height: '28%',
-    // Yields to the body when a long example sentence needs the room.
-    flexShrink: 1,
+    // Gives up all its room to a long answer before that has to scroll.
+    flexShrink: 10_000,
   },
   heroRow: {
     width: '100%',
@@ -90,20 +101,9 @@ const STATIC_STYLES = StyleSheet.create({
   // Sized by its content now, not by a share of the card. It grew to fill
   // everything below the hero, so a word with no example sentence ended with
   // half a card of dead air inside a bordered box.
-  // flexShrink 0 so the lead above gives up its space first: a long example
-  // sentence should push the word toward the top of the card, never be clipped
-  // to preserve a centred hero.
   body: {
     width: '100%',
     alignItems: 'center',
-    flexShrink: 0,
-  },
-  // Absorbs whatever is left under the content, so the slack sits below the
-  // block instead of inside it and the hero keeps its fixed lead.
-  trailer: {
-    flexGrow: 1,
-    flexShrink: 1,
-    minHeight: 0,
   },
 });
 
@@ -151,16 +151,17 @@ export function WordDisplay({
   wordType,
   children,
 }: Props) {
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height } = useWindowDimensions();
   const readerFontSize = useDebouncedArabicFontSize(100);
 
   const heroFontSize = useMemo(() => {
-    const base = Math.min(HERO.MAX, Math.max(HERO.MIN, (readerFontSize || 32) * HERO.SCALE));
+    const most = Math.max(HERO.MIN, Math.min(HERO.MAX, height * HERO.SCREEN_SHARE));
+    const base = Math.min(most, Math.max(HERO.MIN, (readerFontSize || 32) * HERO.SCALE));
     const letters = word.replace(ARABIC_DIACRITICS, '').trim().length;
     if (letters >= HERO.STEP_DOWN_HARD_AT) return Math.round(base * 0.62);
     if (letters >= HERO.STEP_DOWN_AT) return Math.round(base * 0.8);
     return Math.round(base);
-  }, [readerFontSize, word]);
+  }, [height, readerFontSize, word]);
 
   const replays = onWordPress !== undefined && !holdWordPress;
 
@@ -172,65 +173,55 @@ export function WordDisplay({
     [heroFontSize],
   );
 
-  const content = (
-    <>
-      {fontScale <= 1 && <View style={STATIC_STYLES.heroLead} pointerEvents="none" />}
-
-      {/* Under the lead, so the word's class stands over the word it is about. */}
-      <View style={STATIC_STYLES.metaRow}>
-        {wordType ? (
-          // A step above the caption ink: it is the only tier between the Arabic
-          // hero and the meaning, and at 13px the quieter ink is faint noise.
-          <ThemedText type="overline" colorName="secondaryText">
-            {wordType}
-          </ThemedText>
-        ) : null}
-      </View>
-
-      <View
-        style={[STATIC_STYLES.heroRow, { minHeight: heroBlockHeight(heroFontSize * fontScale) }]}
-      >
-        <Pressable
-          style={({ pressed }) => [
-            STATIC_STYLES.heroPressable,
-            pressed && replays ? STATIC_STYLES.heroPressed : null,
-          ]}
-          // A held word still takes the press (a handler, not undefined), so
-          // the tap stops here instead of reaching the face underneath.
-          onPress={replays ? onWordPress : absorbPress}
-          disabled={!replays && !holdWordPress}
-          accessible
-          accessibilityLabel={word}
-          accessibilityLanguage="ar"
-          accessibilityRole={replays ? 'button' : 'text'}
-          // A hint, not a label: the label is the Arabic itself, which is the
-          // one thing a screen reader must still announce here.
-          accessibilityHint={replays ? STRINGS.REPLAY_WORD_AUDIO : undefined}
-        >
-          <ThemedText type="arabic" colorName="arabicText" align="center" style={heroTextStyle}>
-            {word}
-          </ThemedText>
-        </Pressable>
-      </View>
-
-      <View style={STATIC_STYLES.body}>{children}</View>
-
-      <View style={STATIC_STYLES.trailer} pointerEvents="none" />
-    </>
-  );
   return (
     <View style={[STATIC_STYLES.container, style]}>
-      {fontScale > 1 ? (
-        <ScrollView
-          testID="review-word-scroll"
-          style={STATIC_STYLES.scroll}
-          contentContainerStyle={STATIC_STYLES.scrollBody}
+      <View style={STATIC_STYLES.heroLead} pointerEvents="none" />
+
+      <ScrollView
+        testID="review-word-scroll"
+        style={STATIC_STYLES.scroll}
+        contentContainerStyle={STATIC_STYLES.scrollBody}
+        alwaysBounceVertical={false}
+      >
+        {/* Under the lead, so the word's class stands over the word it is about. */}
+        <View style={STATIC_STYLES.metaRow}>
+          {wordType ? (
+            // A step above the caption ink: it is the only tier between the Arabic
+            // hero and the meaning, and at 13px the quieter ink is faint noise.
+            <ThemedText type="overline" colorName="secondaryText">
+              {wordType}
+            </ThemedText>
+          ) : null}
+        </View>
+
+        <View
+          style={[STATIC_STYLES.heroRow, { minHeight: heroBlockHeight(heroFontSize * fontScale) }]}
         >
-          {content}
-        </ScrollView>
-      ) : (
-        content
-      )}
+          <Pressable
+            style={({ pressed }) => [
+              STATIC_STYLES.heroPressable,
+              pressed && replays ? STATIC_STYLES.heroPressed : null,
+            ]}
+            // A held word still takes the press (a handler, not undefined), so
+            // the tap stops here instead of reaching the face underneath.
+            onPress={replays ? onWordPress : absorbPress}
+            disabled={!replays && !holdWordPress}
+            accessible
+            accessibilityLabel={word}
+            accessibilityLanguage="ar"
+            accessibilityRole={replays ? 'button' : 'text'}
+            // A hint, not a label: the label is the Arabic itself, which is the
+            // one thing a screen reader must still announce here.
+            accessibilityHint={replays ? STRINGS.REPLAY_WORD_AUDIO : undefined}
+          >
+            <ThemedText type="arabic" colorName="arabicText" align="center" style={heroTextStyle}>
+              {word}
+            </ThemedText>
+          </Pressable>
+        </View>
+
+        <View style={STATIC_STYLES.body}>{children}</View>
+      </ScrollView>
     </View>
   );
 }

@@ -189,7 +189,7 @@ describe('review enrichment batches', () => {
     const { wrapper } = createHookTestWrapper();
     const { result, rerender } = await renderHook(
       ({ batches }: { batches: readonly (readonly StudyWord[])[] }) =>
-        useReviewGlossAlternates(batches),
+        useReviewGlossAlternates(batches, true),
       { initialProps: { batches: [firstBatch] }, wrapper },
     );
 
@@ -200,6 +200,19 @@ describe('review enrichment batches', () => {
     expect(sentencesService.getGlossAlternatesForRoots).toHaveBeenCalledTimes(2);
     expect(result.current.get(1)).toEqual(['gloss-1']);
     expect(result.current.get(3)).toEqual(['gloss-3']);
+  });
+
+  test('fetches no gloss alternates until voice grading is on', async () => {
+    const batches = [[studyWord(1)]];
+    const { wrapper } = createHookTestWrapper();
+    const { result, rerender } = await renderHook(
+      ({ voice }: { voice: boolean }) => useReviewGlossAlternates(batches, voice),
+      { initialProps: { voice: false }, wrapper },
+    );
+    expect(sentencesService.getGlossAlternatesForRoots).not.toHaveBeenCalled();
+
+    await rerender({ voice: true });
+    await waitFor(() => expect(result.current.get(1)).toEqual(['gloss-1']));
   });
 
   test('loads root stories once per batch and retains earlier explanations', async () => {

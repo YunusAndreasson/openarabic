@@ -302,7 +302,7 @@ describe('useFSRS Hook', () => {
       expect(result.current.isComplete).toBe(false);
       const lastWord = result.current.currentWord!;
       const beforeMiss = result.current.progress;
-      for (const confidence of ['unknown', 'known', 'unknown', 'known'] as const) {
+      for (const confidence of ['unknown', 'unknown', 'unknown'] as const) {
         await act(async () => {
           await result.current.updateWord(lastWord.root_id, confidence);
         });

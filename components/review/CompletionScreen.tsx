@@ -1,10 +1,11 @@
 import { Icon } from '@/components/ui';
 import { Link } from 'expo-router';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { NotificationPrimingCard } from '@/components/review/NotificationPrimingCard';
+import { SessionEnd } from '@/components/review/SessionEnd';
 import { VoicePrimingCard } from '@/components/review/VoicePrimingCard';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
@@ -44,15 +45,11 @@ const ENTERING_ICON = checkPopEntering().withCallback(finished => {
 // reads as a layout jump.
 const ENTERING_PRIMING = FadeIn.duration(TIMING_CONFIG.FAST.duration);
 const EXITING_PRIMING = FadeOut.duration(TIMING_CONFIG.FAST.duration);
-// Small screens: cap metric rows while the priming card is visible so the
-// Continue button never gets crowded off.
-const MAX_METRICS_WITH_PRIMING = 2;
 
 interface CompletionScreenProps {
   source?: 'widget';
   title?: string;
   iconSize?: number;
-  contentStyle?: ViewStyle;
   sessionMetrics?: SessionMetrics;
   testID?: string;
   fromRemember?: boolean; // For dismissTo navigation
@@ -71,7 +68,6 @@ export const CompletionScreen = ({
   source,
   title = STRINGS.SESSION_COMPLETE,
   iconSize = LAYOUT.REVIEW.COMPLETION.ICON_DEFAULT_SIZE,
-  contentStyle,
   sessionMetrics,
   testID,
   fromRemember = false,
@@ -123,10 +119,26 @@ export const CompletionScreen = ({
   const showAnyPriming = showPrimingCard || showVoiceCard;
 
   const metrics = sessionRows ?? [];
-  const visibleMetrics = showAnyPriming ? metrics.slice(0, MAX_METRICS_WITH_PRIMING) : metrics;
 
-  const Content = (
-    <View style={[styles.contentContainer, contentStyle]}>
+  // `onContinue` (useReview's handleClose) stops audio and navigates, as the
+  // close button does. finalizeSession has already settled the writes, so there
+  // is nothing left to wait on. The links only apply without a handler.
+  //
+  // A selection haptic: the checkmark has just given the success one.
+  const action = onContinue ? (
+    <ThemedButton title={STRINGS.CONTINUE} hapticType="selection" onPress={onContinue} fullWidth />
+  ) : fromRemember ? (
+    <Link href={ROUTE_PATHS.PRACTICE_TAB} dismissTo={true} asChild>
+      <ThemedButton fullWidth title={STRINGS.CONTINUE} hapticType="selection" />
+    </Link>
+  ) : (
+    <Link href=".." replace asChild>
+      <ThemedButton fullWidth title={STRINGS.CONTINUE} hapticType="selection" />
+    </Link>
+  );
+
+  return (
+    <SessionEnd action={action} testID={testID}>
       {/* Success Icon - Primary visual element */}
       <Animated.View entering={ENTERING_ICON} style={styles.iconContainer}>
         <Icon color={colors.success} name="checkmark-circle" size={iconSize} />
@@ -140,9 +152,9 @@ export const CompletionScreen = ({
           used to be cards with an icon in a tinted square, each in its own hue
           (tint, info, warning, success) with a trophy and a flame, under a
           rotating paragraph of encouragement whose claims were not computed. */}
-      {visibleMetrics.length > 0 && (
+      {metrics.length > 0 && (
         <View style={styles.metricsContainer}>
-          {visibleMetrics.map(metric => (
+          {metrics.map(metric => (
             <ThemedText key={metric.type} type="body" style={styles.metricText}>
               {metric.text}
             </ThemedText>
@@ -150,8 +162,7 @@ export const CompletionScreen = ({
         </View>
       )}
 
-      {/* Priming slot - between metrics and the bottom-anchored button. One
-          card at most; see showVoiceCard above for which wins. */}
+      {/* One card at most; see showVoiceCard above for which wins. */}
       {showAnyPriming && (
         <Animated.View
           entering={ENTERING_PRIMING}
@@ -165,74 +176,11 @@ export const CompletionScreen = ({
           )}
         </Animated.View>
       )}
-
-      {/* Spacer to push button to bottom */}
-      <View style={styles.spacer} />
-
-      {/* Action Button - Anchored to bottom */}
-      <View style={styles.buttonContainer}>
-        {/* `onContinue` (useReview's handleClose) stops audio and navigates —
-            the same path the close button takes. The session's writes were
-            already settled and the FSRS queries refreshed when this screen
-            appeared (finalizeSession), so Continue has nothing left to wait
-            on. The Link fallbacks only apply when no handler is supplied.
-
-            hapticType="selection" overrides ThemedButton's 'light' default —
-            tier 0 in utils/haptics. The success notification has already fired
-            from the checkmark's landing callback, which is the moment worth
-            marking; a Light tap on top of it two seconds later is a second,
-            weaker claim about the same thing. */}
-        {onContinue ? (
-          <ThemedButton
-            title={STRINGS.CONTINUE}
-            hapticType="selection"
-            onPress={onContinue}
-            fullWidth
-          />
-        ) : fromRemember ? (
-          <Link href={ROUTE_PATHS.PRACTICE_TAB} dismissTo={true} asChild>
-            <ThemedButton fullWidth title={STRINGS.CONTINUE} hapticType="selection" />
-          </Link>
-        ) : (
-          <Link href=".." replace asChild>
-            <ThemedButton fullWidth title={STRINGS.CONTINUE} hapticType="selection" />
-          </Link>
-        )}
-      </View>
-    </View>
-  );
-
-  return (
-    <View
-      style={[
-        styles.container,
-        {
-          backgroundColor: colors.elevation0,
-        },
-      ]}
-      testID={testID}
-    >
-      {Content}
-    </View>
+    </SessionEnd>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: LAYOUT.SPACING.XLARGE,
-  },
-  contentContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    maxWidth: LAYOUT.REVIEW.COMPLETION.CONTENT_MAX_WIDTH,
-    width: '100%',
-    paddingTop: LAYOUT.SPACING.XXXLARGE,
-  },
-
   iconContainer: {
     alignItems: 'center',
     height: LAYOUT.REVIEW.COMPLETION.ICON_DEFAULT_SIZE + LAYOUT.SPACING.LARGE,
@@ -255,21 +203,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Priming card sits below the metrics, above the flexible spacer
   primingContainer: {
     width: '100%',
     marginTop: LAYOUT.SPACING.LARGE,
-  },
-
-  // Spacer to push button to bottom
-  spacer: {
-    flex: 1,
-  },
-
-  // Button anchored to bottom
-  buttonContainer: {
-    width: '100%',
-    paddingBottom: LAYOUT.SPACING.LARGE, // Extra padding at bottom
-    gap: LAYOUT.SPACING.SMALL, // Between "Review N more" and Continue
   },
 });

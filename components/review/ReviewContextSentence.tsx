@@ -12,16 +12,6 @@ import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import type { WordExample } from '@/services/sentences';
 
-/**
- * Lines of translation shown before the ellipsis. Measured against the corpus
- * rather than guessed: of the 5,523 sentences that can be picked as an example
- * (those with a word at difficulty ≤ 2), at the ~42 characters this block fits
- * per line, 2 lines covered only 73.1% of them and cut the rest mid-sentence.
- * 3 lines covers 92.3% — the smallest budget that clears 90%, and 21px cheaper
- * than the 4 lines it would take to reach 97.7%.
- */
-const ENGLISH_LINES = 3;
-
 const STATIC_STYLES = StyleSheet.create({
   container: {
     width: '100%',
@@ -92,7 +82,7 @@ export const ReviewContextSentence = memo(({ example, onPlay }: Props) => {
       <ReviewSentenceWords sentence={example.arabic} words={example.words} />
 
       {example.english ? (
-        <ThemedText type="caption" numberOfLines={ENGLISH_LINES} style={STATIC_STYLES.english}>
+        <ThemedText type="caption" style={STATIC_STYLES.english}>
           {example.english}
         </ThemedText>
       ) : null}

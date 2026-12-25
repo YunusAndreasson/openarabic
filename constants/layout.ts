@@ -443,6 +443,7 @@ export const LAYOUT = {
       ICON_DEFAULT_SIZE: BASE_UNIT * 25, // 100 - responsive to base unit
       CONTENT_MAX_WIDTH: BASE_UNIT * 87.5, // 350 - responsive to base unit
     },
+    NOTE_MAX_WIDTH: BASE_UNIT * 130, // 520 - keeps the root note's lines readable on a tablet
   },
 
   HIT_SLOP: {

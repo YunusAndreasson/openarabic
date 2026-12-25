@@ -264,17 +264,16 @@ const STATIC_STYLES = StyleSheet.create({
   answerBody: {
     width: '100%',
     alignItems: 'center',
-    paddingTop: LAYOUT.SPACING.XLARGE,
+    paddingTop: LAYOUT.SPACING.SMALL,
   },
-  // Content-sized, like answerBody: WordDisplay's trailer owns the slack below
-  // the block now, so neither face's body may grow into it.
+  // Content-sized, like answerBody: the slack stays below the block.
   // The gap spaces the one pair the slot can hold: the disclosed answer and the
   // "you said" line under it. Every other occupant is a single node.
   questionBody: {
     width: '100%',
     alignItems: 'center',
     gap: LAYOUT.SPACING.SMALL,
-    paddingTop: LAYOUT.SPACING.XLARGE,
+    paddingTop: LAYOUT.SPACING.SMALL,
   },
   meaning: {
     textAlign: 'center',

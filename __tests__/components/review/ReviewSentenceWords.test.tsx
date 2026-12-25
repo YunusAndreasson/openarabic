@@ -76,3 +76,24 @@ test.each([
     }
   },
 );
+
+test('draws once when the layout only adds the fraction to a known width', async () => {
+  jest.mocked(useDebouncedArabicFontSize).mockReturnValue(ARABIC_FONT_SIZE.MIN);
+  jest
+    .mocked(Canvas)
+    .mockImplementation(({ style }) => <RN.View testID="sentence-canvas" style={style} />);
+  jest.spyOn(paragraphs, 'buildWordParagraph').mockReturnValue({
+    getMaxIntrinsicWidth: () => 40,
+    getHeight: () => 40,
+    getPath: () => ({ computeTightBounds: () => ({ x: 0, width: 40 }) }),
+  } as unknown as SkParagraph);
+  const view = await render(<ReviewSentenceWords sentence="كتب" />);
+  const layout = async (width: number) => {
+    await fireEvent(view.getByLabelText('كتب'), 'layout', { nativeEvent: { layout: { width } } });
+    return view.getByTestId('sentence-canvas', { includeHiddenElements: true }).props.style.width;
+  };
+
+  expect(await layout(331)).toBe(331);
+  expect(await layout(331.43)).toBe(331);
+  expect(await layout(500.5)).toBe(500.5);
+});

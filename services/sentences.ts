@@ -5,7 +5,7 @@ import type { ArticleId, RootId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
 import type { ColoredSegment, SentenceWord } from '@/types/vocabulary.types';
 import { createServiceErrorConfig } from '@/utils/serviceErrorConfig';
-import { executeQuery, fetchAllPages, type RequestOptions } from '@/utils/supabaseHelpers';
+import { executeQuery, signalOf, type RequestOptions } from '@/utils/supabaseHelpers';
 import { capitalizeFirstLetter } from '@/utils/stringUtils';
 import { mapToSentenceWord } from '@/utils/typeMappers';
 
@@ -107,10 +107,13 @@ export interface WordExample {
   words: ExampleWord[];
 }
 
-/** Rows pulled per root before deduplication. Sentences are ordered easiest
- *  first, so a handful per root is plenty to land a usable example while
- *  keeping one bounded query for the whole session chunk. */
-const EXAMPLE_ROWS_PER_ROOT = 8;
+/** Uses of a word looked at before one becomes its example. Past a dozen the
+ *  pick barely improves, and each one brings its sentence with it. */
+const EXAMPLE_CANDIDATES_PER_ROOT = 12;
+
+/** Shorter than this and the "sentence" is a fragment that shows nothing of how
+ *  the word is used. */
+const EXAMPLE_MIN_WORDS = 4;
 
 /** Distinct corpus glosses kept per root. Measured on 20 studied roots: 3.5 new
  *  glosses each on average, but a very common root runs much higher ("who" has
@@ -121,13 +124,41 @@ const GLOSS_ALTERNATES_PER_ROOT = 12;
 /** Occurrence rows pulled per example sentence before deduplication.
  *  `sentence_words` has one row per occurrence, so a root that appears twice in
  *  a sentence costs two rows — which is exactly how `limit` rows used to
- *  collapse into two examples. Same trade as EXAMPLE_ROWS_PER_ROOT: over-fetch
- *  a cheap id-only projection, then dedupe. */
+ *  collapse into two examples. Over-fetch a cheap id-only
+ *  projection, then dedupe. */
 const SENTENCE_ROWS_PER_EXAMPLE = 4;
 
-/** PostgREST truncates an unbounded select at 1000 rows silently, so this pages.
- *  A 20-word chunk is ~200 rows; the cap is the runaway guard, not the budget. */
-const GLOSS_MAX_PAGES = 4;
+/** Uses of a word read for its glosses. The 300 commonest words average 8.4
+ *  glosses this way and 8.6 with every use read, which for "said" is 894. */
+const GLOSS_ROWS_PER_ROOT = 60;
+
+/** The words of a gloss that carry its meaning. */
+const contentWords = (gloss: string): string[] =>
+  (gloss.toLowerCase().match(/[\p{L}']+/gu) ?? []).filter(
+    word => !['a', 'an', 'the', 'to'].includes(word),
+  );
+
+/**
+ * The use of a word that shows the meaning on its card, in the shortest line.
+ *
+ * Meaning first: most common words have several, and "from" illustrated by a
+ * sentence where the word says "whoever" teaches the learner to doubt the card.
+ */
+function pickExample<Use extends { english: string; arabic: string }>(
+  meaning: string,
+  uses: readonly Use[],
+): Use | undefined {
+  const wanted = new Set(contentWords(meaning));
+  const cost = ({ english, arabic }: Use) => {
+    const length = arabic.trim().split(/\s+/).length;
+    const shown = contentWords(english).some(word => wanted.has(word));
+    // A line has at most a few dozen words, so the steps never overlap.
+    return (shown ? 0 : 10_000) + (length < EXAMPLE_MIN_WORDS ? 1_000 - length : length);
+  };
+  let best: Use | undefined;
+  for (const use of uses) if (!best || cost(use) < cost(best)) best = use;
+  return best;
+}
 
 export const sentencesService = {
   /**
@@ -138,10 +169,9 @@ export const sentencesService = {
    * which the review lane explicitly does not do — a warm session makes zero
    * network calls, and the debug HUD turns red when it doesn't.
    *
-   * Ordered by `difficulty_level` so the easiest usage wins: the example is
-   * there to reinforce the word, not to introduce three harder ones. The row
-   * cap means a root can occasionally come back without an example; that is
-   * intentional and the card simply omits the block rather than blocking.
+   * The candidates are limited per root, through the embed. One limit over all
+   * the roots let the common words use it up: with "said" and "from" in a chunk
+   * of 20, between a fifth and half of the cards came back without an example.
    *
    * The second query pulls every word of the chosen sentences, not just the
    * practised one, because the card grammar-colours the whole line — the
@@ -154,14 +184,17 @@ export const sentencesService = {
   ): Promise<Map<number, WordExample>> {
     if (rootIds.length === 0) return new Map();
 
-    const wordRows = await executeQuery(
+    const rootRows = await executeQuery(
       () =>
         supabase
-          .from('sentence_words')
-          .select('root_id, sentence_id, word_form, difficulty_level, word_type:word_types(name)')
-          .in('root_id', rootIds)
-          .order('difficulty_level', { ascending: true })
-          .limit(rootIds.length * EXAMPLE_ROWS_PER_ROOT),
+          .from('roots')
+          // `!inner`: a use whose sentence the learner may not read is no use.
+          .select(
+            'id, meaning, sentence_words(sentence_id, word_form, english, word_type:word_types(name), sentence:article_sentences!inner(arabic))',
+          )
+          .in('id', rootIds)
+          .order('id', { referencedTable: 'sentence_words' })
+          .limit(EXAMPLE_CANDIDATES_PER_ROOT, { referencedTable: 'sentence_words' }),
       {
         ...errorConfig.loadByRootId,
         analyticsProperties: { rootCount: rootIds.length },
@@ -169,21 +202,23 @@ export const sentencesService = {
       request,
     );
 
-    if (wordRows.length === 0) return new Map();
-
-    // First row per root wins — the query already ordered by difficulty.
     const chosen = new Map<number, { sentenceId: number; wordForm: string; wordType: string }>();
-    for (const row of wordRows) {
-      if (!chosen.has(row.root_id)) {
-        chosen.set(row.root_id, {
-          sentenceId: row.sentence_id,
-          wordForm: row.word_form,
-          // Stored lower case; the answer face renders it through `overline`,
-          // which expects sentence case from every caller.
-          wordType: capitalizeFirstLetter(row.word_type.name),
-        });
-      }
+    for (const root of rootRows) {
+      const pick = pickExample(
+        root.meaning,
+        root.sentence_words.map(use => ({ ...use, arabic: use.sentence.arabic })),
+      );
+      if (!pick) continue;
+      chosen.set(root.id, {
+        sentenceId: pick.sentence_id,
+        wordForm: pick.word_form,
+        // Stored lower case; the answer face renders it through `overline`,
+        // which expects sentence case from every caller.
+        wordType: capitalizeFirstLetter(pick.word_type.name),
+      });
     }
+
+    if (chosen.size === 0) return new Map();
 
     const sentenceRows = await executeQuery(
       () =>
@@ -258,43 +293,33 @@ export const sentencesService = {
   ): Promise<Map<number, string[]>> {
     if (rootIds.length === 0) return new Map();
 
-    // Ordered by `id`, which is unique: without an order the pages had no
-    // stable boundary, so a page could repeat rows or skip them.
-    const rows = await fetchAllPages(
-      (from, to, signal) =>
+    const rows = await executeQuery(
+      () =>
         supabase
-          .from('sentence_words')
-          .select('root_id, english')
-          .in('root_id', rootIds)
-          .order('id')
-          .range(from, to)
-          .abortSignal(signal),
+          .from('roots')
+          .select('id, sentence_words(english)')
+          .in('id', rootIds)
+          // Ordered, or the database may answer with other uses every time.
+          .order('id', { referencedTable: 'sentence_words' })
+          .limit(GLOSS_ROWS_PER_ROOT, { referencedTable: 'sentence_words' })
+          .abortSignal(signalOf(request)),
       {
-        errorConfig: offset => ({
-          ...errorConfig.loadByRootId,
-          analyticsProperties: { rootCount: rootIds.length, offset },
-        }),
-        request,
-        maxPages: GLOSS_MAX_PAGES,
+        ...errorConfig.loadByRootId,
+        analyticsProperties: { rootCount: rootIds.length },
       },
+      request,
     );
 
-    const seen = new Map<number, Set<string>>();
     const alternates = new Map<number, string[]>();
-    for (const row of rows) {
-      const gloss = row.english.trim();
-      if (!gloss) continue;
-      const key = gloss.toLowerCase();
-      let keys = seen.get(row.root_id);
-      if (!keys) {
-        keys = new Set();
-        seen.set(row.root_id, keys);
-        alternates.set(row.root_id, []);
+    for (const root of rows) {
+      const glosses = new Map<string, string>();
+      for (const { english } of root.sentence_words) {
+        const gloss = english.trim();
+        if (gloss && !glosses.has(gloss.toLowerCase())) glosses.set(gloss.toLowerCase(), gloss);
       }
-      const list = alternates.get(row.root_id);
-      if (!list || keys.has(key) || list.length >= GLOSS_ALTERNATES_PER_ROOT) continue;
-      keys.add(key);
-      list.push(gloss);
+      if (glosses.size > 0) {
+        alternates.set(root.id, [...glosses.values()].slice(0, GLOSS_ALTERNATES_PER_ROOT));
+      }
     }
     return alternates;
   },

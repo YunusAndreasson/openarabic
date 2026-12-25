@@ -28,8 +28,17 @@ describe('ReviewRootInsight', () => {
 
     expect(getByTestId('review-root-insight')).toBeTruthy();
     expect(getByText(STRINGS.REVIEW_ROOT_INSIGHT_TITLE)).toBeTruthy();
-    expect(getByText(explanation)).toBeTruthy();
+    expect(getByText(explanation, { exact: false })).toBeTruthy();
     expect(getByLabelText(`${STRINGS.REVIEW_ROOT_INSIGHT_TITLE}. ${explanation}`)).toBeTruthy();
+  });
+
+  // A paragraph that opened with Arabic ran right to left and scrambled its English.
+  test('keeps a story that opens with an Arabic word running left to right', async () => {
+    const { getByText } = await render(
+      <ReviewRootInsight explanation="فَم is a worn-down form of the older word." />,
+    );
+    const paragraph = getByText(/is a worn-down form/);
+    expect(paragraph.children[0]).toBe('\u200E');
   });
 
   // A plain caption and the paragraph: no sparkles eyebrow, and no tinted

@@ -74,20 +74,23 @@ describe('WordDisplay', () => {
   });
 
   describe('Rendering', () => {
-    test('doubled text can scroll and the Arabic replay control speaks the word', async () => {
-      const dimensions = jest
-        .spyOn(RN, 'useWindowDimensions')
-        .mockReturnValue({ width: 360, height: 640, scale: 2, fontScale: 2 });
-      try {
-        const { getByRole, getByTestId } = await render(
-          <WordDisplay word="كتب" onWordPress={mockOnWordPress} />,
-        );
-        expect(getByTestId('review-word-scroll')).toBeTruthy();
-        expect(getByRole('button', { name: 'كتب' }).props.accessibilityLanguage).toBe('ar');
-      } finally {
-        dimensions.mockRestore();
-      }
-    });
+    test.each([1, 2])(
+      'scrolls at text size %i, and the Arabic is the replay control',
+      async fontScale => {
+        const dimensions = jest
+          .spyOn(RN, 'useWindowDimensions')
+          .mockReturnValue({ width: 360, height: 640, scale: 2, fontScale });
+        try {
+          const { getByRole, getByTestId } = await render(
+            <WordDisplay word="كتب" onWordPress={mockOnWordPress} />,
+          );
+          expect(getByTestId('review-word-scroll')).toBeTruthy();
+          expect(getByRole('button', { name: 'كتب' }).props.accessibilityLanguage).toBe('ar');
+        } finally {
+          dimensions.mockRestore();
+        }
+      },
+    );
 
     test('renders Arabic word', async () => {
       const { getByText } = await render(<WordDisplay word="كتب" />);

@@ -3,11 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { TextLink } from '@/components/ui/TextLink';
+import { ThemedButton } from '@/components/primitives/ThemedButton';
+import { SessionEnd } from '@/components/review/SessionEnd';
 import { TIMING_CONFIG, TIMING_CONSTANTS } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
-import { useColors } from '@/hooks/theme/useColors';
 
 const ENTERING = FadeIn.duration(TIMING_CONFIG.FAST.duration);
 
@@ -18,7 +18,6 @@ const ENTERING = FadeIn.duration(TIMING_CONFIG.FAST.duration);
  * flashed past unread on every session. A slow or failed save still says so.
  */
 export function ReviewSavingState({ failed, onDone }: { failed: boolean; onDone: () => void }) {
-  const colors = useColors();
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
@@ -26,26 +25,24 @@ export function ReviewSavingState({ failed, onDone }: { failed: boolean; onDone:
     return () => clearTimeout(timer);
   }, []);
 
+  if (!failed && !slow) return <SessionEnd />;
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {(failed || slow) && (
-        <Animated.View entering={ENTERING} style={styles.message}>
-          <ThemedText align="center">
+    <Animated.View entering={ENTERING} style={styles.fill}>
+      <SessionEnd action={<ThemedButton title={STRINGS.DONE} onPress={onDone} fullWidth />}>
+        <View style={styles.message}>
+          <ThemedText align="center" type="heading2">
             {failed ? STRINGS.REVIEW_UNSAVED : STRINGS.REVIEW_SAVING}
           </ThemedText>
-          <TextLink label={STRINGS.DONE} onPress={onDone} />
-        </Animated.View>
-      )}
-    </View>
+          <ThemedText align="center" colorName="secondaryText">
+            {failed ? STRINGS.REVIEW_UNSAVED_DETAIL : STRINGS.REVIEW_SAVING_DETAIL}
+          </ThemedText>
+        </View>
+      </SessionEnd>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: LAYOUT.SPACING.XLARGE,
-  },
-  message: { alignItems: 'center', gap: LAYOUT.SPACING.MEDIUM },
+  fill: { flex: 1 },
+  message: { gap: LAYOUT.SPACING.SMALL },
 });

@@ -10,6 +10,7 @@
  *    lag of intervening retrievals so recall is effortful, not a reread.
  *  - Successive relearning to a criterion (Rawson & Dunlosky) — drill a missed
  *    word until it's recalled correctly a couple of times, then let FSRS space it.
+ *    `useFSRS` lets one recall do when no other card is left to put in between.
  *  - Expanding lag — widen the gap after each success.
  *  - A cap — a stubborn word leaves with its FSRS Relearning state rather than
  *    trapping the learner in an endless drill.
