@@ -17,7 +17,7 @@ import { selectAudioLanguage } from '@/store/settingsSlice';
 import type { ArticleId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import { isAudioBusy, stopNonPlaylistAudioSafely } from '@/utils/audioUtils';
-import { selectionFeedback } from '@/utils/haptics';
+import { commitFeedback, selectionFeedback, warningFeedback } from '@/utils/haptics';
 
 /**
  * Official React Query pattern for refetching on screen focus
@@ -78,17 +78,18 @@ export const usePlaylistScreen = () => {
   const { removeFromReadingListMutation } = useReadingListMutations();
 
   const handleDelete = async (articleId: ArticleId) => {
+    // The row goes at once, so the haptic does too.
+    commitFeedback();
     if (!user?.id) {
-      selectionFeedback();
       dispatch(guestArticleRemoved(articleId));
       return;
     }
     try {
-      selectionFeedback();
       await removeFromReadingListMutation.mutateAsync({ userId: user.id, articleId });
       dispatch(removeFromCustomOrder(articleId));
     } catch {
       // The mutation has reported it. This tells the learner why the row is back.
+      warningFeedback();
       showToast(STRINGS.READ_LATER_FAILED, undefined, ToastType.ERROR);
     }
   };

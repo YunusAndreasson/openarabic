@@ -20,6 +20,7 @@ import { STRINGS } from '@/constants/strings';
 import { useReadingListMutations } from '@/hooks/articles/useReadingListMutations';
 import type { ArticleId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
+import { warningFeedback } from '@/utils/haptics';
 
 // Mock modules at top level
 const mockRouterReplace = jest.fn();
@@ -60,6 +61,7 @@ jest.mock('@/services/bookmark', () => ({
 jest.mock('@/utils/errorHandling', () => ({
   handleError: jest.fn(),
 }));
+jest.mock('@/utils/haptics', () => ({ warningFeedback: jest.fn() }));
 
 /** The service is called as a managed request: the mutation cache reports a failure once. */
 const MANAGED = expect.objectContaining({ managed: true });
@@ -213,6 +215,7 @@ describe('useReadingListMutations', () => {
 
       expect(succeeded).toBe(false);
       expect(mockRouterReplace).not.toHaveBeenCalled();
+      expect(warningFeedback).toHaveBeenCalledTimes(1);
     });
   });
 

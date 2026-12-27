@@ -80,7 +80,8 @@ export function useAddBeginnerArticles(
         const now = new Date().toISOString();
         dispatch(guestArticlesAdded(beginnerArticles.map(article => guestBookmark(article, now))));
         dispatch(resetEditMode('playlist'));
-        successFeedback();
+        // No haptic: this lands with the button's own. The signed-in save above
+        // comes back later, so it has news to give.
         options?.onSuccess?.();
       }
     },

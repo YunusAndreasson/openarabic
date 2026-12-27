@@ -15,6 +15,7 @@ import { guestBookmark } from '@/utils/guestLibrary';
 import type { ArticleId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import { handleError } from '@/utils/errorHandling';
+import { warningFeedback } from '@/utils/haptics';
 import {
   readingListAddMutation,
   readingListRemoveMutation,
@@ -144,6 +145,7 @@ export const useReadingListMutations = (): ReadingListMutationsResult => {
       } catch {
         // The mutation callbacks report the failure; this tells the learner, whose
         // button and toast have already said yes (see useReadLaterToggle).
+        warningFeedback();
         showToast(STRINGS.READ_LATER_FAILED, undefined, ToastType.ERROR);
         return false;
       }

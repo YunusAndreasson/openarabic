@@ -124,16 +124,16 @@ export const CompletionScreen = ({
   // close button does. finalizeSession has already settled the writes, so there
   // is nothing left to wait on. The links only apply without a handler.
   //
-  // A selection haptic: the checkmark has just given the success one.
+  // No haptic: it closes the screen, and the checkmark has just given its own.
   const action = onContinue ? (
-    <ThemedButton title={STRINGS.CONTINUE} hapticType="selection" onPress={onContinue} fullWidth />
+    <ThemedButton title={STRINGS.CONTINUE} hapticType="none" onPress={onContinue} fullWidth />
   ) : fromRemember ? (
     <Link href={ROUTE_PATHS.PRACTICE_TAB} dismissTo={true} asChild>
-      <ThemedButton fullWidth title={STRINGS.CONTINUE} hapticType="selection" />
+      <ThemedButton fullWidth title={STRINGS.CONTINUE} hapticType="none" />
     </Link>
   ) : (
     <Link href=".." replace asChild>
-      <ThemedButton fullWidth title={STRINGS.CONTINUE} hapticType="selection" />
+      <ThemedButton fullWidth title={STRINGS.CONTINUE} hapticType="none" />
     </Link>
   );
 

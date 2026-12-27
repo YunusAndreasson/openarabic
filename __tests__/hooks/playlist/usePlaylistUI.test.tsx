@@ -6,6 +6,7 @@ import { DragHandle } from '@/components/playlist/DragHandle';
 import { setCustomOrder } from '@/store/playlistSlice';
 import type { BookmarkItem } from '@/types/bookmark.types';
 import { usePlaylistUI } from '@/hooks/playlist/usePlaylistUI';
+import { lightFeedback } from '@/utils/haptics';
 
 const mockDispatch = jest.fn();
 const mockPrefetchArticle = jest.fn();
@@ -24,9 +25,7 @@ jest.mock('@/hooks/articles/useArticlePrefetch', () => ({
   useArticlePrefetch: () => mockPrefetchArticle,
 }));
 
-jest.mock('@/utils/haptics', () => ({
-  selectionFeedback: jest.fn(),
-}));
+jest.mock('@/utils/haptics', () => ({ lightFeedback: jest.fn() }));
 
 describe('usePlaylistUI', () => {
   beforeEach(() => {
@@ -63,6 +62,7 @@ describe('usePlaylistUI', () => {
     const stationaryDrop = { from: 1, to: 1, data: tracks.slice() };
     result.current.handleDragEnd(stationaryDrop);
     expect(mockDispatch).not.toHaveBeenCalled();
+    expect(lightFeedback).not.toHaveBeenCalled();
 
     result.current.moveTrack(1, -1);
     result.current.moveTrack(3, 1);
@@ -70,6 +70,7 @@ describe('usePlaylistUI', () => {
     expect(mockDispatch).not.toHaveBeenCalled();
     result.current.moveTrack(2, -1);
     expect(mockDispatch).toHaveBeenCalledWith(setCustomOrder([2, 1, 3]));
+    expect(lightFeedback).toHaveBeenCalledTimes(1);
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('2, position 1 of 3');
     expect(tracks.map(track => track.article_id)).toEqual([1, 2, 3]);
   });

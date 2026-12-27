@@ -23,7 +23,6 @@ import { useTimerCleanup } from '@/hooks/utils/useTimerCleanup';
 import { simpleAudioService } from '@/services/audioPlayer';
 import type { EnhancedAudioTrack } from '@/types/audio.types';
 import { createRequiredContext } from '@/utils/createRequiredContext';
-import { successFeedback } from '@/utils/haptics';
 
 // MiniPlayer-compatible article interface
 interface MiniPlayerArticle {
@@ -153,7 +152,7 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
   // changes between renders, so it keeps its identity — and with it the
   // timer's own handlers and its AppState listener.
   const sleepTimer = useSleepTimer(() => {
-    successFeedback(); // Haptic feedback when timer completes
+    // No haptic: the listener set this to fall asleep to.
 
     // CRITICAL FIX: Mark sleep timer as expired instead of stopping immediately
     // This allows the current track to finish naturally while preventing playlist progression

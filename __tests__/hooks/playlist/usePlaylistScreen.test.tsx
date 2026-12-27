@@ -91,11 +91,9 @@ jest.mock('@/components/providers', () => ({
 
 // Mock haptics
 jest.mock('@/utils/haptics', () => ({
-  lightFeedback: jest.fn(),
-  mediumFeedback: jest.fn(),
-  successFeedback: jest.fn(),
+  commitFeedback: jest.fn(),
   selectionFeedback: jest.fn(),
-  errorFeedback: jest.fn(),
+  warningFeedback: jest.fn(),
 }));
 
 // Mock error handling
@@ -530,8 +528,8 @@ describe('usePlaylistScreen', () => {
       );
     });
 
-    test('triggers haptic feedback', async () => {
-      const { selectionFeedback } = require('@/utils/haptics');
+    test('one haptic, for the row that went', async () => {
+      const { commitFeedback, selectionFeedback, warningFeedback } = require('@/utils/haptics');
 
       const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
@@ -541,7 +539,9 @@ describe('usePlaylistScreen', () => {
         await result.current.handleDelete(1 as ArticleId);
       });
 
-      expect(selectionFeedback).toHaveBeenCalled();
+      expect(commitFeedback).toHaveBeenCalledTimes(1);
+      expect(selectionFeedback).not.toHaveBeenCalled();
+      expect(warningFeedback).not.toHaveBeenCalled();
     });
 
     test('refreshes the reading list and the tracks of every audio language', async () => {
@@ -619,6 +619,8 @@ describe('usePlaylistScreen', () => {
         undefined,
         'error',
       );
+      const { warningFeedback } = require('@/utils/haptics');
+      expect(warningFeedback).toHaveBeenCalledTimes(1);
     });
 
     test('handles error gracefully', async () => {

@@ -30,6 +30,7 @@ import {
 import { useAccountActions, useReminderSettings, useStorageSettings } from '@/hooks/account';
 import { STRINGS } from '@/constants/strings';
 import { reminderClockSet, remindersToggled, setVoiceEnabled } from '@/store/settingsSlice';
+import { commitFeedback, warningFeedback } from '@/utils/haptics';
 import { pendingAlerts } from '@/utils/showAlert';
 
 const mockClearCache = jest.fn(async (..._args: unknown[]) => undefined);
@@ -129,7 +130,7 @@ jest.mock('@/services/readingProgress', () => ({
 jest.mock('@/utils/errorHandling', () => ({
   handleError: (...args: unknown[]) => mockHandleError(...args),
 }));
-jest.mock('@/utils/haptics', () => ({ lightFeedback: jest.fn(), errorFeedback: jest.fn() }));
+jest.mock('@/utils/haptics', () => ({ commitFeedback: jest.fn(), warningFeedback: jest.fn() }));
 
 /** The three hooks behind the account screens, in one place. */
 const useAccountScreen = () => ({
@@ -276,6 +277,7 @@ describe('account hooks', () => {
     expect(mockDispatch).toHaveBeenCalledWith(setVoiceEnabled(false));
     expect(mockDeleteVoiceModel).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(result.current.voiceSize).toBe(0));
+    expect(commitFeedback).toHaveBeenCalledTimes(1);
   });
 
   test('sets the reminder time as its own event', async () => {
@@ -396,6 +398,21 @@ describe('account hooks', () => {
       expect.any(String),
     );
     expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(commitFeedback).toHaveBeenCalledTimes(1);
+  });
+
+  test('a reset that fails warns, and never says it was done', async () => {
+    mockDeleteAllProgress.mockRejectedValue(new Error('offline'));
+    const { result } = await renderHook(() => useAccountScreen());
+
+    await act(() => result.current.handleDeleteReadingProgress());
+    const confirm = alertSpy.mock.calls[0]?.[2]?.find(({ style }) => style === 'destructive');
+    await act(async () => {
+      await confirm?.onPress?.();
+    });
+
+    await waitFor(() => expect(warningFeedback).toHaveBeenCalledTimes(1));
+    expect(commitFeedback).not.toHaveBeenCalled();
   });
 
   test('clears audio, in-memory query, and persisted query caches after confirmation', async () => {
@@ -418,6 +435,7 @@ describe('account hooks', () => {
     // no "Success" dialog follows the confirmation one.
     expect(alertSpy).toHaveBeenCalledTimes(1);
     expect(result.current.cacheSize).toBe(0);
+    expect(commitFeedback).toHaveBeenCalledTimes(1);
   });
 
   // `queryClient.clear()` emptied the mutation cache as well, so clearing the

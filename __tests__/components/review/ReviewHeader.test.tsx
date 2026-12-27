@@ -149,17 +149,7 @@ describe('ReviewHeader', () => {
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
 
-    // The close haptic lives on this button rather than in useReview's
-    // handleClose, because that exit is also reached from the completion
-    // screen's ThemedButtons — which fire their own. Keeping it in the hook
-    // buzzed Continue twice in one tick, hidden only by the 50ms debounce.
-    // This bare Pressable has no press feedback of its own, so it needs this.
-    //
-    // Selection, not Light: leaving the session is
-    // navigation, and tier 0 in utils/haptics is everything that only moves the
-    // UI. A chrome button that lands as hard as a grade leaves the grade
-    // nothing to be louder than.
-    test('the close button carries its own press feedback, at the faintest tier', async () => {
+    test('closing the review is silent', async () => {
       const { selectionFeedback, lightFeedback } = require('@/utils/haptics');
       const { getByTestId } = await render(
         <ReviewHeader progress={5} maxProgress={10} onClose={mockOnClose} />,
@@ -169,7 +159,8 @@ describe('ReviewHeader', () => {
       expect(pressable).toBeTruthy();
       await fireEvent.press(pressable!);
 
-      expect(selectionFeedback).toHaveBeenCalledTimes(1);
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+      expect(selectionFeedback).not.toHaveBeenCalled();
       expect(lightFeedback).not.toHaveBeenCalled();
     });
   });

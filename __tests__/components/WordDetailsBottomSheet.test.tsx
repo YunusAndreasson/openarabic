@@ -20,7 +20,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import React from 'react';
 import { Share } from 'react-native';
 
-import { selectionFeedback } from '@/utils/haptics';
+import { commitFeedback, selectionFeedback } from '@/utils/haptics';
 
 import { WordDetailsBottomSheet } from '@/components/article/WordDetailsBottomSheet';
 import { STRINGS } from '@/constants/strings';
@@ -48,11 +48,8 @@ jest.mock('@gorhom/bottom-sheet', () => {
 // Mock haptics at the utility level (not expo-haptics) since selectionFeedback
 // has a shouldTriggerHaptic guard that blocks calls without a Redux store
 jest.mock('@/utils/haptics', () => ({
-  lightFeedback: jest.fn(),
-  mediumFeedback: jest.fn(),
-  successFeedback: jest.fn(),
+  commitFeedback: jest.fn(),
   selectionFeedback: jest.fn(),
-  errorFeedback: jest.fn(),
 }));
 
 // Use shared mock factory from componentMocks.tsx
@@ -233,7 +230,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
     });
 
-    test('a removal is still confirmed immediately — it cannot be refused', async () => {
+    test('a removal is felt, and says nothing: the button shows it', async () => {
       mockOnAddToStudy.mockImplementationOnce(permitted());
 
       const { getByText } = await render(
@@ -248,7 +245,9 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
 
       await fireEvent.press(getByText('In practice'));
 
-      expect(mockShowToast).toHaveBeenCalledWith(STRINGS.WORD_QUICK_REMOVED);
+      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(commitFeedback).toHaveBeenCalledTimes(1);
+      expect(selectionFeedback).not.toHaveBeenCalled();
     });
   });
 
@@ -316,7 +315,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       });
     });
 
-    test('dispatches the add on press, with exactly one press haptic', async () => {
+    test('dispatches the add on press, with one haptic for the saved word', async () => {
       mockOnAddToStudy.mockImplementation(permitted());
 
       const { getByText } = await render(
@@ -338,10 +337,10 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // settle. What the flip does is asserted through the settled state below.
 
       expect(mockOnAddToStudy).toHaveBeenCalledWith(mockWord, 'add', expect.anything());
-      // Exactly one. The press haptic belongs to ThemedButton
-      // (hapticType="selection"); the sheet firing its own on top of the
-      // button's made a single save buzz twice.
-      expect(selectionFeedback).toHaveBeenCalledTimes(1);
+      // The word going in is what is felt; the button's own tick on top of it
+      // would make a single save buzz twice.
+      expect(commitFeedback).toHaveBeenCalledTimes(1);
+      expect(selectionFeedback).not.toHaveBeenCalled();
     });
   });
 
@@ -744,6 +743,9 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       });
 
       expect(mockOnClose).not.toHaveBeenCalled();
+      // The gate's own warning is the only haptic a refusal gets.
+      expect(commitFeedback).not.toHaveBeenCalled();
+      expect(selectionFeedback).not.toHaveBeenCalled();
       // The refusal and the word it is about stay on screen together.
       expect(getByText('Add to practice')).toBeTruthy();
       expect(queryByText('In practice')).toBeNull();
@@ -897,28 +899,6 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       },
     );
 
-    test('hands no dismissal callback to a removal', async () => {
-      mockOnAddToStudy.mockImplementationOnce(permitted());
-
-      const { getByText } = await render(
-        <WordDetailsBottomSheet
-          isVisible={true}
-          onClose={mockOnClose}
-          word={mockWord}
-          onAddToStudy={mockOnAddToStudy}
-          isInStudyList={true}
-        />,
-      );
-
-      await act(async () => {
-        await fireEvent.press(getByText('In practice'));
-      });
-
-      const options = mockOnAddToStudy.mock.calls[0]?.[2] as { onAllowed?: () => void } | undefined;
-      expect(options?.onAllowed).toBeUndefined();
-      expect(mockOnClose).not.toHaveBeenCalled();
-    });
-
     test('requests the close animation once the word is allowed', async () => {
       mockOnAddToStudy.mockImplementation(permitted());
 
@@ -957,6 +937,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       await waitFor(() => {
         expect(mockOnAddToStudy).toHaveBeenCalledWith(mockWord, 'remove', expect.anything());
       });
+      expect(mockSheetClose).not.toHaveBeenCalled();
       expect(mockOnClose).not.toHaveBeenCalled();
     });
   });

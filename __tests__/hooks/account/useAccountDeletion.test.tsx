@@ -5,7 +5,7 @@ import { STRINGS } from '@/constants/strings';
 import { useAccountDeletion } from '@/hooks/account/useAccountDeletion';
 import { AccountDeletionService } from '@/services/accountDeletion';
 import { handleError, showSuccessToast } from '@/utils/errorHandling';
-import { successFeedback } from '@/utils/haptics';
+import { commitFeedback, warningFeedback } from '@/utils/haptics';
 
 const mockUseAuth = jest.fn();
 
@@ -30,7 +30,8 @@ jest.mock('@/utils/errorHandling', () => ({
 }));
 
 jest.mock('@/utils/haptics', () => ({
-  successFeedback: jest.fn(),
+  commitFeedback: jest.fn(),
+  warningFeedback: jest.fn(),
 }));
 
 const getCurrentUserEmail = jest.mocked(AccountDeletionService.getCurrentUserEmail);
@@ -95,7 +96,7 @@ describe('useAccountDeletion deleteAccount', () => {
     });
 
     expect(deleteAccountService).toHaveBeenCalledWith('learner');
-    expect(successFeedback).toHaveBeenCalledTimes(1);
+    expect(commitFeedback).toHaveBeenCalledTimes(1);
     expect(showSuccessToast).toHaveBeenCalledWith(STRINGS.DELETE_ACCOUNT_SUCCESS);
     expect(router.replace).toHaveBeenCalledWith('/(tabs)/explore');
   });
@@ -127,7 +128,7 @@ describe('useAccountDeletion deleteAccount', () => {
       await pending;
     });
 
-    expect(successFeedback).toHaveBeenCalledTimes(1);
+    expect(commitFeedback).toHaveBeenCalledTimes(1);
     expect(showSuccessToast).toHaveBeenCalledWith(STRINGS.DELETE_ACCOUNT_SUCCESS);
   });
 
@@ -148,5 +149,7 @@ describe('useAccountDeletion deleteAccount', () => {
     expect(router.replace).not.toHaveBeenCalled();
     expect(router.back).not.toHaveBeenCalled();
     expect(showSuccessToast).not.toHaveBeenCalled();
+    expect(warningFeedback).toHaveBeenCalledTimes(1);
+    expect(commitFeedback).not.toHaveBeenCalled();
   });
 });

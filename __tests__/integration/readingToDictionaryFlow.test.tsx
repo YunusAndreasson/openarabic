@@ -332,9 +332,9 @@ describe('Reading to Dictionary Flow', () => {
       });
 
       expect(addResult!).toBeTruthy();
-      // The haptic belongs to the press, which each caller fires for itself (the
-      // word sheet a selection tick, long-press a medium one). This hook firing
-      // one too made a single save buzz twice.
+      // Each caller gives its own haptic (the word sheet as the change goes out,
+      // long-press as the hold is recognised). This hook firing one too made a
+      // single save buzz twice.
       const { selectionFeedback } = require('@/utils/haptics');
       expect(selectionFeedback).not.toHaveBeenCalled();
       expect(mockHandleRootPress).toHaveBeenCalledWith(mockWord.root_id, undefined, undefined);

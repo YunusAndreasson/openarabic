@@ -650,6 +650,7 @@ describe('useStudyWordMutations', () => {
         });
       });
       expect(mockShowToast).not.toHaveBeenCalled();
+      expect(warningFeedback).toHaveBeenCalledTimes(1);
       expect(queryClient.getQueryData(['fsrs-words', 'test-user-id'])).toEqual(originalData);
     });
 

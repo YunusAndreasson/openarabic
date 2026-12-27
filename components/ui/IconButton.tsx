@@ -56,12 +56,7 @@ interface IconButtonProps {
    */
   tone?: ButtonTone;
 
-  /**
-   * Type of haptic feedback
-   * - 'light': Light haptic feedback (play buttons)
-   * - 'selection': Selection haptic feedback (delete/action buttons)
-   * - 'none': No haptic feedback
-   */
+  /** Defaults to 'selection'. 'none' for a button whose action gives its own haptic. */
   hapticType?: HapticType;
 
   /**

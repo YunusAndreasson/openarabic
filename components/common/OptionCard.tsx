@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { isInkTint, mixColors } from '@/utils/colorUtils';
+import { selectionFeedback } from '@/utils/haptics';
 
 /** Tint in the chosen card's fill. Mixed, not alpha: a wash vanishes at night. */
 const SELECTED_TINT = 0.16;
@@ -37,6 +38,11 @@ export const OptionCard = ({
   contentStyle,
 }: OptionCardProps) => {
   const colors = useColors();
+  // Like the app's other choices, and only when the choice changes.
+  const handlePress = () => {
+    if (!selected) selectionFeedback();
+    onPress();
+  };
 
   return (
     <BaseCard
@@ -59,7 +65,7 @@ export const OptionCard = ({
         },
         style,
       ]}
-      onPress={onPress}
+      onPress={handlePress}
     >
       <View style={styles.body}>{children}</View>
       <Icon

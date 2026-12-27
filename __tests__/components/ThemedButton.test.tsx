@@ -273,14 +273,14 @@ describe('ThemedButton', () => {
       expect(mockOnPress).toHaveBeenCalledTimes(1);
     });
 
-    test('a caller can still ask for the outcome tier', async () => {
+    test('a button whose action reports its own outcome is silent', async () => {
       const { getByText } = await render(
-        <ThemedButton hapticType="light" title="Save" onPress={mockOnPress} />,
+        <ThemedButton hapticType="none" title="Save" onPress={mockOnPress} />,
       );
 
       await fireEvent.press(getByText('Save'));
 
-      expect(lightFeedback).toHaveBeenCalledTimes(1);
+      expect(mockOnPress).toHaveBeenCalledTimes(1);
       expect(selectionFeedback).not.toHaveBeenCalled();
     });
   });

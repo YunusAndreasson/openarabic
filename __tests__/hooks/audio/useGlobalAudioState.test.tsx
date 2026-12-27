@@ -281,7 +281,7 @@ describe('useGlobalAudioState Hook', () => {
   });
 
   describe('Sleep Timer Completion', () => {
-    test('timer completion triggers haptic feedback', async () => {
+    test('the timer running out is silent: the listener may be asleep', async () => {
       useActiveSleepTimer();
       await renderHook(() => useGlobalAudioState(), { wrapper: GlobalAudioStateProvider });
 
@@ -290,7 +290,7 @@ describe('useGlobalAudioState Hook', () => {
         timerCallback?.();
       });
 
-      expect(successFeedback).toHaveBeenCalledTimes(1);
+      expect(successFeedback).not.toHaveBeenCalled();
     });
 
     test('timer completion marks sleep timer as expired', async () => {

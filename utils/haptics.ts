@@ -29,29 +29,51 @@ import { store } from '@/store/store';
  * did, revealing on Light and grading "Guessed" on Selection — every tap feels
  * consequential and no result feels like a result.
  *
+ *   none    leaving          (nothing)           closing a screen: X, back, and
+ *                                                a Continue or Done that only
+ *                                                leaves. The screen going away
+ *                                                is the answer.
  *   tier 0  acknowledge      selectionFeedback   the faintest thing available.
  *                                                Any press that only moves the
- *                                                UI: reveal, continue, close,
- *                                                toggles, retry.
+ *                                                UI: reveal, retry, a choice,
+ *                                                a row dragged past another.
+ *                                                A switch uses toggleFeedback,
+ *                                                the same rung.
  *   tier 1  outcome, soft    lightFeedback       a real result, lightly held —
  *                                                "Guessed". Also the mic going
  *                                                live, which is the app saying
- *                                                "go" rather than "heard you".
+ *                                                "go" rather than "heard you",
+ *                                                and a drag that has taken: a
+ *                                                row dropped, a list pulled.
+ *   —       held             mediumFeedback      a finger held long enough: the
+ *                                                word is saved, the row is
+ *                                                lifted. Nothing moved under
+ *                                                it, so this is how it knows.
  *   tier 2  outcome, firm    commitFeedback      a decision now fact — a card
  *                                                recalled cleanly, or a
  *                                                "Forgot" the learner reported
  *                                                honestly; the ring carries
- *                                                which, not the buzz.
+ *                                                which, not the buzz. Also a
+ *                                                word, a saved text or an
+ *                                                account that is now gone.
  *   tier 3  outcome, adverse errorFeedback       scored against the user by the
  *                                                app — a voice answer the
  *                                                recognizer judged a miss.
  *   —       app's fault      warningFeedback     not the user's outcome at all:
- *                                                dead mic, silent prompt.
- *   —       session scale    successFeedback     rare by construction. One per
- *                                                completed session.
+ *                                                dead mic, silent prompt, a
+ *                                                word it would not or could not
+ *                                                save or remove.
+ *   —       session scale    successFeedback     rare by construction: a
+ *                                                finished session, an account
+ *                                                opened.
  *
  * Adding a haptic to a control? Start at tier 0 and only climb if you can say
  * what outcome it reports.
+ *
+ * One tap, one haptic. A button whose action reports its own outcome is silent
+ * itself (`hapticType="none"`), and so is anything that asks "are you sure?":
+ * the row or bin that opens the question, and both answers. The system's own
+ * alerts are silent too. The haptic comes when the word is gone.
  */
 
 /** Minimum time between two firings of the SAME haptic pattern. */
@@ -69,7 +91,16 @@ const HAPTIC_DEBOUNCE_MS = 50;
  * still what we want to swallow (double-fired press handlers), so keying by
  * pattern keeps the original protection without eating real signal.
  */
-type HapticKind = 'selection' | 'light' | 'medium' | 'commit' | 'success' | 'warning' | 'error';
+type HapticKind =
+  | 'selection'
+  | 'toggle-on'
+  | 'toggle-off'
+  | 'light'
+  | 'medium'
+  | 'commit'
+  | 'success'
+  | 'warning'
+  | 'error';
 
 const blockedKinds = new Set<HapticKind>();
 
@@ -156,26 +187,53 @@ const androidConstant = ({ type, since, fallback }: AndroidHaptic): Haptics.Andr
  * when `detentFeedback` took its tone as a runtime argument and so kept its own
  * body; that function is gone, every kind now lives here, and a subset alias
  * would only be a third place to remember when adding one.
+ *
+ * The Android constants are named for moments, not strengths, so the ladder has
+ * to be read off what the system plays for each. From faintest to strongest
+ * (AOSP, Android 10 to 15; a phone maker may tune its own):
+ *
+ *   texture tick   Clock_Tick, Segment_Frequent_Tick
+ *   tick           Context_Click, Segment_Tick, Gesture_End
+ *   click          Virtual_Key, Confirm, Gesture_Start
+ *   heavy click    Long_Press, Drag_Start
+ *   double click   Reject
+ *
+ * Commit used to be Clock_Tick and light Virtual_Key, so on Android a recalled
+ * card was the faintest thing in the app and "Guessed" outweighed it.
  */
 const HAPTIC_PATTERNS: Record<HapticKind, { android: AndroidHaptic; ios: () => Promise<void> }> = {
   selection: {
+    android: always(Haptics.AndroidHaptics.Clock_Tick),
+    ios: () => Haptics.selectionAsync(),
+  },
+  // Android has a pair made for switches, the off softer than the on. iOS has
+  // one texture for a value that changed.
+  'toggle-on': {
     android: {
-      type: Haptics.AndroidHaptics.Segment_Tick,
+      type: Haptics.AndroidHaptics.Toggle_On,
+      since: 34,
+      fallback: Haptics.AndroidHaptics.Clock_Tick,
+    },
+    ios: () => Haptics.selectionAsync(),
+  },
+  'toggle-off': {
+    android: {
+      type: Haptics.AndroidHaptics.Toggle_Off,
       since: 34,
       fallback: Haptics.AndroidHaptics.Clock_Tick,
     },
     ios: () => Haptics.selectionAsync(),
   },
   light: {
-    android: always(Haptics.AndroidHaptics.Virtual_Key),
+    android: always(Haptics.AndroidHaptics.Context_Click),
     ios: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
   },
   medium: {
-    android: always(Haptics.AndroidHaptics.Context_Click),
+    android: always(Haptics.AndroidHaptics.Long_Press),
     ios: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
   },
   commit: {
-    android: always(Haptics.AndroidHaptics.Clock_Tick),
+    android: always(Haptics.AndroidHaptics.Virtual_Key),
     ios: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid),
   },
   success: {
@@ -221,34 +279,40 @@ const fire = (kind: HapticKind): void => {
 };
 
 /**
- * Selection feedback for subtle interactions like:
- * - Toggle switches
- * - Filter selection
- * - Slider adjustments
+ * The faintest thing available, for a press that only moves the UI:
+ * - Revealing a card, playing audio, trying again
+ * - Picking one of several: a filter, a font, a segment
+ * - A dragged row passing another
  */
 export const selectionFeedback = (): void => fire('selection');
 
 /**
- * Light feedback for confirmatory interactions like:
- * - Secondary button presses
- * - Non-critical confirmations
- * - Navigation actions
+ * A switch flipped, given its new value. Call it after the change, so turning
+ * haptics on is felt and turning them off is not.
+ */
+export const toggleFeedback = (on: boolean): void => fire(on ? 'toggle-on' : 'toggle-off');
+
+/**
+ * A soft result:
+ * - "Guessed"
+ * - The mic going live
+ * - A drag that has taken: a row dropped in its new place, a list pulled far
+ *   enough to refresh
  */
 export const lightFeedback = (): void => fire('light');
 
 /**
- * Medium feedback for primary interactions like:
- * - Primary button presses
- * - Important selections
- * - Content actions
+ * A finger held long enough: a word saved by a long press, a playlist row
+ * picked up. It lands under a finger that has not moved, so it is firmer than
+ * a press.
  */
 export const mediumFeedback = (): void => fire('medium');
 
 /**
  * The moment a decision is COMMITTED and the outcome is now fact — a review
- * card graded correct, an action that has taken effect.
+ * card graded correct, a word taken out of practice, storage cleared.
  *
- * `Rigid` / `Clock_Tick` — the mechanism closing. Deliberately its own debounce
+ * `Rigid` / `Virtual_Key` — the mechanism closing. Deliberately its own debounce
  * key: the key is per-MOMENT, not per-texture, so a commit can never be
  * swallowed by another tick that happens to land in the same 50ms window. (It
  * once shared a key with a swipe's threshold detent, which a fast flick could
@@ -267,8 +331,9 @@ export const commitFeedback = (): void => fire('commit');
  * - Achievements
  * - Completion states
  *
- * Reserved for session-scale moments (a completed review session). A single
- * graded card uses `commitFeedback` — see there for why.
+ * Reserved for rare, session-scale moments: a completed review session, an
+ * account opened, the first texts added. A single graded card uses
+ * `commitFeedback` — see there for why.
  */
 export const successFeedback = (): void => fire('success');
 
@@ -277,6 +342,7 @@ export const successFeedback = (): void => fire('success');
  * - The microphone never opened, or opened deaf
  * - The Arabic prompt failed to play
  * - We captured audio but nothing usable came out of it
+ * - A save was refused, or a change already felt had to be taken back
  *
  * Distinct from `errorFeedback`, which scores an outcome against the user. The
  * cases above are the app failing, and total silence is worse than a soft
@@ -289,9 +355,7 @@ export const successFeedback = (): void => fire('success');
 export const warningFeedback = (): void => fire('warning');
 
 /**
- * Error feedback for negative outcomes like:
- * - Failed operations
- * - Input validation errors
- * - Critical warnings
+ * An outcome scored against the learner: a spoken answer the recognizer judged
+ * a miss. A failure of the app's own is `warningFeedback`.
  */
 export const errorFeedback = (): void => fire('error');

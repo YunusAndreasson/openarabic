@@ -86,7 +86,6 @@ export const WordHeroText = ({
         <IconButton
           accessibilityLabel={STRINGS.PLAY_AUDIO}
           backgroundColor={colors.elevation2}
-          hapticType="light"
           icon="volume-high"
           iconColor={colors.text}
           onPress={onPlayAudio}

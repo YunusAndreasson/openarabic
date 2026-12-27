@@ -12,7 +12,7 @@ import { setCustomOrder } from '@/store/playlistSlice';
 import type { BookmarkItem } from '@/types/bookmark.types';
 import type { ArticleId } from '@/types/branded.types';
 import { fillTemplate } from '@/utils/fillTemplate';
-import { selectionFeedback } from '@/utils/haptics';
+import { lightFeedback } from '@/utils/haptics';
 import { getArticleRoute } from '@/utils/routeBuilders';
 import { runWhenIdle } from '@/utils/runWhenIdle';
 
@@ -53,7 +53,7 @@ export const usePlaylistUI = ({ sortedReadingList, editMode }: ListenUIParams) =
   const handleDragEnd = useCallback(
     ({ data, from, to }: DragEndParams<BookmarkItem>) => {
       if (from === to) return;
-      selectionFeedback();
+      lightFeedback();
       const newOrder = data.map(item => item.article_id);
       dispatch(user ? setCustomOrder(newOrder) : guestOrderChanged(newOrder));
     },

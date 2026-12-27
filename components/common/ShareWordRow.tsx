@@ -17,7 +17,6 @@ export function ShareWordRow({ root }: Pick<StudyWord, 'root'>) {
     <ListRow
       divider
       accessibilityLabel={STRINGS.SHARE_WORD}
-      hapticType="selection"
       onPress={() => void sharePublicLink(link)}
     >
       <Icon

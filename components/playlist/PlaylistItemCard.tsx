@@ -140,7 +140,6 @@ export const PlaylistItemCard = memo(
               <GlyphButton
                 accessibilityLabel={fillTemplate(STRINGS.PLAYLIST_A11Y_REMOVE_ARTICLE, { title })}
                 color={colors.secondaryText}
-                hapticType="selection"
                 hitSlop={0}
                 icon="trash-outline"
                 size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}

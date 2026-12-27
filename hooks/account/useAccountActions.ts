@@ -10,7 +10,7 @@ import { guestProgressReset } from '@/store/guestLibrarySlice';
 import { useAppDispatch } from '@/store/hooks';
 import { ToastType } from '@/types/enums';
 import { handleError } from '@/utils/errorHandling';
-import { lightFeedback } from '@/utils/haptics';
+import { commitFeedback, warningFeedback } from '@/utils/haptics';
 import { showAlert } from '@/utils/showAlert';
 
 /** Signing out, and deleting reading progress: each asks first. */
@@ -75,7 +75,7 @@ export const useAccountActions = () => {
                 // Delete all reading progress from database (or reset to 0 if RLS blocks DELETE)
                 if (!user) {
                   dispatch(guestProgressReset());
-                  lightFeedback();
+                  commitFeedback();
                   showToast(
                     STRINGS.READING_PROGRESS_RESET_SUCCESSFULLY,
                     undefined,
@@ -105,13 +105,14 @@ export const useAccountActions = () => {
 
                 // A toast, not a dialog: there is nothing to answer, and the
                 // settings screen itself shows no reading position to update.
-                lightFeedback();
+                commitFeedback();
                 showToast(
                   STRINGS.READING_PROGRESS_RESET_SUCCESSFULLY,
                   undefined,
                   ToastType.SUCCESS,
                 );
               } catch (error) {
+                warningFeedback();
                 showAlert(STRINGS.RESET_READING_PROGRESS_FAILED_TITLE, STRINGS.PLEASE_TRY_AGAIN);
                 void handleError(error, { showToast: false });
               }

@@ -119,23 +119,6 @@ describe('IconButton', () => {
   });
 
   describe('Haptic Feedback', () => {
-    test('uses the requested haptic pattern', async () => {
-      const { lightFeedback, selectionFeedback } = require('@/utils/haptics');
-      const { getByLabelText } = await render(
-        <IconButton
-          accessibilityLabel="Play"
-          icon="play"
-          hapticType="light"
-          onPress={mockOnPress}
-        />,
-      );
-
-      await fireEvent.press(getByLabelText('Play'));
-
-      expect(lightFeedback).toHaveBeenCalledTimes(1);
-      expect(selectionFeedback).not.toHaveBeenCalled();
-    });
-
     test('hapticType none remains silent while still invoking the action', async () => {
       const haptics = require('@/utils/haptics');
       const { getByLabelText } = await render(

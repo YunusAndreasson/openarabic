@@ -708,7 +708,7 @@
   },
   "hooks/tutorials/useTutorialManager.ts": {
     "mobile/compiler-memoization": {
-      "count": 4
+      "count": 3
     }
   },
   "hooks/ui/useBottomSheetDynamicStyles.ts": {

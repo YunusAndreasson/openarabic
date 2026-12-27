@@ -69,6 +69,8 @@ export const ReaderCloseButton = ({ onClose }: ReaderCloseButtonProps) => {
   return (
     <GlassIconButton
       accessibilityLabel={STRINGS.ARTICLE_CLOSE_A11Y}
+      // Closing a screen is silent everywhere: see utils/haptics.
+      hapticType="none"
       hitSlop={LAYOUT.HIT_SLOP.MEDIUM}
       icon="close"
       iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}

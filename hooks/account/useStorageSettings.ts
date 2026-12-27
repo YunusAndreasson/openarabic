@@ -13,7 +13,7 @@ import { setVoiceEnabled } from '@/store/settingsSlice';
 import { formatBytes } from '@/utils/cacheUtils';
 import { handleError } from '@/utils/errorHandling';
 import { fillTemplate } from '@/utils/fillTemplate';
-import { lightFeedback } from '@/utils/haptics';
+import { commitFeedback, warningFeedback } from '@/utils/haptics';
 import { flushPersistedQueryCache } from '@/utils/queryPersistence';
 import { showAlert } from '@/utils/showAlert';
 
@@ -78,8 +78,9 @@ export const useStorageSettings = () => {
 
                 // No success dialog: the row's own size line already turns
                 // into "Nothing to clear", which is the confirmation.
-                lightFeedback();
+                commitFeedback();
               } catch (error) {
+                warningFeedback();
                 showAlert(STRINGS.FAILED_TO_CLEAR_OFFLINE_CACHE, STRINGS.PLEASE_TRY_AGAIN);
                 void handleError(error, { showToast: false });
               }
@@ -112,7 +113,7 @@ export const useStorageSettings = () => {
               .then(voiceModelBytes)
               .then(bytes => {
                 setVoiceSize(bytes);
-                lightFeedback();
+                commitFeedback();
               });
           },
         },

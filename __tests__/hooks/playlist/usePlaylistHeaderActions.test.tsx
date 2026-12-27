@@ -65,10 +65,6 @@ import {
   prefetchArticleWithImage as mockPrefetchArticleWithImage,
 } from '@/utils/audioUtils';
 
-jest.mock('@/utils/haptics', () => ({
-  selectionFeedback: jest.fn(),
-}));
-
 jest.mock('@/utils/onboardingStorage', () => ({
   markOnboardingStep: jest.fn(),
 }));

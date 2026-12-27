@@ -39,6 +39,7 @@ import type { SentenceWord, StudyWordIntent } from '@/types/vocabulary.types';
 import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
 import { paintArabic } from '@/utils/arabicGrammar/coloring';
 import { handleError } from '@/utils/errorHandling';
+import { commitFeedback, selectionFeedback } from '@/utils/haptics';
 import { getWordShareLink, sharePublicLink } from '@/utils/publicShare';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { cleanGloss, cleanWordText } from '@/utils/stringUtils';
@@ -204,6 +205,8 @@ export function WordDetailsBottomSheet({
     if (!isVisible || !selectedWord || !word || isStudyStateLoading || isToggling) return;
 
     if (onGuidedAdd) {
+      // It leads to an account, not yet to a saved word.
+      selectionFeedback();
       onGuidedAdd(word);
       return;
     }
@@ -213,20 +216,13 @@ export function WordDetailsBottomSheet({
       if (openingGeneration.current === generation) sheetRef.current?.close();
     };
 
-    // A removal always succeeds, so it can be confirmed up front — and a silent
-    // removal reads as a failed save.
+    // A removal says nothing: the sheet stays, and its button turns back into
+    // "Add to practice" under the finger.
     //
     // An ADD can be refused: the due-backlog gate declines it while the review
     // queue is at or above DUE_BACKLOG_ADD_THRESHOLD, and the daily limit can
-    // decline it too. Both already explain themselves with their own toast. This
-    // used to announce "Saved to practice" BEFORE calling the mutation, so a
-    // refused add told the learner it had been saved and then swallowed the
-    // explanation — measured on a real account with 1,491 words due: two taps,
-    // two "Saved to practice" toasts, zero rows written, no correction shown.
-    // The claim now waits for the answer.
-    if (!newValue) {
-      showToast(STRINGS.WORD_QUICK_REMOVED);
-    }
+    // decline it too. Both already explain themselves with their own toast, so
+    // "Saved to practice" waits for the answer below.
 
     // Held for BOTH directions. An add can now leave the sheet open (a refused
     // one does), and `optimisticIsInStudyList` has already flipped by then — so
@@ -252,9 +248,15 @@ export function WordDetailsBottomSheet({
         //
         // Removal is a correction rather than an exit — keep the sheet open
         // there so a mistaken tap can be undone in place.
+        //
+        // The haptic waits for the same moment, for both, so one tap gives one:
+        // this for a word saved or removed, the gate's own warning for a refusal.
         const succeeded = await onAddToStudy(word, newValue ? 'add' : 'remove', {
           method: 'sheet',
-          onAllowed: newValue ? requestClose : undefined,
+          onAllowed: () => {
+            commitFeedback();
+            if (newValue) requestClose();
+          },
         });
 
         if (newValue) {
@@ -367,7 +369,6 @@ export function WordDetailsBottomSheet({
                     onPress={() => void handlePlayAudio()}
                     backgroundColor={colors.elevation2}
                     iconColor={colors.text}
-                    hapticType="light"
                     accessibilityLabel={STRINGS.PLAY_AUDIO}
                   />
                 ) : null}
@@ -380,10 +381,8 @@ export function WordDetailsBottomSheet({
                           : STRINGS.ADD_TO_PRACTICE
                       }
                       variant={optimisticIsInStudyList ? 'outlined' : 'filled'}
-                      // ThemedButton fires the press haptic itself — its default,
-                      // `selection`, the apt type for a toggle. This used to be a
-                      // manual selectionFeedback() on top of the button's own, so
-                      // one save buzzed twice.
+                      // handleAddToStudy gives the haptic, once it knows the answer.
+                      hapticType="none"
                       onPress={handleAddToStudy}
                       loading={isStudyStateLoading || isToggling}
                       fullWidth

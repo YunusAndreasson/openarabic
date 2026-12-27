@@ -11,7 +11,6 @@ import { recordSettingsReminderChoice } from '@/services/reviewReminderJourney';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { reminderClockSet, remindersToggled } from '@/store/settingsSlice';
 import { handleError } from '@/utils/errorHandling';
-import { lightFeedback } from '@/utils/haptics';
 import { recordAccepted } from '@/utils/notificationPromptStorage';
 import { showAlert } from '@/utils/showAlert';
 
@@ -79,7 +78,6 @@ export const useReminderSettings = () => {
     if (user?.id) await recordSettingsReminderChoice(user.id, enabled).catch(() => undefined);
     dispatch(remindersToggled(enabled));
     void analytics.track(ANALYTICS_EVENTS.SMART_REMINDERS_TOGGLED, { enabled });
-    lightFeedback();
   };
 
   const finishTurningOn = useEffectEvent(() => {

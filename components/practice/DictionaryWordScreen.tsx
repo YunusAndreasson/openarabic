@@ -324,10 +324,10 @@ function DictionaryWordDetail({
               <ShareWordRow root={entry} />
               {!publicEntry && (
                 <>
-                  <ListRow divider hapticType="selection" onPress={handleResetProgress}>
+                  <ListRow divider onPress={handleResetProgress}>
                     <ThemedText type="body">{STRINGS.RESET_PROGRESS_ACTION}</ThemedText>
                   </ListRow>
-                  <ListRow hapticType="selection" onPress={handleRemove}>
+                  <ListRow onPress={handleRemove}>
                     <ThemedText colorName="error" type="body">
                       {STRINGS.REMOVE_FROM_PRACTICE_ACTION}
                     </ThemedText>

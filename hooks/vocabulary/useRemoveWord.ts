@@ -1,6 +1,7 @@
 import { STRINGS } from '@/constants/strings';
 import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import type { RootId } from '@/types/branded.types';
+import { commitFeedback } from '@/utils/haptics';
 import { showAlert } from '@/utils/showAlert';
 
 /**
@@ -23,9 +24,15 @@ export function useRemoveWord() {
             // Explicit intent, so a stale cache can never turn this into a
             // re-add. The optimistic cache update removes the word at once; a
             // failure reverts it and is reported once, by the mutation's own
-            // onError (toast and Sentry).
-            void handleRootPress(rootId, 'remove');
-            onRemove?.();
+            // onError (toast, warning haptic and Sentry).
+            void handleRootPress(rootId, 'remove', {
+              // As the word goes, not as the button is pressed: a removal that
+              // never started neither buzzes nor leaves the word's page.
+              onAllowed: () => {
+                commitFeedback();
+                onRemove?.();
+              },
+            });
           },
         },
       ],

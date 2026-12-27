@@ -41,9 +41,18 @@ export function HeaderPrimaryAction(props: HeaderPrimaryActionProps) {
   if (Platform.OS === 'ios') return <PlainBarButton {...props} />;
   const { variant, ...primary } = props;
   if (!variant) return <HeaderTextButton {...primary} />;
+  // The words have their own haptic. The symbol, a plain header button, has none.
+  const handleVariantPress = () => {
+    selectionFeedback();
+    variant.onPress();
+  };
   return (
     <View style={styles.pair}>
-      <TransparentHeaderButton {...variant} disabled={primary.loading} />
+      <TransparentHeaderButton
+        {...variant}
+        disabled={primary.loading}
+        onPress={handleVariantPress}
+      />
       <HeaderTextButton {...primary} />
     </View>
   );

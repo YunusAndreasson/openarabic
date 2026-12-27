@@ -2,7 +2,10 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert, Platform } from 'react-native';
 
 import { AlertDialogHost } from '@/components/ui/AlertDialog';
+import { selectionFeedback } from '@/utils/haptics';
 import { pendingAlerts, showAlert } from '@/utils/showAlert';
+
+jest.mock('@/utils/haptics', () => ({ selectionFeedback: jest.fn() }));
 
 const onRemove = jest.fn();
 const ask = (options = { cancelable: true }) =>
@@ -34,6 +37,8 @@ describe('showAlert', () => {
 
     await fireEvent.press(view.getByText('Remove'));
     expect(onRemove).toHaveBeenCalledTimes(1);
+    // As silent as the system's: what the answer does has its own haptic.
+    expect(selectionFeedback).not.toHaveBeenCalled();
     expect(view.queryByText('Remove word?')).toBeNull();
   });
 

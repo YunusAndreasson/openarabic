@@ -278,7 +278,7 @@ const FamilyRow = ({ member, arabicFontSize, onOpen, canOpen }: FamilyRowProps) 
   }
 
   return (
-    <ListRow density="compact" divider hapticType="selection" onPress={() => onOpen(rootId)}>
+    <ListRow density="compact" divider onPress={() => onOpen(rootId)}>
       {content}
       <DisclosureChevron />
     </ListRow>

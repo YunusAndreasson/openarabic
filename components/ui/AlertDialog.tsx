@@ -96,6 +96,8 @@ function AlertDialog({ alert: { id, title, message, buttons, options } }: { aler
                 key={button.text}
                 allowTitleWrap
                 fullWidth={!isRow}
+                // As silent as iOS's own alert. What the answer does reports itself.
+                hapticType="none"
                 style={isRow && styles.rowButton}
                 title={button.text ?? ''}
                 tone={button.style === 'destructive' ? 'destructive' : 'default'}

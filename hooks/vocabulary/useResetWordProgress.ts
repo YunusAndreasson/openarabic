@@ -10,6 +10,7 @@ import type { RootId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import { handleError } from '@/utils/errorHandling';
 import { createResetFSRSUpdate } from '@/utils/fsrsInitializers';
+import { commitFeedback, warningFeedback } from '@/utils/haptics';
 import { managedRequest } from '@/utils/supabaseHelpers';
 import { showAlert } from '@/utils/showAlert';
 
@@ -46,9 +47,11 @@ export function useResetWordProgress(): UseResetWordProgressResult {
       if (user?.id) {
         void fsrsQueries.invalidateAll(queryClient, user.id);
       }
+      commitFeedback();
       showToast(STRINGS.WORD_PROGRESS_RESET, undefined, ToastType.SUCCESS);
     },
     onError: (error: Error) => {
+      warningFeedback();
       void handleError(error, { toastMessage: STRINGS.FAILED_TO_RESET_WORD_PROGRESS });
     },
   });

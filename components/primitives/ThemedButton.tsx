@@ -83,9 +83,8 @@ export function ThemedButton({
   allowTitleWrap = false,
   shape = 'rounded',
   // Tier 0 of the ladder in utils/haptics: a press is the user asking, so it
-  // takes the faintest pattern. `light` is tier 1, an outcome, and as the
-  // default it made every plain button outweigh the result it led to. A button
-  // that reports an outcome itself can still pass `hapticType="light"`.
+  // takes the faintest pattern. A button whose action reports its own outcome
+  // passes 'none', so one tap gives one haptic.
   hapticType = 'selection',
   accessibilityRole = 'button',
   accessibilityState,

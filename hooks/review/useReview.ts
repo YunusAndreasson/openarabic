@@ -1271,10 +1271,8 @@ export function useReview({
   };
 
   // No haptic here. Every route into this — the header's close button, the
-  // completion screen's Continue, "Review N more" — is a control that owns its
-  // own press feedback, and ThemedButton already fires one. Firing again here
-  // meant Continue buzzed twice in the same tick, hidden only by the 50ms
-  // per-pattern debounce. The haptic belongs to the control, not to the exit.
+  // completion screen's Continue, "Review N more" — is a control that decides
+  // for itself, and those that only close the screen are silent.
   /**
    * Everything a session owes the rest of the app on its way out, on EVERY exit
    * path: commit a grade still waiting on the fade, settle the writes, then let

@@ -144,9 +144,9 @@ export function useArticleWordInteractions({
     ): Promise<boolean> => {
       if (!owner || !word.root_id) return false;
 
-      // No haptic here: every caller has already fired its own for the press
-      // that got us here (the word sheet a selection tick, long-press a medium
-      // one). Firing a second one made a single save buzz twice.
+      // No haptic here: every caller gives its own (the word sheet as the change
+      // goes out, long-press as the hold is recognised, Undo on the toast's
+      // button). Firing a second one made a single save buzz twice.
       const result = await handleRootPress(word.root_id, intent, options);
       if (result === undefined) return false;
       if (result) onOccurrenceSaved?.(owner, word);

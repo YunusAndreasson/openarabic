@@ -6,7 +6,7 @@ import { STRINGS } from '@/constants/strings';
 import { useAuth } from '@/hooks/auth';
 import { AccountDeletionService } from '@/services/accountDeletion';
 import { handleError, showSuccessToast } from '@/utils/errorHandling';
-import { successFeedback } from '@/utils/haptics';
+import { commitFeedback, warningFeedback } from '@/utils/haptics';
 
 export interface UseAccountDeletionReturn {
   // State
@@ -80,13 +80,16 @@ export function useAccountDeletion(): UseAccountDeletionReturn {
       // Show success feedback. No mount check: the account is gone either way,
       // and an auth-state update that has already unmounted this screen used
       // to swallow the only confirmation the learner got.
-      successFeedback();
+      //
+      // A commit, not the success haptic: done, not celebrated.
+      commitFeedback();
       showSuccessToast(STRINGS.DELETE_ACCOUNT_SUCCESS);
 
       // Navigate before the auth-state update unmounts this screen. Deferring
       // behind an isMounted check can strand the user on a stale protected tab.
       router.replace(ROUTE_PATHS.EXPLORE_TAB);
     } catch (error) {
+      warningFeedback();
       await handleError(error, {
         toastMessage: STRINGS.FAILED_TO_DELETE_ACCOUNT,
         analyticsEventName: 'Account_Deletion_Failed',

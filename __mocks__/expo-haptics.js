@@ -15,10 +15,8 @@ module.exports = {
   selectionAsync: mockSelectionAsync,
   notificationAsync: mockNotificationAsync,
   performAndroidHapticsAsync: mockPerformAndroidHapticsAsync,
-  // Keep these enums complete. They were missing Rigid/Soft and Clock_Tick,
-  // which meant detentFeedback() resolved its style to `undefined` in every
-  // suite but the dedicated haptics one — it never threw, so any assertion on
-  // the argument passed vacuously.
+  // Keep these enums complete: a missing member resolves to `undefined` and
+  // never throws, so any assertion on the argument passes vacuously.
   ImpactFeedbackStyle: {
     Light: 'Light',
     Medium: 'Medium',
@@ -32,14 +30,25 @@ module.exports = {
     Error: 'Error',
   },
   AndroidHaptics: {
-    Segment_Tick: 'Segment_Tick',
-    Segment_Frequent_Tick: 'Segment_Frequent_Tick',
-    Clock_Tick: 'Clock_Tick',
-    Virtual_Key: 'Virtual_Key',
-    Context_Click: 'Context_Click',
-    Long_Press: 'Long_Press',
     Confirm: 'Confirm',
     Reject: 'Reject',
+    Gesture_Start: 'Gesture_Start',
+    Gesture_End: 'Gesture_End',
+    Toggle_On: 'Toggle_On',
+    Toggle_Off: 'Toggle_Off',
+    Clock_Tick: 'Clock_Tick',
+    Context_Click: 'Context_Click',
+    Drag_Start: 'Drag_Start',
+    Keyboard_Tap: 'Keyboard_Tap',
+    Keyboard_Press: 'Keyboard_Press',
+    Keyboard_Release: 'Keyboard_Release',
+    Long_Press: 'Long_Press',
+    Virtual_Key: 'Virtual_Key',
+    Virtual_Key_Release: 'Virtual_Key_Release',
+    No_Haptics: 'No_Haptics',
+    Segment_Tick: 'Segment_Tick',
+    Segment_Frequent_Tick: 'Segment_Frequent_Tick',
+    Text_Handle_Move: 'Text_Handle_Move',
   },
   // Expose mocks for test verification
   __mocks: {

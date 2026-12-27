@@ -31,7 +31,7 @@ import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
 import type { Article } from '@/types/articles.types';
 import type { CategoryId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
-import { mediumFeedback } from '@/utils/haptics';
+import { lightFeedback } from '@/utils/haptics';
 import { getCategoryFilterRoute } from '@/utils/routeBuilders';
 
 /** The shelves before their first turn to render. */
@@ -100,7 +100,9 @@ export default function ExploreScreen(): JSX.Element {
     if (isRefreshing) return;
 
     setIsRefreshing(true);
-    mediumFeedback(); // Confirm the committed pull-to-refresh gesture (RN RefreshControl doesn't fire one).
+    // The pull has taken. UIKit taps here by itself, but not dependably through
+    // RN's tinted RefreshControl (facebook/react-native#43388), and Android never.
+    lightFeedback();
     // Nothing below rejects: each refetch reports through its own query.
     // Force complete cache invalidation for immediate data update using helpers
     const baseQueries = articleQueries.invalidateAll(queryClient);

@@ -91,21 +91,12 @@ export const ReviewHeader = ({
 
   const displayProgress = Math.max(progress, maxProgress);
 
-  // The close haptic lives on the button rather than in useReview's handleClose:
-  // that exit is also reached from the completion screen's ThemedButtons, which
-  // fire their own, so keeping it in the hook buzzed Continue twice in one tick.
-  //
-  // `selection` is tier 0 in utils/haptics. Leaving the session is navigation,
-  // and a session where the chrome buzzes as hard as a grade has no room left
-  // to mark the grade.
+  // No haptic: closing a screen is silent everywhere, see utils/haptics.
   //
   // No scale on press, the same call `HeaderIconButton` makes: a control that
   // shrinks inside the header reads as loose. Pressed opacity answers
   // the tap; a ripple, centred on the box, would miss the glyph at its edge.
-  const { handlePress: handleClose } = useButtonPress({
-    onPress: () => onClose?.(),
-    hapticType: 'selection',
-  });
+  const { handlePress: handleClose } = useButtonPress({ onPress: () => onClose?.() });
 
   return (
     <View style={STATIC_STYLES.header}>

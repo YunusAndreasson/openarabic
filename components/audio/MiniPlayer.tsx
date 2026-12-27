@@ -259,7 +259,7 @@ const MiniPlayerComponent = ({
               onPress={onStop}
               color={colors.secondaryText}
               size={LAYOUT.BUTTON.ICON_SIZE.LARGE}
-              hapticType="light"
+              hapticType="selection"
               style={ICON_BUTTON_SIZES.medium.container}
               accessibilityLabel={STRINGS.ARTICLE_STOP_LISTENING_A11Y}
             />
@@ -269,7 +269,7 @@ const MiniPlayerComponent = ({
             onPress={onOptionsPress}
             color={isTimerActive ? colors.live : colors.secondaryText}
             size={LAYOUT.BUTTON.ICON_SIZE.LARGE}
-            hapticType="light"
+            hapticType="selection"
             style={getOptionsStyle(timerPlate)}
             accessibilityLabel={
               isTimerActive ? STRINGS.PLAYBACK_OPTIONS_TIMER_ON_A11Y : STRINGS.PLAYBACK_OPTIONS_A11Y
@@ -279,7 +279,6 @@ const MiniPlayerComponent = ({
             icon={isPlaying ? 'pause' : 'play'}
             onPress={onTogglePause}
             iconSize={LAYOUT.BUTTON.ICON_SIZE.LARGE}
-            hapticType="light"
             accessibilityLabel={
               isPlaying ? STRINGS.MINI_PLAYER_PAUSE_A11Y : STRINGS.MINI_PLAYER_RESUME_A11Y
             }

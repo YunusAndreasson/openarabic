@@ -30,11 +30,8 @@ jest.mock('@/hooks/animations', () =>
 );
 
 jest.mock('@/utils/haptics', () => ({
-  lightFeedback: jest.fn(),
-  mediumFeedback: jest.fn(),
-  successFeedback: jest.fn(),
   selectionFeedback: jest.fn(),
-  errorFeedback: jest.fn(),
+  toggleFeedback: jest.fn(),
 }));
 
 describe('SettingsCard', () => {
@@ -210,8 +207,8 @@ describe('SettingsCard', () => {
       expect(mockOnToggleChange).toHaveBeenCalledWith(true);
     });
 
-    test('flips the switch from anywhere on the row, with the selection haptic', async () => {
-      const { selectionFeedback } = require('@/utils/haptics');
+    test('flips the switch from anywhere on the row, with the haptic after the change', async () => {
+      const { toggleFeedback } = require('@/utils/haptics');
       const { getByLabelText, getByTestId } = await render(
         <SettingsCard
           icon="notifications"
@@ -231,7 +228,12 @@ describe('SettingsCard', () => {
       await fireEvent.press(getByLabelText('Notifications'));
 
       expect(mockOnToggleChange).toHaveBeenCalledWith(false);
-      expect(selectionFeedback).toHaveBeenCalledTimes(1);
+      expect(toggleFeedback).toHaveBeenCalledTimes(1);
+      expect(toggleFeedback).toHaveBeenCalledWith(false);
+      // After, or turning haptics on would be silent and turning them off felt.
+      expect(mockOnToggleChange.mock.invocationCallOrder[0]).toBeLessThan(
+        toggleFeedback.mock.invocationCallOrder[0],
+      );
     });
   });
 

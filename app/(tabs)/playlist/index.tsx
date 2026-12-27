@@ -21,6 +21,7 @@ import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
 import type { BookmarkItem } from '@/types/bookmark.types';
 import type { ArticleId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
+import { mediumFeedback, selectionFeedback } from '@/utils/haptics';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { getArticleMetadata, getArticleMetadataWithoutCategory } from '@/utils/stringUtils';
 
@@ -260,6 +261,9 @@ export default function PlaylistScreen(): JSX.Element {
           extraData={editMode ? undefined : nowPlayingArticleId}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
+          // The row lifting, then each row it passes. `handleDragEnd` has the drop.
+          onDragBegin={mediumFeedback}
+          onPlaceholderIndexChange={selectionFeedback}
           onDragEnd={handleDragEnd}
           // iOS best practice: Allow natural bounce behavior for tactile feedback
           bounces={true}

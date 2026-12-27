@@ -5,7 +5,7 @@ import { Pressable as RNPressable, StyleSheet, View } from 'react-native';
 import { LIST_PRESS_DELAY_MS } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
-import { useButtonPress, type HapticType } from '@/hooks/ui/useButtonPress';
+import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { PressableLikeProps } from '@/types/ui/base.types';
 import { pressedWash } from '@/utils/colorUtils';
 
@@ -14,7 +14,12 @@ interface ListRowProps extends Pick<
   'accessibilityActions' | 'onAccessibilityAction'
 > {
   children: ReactNode;
-  /** Makes the row pressable. Omit for a static row. */
+  /**
+   * Makes the row pressable. Omit for a static row.
+   *
+   * Silent: a row opens a page, a sheet or a question, and what comes of it
+   * gives its own haptic (see utils/haptics).
+   */
   onPress?: () => void;
   /**
    * Draw a hairline rule under the row.
@@ -26,12 +31,6 @@ interface ListRowProps extends Pick<
   divider?: boolean;
   /** Vertical breathing room (default: 'MEDIUM'). */
   density?: 'compact' | 'comfortable';
-  /**
-   * Haptic weight on press. Defaults to 'none' — a row that navigates is not
-   * an event. Pass 'selection' for a row that *does* something, especially
-   * something destructive.
-   */
-  hapticType?: HapticType;
   accessibilityLabel?: string;
   accessibilityRole?: 'button' | 'link';
   style?: StyleProp<ViewStyle>;
@@ -59,7 +58,6 @@ export const ListRow = ({
   onPress,
   divider = false,
   density = 'comfortable',
-  hapticType = 'none',
   accessibilityLabel,
   accessibilityActions,
   onAccessibilityAction,
@@ -68,7 +66,7 @@ export const ListRow = ({
   PressableComponent = RNPressable,
 }: ListRowProps) => {
   const colors = useColors();
-  const { handlePress } = useButtonPress({ onPress, hapticType });
+  const { handlePress } = useButtonPress({ onPress });
   const [pressed, setPressed] = useState(false);
 
   const rowStyle = [

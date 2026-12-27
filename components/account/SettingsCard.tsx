@@ -7,7 +7,7 @@ import { DisclosureChevron, Icon, type IconName, Toggle } from '@/components/ui'
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
-import { selectionFeedback } from '@/utils/haptics';
+import { toggleFeedback } from '@/utils/haptics';
 
 interface BaseSettingsCardProps {
   icon: IconName;
@@ -168,8 +168,9 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
   const isMenuRow = props.rightType === 'menu';
   const handleToggleRowPress = () => {
     if (props.rightType !== 'toggle') return;
-    selectionFeedback();
-    props.onToggleChange(!props.toggleValue);
+    const on = !props.toggleValue;
+    props.onToggleChange(on);
+    toggleFeedback(on);
   };
 
   return (

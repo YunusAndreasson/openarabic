@@ -42,8 +42,7 @@ export interface GlassIconButtonProps {
   iconSize?: number;
   /**
    * Haptic fired on press. Defaults to 'selection', like ThemedButton,
-   * IconButton and HeaderTextButton: the utils/haptics ladder keeps 'light'
-   * for outcomes, and a press on this button is a choice.
+   * IconButton and HeaderTextButton.
    */
   hapticType?: HapticType;
   hitSlop?: number | Insets;

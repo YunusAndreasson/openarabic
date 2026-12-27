@@ -299,6 +299,8 @@ export const useStudyWordMutations = (
       for (const [queryKey, words] of context?.previousDueWords ?? []) {
         queryClient.setQueryData(queryKey, words);
       }
+      // The change was shown and felt when it was made, so taking it back is too.
+      warningFeedback();
       void handleError(error, { toastMessage: STRINGS.ERROR_UPDATING_STUDY_LIST });
       // Invalidate to ensure we have fresh data
       void fsrsQueries.invalidateAll(queryClient, userId);

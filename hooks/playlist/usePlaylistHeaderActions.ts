@@ -9,7 +9,6 @@ import { useSortedEnhancedTracks } from '@/hooks/playlist/useSortedEnhancedTrack
 import { analytics } from '@/services/analytics';
 import { ToastType } from '@/types/enums';
 import { isAudioBusy } from '@/utils/audioUtils';
-import { selectionFeedback } from '@/utils/haptics';
 import { shuffleArray } from '@/utils/list';
 
 /**
@@ -34,7 +33,6 @@ export function usePlaylistHeaderActions() {
     }
 
     setIsLoading(true);
-    selectionFeedback();
 
     void analytics.track(ANALYTICS_EVENTS.AUDIO_PLAY_ALL_STARTED, {
       article_count: sortedEnhancedTracks.length,

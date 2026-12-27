@@ -37,8 +37,8 @@ const EditModeButtonComponent = ({ type }: EditModeButtonProps) => {
   // new one on the next render, so there was nothing to be optimistic about.
   const { editMode, toggle } = useEditMode(type);
   const colors = useColors();
-  // A native bar button has no press lock or haptic of its own.
-  const handleBarPress = usePressLock(() => {
+  // Neither platform's header button has a haptic of its own.
+  const handlePress = usePressLock(() => {
     selectionFeedback();
     toggle();
   });
@@ -55,7 +55,7 @@ const EditModeButtonComponent = ({ type }: EditModeButtonProps) => {
             fontFamily: editMode ? FONTS.ENGLISH_MEDIUM : FONTS.ENGLISH,
             fontWeight: editMode ? '500' : '400',
           }}
-          onPress={handleBarPress}
+          onPress={handlePress}
         >
           {editMode ? STRINGS.DONE : STRINGS.EDIT}
         </Stack.Toolbar.Button>
@@ -68,7 +68,7 @@ const EditModeButtonComponent = ({ type }: EditModeButtonProps) => {
       accessibilityLabel={accessibilityLabel}
       icon={editMode ? 'checkmark-circle' : 'pencil'}
       iconColor={editMode ? colors.tint : undefined}
-      onPress={toggle}
+      onPress={handlePress}
     />
   );
 };
