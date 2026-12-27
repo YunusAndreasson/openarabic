@@ -40,6 +40,8 @@ updates:
       - dependency-name: react-native-audio-api
       - dependency-name: react-native-skia
       - dependency-name: react-native-executorch
+      # 2.42 needs React Native 0.89 to compile on iOS.
+      - dependency-name: '@dr.pogodin/react-native-fs'
       # Patched in .yarn/patches; an update drops the patch.
       - dependency-name: react-native-draggable-flatlist
       - dependency-name: react-native-sherpa-onnx

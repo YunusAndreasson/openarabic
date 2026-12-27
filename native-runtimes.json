@@ -128,6 +128,10 @@
     "1448.6.46": {
       "ios": "4ce76ee5ea7ec8b0f4e66e3ac1d47b00eaac6178",
       "android": "568894afc4ac1de38262d3bc20e2f72fbedb3a6b"
+    },
+    "1448.6.47": {
+      "ios": "796a38cea25144dd816c848a8e8de32900d22248",
+      "android": "c0b9c8d633dbeb46ee0499681b80249985a52904"
     }
   }
 }

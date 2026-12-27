@@ -101,6 +101,9 @@ const held = {
   '@react-native/jest-preset':
     'Must satisfy jest-expo and track the React Native version; letting it ' +
     'drift ahead of RN breaks the preset.',
+  '@dr.pogodin/react-native-fs':
+    '2.42 uses RCTArrayBuffer, which React Native has from 0.89: on 0.88 the ' +
+    'iOS build fails.',
 };
 
 for (const name of Object.keys(direct).sort()) {
