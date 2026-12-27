@@ -84,10 +84,11 @@ export default function TabLayout(): JSX.Element {
     <InsideTabsContext value>
       <NativeTabs
         backBehavior="initialRoute"
-        // Android shows the retained native view before React Activity reconnects
-        // its theme subscriptions. Keep mounted tabs updated so their first frame
-        // matches the system bars and header after a palette change.
-        activityEnabled={Platform.OS !== 'android'}
+        // Hidden tabs stay live. Paused by React Activity they kept their pixels,
+        // so the native bar showed the old picture first and then every effect on
+        // the screen (theme, queries, animated styles, native switches) connected
+        // again in view: a flicker on each switch.
+        activityEnabled={false}
         // A tab that throws shows a Refresh state in place of itself while the
         // tab bar and the other tabs keep working.
         unstable_screenErrorBoundary={ScreenErrorFallback}
