@@ -56,9 +56,9 @@ import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { useOnboardingChecklist } from '@/hooks/onboarding/useOnboardingChecklist';
 import { analytics } from '@/services/analytics';
 import {
+  initializeOnboarding,
   loadOnboardingState,
   markOnboardingStep,
-  resetOnboarding,
   setOnboardingStorageUser,
 } from '@/utils/onboardingStorage';
 
@@ -108,10 +108,10 @@ describe('useOnboardingChecklist', () => {
 
   // It opened on "1 of 4", learned it was finished, and took the page up with it.
   it('never opens on a list that turns out to be finished', async () => {
-    // "Show tutorials again" on an account that has done everything but listen.
+    // An account that has done everything but listen.
     await loadOnboardingState();
     setOnboardingStorageUser('user-1');
-    await resetOnboarding();
+    await initializeOnboarding({ dismissed: false });
     await markOnboardingStep(OnboardingStep.LISTEN_AUDIO);
 
     // Listening is known at once, the rest is on its way.

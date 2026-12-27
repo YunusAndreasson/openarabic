@@ -11,7 +11,6 @@
 import { describe, expect, test } from '@jest/globals';
 
 import { buildSlippingSummary } from '@/app/due-words';
-import { STRINGS } from '@/constants/strings';
 import type { MemoryInsights } from '@/hooks/vocabulary/useMemoryInsights';
 
 const insights = (overrides: Partial<MemoryInsights> = {}): MemoryInsights => ({
@@ -25,24 +24,19 @@ const insights = (overrides: Partial<MemoryInsights> = {}): MemoryInsights => ({
 });
 
 describe('buildSlippingSummary', () => {
-  test('says nothing at all for an account that has practised nothing', () => {
-    // 40 words saved, none reviewed: the forecast exists, every count is 0.
+  test('says nothing when nothing is slipping, measured or not', () => {
     expect(buildSlippingSummary(insights({ measuredWords: 0 }))).toBeNull();
-  });
-
-  test('reports an all-clear only once there is something measured', () => {
-    const summary = buildSlippingSummary(insights({ measuredWords: 12 }));
-
-    expect(summary).toContain(STRINGS.PRACTICE_NOTHING_SLIPPING);
-    expect(summary).toContain(STRINGS.PRACTICE_NOTHING_SLIPPING_WEEK);
+    expect(buildSlippingSummary(insights({ measuredWords: 12 }))).toBeNull();
   });
 
   test('names the counts when words are slipping', () => {
-    const summary = buildSlippingSummary(
-      insights({ measuredWords: 30, criticalWords: 4, criticalWordsInWeek: 7 }),
-    );
+    const summary = buildSlippingSummary(insights({ criticalWords: 4, criticalWordsInWeek: 7 }));
 
-    expect(summary).toContain('4');
-    expect(summary).toContain('7');
+    expect(summary).toBe('4 slipping · 7 more this week');
+  });
+
+  test('leaves out a count that is zero', () => {
+    expect(buildSlippingSummary(insights({ criticalWords: 4 }))).toBe('4 slipping');
+    expect(buildSlippingSummary(insights({ criticalWordsInWeek: 7 }))).toBe('7 slipping this week');
   });
 });

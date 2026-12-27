@@ -26,58 +26,53 @@ export function StreakPreview() {
   const flame = dark ? colors.lightFlame : colors.darkFlame;
   const face = days && streakFace(days, '', new Date(now));
   return (
-    <>
-      <View style={[styles.preview, { backgroundColor: paper }]}>
-        {face ? (
-          <>
-            <View style={styles.summary}>
-              <Icon
-                name={face.count ? 'flame' : 'flame-outline'}
-                color={face.count ? flame : muted}
-                size={16}
-              />
-              <ThemedText type="label" style={{ color: face.done ? accent : muted }}>
-                {face.status}
-              </ThemedText>
-            </View>
-            <View>
-              <ThemedText type="heading1" style={styles.number}>
-                {face.count}
-              </ThemedText>
-              <ThemedText type="bodyBold">{STRINGS.STREAK_LABEL}</ThemedText>
-            </View>
-            <View style={styles.chart} accessible accessibilityLabel={face.summary}>
-              {face.week.map((day, i) => (
-                <View key={day.date} style={styles.day}>
-                  <View style={styles.slot}>
-                    <View
-                      style={[
-                        styles.dot,
-                        day.active ? { backgroundColor: accent } : styles.inactive,
-                        !day.active && { backgroundColor: muted },
-                      ]}
-                    />
-                  </View>
-                  <ThemedText
-                    type="label"
-                    style={[styles.weekday, i === 6 ? styles.today : { color: muted }]}
-                  >
-                    {day.label}
-                  </ThemedText>
+    <View style={[styles.preview, { backgroundColor: paper }]}>
+      {face ? (
+        <>
+          <View style={styles.summary}>
+            <Icon
+              name={face.count ? 'flame' : 'flame-outline'}
+              color={face.count ? flame : muted}
+              size={16}
+            />
+            <ThemedText type="label" style={{ color: face.done ? accent : muted }}>
+              {face.status}
+            </ThemedText>
+          </View>
+          <View>
+            <ThemedText type="heading1" style={styles.number}>
+              {face.count}
+            </ThemedText>
+            <ThemedText type="bodyBold">{STRINGS.STREAK_LABEL}</ThemedText>
+          </View>
+          <View style={styles.chart} accessible accessibilityLabel={face.summary}>
+            {face.week.map((day, i) => (
+              <View key={day.date} style={styles.day}>
+                <View style={styles.slot}>
+                  <View
+                    style={[
+                      styles.dot,
+                      day.active ? { backgroundColor: accent } : styles.inactive,
+                      !day.active && { backgroundColor: muted },
+                    ]}
+                  />
                 </View>
-              ))}
-            </View>
-          </>
-        ) : (
-          <ThemedText>
-            {isLoading ? STRINGS.LOADING_STREAK : STRINGS.FAILED_TO_LOAD_STREAK}
-          </ThemedText>
-        )}
-      </View>
-      <ThemedText align="center">
-        {face?.done ? STRINGS.WIDGET_STREAK_DONE : STRINGS.WIDGET_STREAK_COPY}
-      </ThemedText>
-    </>
+                <ThemedText
+                  type="label"
+                  style={[styles.weekday, i === 6 ? styles.today : { color: muted }]}
+                >
+                  {day.label}
+                </ThemedText>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : (
+        <ThemedText>
+          {isLoading ? STRINGS.LOADING_STREAK : STRINGS.FAILED_TO_LOAD_STREAK}
+        </ThemedText>
+      )}
+    </View>
   );
 }
 

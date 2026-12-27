@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BaseCard, OptionCard } from '@/components/common';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS, getArabicTextStyle } from '@/constants/layout';
+import { LAYOUT, getArabicTextStyle } from '@/constants/layout';
 import type { ArabicFontOption } from '@/constants/arabicFontOptions';
 import { useArabicFontSelector } from '@/hooks/account/useArabicFontSelector';
 import type { ArabicFontName } from '@/store/settingsSlice';
@@ -30,12 +30,9 @@ function FontPreviewCard({ option, isSelected, fontSize, onSelect }: FontPreview
       selected={isSelected}
       onPress={handlePress}
     >
-      <View style={styles.fontHeader}>
-        <ThemedText type="bodyBold">{option.displayName}</ThemedText>
-        <ThemedText style={styles.fontDescription} type="caption">
-          {option.description}
-        </ThemedText>
-      </View>
+      <ThemedText type="bodyBold" style={styles.fontName}>
+        {option.displayName}
+      </ThemedText>
 
       {/* The whole Arabic style is derived from `fontSize`, not just the size.
           `type="arabic"` sizes its line box from the *persisted* size, which the
@@ -110,11 +107,8 @@ const styles = StyleSheet.create({
   },
   // Each script on its own side: the name reads from the left, the sample from
   // the right.
-  fontHeader: {
+  fontName: {
     marginBottom: LAYOUT.SPACING.SMALL,
-  },
-  fontDescription: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL,
   },
   previewText: {
     textAlign: 'right',

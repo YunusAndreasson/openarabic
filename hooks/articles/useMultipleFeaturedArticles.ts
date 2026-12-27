@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { APP_SESSION_ID } from '@/constants/queries';
-import { STRINGS } from '@/constants/strings';
 import { useFSRSData } from '@/components/providers/FSRSDataProvider';
 import { useArticlesByDueWords } from '@/hooks/articles/useArticlesByDueWords';
 import { useBulkReadingProgress } from '@/hooks/articles/useReadingProgress';
@@ -17,7 +16,6 @@ import { isHardWord } from '@/utils/wordClassification';
 
 interface MultipleFeaturedArticlesResult {
   articles: Article[];
-  reason: string;
   type: 'due-words' | 'difficult-words' | 'beginner' | 'random';
   dueWordRootIds: Set<number>;
 }
@@ -118,7 +116,6 @@ export function useMultipleFeaturedArticles(
       const immediateArticles = articlesData.slice(0, MAX_FEATURED_ARTICLES);
       return {
         articles: immediateArticles,
-        reason: STRINGS.RECOMMENDED,
         type: 'random' as const,
         dueWordRootIds: new Set<number>(),
       };
@@ -127,7 +124,6 @@ export function useMultipleFeaturedArticles(
     // Show loading only if no data at all
     return {
       articles: [],
-      reason: STRINGS.LOADING_ARTICLES,
       type: 'random',
       dueWordRootIds: new Set<number>(),
     };
@@ -145,7 +141,6 @@ export function useMultipleFeaturedArticles(
     // The fallback every strategy lands on when it has nothing more specific.
     const randomSelection = (): MultipleFeaturedArticlesResult => ({
       articles: getRandomItems(unreadArticles, MAX_FEATURED_ARTICLES),
-      reason: STRINGS.RECOMMENDED,
       type: 'random',
       dueWordRootIds: stableDueWordSet,
     });
@@ -156,7 +151,6 @@ export function useMultipleFeaturedArticles(
     if (!hasArticles) {
       result = {
         articles: [],
-        reason: STRINGS.LOADING_ARTICLES,
         type: 'random',
         dueWordRootIds: new Set<number>(),
       };
@@ -178,7 +172,6 @@ export function useMultipleFeaturedArticles(
             dueWordArticles.length > 0
               ? {
                   articles: getRandomItems(dueWordArticles, MAX_FEATURED_ARTICLES),
-                  reason: STRINGS.SELECTED_TO_HELP_PRACTICE_DUE,
                   type: 'due-words',
                   dueWordRootIds: stableDueWordSet,
                 }
@@ -200,7 +193,6 @@ export function useMultipleFeaturedArticles(
             difficultWordArticles.length > 0
               ? {
                   articles: getRandomItems(difficultWordArticles, MAX_FEATURED_ARTICLES),
-                  reason: STRINGS.CHOSEN_TO_REINFORCE_CHALLENGING,
                   type: 'difficult-words',
                   dueWordRootIds: stableDueWordSet,
                 }
@@ -213,7 +205,6 @@ export function useMultipleFeaturedArticles(
             beginnerArticles.length > 0
               ? {
                   articles: getRandomItems(beginnerArticles, MAX_FEATURED_ARTICLES),
-                  reason: STRINGS.RECOMMENDED,
                   type: 'beginner',
                   dueWordRootIds: stableDueWordSet,
                 }
@@ -237,7 +228,6 @@ export function useMultipleFeaturedArticles(
         // Return cached selection for consistent display
         result = {
           articles: initialSelectionRef.current.articles,
-          reason: STRINGS.SELECTED_TO_HELP_PRACTICE_DUE, // Default reason for cached
           type: 'due-words', // Default type for cached
           dueWordRootIds: stableDueWordSet,
         };

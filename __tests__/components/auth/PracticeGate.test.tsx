@@ -25,7 +25,6 @@ test('guest Practice requires an account and allows continuing to Explore', asyn
   expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.VOICE_GUEST_PREVIEW, {
     source: 'practice',
   });
-  expect(screen.getByText(STRINGS.PRACTICE_GATE_HINT)).toBeTruthy();
   expect(screen.getByText(STRINGS.PRACTICE_GATE_TITLE)).toBeTruthy();
   expect(screen.getByText(STRINGS.CREATE_ACCOUNT)).toBeTruthy();
   await fireEvent.press(screen.getByText(STRINGS.KEEP_READING));

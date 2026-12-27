@@ -32,8 +32,8 @@ export interface BreakdownBand {
 
 interface BandBreakdownProps {
   bands: BreakdownBand[];
-  /** The closing sentence: the mechanism when there is data, the invitation when there is not. */
-  explainer: string;
+  /** Said under the rows when there is nothing in them yet. */
+  emptyText?: string;
 }
 
 /**
@@ -42,8 +42,8 @@ interface BandBreakdownProps {
  * Both practice breakdown sheets are this: `/memory-retention` partitions the
  * collection by `fsrs_stability`, `/review-depth` partitions it by `fsrs_reps`,
  * and everything from there down was written twice — the same map, the same
- * `count > 0` pressability rule, the same `breakdownRowLabel` call, the same
- * closing explainer, and two byte-identical `openScope` helpers.
+ * `count > 0` pressability rule, the same `breakdownRowLabel` call,
+ * and two byte-identical `openScope` helpers.
  *
  * The reason to fold them is not the ~35 duplicated lines. It is that the two
  * lists had already drifted apart in the thing a learner actually reads: they
@@ -53,7 +53,7 @@ interface BandBreakdownProps {
  * last), and the rendering that made them look interchangeable is genuinely one
  * component — so the next divergence has to be deliberate rather than quiet.
  */
-export function BandBreakdown({ bands, explainer }: BandBreakdownProps): JSX.Element {
+export function BandBreakdown({ bands, emptyText }: BandBreakdownProps): JSX.Element {
   const openScope = (scope: DictionaryScope) => {
     dismissSheetThenNavigate({ pathname: ROUTE_PATHS.PRACTICE_DICTIONARY, params: { scope } });
   };
@@ -80,7 +80,7 @@ export function BandBreakdown({ bands, explainer }: BandBreakdownProps): JSX.Ele
         />
       ))}
 
-      <SheetExplainer text={explainer} />
+      {emptyText ? <SheetExplainer text={emptyText} /> : null}
     </>
   );
 }

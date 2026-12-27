@@ -44,16 +44,10 @@ export default function DictionaryScreen() {
 
   let content;
   if (!term && !isDebouncing) {
-    content = (
-      <EmptyState
-        icon="book-outline"
-        title={
-          input.trim()
-            ? STRINGS.PUBLIC_DICTIONARY_TOO_SHORT_TITLE
-            : STRINGS.PUBLIC_DICTIONARY_IDLE_TITLE
-        }
-      />
-    );
+    // Nothing under an empty field: it is focused and says what it searches.
+    content = input.trim() ? (
+      <EmptyState icon="book-outline" title={STRINGS.PUBLIC_DICTIONARY_TOO_SHORT_TITLE} />
+    ) : null;
   } else if (!term || query.isLoading) {
     content = <LoadingState />;
   } else if (query.data === undefined) {

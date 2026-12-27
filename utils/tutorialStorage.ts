@@ -4,7 +4,7 @@
  */
 
 import { TUTORIAL_STORAGE_KEYS, type TutorialId } from '@/constants/tutorials';
-import { clearFlag, readFlag, setFlag } from '@/utils/createJsonStore';
+import { readFlag, setFlag } from '@/utils/createJsonStore';
 import { handleError } from '@/utils/errorHandling';
 import { scopedKey } from '@/constants/storageKeys';
 
@@ -61,29 +61,6 @@ export async function markTutorialCompleted(
       showToast: false,
       analyticsEventName: 'Tutorial_Storage_Write_Error',
     });
-  }
-}
-
-/**
- * Reset all tutorials (clear completion state)
- * Used by "Show tutorials again" feature in Account settings
- */
-export async function resetAllTutorials(userId?: string | null): Promise<void> {
-  try {
-    const tutorialIds = Object.keys(TUTORIAL_STORAGE_KEYS) as TutorialId[];
-    await Promise.all(
-      tutorialIds.flatMap(id => {
-        const storageKey = TUTORIAL_STORAGE_KEYS[id];
-        const keys = userId ? [scopedKey(storageKey, userId), storageKey] : [storageKey];
-        return keys.map(clearFlag);
-      }),
-    );
-  } catch (error) {
-    void handleError(error, {
-      showToast: false,
-      analyticsEventName: 'Tutorial_Storage_Reset_Error',
-    });
-    throw error; // Re-throw so caller can show error to user
   }
 }
 

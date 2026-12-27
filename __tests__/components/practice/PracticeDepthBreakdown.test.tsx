@@ -123,7 +123,6 @@ describe('PracticeDepthBreakdown', () => {
     for (const claim of ['reliabl', 'drilled', 'ask least', 'bedding in', 'mastered', 'easy']) {
       expect(text).not.toContain(claim);
     }
-    expect(view.getByText(STRINGS.DEPTH_EXPLAINER)).toBeTruthy();
   });
 
   test('"per word" counts every saved word, not only the practised ones', async () => {
@@ -154,7 +153,6 @@ describe('PracticeDepthBreakdown', () => {
 
     // One word in each of the five bands.
     expect(view.getAllByText('1')).toHaveLength(5);
-    expect(view.getByText(STRINGS.DEPTH_EXPLAINER)).toBeTruthy();
   });
 
   test('bands ascend, and the row with no practice behind it comes last', async () => {

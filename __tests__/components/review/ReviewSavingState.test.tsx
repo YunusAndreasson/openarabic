@@ -24,7 +24,6 @@ describe('ReviewSavingState', () => {
       jest.advanceTimersByTime(1);
     });
     expect(queryByText(STRINGS.REVIEW_SAVING)).toBeTruthy();
-    expect(queryByText(STRINGS.REVIEW_SAVING_DETAIL)).toBeTruthy();
     expect(queryByText(STRINGS.DONE)).toBeTruthy();
   });
 

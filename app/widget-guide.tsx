@@ -148,11 +148,10 @@ export default function WidgetGuide() {
         </View>
       )}
       {placed && <ThemedText align="center">{STRINGS.WIDGET_ADDED}</ThemedText>}
-      {!placed && <ThemedText type="heading3">{STRINGS.WIDGET_GUIDE_TITLE}</ThemedText>}
+      {!placed && !pinning && <ThemedText type="heading3">{STRINGS.WIDGET_GUIDE_TITLE}</ThemedText>}
       {!placed &&
         (pinning ? (
           <>
-            <ThemedText>{STRINGS.WIDGET_PIN_COPY}</ThemedText>
             <ThemedButton
               title={STRINGS.WIDGET_ADD}
               disabled={pending}

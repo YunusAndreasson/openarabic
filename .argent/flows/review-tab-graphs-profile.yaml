@@ -7,7 +7,7 @@ steps:
 
   - echo: Open the memory-horizon graph sheet.
   - tap: { text: 'Memory horizon.' }
-  - await: { visible: { text: Estimated time until recall drops to 90% }, timeout: 10000 }
+  - await: { visible: { text: How long words hold }, timeout: 10000 }
   - await: { idle: true }
   - echo: Dismiss the memory-horizon sheet and return to Review.
   - tool: button
@@ -27,7 +27,7 @@ steps:
 
   - echo: Open the Reviews done depth sheet.
   - tap: { text: Reviews done }
-  - await: { visible: { text: Each rating counts as one review }, timeout: 10000 }
+  - await: { visible: { text: Per word }, timeout: 10000 }
   - await: { idle: true }
   - echo: Dismiss the review-depth sheet and return to Review.
   - tool: button

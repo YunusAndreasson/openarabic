@@ -4,7 +4,7 @@ import { WordParts } from '@/components/article/WordParts';
 import { ColoredGloss } from '@/components/common/ColoredGloss';
 import { SkiaColoredArabic } from '@/components/common/SkiaColoredArabic';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { BODY_TEXT_METRICS, LAYOUT } from '@/constants/layout';
+import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import type { GrammarRole } from '@/types/ui/theme.types';
@@ -80,10 +80,6 @@ export function ArabicColoringExamples() {
           <WordParts analysis={analysis} />
         </View>
       ))}
-
-      <ThemedText type="caption" style={[styles.note, { borderTopColor: colors.border }]}>
-        {STRINGS.GRAMMAR_LEGEND_SINGLE_WORD_NOTE}
-      </ThemedText>
     </View>
   );
 }
@@ -110,11 +106,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderTopWidth: LAYOUT.BORDER.WIDTH.NORMAL,
     gap: LAYOUT.SPACING.SMALL,
-    paddingTop: LAYOUT.SPACING.MEDIUM,
-  },
-  note: {
-    borderTopWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-    lineHeight: BODY_TEXT_METRICS.lineHeight,
     paddingTop: LAYOUT.SPACING.MEDIUM,
   },
 });

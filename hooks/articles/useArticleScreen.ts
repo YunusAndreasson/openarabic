@@ -21,7 +21,6 @@ import { useReadingProgress } from '@/hooks/articles/useReadingProgress';
 import { useAuth } from '@/hooks/auth/useAuth';
 import type { ArticleId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
-import { ToastType } from '@/types/enums';
 import { stopNonPlaylistAudioSafely } from '@/utils/audioUtils';
 import { handleError } from '@/utils/errorHandling';
 import { markOnboardingStep } from '@/utils/onboardingStorage';
@@ -30,7 +29,6 @@ import { dismissOrReplace } from '@/utils/sheetNavigation';
 
 export interface UseArticleScreenOptions {
   id: string;
-  showToast: (message: string, duration: number, type: ToastType) => void;
   disableAutoScroll?: boolean;
   targetSentenceId?: number;
   /** What opened the reader, for Article Viewed */
@@ -50,7 +48,6 @@ export interface UseArticleScreenOptions {
  */
 export function useArticleScreen({
   id,
-  showToast,
   disableAutoScroll = false,
   targetSentenceId,
   source = 'other',
@@ -313,17 +310,6 @@ export function useArticleScreen({
           } catch {
             // Silent error - scroll failed
           }
-
-          // Opening a specific example is navigation, not a saved-position resume.
-          if (requestedIndex >= 0) return;
-
-          // Show toast
-          const percentage = Math.round(((targetIndex + 1) / totalSentences) * 100);
-          const message = STRINGS.RESUMED_READING_TEMPLATE.replace(
-            '{percent}',
-            percentage.toString(),
-          );
-          showToast(message, 3000, ToastType.INFO);
         });
       });
     } else if (
@@ -344,7 +330,6 @@ export function useArticleScreen({
     canResume,
     targetSentenceId,
     initialLastSentenceRead,
-    showToast,
     readerTopClearance,
   ]);
 

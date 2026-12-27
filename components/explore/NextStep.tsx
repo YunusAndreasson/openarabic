@@ -58,8 +58,8 @@ export const NextStep = ({ articlesData, checklist }: NextStepProps) => {
   const hasStartedCollapseRef = useRef(false);
 
   useEffect(() => {
-    // "Show tutorials again" reopens a card that already collapsed while this
-    // stayed mounted; without this it came back at zero height.
+    // Another account can open this again while it stays mounted; without this
+    // it came back at zero height.
     if (!allDone) {
       hasStartedCollapseRef.current = false;
       collapseProgress.set(0);

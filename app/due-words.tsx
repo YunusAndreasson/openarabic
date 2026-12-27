@@ -11,29 +11,23 @@ import { useMemoryInsights, type MemoryInsights } from '@/hooks/vocabulary/useMe
 import type { StudyWord } from '@/types/vocabulary.types';
 
 /**
- * The "N slipping now · M this week" line, or `null` when there is nothing to
- * say about slipping.
- *
- * `null` for an UNMEASURED account is the point. `calculateRetrievabilityForecast`
- * filters to practised words but still returns one entry per forecast day, so a
- * learner who has saved forty words and reviewed none gets a full forecast whose
- * `wordCount` is 0 — and both critical counts come back 0, which read as "Nothing
- * slipping · Nothing slipping this week". That is an all-clear computed over an
- * empty set, presented as a measurement of the learner's memory.
+ * "4 slipping · 7 more this week", or `null` when nothing is. The chart over it
+ * is the all-clear, and for an account that has reviewed nothing both counts are
+ * 0 because nothing was measured, which is no all-clear at all.
  *
  * Exported so the rule is testable on its own; the screen only renders it.
  */
-export function buildSlippingSummary(insights: MemoryInsights): string | null {
-  if (insights.measuredWords === 0) return null;
-
-  return [
-    insights.criticalWords > 0
-      ? STRINGS.PRACTICE_SLIPPING_NOW.replace('{count}', String(insights.criticalWords))
-      : STRINGS.PRACTICE_NOTHING_SLIPPING,
-    insights.criticalWordsInWeek > 0
-      ? STRINGS.PRACTICE_SLIPPING_WEEK.replace('{count}', String(insights.criticalWordsInWeek))
-      : STRINGS.PRACTICE_NOTHING_SLIPPING_WEEK,
-  ].join(' · ');
+export function buildSlippingSummary({
+  criticalWords: now,
+  criticalWordsInWeek: week,
+}: Pick<MemoryInsights, 'criticalWords' | 'criticalWordsInWeek'>): string | null {
+  const parts = [];
+  if (now > 0) parts.push(STRINGS.PRACTICE_SLIPPING_NOW.replace('{count}', String(now)));
+  if (week > 0) {
+    const template = now > 0 ? STRINGS.PRACTICE_SLIPPING_WEEK_MORE : STRINGS.PRACTICE_SLIPPING_WEEK;
+    parts.push(template.replace('{count}', String(week)));
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 /**

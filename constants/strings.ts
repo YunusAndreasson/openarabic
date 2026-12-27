@@ -2,47 +2,22 @@
 const tryAgain = 'Try again';
 export const STRINGS = {
   PRACTICE_GATE_TITLE: 'Remember what you read',
-  PRACTICE_GATE_HINT: 'Save Arabic words and review them until they stick.',
-  PRACTICE_GATE_VOICE_HINT:
-    'Sign in to review this word later. You can say the English meaning out loud in Practice.',
   PRACTICE_GATE_WORD: 'Save to Practice',
   PRACTICE_GATE_BACKLOG: 'Clear some reviews first',
   GUEST_ACCOUNT_PROMPT: 'Account required to save words',
-  TRACK_THIS_WORD: 'Track this word',
-  SAVE_WORD_HINT: 'Save this word to practise its meaning.',
   TRACK_WORD_SAVED: 'Added to practice',
   TRACK_WORD_EXISTING: 'Already in practice',
   REVIEW_THIS_WORD: 'Review this word',
   KEEP_READING: 'Keep reading',
   TRACK_WORD_FAILED: 'Couldn’t save this word',
   REVIEW_SAVING: 'Saving your reviews',
-  REVIEW_SAVING_DETAIL: 'You can leave while they save.',
   REVIEW_UNSAVED: 'Some reviews weren’t saved',
   REVIEW_UNSAVED_DETAIL: 'Those words are still due in Practice.',
   REVIEW_ANSWER_UNSAVED: 'One answer couldn’t be saved',
   TRACK_WORD_SAVING: 'Saving to practice…',
-  READER_SIGN_IN_BENEFIT: 'Open your practice words and reviews.',
-  READER_NOT_NOW: 'Not now',
-  FIRST_PAGE_BROWSE: 'Browse texts',
-  FIRST_PAGE_TIP: 'Tap a word for its meaning.',
-  FIRST_PAGE_HIDE_TIP: 'Hide tip',
   FIRST_PAGE_BACK: 'Back to reading',
-  FIRST_PAGE_PLAY: 'Play excerpt',
-  FIRST_PAGE_AUDIO_OPTIONS: 'Audio options',
-  FIRST_PAGE_NO_AUDIO: 'Audio unavailable',
-  FIRST_PAGE_BROWSE_OFFLINE: 'Connect to the internet to browse more texts.',
-  FIRST_PAGE_EMAIL: 'Continue with email',
-  FIRST_PAGE_PASSWORD: 'Use a password instead',
   CHECK_YOUR_EMAIL: 'Check your email',
-  EMAIL_ADDRESS_LABEL: 'Email address',
-  EMAIL_CODE: 'Email code',
-  SEND_EMAIL_CODE: 'Send code',
-  VERIFY_EMAIL_CODE: 'Verify code',
   CHANGE_EMAIL_ADDRESS: 'Change address',
-  RESEND_EMAIL_CODE: 'Resend code',
-  EMAIL_CODE_ERROR:
-    'That code didn’t work. Enter the latest code from your email, or request a new one.',
-  EMAIL_CODE_SEND_FAILED: 'Couldn’t send a code. Check your address and try again.',
   // Common actions
   CANCEL: 'Cancel',
   RETRY: 'Retry',
@@ -67,10 +42,7 @@ export const STRINGS = {
   WIDGET_RECEIPT: 'Add a study streak widget',
   WIDGET_STREAK: 'Study streak',
   WIDGET_ADDED: 'Added to Home Screen',
-  WIDGET_STREAK_COPY: 'Review one word to count today.',
-  WIDGET_STREAK_DONE: 'Today counts. Come back tomorrow to keep it going.',
   WIDGET_GUIDE_TITLE: 'Add to Home Screen',
-  WIDGET_PIN_COPY: 'Confirm placement on your Home Screen.',
   WIDGET_ADD: 'Add widget',
   WIDGET_MANUAL: 'Show manual steps',
   WIDGET_SHOW_GUIDE: 'Setup guide',
@@ -92,13 +64,11 @@ export const STRINGS = {
     'Touch and hold the widget, then drag it to your Home Screen.',
   ],
   SET_REVIEW_REMINDER: 'Set a review reminder',
-  REVIEW_REMINDER_COPY: (time: string) =>
-    `Once a day, around ${time}, if you have words to review.`,
+  REVIEW_REMINDER_COPY: (time: string) => `Around ${time}, when words are due.`,
   REVIEW_REMINDERS_OFF: 'Reminders off',
   REVIEW_REMINDERS_RETRY: 'Couldn’t confirm reminder.',
   NEXT_REMINDER: 'Next reminder',
   REMINDER_AROUND: (day: string, time: string) => `${day} around ${time}`,
-  REMINDER_SETTINGS_COPY: 'Allow notifications in Settings.',
   OPEN_NOTIFICATION_SETTINGS: 'Open notification settings',
   DISMISS_REMINDER: 'Dismiss',
   REMINDER_TIME: 'Time',
@@ -184,7 +154,6 @@ export const STRINGS = {
   VOICE_CELLULAR_DETAIL:
     'The voice model can use several hundred MB. You can wait for Wi-Fi instead.',
   VOICE_CELLULAR_ACCEPT: 'Download now',
-  VOICE_MODEL_RETRY: 'Retry voice setup',
   /** Shown once the OS has refused the mic. Distinct from the download states
    *  on purpose: waiting fixes one of these and cannot fix the other. */
   VOICE_ENABLE_MICROPHONE: 'Enable microphone',
@@ -214,10 +183,7 @@ export const STRINGS = {
   // wrong ("Please" for "place"). Names what was heard so the pass never looks
   // like the app mishearing in the learner's favour without saying so.
   VOICE_NEAR_MATCH_TEMPLATE: (heard: string) => `Heard “${heard}” — counted it`,
-  // Reveal-first self-grade (shown after the card flips to its answer)
-  FIRST_REVIEW_TITLE: 'Your first review',
   FIRST_REVIEW_PROMPT: 'What did it mean?',
-  FIRST_REVIEW_CONTEXT: 'In this sentence',
   FIRST_REVIEW_AGAIN: 'Try the word again',
   FIRST_REVIEW_FAILED: 'Couldn’t confirm your review',
   FIRST_REVIEW_RETRY_HINT: 'Check your connection and try again.',
@@ -280,10 +246,6 @@ export const STRINGS = {
   // has paused new words — which "0 remaining" never did.
   DAILY_LIMIT_LEFT_TODAY: '{count} left today',
   DAILY_LIMIT_PAUSED_SHORT: 'Paused until your recall improves',
-  RESET_TUTORIALS: 'Show tutorials again',
-  RESET_TUTORIALS_TITLE: 'Reset tutorials?',
-  RESET_TUTORIALS_MESSAGE: 'Tips will show again as you use the app.',
-  RESET_TUTORIALS_FAILED: 'Failed to reset tutorials',
   // Contact email - single source of truth
   CONTACT_EMAIL: 'contact@openarabic.io',
   // Feedback form
@@ -433,9 +395,6 @@ export const STRINGS = {
    * as filler on the second viewing and never earns its space again.
    */
   SECTION_HARDEST_WORDS: 'Hardest words',
-  // Difficulty levels
-  // Length categories
-  RESUMED_READING_TEMPLATE: 'Resuming at {percent}%',
   // Article section headings (for progress-based sorting)
   CONTINUE_READING: 'Continue reading',
   /** An article's estimated reading time, in its metadata line. */
@@ -452,7 +411,6 @@ export const STRINGS = {
   DICTIONARY_A11Y: 'Your words',
   PUBLIC_DICTIONARY_TITLE: 'Dictionary',
   PUBLIC_DICTIONARY_SEARCH: 'Search Arabic or English',
-  PUBLIC_DICTIONARY_IDLE_TITLE: 'Look up a word',
   PUBLIC_DICTIONARY_TOO_SHORT_TITLE: 'Minimum 2 letters',
   PUBLIC_DICTIONARY_EMPTY_TITLE: 'No matching words',
   PUBLIC_DICTIONARY_ERROR: "Couldn't load dictionary entries. " + tryAgain,
@@ -492,8 +450,6 @@ export const STRINGS = {
   SEARCH_TEXTS_NO_RESULTS_TITLE: 'No texts found',
   SEARCH_TEXTS_INCOMPLETE_TITLE: 'Search is incomplete',
   SEARCH_TEXTS_INCOMPLETE_HINT: 'Couldn’t search article text.',
-  /** Shown under a result whose only match is in the body, before the snippet. */
-  SEARCH_TEXTS_MATCH_IN_BODY: 'In this text',
   SEARCH_TEXTS_RESULT_COUNT_ONE: '1 text',
   SEARCH_TEXTS_RESULT_COUNT_OTHER: '{count} texts',
   /** While the sentence corpus is still downloading; title matches show already. */
@@ -530,8 +486,6 @@ export const STRINGS = {
   WORD_QUICK_REMOVED: 'Removed from practice',
   CHECK_EMAIL_CONFIRMATION: 'Check your email to confirm',
   CONFIRMATION_SENT_TEMPLATE: 'We sent a confirmation link to {email}',
-  SELECTED_TO_HELP_PRACTICE_DUE: "Contains words you're practicing",
-  CHOSEN_TO_REINFORCE_CHALLENGING: 'Helps reinforce challenging words',
   // Auth - shortened and clearer
   CREATE_ACCOUNT: 'Create account',
   SIGN_IN: 'Sign in',
@@ -651,8 +605,6 @@ export const STRINGS = {
   PRIVACY_CONTACT_TITLE: '8. Contact Us',
   PRIVACY_CONTACT: 'Questions about privacy? Contact us at ',
   PRIVACY_CONTACT_SUFFIX: ". We'll respond as soon as possible.",
-  // Social auth
-  SIGN_IN_WITH_APPLE: 'Sign in with Apple',
   // ASAuthorizationError 1000: typically no Apple Account signed in on the device
   APPLE_SIGN_IN_UNAVAILABLE:
     "Apple sign-in didn't finish. Check that you're signed in to your Apple Account in Settings, then try again.",
@@ -669,18 +621,12 @@ export const STRINGS = {
   // and a way into the words. It deliberately does NOT restate the hero's number
   // as a percentage — that was the old gauge, and Σ R over N is the hero count
   // divided by its own denominator, not a detail of it.
-  MEMORY_HORIZON_TITLE: 'Memory horizon',
+  MEMORY_HORIZON_TITLE: 'How long words hold',
   /**
    * Says "practised" for the same reason the hero does: a word waiting for its
    * first review has no memory state, so it has no horizon either. It is counted
    * separately, under MEMORY_HORIZON_NOT_STARTED.
    */
-  /**
-   * The definition, stated once, in the one place with room for it. `stability`
-   * IS the days until predicted recall falls to `desiredRetention` (0.90) — so
-   * this sentence is the maths, not a metaphor for it.
-   */
-  MEMORY_HORIZON_EXPLAINER: 'Estimated time until recall drops to 90%.',
   /** Tags the band the median word falls in — the hero's "typical", made locatable. */
   MEMORY_HORIZON_TYPICAL_TAG: 'typical',
   MEMORY_HORIZON_NOT_STARTED: 'Not started',
@@ -747,14 +693,6 @@ export const STRINGS = {
   DEPTH_BAND_HINT_FEW: 'a few passes',
   DEPTH_BAND_HINT_ONCE: 'one pass so far',
   DEPTH_BAND_HINT_NONE: 'saved, never reviewed',
-  /**
-   * What a review count IS, stated once, and what it is not. It used to read
-   * "the most-reviewed words are the ones that now ask least of you", which is
-   * false for exactly the words that need the most help: a missed grade counts
-   * as a review too. Says nothing about a position in the list either — the
-   * rows show where each word is.
-   */
-  DEPTH_EXPLAINER: 'Each rating counts as one review, including missed answers.',
   DEPTH_EMPTY: 'No reviews yet',
   /**
    * Describes the series as it is drawn: the first column is everything due
@@ -794,9 +732,8 @@ export const STRINGS = {
   /** Over the rule in that chart, at the median. */
   PRACTICE_TYPICAL_RULE_LABEL: 'Typical',
   PRACTICE_SLIPPING_NOW: '{count} slipping',
-  PRACTICE_NOTHING_SLIPPING: 'Nothing slipping',
-  PRACTICE_SLIPPING_WEEK: '{count} more slip this week',
-  PRACTICE_NOTHING_SLIPPING_WEEK: 'Nothing else slips this week',
+  PRACTICE_SLIPPING_WEEK: '{count} slipping this week',
+  PRACTICE_SLIPPING_WEEK_MORE: '{count} more this week',
   /** Shown only when a dot stops being one word, so the scale is never silent. */
   PRACTICE_DOT_SCALE: 'Up to {count} words per dot',
   /** The same scale as the chart's key, after a drawn dot. */
@@ -851,13 +788,6 @@ export const STRINGS = {
   // Study Streak
   STREAK_LABEL: 'Day streak',
   // Study Streak Bottom Sheet
-  /**
-   * A definition, like every other practice sheet's subtitle, and the same in
-   * both states. It used to coach instead — "Keep the momentum going" with a
-   * run, "Start your practice habit" without — the one sheet in the tab that
-   * told the learner what to do rather than what they were looking at.
-   */
-  STUDY_STREAK_SUBTITLE: 'Days with at least one review',
   STUDY_STREAK_CURRENT: 'Current',
   STUDY_STREAK_LONGEST: 'Longest',
   /**
@@ -1015,8 +945,8 @@ export const STRINGS = {
   WORD_STAT_DIFFICULTY: 'Difficulty',
   WORD_STAT_NEXT_REVIEW: 'Next review',
   /** Feedforward: what a successful recall would buy, before you spend it. */
-  WORD_STAT_NEXT_GAIN: 'Recall it again',
-  WORD_STAT_NEXT_GAIN_VALUE: '→ {horizon}',
+  WORD_STAT_NEXT_GAIN: 'Then',
+  WORD_STAT_NEXT_GAIN_VALUE: '{horizon} later',
   WORD_STAT_REVIEWS: 'Reviews',
   WORD_REVIEWS_VALUE: '{count}',
   WORD_REVIEWS_WITH_LAPSES: '{count} · {lapses} forgotten',
@@ -1150,8 +1080,6 @@ export const STRINGS = {
   READING_PROGRESS_RESET_SUCCESSFULLY: 'Reading progress deleted',
   FAILED_TO_RESET_READING_PROGRESS: "Couldn't delete reading progress. " + tryAgain,
   RESET_READING_PROGRESS_FAILED_TITLE: "Couldn't delete reading progress",
-  /** The reset's alert when no user is signed in. */
-  NO_USER_ID_AVAILABLE: 'No user ID available',
   /** Toast when saving the reader's position fails. */
   FAILED_TO_UPDATE_READING_PROGRESS: 'Failed to update reading progress',
   // Notifications
@@ -1168,7 +1096,7 @@ export const STRINGS = {
   NOTIFICATION_PRIMING_DECLINE: 'Not now',
   // Speak-the-answer priming (practice screen). The download size is stated in
   // the ask on purpose — an undisclosed download is how you lose trust.
-  VOICE_PRIMING_TITLE: 'Voice grading',
+  VOICE_PRIMING_TITLE: 'Voice answers',
   // Says the useful thing and stops. Practice is self-graded, so the real pitch
   // is that speaking is harder to fake than tapping "Knew it"; the size and the
   // on-device fact are what a learner needs to decide. No em-dashes, no
@@ -1176,7 +1104,7 @@ export const STRINGS = {
   // The answer spoken is the ENGLISH meaning, so this must not promise
   // pronunciation practice — it used to, and that was never true.
   VOICE_PRIMING_BODY: 'Downloads {size} MB on Wi-Fi. Your voice stays on this phone.',
-  VOICE_PRIMING_ACCEPT: 'Enable voice grading',
+  VOICE_PRIMING_ACCEPT: 'Turn on voice answers',
   VOICE_PRIMING_DECLINE: 'No thanks',
   // Smart reminder notifications (selection logic in utils/notificationCopy.ts).
   //
@@ -1241,7 +1169,6 @@ export const STRINGS = {
     (word: string, _others: number) =>
       `You've been building ${word} for a while. Recall it now and it holds for longer.`,
   ] as const,
-  RECOMMENDED: 'Recommended',
   // Error messages - actionable with next steps
   UNKNOWN_ERROR_OCCURRED: 'Something unexpected happened',
   PROVIDER_SIGN_IN_FAILED: (name: string) => `${name} sign-in failed. Try again or use email.`,
@@ -1333,14 +1260,11 @@ export const STRINGS = {
     negation: 'Negation',
     particle: 'Particle',
   },
-  GRAMMAR_LEGEND_SINGLE_WORD_NOTE:
-    'A single word like "house" is never coloured: the colours show how the parts of a phrase line up with its English, and one word has nothing to line up.',
   HELP_SEARCH_PLACEHOLDER: 'Search help',
   HELP_SEARCH_RESULTS_SINGULAR: 'result',
   HELP_SEARCH_RESULTS_PLURAL: 'results',
   HELP_NO_RESULTS_TITLE: 'No results found',
-  HELP_STILL_NEED_HELP_TITLE: 'Still need help?',
-  HELP_STILL_NEED_HELP_DESCRIPTION: 'We typically respond within 24 hours',
+  CONTACT_RESPONSE_TIME: 'We typically respond within 24 hours',
   // Legal & Attributions
   LEGAL_ATTRIBUTIONS: 'Legal & attributions',
   LEGAL_INTRO:

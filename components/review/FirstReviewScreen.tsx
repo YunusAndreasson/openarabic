@@ -85,9 +85,6 @@ function GuidedCard({ owner, root }: { owner: string; root: RootId }) {
             : {})}
           style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
         >
-          <ThemedText type="bodyBold" align="center" colorName="tint" accessibilityRole="header">
-            {STRINGS.FIRST_REVIEW_TITLE}
-          </ThemedText>
           <View style={styles.center}>
             {card && (
               <>
@@ -110,9 +107,6 @@ function GuidedCard({ owner, root }: { owner: string; root: RootId }) {
                       {card.meaning}
                     </ThemedText>
                     <View style={[styles.context, { borderColor: colors.border }]}>
-                      <ThemedText type="label" align="center">
-                        {STRINGS.FIRST_REVIEW_CONTEXT}
-                      </ThemedText>
                       <ReviewSentenceWords sentence={card.sentence} runs={card.segments} />
                       <ThemedText colorName="secondaryText" align="center">
                         {card.translation}
@@ -163,7 +157,12 @@ function GuidedCard({ owner, root }: { owner: string; root: RootId }) {
             })}
           </View>
         ) : null}
-        <ThemedButton variant="ghost" title={STRINGS.FIRST_PAGE_BACK} onPress={exit} />
+        <ThemedButton
+          variant="ghost"
+          hapticType="none"
+          title={STRINGS.FIRST_PAGE_BACK}
+          onPress={exit}
+        />
       </ScrollView>
     </SafeAreaView>
   );

@@ -84,9 +84,7 @@ export function MemoryHorizonBreakdown({ studyWords }: { studyWords: StudyWord[]
       )}
       <BandBreakdown
         bands={rows}
-        explainer={
-          practisedCount > 0 ? STRINGS.MEMORY_HORIZON_EXPLAINER : STRINGS.MEMORY_HORIZON_EMPTY
-        }
+        emptyText={practisedCount > 0 ? undefined : STRINGS.MEMORY_HORIZON_EMPTY}
       />
     </>
   );

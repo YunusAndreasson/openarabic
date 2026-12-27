@@ -53,7 +53,6 @@ import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { useArticleScreen } from '@/hooks/articles/useArticleScreen';
 import { analytics } from '@/services/analytics';
 import type { ArticleId } from '@/types/branded.types';
-import { ToastType } from '@/types/enums';
 import type { Tables } from '@/types/database.types';
 import { createSentenceMock } from '@/__tests__/helpers/serviceMocks';
 
@@ -101,7 +100,6 @@ function createMockSentences(count: number): Tables<'article_sentences'>[] {
 }
 
 describe('useArticleScreen Hook', () => {
-  const mockShowToast = jest.fn();
   const mockUpdateProgress = jest.fn();
   const mockHandleRootPress = jest.fn();
   const mockHandleWordPress = jest.fn();
@@ -171,7 +169,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '42',
-          showToast: mockShowToast,
         }),
       );
 
@@ -184,7 +181,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: 'invalid',
-          showToast: mockShowToast,
         }),
       );
 
@@ -196,7 +192,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '',
-          showToast: mockShowToast,
         }),
       );
 
@@ -216,7 +211,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -239,7 +233,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '123',
-          showToast: mockShowToast,
         }),
       );
 
@@ -262,7 +255,6 @@ describe('useArticleScreen Hook', () => {
       await renderHook(() =>
         useArticleScreen({
           id: '123',
-          showToast: mockShowToast,
           source: 'first_run',
           onFirstWordSaved,
         }),
@@ -286,7 +278,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -300,9 +291,7 @@ describe('useArticleScreen Hook', () => {
     const toggle = jest.fn(async () => undefined);
     jest.mocked(useReadLaterToggle).mockReturnValue({ saved: true, toggle });
 
-    const { result } = await renderHook(() =>
-      useArticleScreen({ id: '1', showToast: mockShowToast }),
-    );
+    const { result } = await renderHook(() => useArticleScreen({ id: '1' }));
 
     expect(useReadLaterToggle).toHaveBeenCalledWith(1, false, expect.objectContaining({ id: 1 }));
     expect(result.current.isInReadingList).toBe(true);
@@ -316,7 +305,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -337,7 +325,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -358,7 +345,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -379,7 +365,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -394,7 +379,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -414,7 +398,6 @@ describe('useArticleScreen Hook', () => {
         renderCount += 1;
         return useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         });
       });
 
@@ -443,7 +426,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -458,7 +440,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -492,7 +473,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -517,7 +497,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -531,7 +510,6 @@ describe('useArticleScreen Hook', () => {
       const { unmount } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -545,7 +523,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -567,7 +544,6 @@ describe('useArticleScreen Hook', () => {
       await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -594,7 +570,6 @@ describe('useArticleScreen Hook', () => {
       const { unmount } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -613,7 +588,6 @@ describe('useArticleScreen Hook', () => {
       await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -636,7 +610,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -657,7 +630,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -681,7 +653,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 
@@ -707,11 +678,6 @@ describe('useArticleScreen Hook', () => {
         // The safe-area mock supplies 44pt; the toolbar is 44pt plus an 8pt gap.
         viewOffset: -96,
       });
-      expect(mockShowToast).toHaveBeenCalledWith(
-        expect.stringContaining('60'),
-        3000,
-        ToastType.INFO,
-      );
     });
 
     test('a text that was read to its end opens at the start', async () => {
@@ -724,9 +690,7 @@ describe('useArticleScreen Hook', () => {
           initialLastSentenceRead,
           hadExistingProgressOnMount: true,
         } as any);
-        const { result, unmount } = await renderHook(() =>
-          useArticleScreen({ id: '1', showToast: mockShowToast }),
-        );
+        const { result, unmount } = await renderHook(() => useArticleScreen({ id: '1' }));
         await act(() => {
           result.current.scrollViewRef.current = { scrollToIndex } as any;
           result.current.handleFlashListLoad();
@@ -745,7 +709,6 @@ describe('useArticleScreen Hook', () => {
       await openAt(last);
 
       expect(scrollToIndex).toHaveBeenCalledTimes(1);
-      expect(mockShowToast).toHaveBeenCalledTimes(1);
     });
 
     test('a restored article records progress again once its sentence has scrolled away', async () => {
@@ -756,9 +719,7 @@ describe('useArticleScreen Hook', () => {
         initialLastSentenceRead: 5,
         hadExistingProgressOnMount: true,
       } as any);
-      const { result } = await renderHook(() =>
-        useArticleScreen({ id: '1', showToast: mockShowToast }),
-      );
+      const { result } = await renderHook(() => useArticleScreen({ id: '1' }));
       const show = (...indexes: number[]) =>
         act(() =>
           result.current.handleViewableItemsChanged({
@@ -792,18 +753,21 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
           disableAutoScroll: true,
         }),
       );
+      const scrollToIndex = jest.fn();
 
-      // With disableAutoScroll=true, should not trigger auto-scroll
       await act(() => {
+        result.current.scrollViewRef.current = { scrollToIndex } as any;
         result.current.handleFlashListLoad();
       });
+      await act(() => {
+        jest.advanceTimersToNextFrame();
+        jest.advanceTimersToNextFrame();
+      });
 
-      // Toast should not be shown for resume position
-      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(scrollToIndex).not.toHaveBeenCalled();
     });
 
     test('handles article change and resets state', async () => {
@@ -811,7 +775,6 @@ describe('useArticleScreen Hook', () => {
         ({ id }: { id: string }) =>
           useArticleScreen({
             id,
-            showToast: mockShowToast,
           }),
         { initialProps: { id: '1' } },
       );
@@ -836,7 +799,6 @@ describe('useArticleScreen Hook', () => {
       const { result } = await renderHook(() =>
         useArticleScreen({
           id: '1',
-          showToast: mockShowToast,
         }),
       );
 

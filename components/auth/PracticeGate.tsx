@@ -82,11 +82,8 @@ export function PracticeGate() {
             <Icon name="school-outline" color={colors.tint} size={LAYOUT.BUTTON.ICON_SIZE.HERO} />
           </KhatimMark>
         </View>
-        <ThemedText type="heading2" align="center" accessibilityRole="header">
+        <ThemedText type="heading2" align="center" accessibilityRole="header" style={styles.title}>
           {STRINGS.PRACTICE_GATE_TITLE}
-        </ThemedText>
-        <ThemedText align="center" colorName="secondaryText" style={styles.hint}>
-          {STRINGS.PRACTICE_GATE_HINT}
         </ThemedText>
         <AccountGateActions preview="practice" />
         <ThemedButton
@@ -115,7 +112,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: LAYOUT.SPACING.SMALL,
   },
-  hint: { marginBottom: LAYOUT.SPACING.LARGE },
+  title: { marginBottom: LAYOUT.SPACING.LARGE },
   actions: { gap: LAYOUT.SPACING.SMALL },
   actionsRow: { flexDirection: 'row' },
   actionInRow: { flex: 1 },

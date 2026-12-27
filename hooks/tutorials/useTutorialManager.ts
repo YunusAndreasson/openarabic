@@ -11,7 +11,6 @@ import {
   loadAllTutorialStates,
   markTutorialCompleted,
   observeTutorialCompletion,
-  resetAllTutorials as resetAllTutorialsStorage,
 } from '@/utils/tutorialStorage';
 
 interface TutorialManagerState {
@@ -112,27 +111,12 @@ export function useTutorialManager() {
     [userId],
   );
 
-  /**
-   * Reset all tutorials (clear all completion states)
-   * Used by "Show tutorials again" feature in Account settings
-   */
-  const resetAllTutorials = useCallback(async () => {
-    await resetAllTutorialsStorage(userId);
-
-    // Reset in-memory state. Emptying the map is what "none completed" means
-    // here — `shouldShowTutorial` reads `!completedTutorials[id]`, so an absent
-    // key and an explicit `false` are the same answer, and rebuilding a map of
-    // falses only to be read for falsiness was work with no reader.
-    setState(prev => ({ ...prev, completedTutorials: {} }));
-  }, [userId]);
-
   return useMemo(
     () => ({
       shouldShowTutorial,
       completeTutorial,
-      resetAllTutorials,
       isLoaded,
     }),
-    [shouldShowTutorial, completeTutorial, resetAllTutorials, isLoaded],
+    [shouldShowTutorial, completeTutorial, isLoaded],
   );
 }

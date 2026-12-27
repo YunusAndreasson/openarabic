@@ -197,16 +197,3 @@ export async function markChecklistCompleted(): Promise<void> {
     state.completedAt ? null : { ...state, completedAt: new Date().toISOString() },
   );
 }
-
-/**
- * Re-enable onboarding from Account → Reset tutorials. Writes a fresh
- * initialized state, deliberately bypassing the established-user heuristic —
- * an explicit reset means "show me this again".
- */
-export async function resetOnboarding(): Promise<void> {
-  const scope = captureAccountScope();
-  await enqueueMutation(async () => {
-    if (!isCurrentScope(scope)) return;
-    await writeState(createState({ initializedAt: new Date().toISOString() }), scope);
-  });
-}

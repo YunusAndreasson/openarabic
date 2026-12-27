@@ -45,6 +45,7 @@ import { useColors } from '@/hooks/theme/useColors';
 import type { Tables } from '@/types/database.types';
 import { ToastType } from '@/types/enums';
 import type { SentenceWord } from '@/types/vocabulary.types';
+import { mediumFeedback } from '@/utils/haptics';
 import { getArticleShareLink, sharePublicLink } from '@/utils/publicShare';
 import { readArticleOpenSource } from '@/utils/routeBuilders';
 
@@ -113,7 +114,6 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
     handleFlashListLoad,
   } = useArticleScreen({
     id,
-    showToast,
     disableAutoScroll,
     targetSentenceId,
     source,
@@ -225,7 +225,9 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
   // Long-press quick save also counts as discovering the word interaction
   const handleWordLongPressWithTutorial = useCallback(
     (word: SentenceWord) => {
-      if (guideSave && word.root_id && !selectedRootsRef.current.has(word.root_id))
+      if (guideSave && word.root_id && !selectedRootsRef.current.has(word.root_id)) {
+        // The hold is felt here as it is once signed in (handleWordLongPress).
+        mediumFeedback();
         saveArticleWord(
           word,
           'long_press',
@@ -233,7 +235,7 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
           sentenceWordsMap.get(word.sentence_id),
           article?.author.name,
         );
-      else void handleWordLongPress(word);
+      } else void handleWordLongPress(word);
 
       handleWordTried();
     },

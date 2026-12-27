@@ -111,10 +111,7 @@ export function PracticeDepthBreakdown({ studyWords }: { studyWords: StudyWord[]
           the signifier has to distinguish them. */}
       <MetricCardGrid metrics={metrics} style={styles.metricsRow} />
 
-      <BandBreakdown
-        bands={rows}
-        explainer={totalReviews > 0 ? STRINGS.DEPTH_EXPLAINER : STRINGS.DEPTH_EMPTY}
-      />
+      <BandBreakdown bands={rows} emptyText={totalReviews > 0 ? undefined : STRINGS.DEPTH_EMPTY} />
     </>
   );
 }

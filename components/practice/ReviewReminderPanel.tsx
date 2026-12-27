@@ -55,6 +55,7 @@ export function ReviewReminderPanel({
     <ThemedButton
       title={STRINGS.CONTINUE_READING}
       variant={state === 'off' || state === 'on' ? 'filled' : 'ghost'}
+      hapticType="none"
       onPress={exit}
     />
   ) : null;
@@ -96,13 +97,11 @@ export function ReviewReminderPanel({
             <ThemedText colorName="secondaryText">{STRINGS.NEXT_REMINDER}</ThemedText>
             <ThemedText type="bodyBold">{nextTime(next)}</ThemedText>
           </View>
-        ) : state === 'off' ? null : (
+        ) : state === 'off' || (state === 'recovery' && settingsAction) ? null : (
           <ThemedText colorName="secondaryText">
-            {state === 'recovery' && settingsAction
-              ? STRINGS.REMINDER_SETTINGS_COPY
-              : state === 'error'
-                ? STRINGS.REVIEW_REMINDERS_RETRY
-                : reminderCopy(formatTimeOfDay(preferredTime))}
+            {state === 'error'
+              ? STRINGS.REVIEW_REMINDERS_RETRY
+              : reminderCopy(formatTimeOfDay(preferredTime))}
           </ThemedText>
         )}
         {state !== 'on' && state !== 'off' && (

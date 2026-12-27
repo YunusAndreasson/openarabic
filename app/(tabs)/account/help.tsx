@@ -15,7 +15,7 @@ import { type FAQCategoryData, type FAQItem } from '@/constants/faq';
 import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
-import { useFAQSearch, useResetTutorials } from '@/hooks/account';
+import { useFAQSearch } from '@/hooks/account';
 import { useColors } from '@/hooks/theme/useColors';
 import { parseTextWithEmails } from '@/utils/textUtils';
 
@@ -139,8 +139,6 @@ const HelpScreen = () => {
     router.push(ROUTE_PATHS.ACCOUNT_FEEDBACK);
   }, []);
 
-  const handleResetTutorials = useResetTutorials();
-
   const showEmptyState = !hasResults && Boolean(searchQuery.trim());
 
   return (
@@ -192,32 +190,16 @@ const HelpScreen = () => {
               />
             ))}
 
-            {/* Still Need Help? Footer */}
-            <BaseCard style={styles.helpFooter}>
-              <View style={styles.helpFooterContent}>
-                <ThemedText type="bodyBold" style={styles.helpFooterTitle}>
-                  {STRINGS.HELP_STILL_NEED_HELP_TITLE}
-                </ThemedText>
-                <ThemedText
-                  type="body"
-                  colorName="textTertiary"
-                  style={styles.helpFooterDescription}
-                >
-                  {STRINGS.HELP_STILL_NEED_HELP_DESCRIPTION}
-                </ThemedText>
-                <ThemedButton
-                  title={STRINGS.CONTACT_SUPPORT}
-                  onPress={handleContactSupport}
-                  fullWidth
-                />
-                <ThemedButton
-                  title={STRINGS.RESET_TUTORIALS}
-                  variant="tonal"
-                  onPress={handleResetTutorials}
-                  fullWidth
-                />
-              </View>
-            </BaseCard>
+            <View style={styles.contact}>
+              <ThemedButton
+                title={STRINGS.CONTACT_SUPPORT}
+                onPress={handleContactSupport}
+                fullWidth
+              />
+              <ThemedText type="caption" align="center">
+                {STRINGS.CONTACT_RESPONSE_TIME}
+              </ThemedText>
+            </View>
           </>
         )}
       </ThemedView>
@@ -279,21 +261,9 @@ const styles = StyleSheet.create({
   paragraphSpacing: {
     marginTop: LAYOUT.SPACING.MEDIUM,
   },
-  // Still Need Help? footer styles
-  helpFooter: {
+  contact: {
     marginTop: LAYOUT.SPACING.XLARGE,
-    paddingHorizontal: LAYOUT.SPACING.LARGE,
-    paddingVertical: LAYOUT.SPACING.LARGE,
-  },
-  helpFooterContent: {
-    gap: LAYOUT.SPACING.MEDIUM,
-    alignItems: 'center',
-  },
-  helpFooterTitle: {
-    textAlign: 'center',
-  },
-  helpFooterDescription: {
-    textAlign: 'center',
+    gap: LAYOUT.SPACING.SMALL,
   },
 });
 

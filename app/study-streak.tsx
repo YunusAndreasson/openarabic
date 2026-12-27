@@ -25,10 +25,7 @@ export default function StudyStreakScreen(): JSX.Element {
         errorMessage={STRINGS.FAILED_TO_LOAD_STREAK}
         emptyMessage={STRINGS.STUDY_STREAK_EMPTY_STATE}
       >
-        {/* A definition, the same with or without a live run — what every other
-            practice sheet's subtitle is. It used to coach ("Keep the momentum
-            going" / "Start your practice habit"). */}
-        <BottomSheetHeader title={STRINGS.STREAK_LABEL} subtitle={STRINGS.STUDY_STREAK_SUBTITLE} />
+        <BottomSheetHeader title={STRINGS.STREAK_LABEL} />
 
         {streakHistory?.metrics && (
           <View style={styles.streakMetricsContainer}>

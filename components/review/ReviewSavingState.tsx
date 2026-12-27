@@ -28,14 +28,18 @@ export function ReviewSavingState({ failed, onDone }: { failed: boolean; onDone:
   if (!failed && !slow) return <SessionEnd />;
   return (
     <Animated.View entering={ENTERING} style={styles.fill}>
-      <SessionEnd action={<ThemedButton title={STRINGS.DONE} onPress={onDone} fullWidth />}>
+      <SessionEnd
+        action={<ThemedButton title={STRINGS.DONE} hapticType="none" onPress={onDone} fullWidth />}
+      >
         <View style={styles.message}>
           <ThemedText align="center" type="heading2">
             {failed ? STRINGS.REVIEW_UNSAVED : STRINGS.REVIEW_SAVING}
           </ThemedText>
-          <ThemedText align="center" colorName="secondaryText">
-            {failed ? STRINGS.REVIEW_UNSAVED_DETAIL : STRINGS.REVIEW_SAVING_DETAIL}
-          </ThemedText>
+          {failed && (
+            <ThemedText align="center" colorName="secondaryText">
+              {STRINGS.REVIEW_UNSAVED_DETAIL}
+            </ThemedText>
+          )}
         </View>
       </SessionEnd>
     </Animated.View>
