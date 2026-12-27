@@ -8,7 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { ErrorState, LoadingState } from '@/components/common';
+import { ErrorState } from '@/components/common';
 import { CenteredTabState } from '@/components/common/CenteredTabState';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
@@ -26,8 +26,6 @@ interface ArticleListProps {
   contentContainerStyle?: ViewStyle;
   progressViewOffset?: number;
   isRefreshing?: boolean;
-  /** The catalogue has not arrived yet: the feed is replaced by a loader. */
-  isLoading?: boolean;
   /** The catalogue failed and nothing is cached: the feed is replaced by a retry. */
   isError?: boolean;
   onRetry?: () => void;
@@ -40,14 +38,11 @@ interface ArticleListProps {
 }
 
 /**
- * ArticleList component that renders featured articles and filter sections.
- * Uses ScrollView since there are no list items — all content is in the header.
- * Each horizontal section (featured, continue reading, discovery) renders its own
- * inner ScrollView; we don't need FlashList here.
+ * The feed. A ScrollView, since there are no list items: every section is in the
+ * header, and each horizontal one brings its own scroll view.
  *
- * The loading and error states render INSIDE the scroll view rather than in
- * its place, so pull-to-refresh keeps working on a tab that has nothing else
- * to show.
+ * The error state renders INSIDE the scroll view rather than in its place, so
+ * pull-to-refresh keeps working on a tab that has nothing else to show.
  */
 export function ArticleList({
   onRefresh,
@@ -55,7 +50,6 @@ export function ArticleList({
   contentContainerStyle,
   progressViewOffset = LAYOUT.SPACING.XLARGE,
   isRefreshing = false,
-  isLoading = false,
   isError = false,
   onRetry,
   onScroll,
@@ -80,14 +74,10 @@ export function ArticleList({
     />
   );
 
-  if (isLoading || isError) {
+  if (isError) {
     return (
       <CenteredTabState testID="explore-feed" refreshControl={refreshControl}>
-        {isLoading ? (
-          <LoadingState />
-        ) : (
-          <ErrorState message={STRINGS.FAILED_TO_LOAD_ARTICLES} onRetry={onRetry} />
-        )}
+        <ErrorState message={STRINGS.FAILED_TO_LOAD_ARTICLES} onRetry={onRetry} />
       </CenteredTabState>
     );
   }

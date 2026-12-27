@@ -3,22 +3,29 @@ import { FlashList } from '@shopify/flash-list';
 import { memo, type ReactElement, type RefObject } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LoadingState } from '@/components/common/LoadingState';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { HeaderScrim } from '@/components/article/HeaderScrim';
-import { ParallaxHeader } from '@/components/article/ParallaxHeader';
+import { ReaderCover } from '@/components/article/ReaderCover';
 import { RelatedArticlesSection } from '@/components/article/RelatedArticlesSection';
 import { SCROLL_EVENT_THROTTLE, TIMING_CONFIG, fadeInStyle } from '@/constants/animation';
 import { LAYOUT, READING_COLUMN_WIDTH, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
+import { useCoverArrival } from '@/hooks/articles/useCoverArrival';
 import { useArticleScrollHandler } from '@/hooks/articles/useArticleScrollHandler';
 import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
 import type { Article } from '@/types/articles.types';
 import type { Tables } from '@/types/database.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
-import { calculateHeaderHeight } from '@/utils/gradientUtils';
+import { readerCoverLayout } from '@/utils/readerCover';
 import { STRINGS } from '@/constants/strings';
 import { getArticleMetadata } from '@/utils/stringUtils';
 import { fillTemplate } from '@/utils/fillTemplate';
@@ -29,6 +36,9 @@ const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<Tables<'art
 // Mount fade-in — CSS @keyframes, module-level so no per-render allocation
 const MOUNT_FADE_IN_STYLE = fadeInStyle(TIMING_CONFIG.FAST.duration, 'forwards');
 
+/** How far along its way the photograph is when the words start to show. */
+const WORDS_FOLLOW_AT = 0.95;
+
 // Comfortable reading space constant
 const COMFORTABLE_READING_SPACE = MIN_TOUCH_TARGET.MEDIUM;
 
@@ -38,13 +48,6 @@ const VIEWABILITY_CONFIG = {
   minimumViewTime: 0, // Immediate updates for accurate scrubber tracking
   waitForInteraction: false, // Update during scroll for real-time sync
 };
-
-/**
- * How much the title block overlaps the parallax hero gradient at the bottom.
- * Tuned so the title sits inside the gradient fade-out (not under the bright
- * image area), giving a magazine-style hero / title relationship.
- */
-const TITLE_HERO_OVERLAP = LAYOUT.SPACING.XXLARGE;
 
 // Static styles for better performance
 const styles = StyleSheet.create({
@@ -60,7 +63,7 @@ const styles = StyleSheet.create({
   },
   intro: {
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    marginTop: -TITLE_HERO_OVERLAP,
+    paddingTop: LAYOUT.SPACING.LARGE,
     gap: LAYOUT.SPACING.SMALL,
     // The first sentence brings the rest of the gap with it.
     paddingBottom: LAYOUT.SPACING.SMALL,
@@ -78,6 +81,9 @@ const sentenceKeyExtractor = (item: Tables<'article_sentences'>) => item.id.toSt
 
 interface ArticleContentProps {
   article: Article;
+  /** Where its cover was tapped (`writeCoverFrame`), to open from there */
+  coverFrom: string | undefined;
+  /** Empty while they are on their way */
   sortedSentences: Tables<'article_sentences'>[];
   renderSentenceItem: ({
     item,
@@ -98,6 +104,7 @@ interface ArticleContentProps {
 
 const ArticleContentInternal = function ArticleContent({
   article,
+  coverFrom,
   sortedSentences,
   renderSentenceItem,
   handleScroll,
@@ -114,10 +121,17 @@ const ArticleContentInternal = function ArticleContent({
   // React Compiler auto-memoizes
   const { width: windowWidth, crowded } = useTextLayout();
   const { height: windowHeight } = useWindowDimensions();
-  const headerHeight = calculateHeaderHeight(insets.top, windowWidth);
+  const cover = readerCoverLayout(insets.top, windowWidth);
 
   // High-performance scroll handler - runs on UI thread (no cross-thread calls)
   const { scrollY, onScrollAnimated } = useArticleScrollHandler();
+
+  // The photograph travels from where it was tapped, and the words follow it in.
+  const coverArrival = useCoverArrival(coverFrom);
+  const { from, arrival } = coverArrival;
+  const wordsStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(arrival.get(), [WORDS_FOLLOW_AT, 1], [0, 1], Extrapolation.CLAMP),
+  }));
 
   const headerComponent = (
     <View style={styles.intro}>
@@ -140,7 +154,7 @@ const ArticleContentInternal = function ArticleContent({
         )}
       </View>
       {article.summary && (
-        <ThemedText type="summary" style={styles.summary}>
+        <ThemedText colorName="secondaryText" style={styles.summary}>
           {article.summary}
         </ThemedText>
       )}
@@ -161,7 +175,7 @@ const ArticleContentInternal = function ArticleContent({
 
   // React Compiler auto-memoizes
   const contentContainerStyle = {
-    paddingTop: headerHeight,
+    paddingTop: cover.bottom,
     paddingHorizontal: Math.max(0, (windowWidth - READING_COLUMN_WIDTH) / 2),
     paddingBottom: insets.bottom + miniPlayerClearance + COMFORTABLE_READING_SPACE,
   };
@@ -171,53 +185,56 @@ const ArticleContentInternal = function ArticleContent({
 
   return (
     <View style={styles.content}>
-      <Animated.View style={[styles.flexOne, !reducedMotion && MOUNT_FADE_IN_STYLE]}>
-        {sortedSentences.length > 0 ? (
-          <View style={listContainerStyle}>
-            {/* Sticky parallax hero, behind the list it scrolls under */}
-            <ParallaxHeader article={article} colors={colors} scrollY={scrollY} />
-            <AnimatedFlashList
-              ref={scrollViewRef}
-              data={sortedSentences}
-              renderItem={renderSentenceItem}
-              keyExtractor={sentenceKeyExtractor}
-              // A sentence's canvas is blank until its first frame, so draw it
-              // a screen before it is read.
-              drawDistance={windowHeight}
-              contentContainerStyle={contentContainerStyle}
-              ListHeaderComponent={headerComponent}
-              ListFooterComponent={footerComponent}
-              onScroll={onScrollAnimated}
-              // Closes the tooltip once per drag, not on every scroll event
-              onScrollBeginDrag={handleScroll}
-              onViewableItemsChanged={handleViewableItemsChanged}
-              // A slow drag ends without momentum
-              onScrollEndDrag={handleScrollEnd}
-              onMomentumScrollEnd={handleScrollEnd}
-              viewabilityConfig={VIEWABILITY_CONFIG}
-              scrollEventThrottle={SCROLL_EVENT_THROTTLE}
-              showsVerticalScrollIndicator={true}
-              alwaysBounceVertical={true}
-              bounces={true}
-              overScrollMode="always"
-              extraData={selectedRootIds}
-              onLoad={onFlashListLoad}
-            />
-          </View>
-        ) : null}
+      <Animated.View style={[styles.flexOne, !reducedMotion && !from && MOUNT_FADE_IN_STYLE]}>
+        <View style={listContainerStyle}>
+          {/* Behind the list, whose own page slides over it */}
+          <ReaderCover
+            imageUrl={article.image_url}
+            colors={colors}
+            layout={cover}
+            scrollY={scrollY}
+            coverArrival={coverArrival}
+          />
+          <Animated.View style={[styles.flexOne, wordsStyle]}>
+            {sortedSentences.length > 0 ? (
+              <AnimatedFlashList
+                ref={scrollViewRef}
+                data={sortedSentences}
+                renderItem={renderSentenceItem}
+                keyExtractor={sentenceKeyExtractor}
+                // A sentence's canvas is blank until its first frame, so draw it
+                // a screen before it is read.
+                drawDistance={windowHeight}
+                contentContainerStyle={contentContainerStyle}
+                ListHeaderComponent={headerComponent}
+                ListFooterComponent={footerComponent}
+                onScroll={onScrollAnimated}
+                // Closes the tooltip once per drag, not on every scroll event
+                onScrollBeginDrag={handleScroll}
+                onViewableItemsChanged={handleViewableItemsChanged}
+                // A slow drag ends without momentum
+                onScrollEndDrag={handleScrollEnd}
+                onMomentumScrollEnd={handleScrollEnd}
+                viewabilityConfig={VIEWABILITY_CONFIG}
+                scrollEventThrottle={SCROLL_EVENT_THROTTLE}
+                showsVerticalScrollIndicator={true}
+                alwaysBounceVertical={true}
+                bounces={true}
+                overScrollMode="always"
+                extraData={selectedRootIds}
+                onLoad={onFlashListLoad}
+              />
+            ) : (
+              <View style={[styles.flexOne, contentContainerStyle]}>
+                {headerComponent}
+                <LoadingState />
+              </View>
+            )}
+          </Animated.View>
+        </View>
       </Animated.View>
 
-      {/* Persistent backdrop for the status bar + button row — ParallaxHeader's
-          own gradient fades to opacity 0 once content scrolls past the hero
-          (by design), so without this, body text scrolls directly under the
-          status bar and buttons with no scrim for the rest of the article. */}
-      {sortedSentences.length > 0 && (
-        <HeaderScrim
-          colors={colors}
-          scrollY={scrollY}
-          headerHeight={headerHeight - TITLE_HERO_OVERLAP}
-        />
-      )}
+      <HeaderScrim colors={colors} scrollY={scrollY} pageTop={cover.bottom} />
 
       {/* The floating controls this scrim sits under are drawn by
           the reader screen (app/article/[id].tsx), above this whole view. */}

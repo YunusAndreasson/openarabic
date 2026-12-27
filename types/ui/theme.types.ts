@@ -43,7 +43,6 @@ export interface ThemeColors {
   modalIndicator: string;
 
   backdropOverlay: string;
-  gradientOverlay: string;
 
   navigationRipple: string;
 

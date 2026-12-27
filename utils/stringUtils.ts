@@ -54,10 +54,17 @@ const SENTENCES_PER_MINUTE = 4;
  * calculateReadingTime(60) // "15 min"
  */
 export function calculateReadingTime(sentenceCount: number): string {
-  // Rounded up (better to overestimate than underestimate), and at least one
-  // minute for readability on small cards — any positive count already is.
-  const minutes = sentenceCount <= 0 ? 1 : Math.ceil(sentenceCount / SENTENCES_PER_MINUTE);
-  return fillTemplate(STRINGS.READING_TIME_MINUTES, { minutes });
+  return fillTemplate(STRINGS.READING_TIME_MINUTES, { minutes: readingMinutes(sentenceCount) });
+}
+
+/** Rounded up (better to overestimate than underestimate), and at least one minute. */
+const readingMinutes = (sentenceCount: number) =>
+  Math.max(1, Math.ceil(sentenceCount / SENTENCES_PER_MINUTE));
+
+/** What is left of a half-read text, e.g. "2 min left". `progress` is 0-100. */
+export function formatReadingTimeLeft(sentenceCount: number, progress: number): string {
+  const left = Math.round(sentenceCount * (1 - progress / 100));
+  return fillTemplate(STRINGS.READING_TIME_LEFT, { minutes: readingMinutes(left) });
 }
 
 /**

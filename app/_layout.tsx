@@ -92,6 +92,7 @@ import {
   sentryReportingOptions,
 } from '@/utils/errorHandling';
 import { registerMutationDefaults } from '@/utils/mutationDefaults';
+import type { ThemeColors } from '@/types/ui/theme.types';
 import { createNavigationOptions, createSheetOptions, renderCloseButton } from '@/utils/navigation';
 import {
   flushPersistedQueryCache,
@@ -108,6 +109,45 @@ import { retryWhileOnline } from '@/utils/queryRetry';
 export const unstable_settings = { anchor: '(tabs)' };
 
 const FADE_ROUTE_OPTIONS = { animation: 'fade' } as const;
+const hasCoverFrom = (params: object | undefined) =>
+  !!params && 'coverFrom' in params && typeof params.coverFrom === 'string';
+const readerOptions =
+  (colors: ThemeColors) =>
+  ({ route }: { route: { params?: object } }) =>
+    createNavigationOptions(colors, {
+      headerShown: false,
+      // Tapped on its cover, the reader fades in over the page and
+      // the photograph moves from one to the other by itself.
+      ...(hasCoverFrom(route.params) && FADE_ROUTE_OPTIONS),
+      /*
+       * Full screen, not the app's usual pageSheet — the reader
+       * is the one modal that hosts a bottom sheet.
+       *
+       * iOS drives a pageSheet's interactive dismissal from any
+       * scroll view inside it, so dragging the word card down
+       * dragged the article with it. `gestureEnabled: false`
+       * does NOT fix that: on `presentation: 'modal'` it blocks
+       * only the final dismissal and leaves the modal tracking
+       * the finger and springing back
+       * (software-mansion/react-native-screens#1410, open since
+       * 2022). That matches the report exactly — "both pull down
+       * like the finger is pulling both".
+       *
+       * `fullScreenModal` is `UIModalPresentationFullScreen`,
+       * which has no dismissal gesture to conflict with. The
+       * conflict cannot be suppressed on a pageSheet, so the
+       * reader stops being one.
+       *
+       * Costs the swipe-down exit and the inset card look;
+       * `CloseButton` and the Android back gesture are
+       * unaffected, and Android falls back to `modal` anyway.
+       * `gestureEnabled` stays false to state the intent if the
+       * presentation is ever changed back.
+       */
+      presentation: 'fullScreenModal',
+      gestureEnabled: false,
+    });
+
 // A page of its own on both platforms. As a full-height form sheet, Android
 // cleared the status bar twice: once for the sheet, once for the header in it.
 const AUTH_ROUTE_OPTIONS: NativeStackNavigationOptions = {
@@ -614,39 +654,7 @@ function AppContent() {
               >
                 <Stack.Screen name="first-page" />
                 <Stack.Screen name="(tabs)" options={FADE_ROUTE_OPTIONS} />
-                <Stack.Screen
-                  name="article/[id]"
-                  options={createNavigationOptions(colors, {
-                    headerShown: false,
-                    /*
-                     * Full screen, not the app's usual pageSheet — the reader
-                     * is the one modal that hosts a bottom sheet.
-                     *
-                     * iOS drives a pageSheet's interactive dismissal from any
-                     * scroll view inside it, so dragging the word card down
-                     * dragged the article with it. `gestureEnabled: false`
-                     * does NOT fix that: on `presentation: 'modal'` it blocks
-                     * only the final dismissal and leaves the modal tracking
-                     * the finger and springing back
-                     * (software-mansion/react-native-screens#1410, open since
-                     * 2022). That matches the report exactly — "both pull down
-                     * like the finger is pulling both".
-                     *
-                     * `fullScreenModal` is `UIModalPresentationFullScreen`,
-                     * which has no dismissal gesture to conflict with. The
-                     * conflict cannot be suppressed on a pageSheet, so the
-                     * reader stops being one.
-                     *
-                     * Costs the swipe-down exit and the inset card look;
-                     * `CloseButton` and the Android back gesture are
-                     * unaffected, and Android falls back to `modal` anyway.
-                     * `gestureEnabled` stays false to state the intent if the
-                     * presentation is ever changed back.
-                     */
-                    presentation: 'fullScreenModal',
-                    gestureEnabled: false,
-                  })}
-                />
+                <Stack.Screen name="article/[id]" options={readerOptions(colors)} />
                 <Stack.Screen
                   name="dictionary"
                   options={createNavigationOptions(colors, {

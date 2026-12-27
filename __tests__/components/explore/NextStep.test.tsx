@@ -1,10 +1,4 @@
-/**
- * GetStartedChecklist — per-step routing and the derived progress label.
- *
- * Every row used to push the same starter article, so "Practice your first word"
- * would have dropped the user back into a text. The denominator used to be
- * hardcoded to 3 while the item list was computed.
- */
+/** NextStep: one thing a new learner has not tried, and where tapping it goes. */
 
 import { fireEvent, render } from '@testing-library/react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
@@ -42,11 +36,11 @@ jest.mock('@/utils/articleUtils', () => ({
   pickStarterArticle: () => ({ id: 7, title: 'A Starter Text' }),
 }));
 
-import { GetStartedChecklist } from '@/components/explore/GetStartedChecklist';
+import { NextStep } from '@/components/explore/NextStep';
 
 const ARTICLES = [{ id: 7, title: 'A Starter Text' }] as unknown as Article[];
 
-type ChecklistProp = React.ComponentProps<typeof GetStartedChecklist>['checklist'];
+type ChecklistProp = React.ComponentProps<typeof NextStep>['checklist'];
 
 const buildChecklist = (overrides: Partial<ChecklistProp> = {}): ChecklistProp =>
   ({
@@ -66,23 +60,37 @@ const buildChecklist = (overrides: Partial<ChecklistProp> = {}): ChecklistProp =
     ...overrides,
   }) as ChecklistProp;
 
-describe('GetStartedChecklist', () => {
+describe('NextStep', () => {
   beforeEach(() => {
     mockPush.mockReset();
     mockNavigate.mockReset();
   });
 
-  it('derives the progress denominator from the item list', async () => {
-    const { getByText } = await render(
-      <GetStartedChecklist articlesData={ARTICLES} checklist={buildChecklist({ doneCount: 1 })} />,
+  const doneBefore = (step: OnboardingStep) => {
+    const { items } = buildChecklist();
+    const index = items.findIndex(item => item.step === step);
+    return items.map((item, at) => ({ ...item, done: at < index }));
+  };
+
+  it('shows the first thing not done yet, and nothing else', async () => {
+    const { getByText, queryByText } = await render(
+      <NextStep
+        articlesData={ARTICLES}
+        checklist={buildChecklist({ doneCount: 1, items: doneBefore(OnboardingStep.SAVE_WORD) })}
+      />,
     );
 
-    expect(getByText('1 of 4')).toBeTruthy();
+    expect(getByText('Save a word to practice')).toBeTruthy();
+    expect(queryByText('Read your first text')).toBeNull();
+    expect(queryByText('Listen to bilingual audio')).toBeNull();
   });
 
-  it('sends the practice row to the Practice tab, not into an article', async () => {
+  it('sends practice to the Practice tab, not into a text', async () => {
     const { getByText } = await render(
-      <GetStartedChecklist articlesData={ARTICLES} checklist={buildChecklist()} />,
+      <NextStep
+        articlesData={ARTICLES}
+        checklist={buildChecklist({ items: doneBefore(OnboardingStep.PRACTICE_WORD) })}
+      />,
     );
 
     await fireEvent.press(getByText('Practice your first word'));
@@ -91,9 +99,9 @@ describe('GetStartedChecklist', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('sends the reading rows into the starter article', async () => {
+  it('sends the reading step into the starter text', async () => {
     const { getByText } = await render(
-      <GetStartedChecklist articlesData={ARTICLES} checklist={buildChecklist()} />,
+      <NextStep articlesData={ARTICLES} checklist={buildChecklist()} />,
     );
 
     await fireEvent.press(getByText('Read your first text'));
@@ -104,29 +112,35 @@ describe('GetStartedChecklist', () => {
     );
   });
 
+  it('stays up with the last step ticked once all are done, and does not open anything', async () => {
+    const items = buildChecklist().items.map(item => ({ ...item, done: true }));
+    const { getByText, queryByLabelText } = await render(
+      <NextStep articlesData={ARTICLES} checklist={buildChecklist({ items, allDone: true })} />,
+    );
+
+    await fireEvent.press(getByText('Practice your first word'));
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(queryByLabelText(STRINGS.CHECKLIST_DISMISS_A11Y)).toBeNull();
+  });
+
   it('reports itself shown once it is on screen', async () => {
     const trackShown = jest.fn();
     const hidden = buildChecklist({ doneCount: 2, trackShown, isChecklistVisible: false });
-    const { rerender } = await render(
-      <GetStartedChecklist articlesData={ARTICLES} checklist={hidden} />,
-    );
+    const { rerender } = await render(<NextStep articlesData={ARTICLES} checklist={hidden} />);
 
     expect(trackShown).not.toHaveBeenCalled();
 
     await rerender(
-      <GetStartedChecklist
-        articlesData={ARTICLES}
-        checklist={{ ...hidden, isChecklistVisible: true }}
-      />,
+      <NextStep articlesData={ARTICLES} checklist={{ ...hidden, isChecklistVisible: true }} />,
     );
 
     expect(trackShown).toHaveBeenCalledWith(2);
   });
 
-  it('puts the card away from the close glyph in its header, without opening anything', async () => {
+  it('is put away with its close glyph, without opening anything', async () => {
     const dismiss = jest.fn();
     const { getByLabelText } = await render(
-      <GetStartedChecklist articlesData={ARTICLES} checklist={buildChecklist({ dismiss })} />,
+      <NextStep articlesData={ARTICLES} checklist={buildChecklist({ dismiss })} />,
     );
 
     await fireEvent.press(getByLabelText(STRINGS.CHECKLIST_DISMISS_A11Y));
@@ -138,12 +152,12 @@ describe('GetStartedChecklist', () => {
 
   it('renders nothing once the checklist has been completed', async () => {
     const { queryByText } = await render(
-      <GetStartedChecklist
+      <NextStep
         articlesData={ARTICLES}
         checklist={buildChecklist({ isChecklistVisible: false })}
       />,
     );
 
-    expect(queryByText('Get started')).toBeNull();
+    expect(queryByText('Read your first text')).toBeNull();
   });
 });

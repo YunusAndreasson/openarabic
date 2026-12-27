@@ -14,12 +14,21 @@ import { describe, expect, jest, test } from '@jest/globals';
 import {
   formatSecondsToClock,
   formatTimeOfDay,
+  localDayNumber,
   parseSupabaseTimestamp,
   safePercent,
   todayAt,
 } from '@/utils/dateTimeUtils';
 
 describe('dateTimeUtils', () => {
+  test('the day number holds from midnight to midnight and then goes up by one', () => {
+    const day = localDayNumber(new Date(2026, 11, 27, 0, 0).getTime());
+
+    expect(localDayNumber(new Date(2026, 11, 27, 23, 59).getTime())).toBe(day);
+    expect(localDayNumber(new Date(2026, 11, 28, 0, 0).getTime())).toBe(day + 1);
+    expect(localDayNumber(new Date(2026, 11, 26, 23, 59).getTime())).toBe(day - 1);
+  });
+
   test.each([
     [undefined, undefined, 12, 0],
     [0, 0, 0, 0],

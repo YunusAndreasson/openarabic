@@ -12,6 +12,7 @@
 import { describe, expect, test } from '@jest/globals';
 
 import {
+  formatReadingTimeLeft,
   capitalizeFirstLetter,
   cleanGloss,
   formatArticleMetadata,
@@ -174,5 +175,13 @@ describe('stringUtils', () => {
     test('should fall back to raw name for unknown authors', () => {
       expect(getAuthorDisplayName('Unknown Author')).toBe('Unknown Author');
     });
+  });
+});
+
+describe('formatReadingTimeLeft', () => {
+  test('counts what is left, never less than a minute', () => {
+    expect(formatReadingTimeLeft(60, 0)).toBe('15\u00A0min left');
+    expect(formatReadingTimeLeft(60, 50)).toBe('8\u00A0min left');
+    expect(formatReadingTimeLeft(60, 99)).toBe('1\u00A0min left');
   });
 });

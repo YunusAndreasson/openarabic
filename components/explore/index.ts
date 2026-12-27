@@ -1,14 +1,14 @@
 export { ArticleList } from './ArticleList';
 
+export { ArticleShelf } from './ArticleShelf';
 export { BrandFooter } from './BrandFooter';
-export { ContinueReadingSection } from './ContinueReadingSection';
 export { FilteredArticleView } from './FilteredArticleView';
 export { FilterSection } from './FilterSection';
-export { GetStartedChecklist } from './GetStartedChecklist';
+export { HalfReadSection } from './HalfReadSection';
 export { HardestWordsSection } from './HardestWordsSection';
-export { DiscoverySections } from './DiscoverySections';
+export { NextStep } from './NextStep';
+export { OpeningPlaceholder, OpeningSection } from './OpeningSection';
 export { SearchResultList } from './SearchResultList';
 
-export { HorizontalFeaturedSection } from './HorizontalFeaturedSection';
 export { StreakChart } from './StreakChart';
 export { StreakMetrics } from './StreakMetrics';

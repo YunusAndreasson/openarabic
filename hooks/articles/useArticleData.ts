@@ -1,4 +1,4 @@
-import { useQuery, type QueryObserverResult } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryObserverResult } from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
 import { useMemo } from 'react';
 
@@ -48,6 +48,8 @@ function prepareSentenceWords(
 
 interface ArticleDataResult {
   article: Article | undefined;
+  /** Its row in the catalogue: everything but the sentences, there before the fetch answers */
+  listedArticle: Article | undefined;
   /** Fetching an article there is nothing of yet, a retry after a failure included */
   isLoadingArticle: boolean;
   /** The fetch failed, nothing is cached, and the article may well exist: retryable */
@@ -84,6 +86,11 @@ export const useArticleData = (
     isFetching,
     refetch,
   } = useQuery(articleQueries.detail(articleId));
+
+  const queryClient = useQueryClient();
+  const listedArticle = queryClient
+    .getQueryData(articleQueries.all().queryKey)
+    ?.find(listed => listed.id === articleId);
 
   const isLoadingArticle = isLoading || (!article && isFetching);
   const isArticleMissing = !article && error instanceof ArticleNotFoundError;
@@ -145,6 +152,7 @@ export const useArticleData = (
 
   return {
     article,
+    listedArticle,
     isLoadingArticle,
     isArticleError,
     isArticleMissing,

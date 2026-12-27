@@ -69,6 +69,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     sentenceId?: string;
     wordId?: string;
     source?: string;
+    coverFrom?: string;
   }>();
   const disableAutoScroll = params.disableAutoScroll === 'true';
   const source = readArticleOpenSource(params.source);
@@ -90,6 +91,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     refetchArticle,
     hasValidArticleId,
     article,
+    listedArticle,
     sortedSentences,
     sentenceWordsMap,
     selectedWordIds,
@@ -118,6 +120,10 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     source,
     onFirstWordSaved: firstWordPriming.offer,
   });
+
+  // The photograph, title and summary are in the catalogue the learner came from,
+  // so the text opens on them at once and its sentences follow.
+  const shownArticle = article ?? (isLoadingArticle ? listedArticle : undefined);
 
   const completed = pendingSave?.phase === 'saved' || pendingSave?.phase === 'existing';
   const handledWordTarget = useRef<string | undefined>(undefined);
@@ -157,7 +163,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
 
   // In-article Listen control (podcast-style playback via the global MiniPlayer)
   const { isListeningToThisArticle, isListenLoading, handleToggleListen } = useArticleListen(
-    article?.id,
+    shownArticle?.id,
     // Hand over the already-loaded article so tapping Listen doesn't refetch it
     article,
   );
@@ -282,10 +288,11 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
 
   // Only create articleContentProps when article is defined to avoid TypeScript errors
   const articleContentProps = useMemo(() => {
-    if (!article) return null;
+    if (!shownArticle) return null;
 
     return {
-      article,
+      article: shownArticle,
+      coverFrom: params.coverFrom,
       sortedSentences,
       renderSentenceItem,
       handleScroll,
@@ -300,7 +307,8 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
       selectedRootIds: selectedWordIds,
     };
   }, [
-    article,
+    shownArticle,
+    params.coverFrom,
     sortedSentences,
     renderSentenceItem,
     handleScroll,
@@ -329,7 +337,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
   // The reader is a full-screen modal with its swipe-down exit turned off, so a
   // state without the close button had no way out on iOS: a slow fetch with
   // retries held the learner on a spinner until it gave up.
-  if (isLoadingArticle) {
+  if (isLoadingArticle && !shownArticle) {
     return (
       <View style={FLEX_ONE_STYLE}>
         <LoadingState />
@@ -351,7 +359,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
   }
 
   // Invalid links and confirmed missing articles have their own way back.
-  if (!article) {
+  if (!shownArticle) {
     return (
       <EmptyState
         icon="alert-circle-outline"
@@ -365,7 +373,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     );
   }
 
-  const shareLink = getArticleShareLink(article);
+  const shareLink = getArticleShareLink(shownArticle);
 
   return (
     // Any touch — a scroll, a word, a button, the word card — reopens the
@@ -438,7 +446,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
                   'sheet',
                   id,
                   sentenceWordsMap.get(word.sentence_id),
-                  article.author.name,
+                  shownArticle.author.name,
                 );
               }
         }

@@ -1,10 +1,6 @@
-import { Children, createContext, memo, useContext, useState, type ReactNode } from 'react';
+import { Children, memo, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import Animated, {
-  useAnimatedScrollHandler,
-  useSharedValue,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PictureGate } from '@/components/ui/PictureGate';
@@ -18,21 +14,6 @@ import { LAYOUT } from '@/constants/layout';
  */
 const RAIL_ITEM_SPACING = LAYOUT.SPACING.MEDIUM;
 
-/** Where one card sits on a rail that reports its scroll. */
-export interface RailSlot {
-  /** The rail's live scroll offset. */
-  offset: SharedValue<number>;
-  /** The offset at which this card is the resting one. */
-  start: number;
-  /** One card and the gap after it. */
-  interval: number;
-}
-
-const RailSlotContext = createContext<RailSlot | null>(null);
-
-/** This card's place on its rail, or null when the rail does not report one. */
-export const useRailSlot = () => useContext(RailSlotContext);
-
 interface SnapRailProps {
   /**
    * Width of one slot. Also half the snap interval, which is why it is a prop
@@ -41,8 +22,6 @@ interface SnapRailProps {
    * apart.
    */
   itemWidth: number;
-  /** Kept at the rail's offset on the UI thread, for cards that move with it. */
-  scrollOffset?: SharedValue<number>;
   /** The rail is nowhere near the screen: its pictures wait. */
   picturesHeld?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
@@ -52,8 +31,8 @@ interface SnapRailProps {
 /**
  * The app's one horizontal snap rail.
  *
- * Explore carries three of these — featured articles, the discovery rails, and
- * the hardest words — and until this existed they were three copies of the same
+ * Explore carries three of these — the half-read texts, the shelves, and the
+ * hardest words — and until this existed they were three copies of the same
  * eight lines. Two of them said so in a comment: "matches how `ArticleRail`
  * snaps, so the two rails on Explore behave identically". A comment asking two
  * copies to stay in step is the argument for one component, so here it is.
@@ -84,7 +63,6 @@ interface SnapRailProps {
  */
 const SnapRailComponent = ({
   itemWidth,
-  scrollOffset,
   picturesHeld = false,
   onLayout,
   children,
@@ -96,7 +74,6 @@ const SnapRailComponent = ({
   const interval = itemWidth + RAIL_ITEM_SPACING;
   const firstPictures = Math.ceil(width / interval) + 1;
   const handleScroll = useAnimatedScrollHandler(event => {
-    scrollOffset?.set(event.contentOffset.x);
     if (!movedOnUI.get() && event.contentOffset.x !== 0) {
       movedOnUI.set(true);
       scheduleOnRN(setHasMoved, true);
@@ -123,15 +100,7 @@ const SnapRailComponent = ({
         child === null || child === undefined ? null : (
           <View style={slotStyle}>
             <PictureGate value={!picturesHeld && (hasMoved || index < firstPictures)}>
-              {scrollOffset ? (
-                <RailSlotContext
-                  value={{ offset: scrollOffset, start: index * interval, interval }}
-                >
-                  {child}
-                </RailSlotContext>
-              ) : (
-                child
-              )}
+              {child}
             </PictureGate>
           </View>
         ),

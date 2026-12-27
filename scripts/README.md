@@ -14,6 +14,16 @@ node scripts/benchmark-coloring.mjs
 
 The words that must be coloured in one exact way are in `__tests__/fixtures/coloredWords.ts`.
 
+### `cover-depth.py`
+
+Makes the depth map the reader moves an article's cover through. Run it for a new cover, then upload the map to the `images` bucket as `depth/<name of the cover>.webp`. Without one the cover is shown flat.
+
+```bash
+uv run scripts/cover-depth.py covers/*.webp --out depth --model model.onnx
+```
+
+The script says where to get the model.
+
 ## Adding New Scripts
 
 When adding new scripts to this directory:

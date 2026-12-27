@@ -11,6 +11,7 @@ import {
   getPracticeWordRoute,
   getWordDetailRoute,
 } from '@/utils/routeBuilders';
+import { readCoverFrame } from '@/utils/coverFrame';
 
 describe('ROUTE_PATHS - /(tabs) prefix', () => {
   test('ensures tab routes include /(tabs) prefix', () => {
@@ -51,6 +52,16 @@ describe('route builders', () => {
     // A deep link has none; a value a newer build sent is not trusted either
     expect(readArticleOpenSource(undefined)).toBe('other');
     expect(readArticleOpenSource('something-new')).toBe('other');
+  });
+
+  test('the reader route carries where the cover was tapped, and the reader reads it back', () => {
+    const coverFrom = { x: 16, y: 540.25, width: 170.5, radius: 12 };
+    const { params } = getArticleRoute(articleId(5), { coverFrom });
+
+    expect(readCoverFrame(params.coverFrom)).toEqual({ ...coverFrom, y: 540.3 });
+    expect(readCoverFrame(undefined)).toBeNull();
+    expect(readCoverFrame('1,2,three,4')).toBeNull();
+    expect(readCoverFrame('1,2')).toBeNull();
   });
 
   test('a category name is encoded exactly once', () => {

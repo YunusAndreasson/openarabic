@@ -8,19 +8,21 @@ import { SectionLabel } from '@/components/common';
 import { useToast } from '@/components/providers';
 import {
   ArticleList,
-  ContinueReadingSection,
-  DiscoverySections,
+  ArticleShelf,
   FilterSection,
-  GetStartedChecklist,
+  HalfReadSection,
   HardestWordsSection,
-  HorizontalFeaturedSection,
+  NextStep,
+  OpeningPlaceholder,
+  OpeningSection,
 } from '@/components/explore';
 import { LAYOUT } from '@/constants/layout';
 import { articleQueries, readingProgressQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
+import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useExploreCatalog } from '@/hooks/explore/useExploreCatalog';
-import { useExploreRails, type DiscoveryRail } from '@/hooks/explore/useExploreRails';
+import { useExploreRails, type Shelf } from '@/hooks/explore/useExploreRails';
 import { useOnboardingChecklist } from '@/hooks/onboarding/useOnboardingChecklist';
 import { useOpenFirstText } from '@/hooks/onboarding/useOpenFirstText';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
@@ -32,7 +34,7 @@ import { mediumFeedback } from '@/utils/haptics';
 import { getCategoryFilterRoute } from '@/utils/routeBuilders';
 
 /** The shelves before their first turn to render. */
-const NO_SHELVES: DiscoveryRail[] = [];
+const NO_SHELVES: Shelf[] = [];
 
 /** The topics the texts are filed under, by name. The texts carry them, so the index needs no request of its own. */
 function topicsOf(articles: Article[]) {
@@ -80,10 +82,14 @@ export default function ExploreScreen(): JSX.Element {
   const checklist = useOnboardingChecklist(articlesData);
   useOpenFirstText(articlesData, checklist);
 
-  // Every article rail on the tab, chosen together so no text appears twice
-  const rails = useExploreRails(articlesData, refreshKey, checklist.isChecklistVisible);
+  // Every text on the tab, chosen together so none appears twice
+  const now = useFocusedLocalClock();
+  const { halfRead, opening, words, discovery } = useExploreRails(articlesData, refreshKey, now);
   // Below the first screen, so what is on it does not wait for thirty more cards.
-  const shelves = useDeferredValue(rails.discovery, NO_SHELVES);
+  const [firstShelf, ...otherShelves] = useDeferredValue(
+    words ? [words, ...discovery] : discovery,
+    NO_SHELVES,
+  );
 
   const topics = useMemo(() => topicsOf(articlesData), [articlesData]);
 
@@ -118,46 +124,6 @@ export default function ExploreScreen(): JSX.Element {
     router.push(getCategoryFilterRoute(id as CategoryId, name));
   }, []);
 
-  // Optimized header component - memoize individual sections
-  const headerSections = useMemo(() => {
-    const sections = [];
-
-    // First-run "Get started" checklist (renders null once completed/suppressed)
-    sections.push(
-      <GetStartedChecklist key="get-started" articlesData={articlesData} checklist={checklist} />,
-    );
-
-    // Continue reading, or Getting started — absent while the checklist is up
-    if (rails.lead) {
-      sections.push(<ContinueReadingSection key="continue-reading" rail={rails.lead} />);
-    }
-
-    // Featured articles (intelligent selection of unread articles)
-    sections.push(
-      <HorizontalFeaturedSection key="featured" articles={rails.featured} isFirst={!rails.lead} />,
-    );
-
-    // Categories section
-    sections.push(
-      <View key="categories-wrapper">
-        <SectionLabel title={STRINGS.SECTION_CATEGORIES} />
-        <FilterSection items={topics} onSelect={handleSelectTopic} />
-      </View>,
-    );
-
-    // The words the learner keeps forgetting. Between the topic grid and the
-    // discovery rails deliberately: the three article rails above stay
-    // contiguous, and this is the change of pace before the browse block
-    // resumes. Self-contained — it owns its own query, so it is not in the
-    // dependency list below and does not need to be.
-    sections.push(<HardestWordsSection key="hardest-words" />);
-
-    // Discovery sections (compact horizontal cards: beginner, short reads, long reads, advanced)
-    sections.push(<DiscoverySections key="discovery" rails={shelves} />);
-
-    return sections;
-  }, [articlesData, rails, shelves, topics, handleSelectTopic, checklist]);
-
   return (
     <ArticleList
       // No horizontal padding on the scroll container — each section owns the
@@ -167,10 +133,32 @@ export default function ExploreScreen(): JSX.Element {
       // UIKit reads this same scroll view itself. See `useTabBarAutoHide`.
       {...tabBarAutoHide}
       isRefreshing={isRefreshing}
-      isLoading={isCatalogLoading}
       isError={hasCatalogFailed}
       onRetry={() => void refetchCatalog()}
-      ListHeaderComponent={<>{headerSections}</>}
+      ListHeaderComponent={
+        isCatalogLoading ? (
+          <OpeningPlaceholder />
+        ) : (
+          <>
+            <HalfReadSection items={halfRead} />
+            <OpeningSection articles={opening} />
+            <NextStep articlesData={articlesData} checklist={checklist} />
+            {/* The page goes on in photographs, turns to words and the index, and
+                comes back to photographs. */}
+            {firstShelf && <ArticleShelf shelf={firstShelf} large />}
+            <HardestWordsSection />
+            {topics.length > 0 && (
+              <View>
+                <SectionLabel title={STRINGS.SECTION_CATEGORIES} />
+                <FilterSection items={topics} onSelect={handleSelectTopic} />
+              </View>
+            )}
+            {otherShelves.map(shelf => (
+              <ArticleShelf key={shelf.key} shelf={shelf} />
+            ))}
+          </>
+        )
+      }
       contentContainerStyle={{ paddingBottom: miniPlayerClearance }}
       progressViewOffset={LAYOUT.SPACING.XLARGE}
       onRefresh={handleRefreshRequest}

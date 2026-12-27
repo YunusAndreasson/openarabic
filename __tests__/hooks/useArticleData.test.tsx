@@ -217,6 +217,21 @@ describe('useArticleData', () => {
     expect(reopened.result.current.sentenceWordsMap.get(2)).toHaveLength(2);
   });
 
+  test('has the catalogue row while the text is still on its way', async () => {
+    const listed = { id: articleId(1), title: 'Patience' } as Article;
+    queryClient.setQueryData(articleQueries.all().queryKey, [listed]);
+    mockArticlesService.getArticleById.mockReturnValue(new Promise(() => {}));
+    mockBookmarkService.getReadingList.mockResolvedValue([]);
+    mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
+
+    const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+
+    expect(result.current.isLoadingArticle).toBe(true);
+    expect(result.current.article).toBeUndefined();
+    expect(result.current.listedArticle).toBe(listed);
+    expect(result.current.sortedSentences).toEqual([]);
+  });
+
   test('handles missing data gracefully with real React Query', async () => {
     // Mock services to return no data
     mockArticlesService.getArticleById.mockRejectedValue(new Error('Not found'));

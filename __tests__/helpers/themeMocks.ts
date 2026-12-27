@@ -54,7 +54,6 @@ export const createThemeColorsMock = (overrides: Partial<ThemeColors> = {}): The
   modalIndicator: '#D1D5DB',
 
   backdropOverlay: 'rgba(0,0,0,0.4)',
-  gradientOverlay: 'rgba(0,0,0,0.35)',
 
   navigationRipple: 'rgba(0,0,0,0.12)',
 

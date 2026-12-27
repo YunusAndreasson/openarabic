@@ -68,6 +68,7 @@ export function useArticleScreen({
   // Article data
   const {
     article,
+    listedArticle,
     isLoadingArticle,
     isArticleError,
     refetchArticle,
@@ -98,7 +99,7 @@ export function useArticleScreen({
   const { saved: isSavedForLater, toggle: handleToggleReadLater } = useReadLaterToggle(
     articleId,
     isInReadingList,
-    article ?? undefined,
+    article ?? listedArticle,
   );
   const { handleRootPress } = useStudyWordMutations(
     async () => {
@@ -379,6 +380,7 @@ export function useArticleScreen({
     // apart instead of rendering nothing for either.
     hasValidArticleId: articleId !== undefined,
     article,
+    listedArticle,
     sortedSentences,
     sentenceWordsMap,
     selectedWordIds,

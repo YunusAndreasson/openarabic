@@ -520,7 +520,6 @@ const lightColors: ThemeColors = {
   elevation3: elevation.light.level3,
 
   // Reading experience
-  gradientOverlay: basePalette.sage.lighter, // Base color for image/background gradients
 
   // Navigation
   navigationRipple: withAlpha(basePalette.tint.primary, opacity.strong),
@@ -604,7 +603,6 @@ const darkColors: ThemeColors = {
   // Reading experience
   // The page itself, as in the other themes. A black here darkened a cover past
   // the page it was fading into, and left a seam where the two met.
-  gradientOverlay: basePalette.night.page,
 
   // Navigation
   navigationRipple: withAlpha(basePalette.night.white, opacity.active),
@@ -687,7 +685,6 @@ const sepiaColors: ThemeColors = {
   elevation3: elevation.sepia.level3,
 
   // Reading experience
-  gradientOverlay: basePalette.autumn.paper.lighter, // Warm base for image/background gradients
 
   // Navigation
   navigationRipple: withAlpha(basePalette.autumn.accent.primary, opacity.strong),

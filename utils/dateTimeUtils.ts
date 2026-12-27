@@ -160,3 +160,9 @@ export function toLocalDateString(date: Date): string {
   const day = `${date.getDate()}`.padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+/** The learner's calendar day as a number that goes up by one at each local midnight. */
+export function localDayNumber(time: number): number {
+  const offset = new Date(time).getTimezoneOffset() * 60 * 1000;
+  return Math.floor((time - offset) / MILLISECONDS_PER_DAY);
+}

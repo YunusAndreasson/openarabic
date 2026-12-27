@@ -20,9 +20,9 @@ import {
   OptionCard,
   ProgressBar,
 } from '@/components/common';
-import { ArticleCardText, FEATURED_COVER_ASPECT } from '@/components/explore/ArticleCard';
 import { ArticleTileText } from '@/components/explore/ArticleTile';
 import { CoverCard } from '@/components/explore/CoverCard';
+import { LeadArticleText } from '@/components/explore/LeadArticle';
 import { PlaylistItemCard } from '@/components/playlist/PlaylistItemCard';
 import { PracticeStatCards } from '@/components/practice/PracticeStatCards';
 import { SearchInput } from '@/components/primitives/SearchInput';
@@ -41,7 +41,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Toast } from '@/components/ui/Toast';
 import { Theme } from '@/constants/colors';
-import { LAYOUT } from '@/constants/layout';
+import { COVER_ASPECT, LAYOUT } from '@/constants/layout';
 import { THEME_MODE_LABELS, THEME_OPTIONS } from '@/constants/themeOptions';
 import { useArabicFontSelector } from '@/hooks/account/useArabicFontSelector';
 import { useColors } from '@/hooks/theme/useColors';
@@ -57,6 +57,7 @@ import type { GrammarRole } from '@/types/ui/theme.types';
 import type { DueWordsForecast } from '@/utils/fsrsUtils';
 import { BIN_COUNT, getHorizonBinIndex, getWordsPerDot } from '@/utils/horizonBandPath';
 import { tallyBands } from '@/utils/list';
+import { getCategoryArabicName } from '@/utils/stringUtils';
 import {
   formatHorizon,
   getHorizonBand,
@@ -207,10 +208,11 @@ function Explore() {
         recyclingKey="preview-featured"
         onPress={noop}
       >
-        <ArticleCardText
+        <LeadArticleText
+          inset
           title={passage.title}
           metadataText={passage.author}
-          summary={passage.sentences[0]?.translation ?? passage.credit}
+          topic={getCategoryArabicName('ihsan')}
         />
       </CoverCard>
       <View style={styles.tile}>
@@ -491,11 +493,11 @@ function States() {
 
 const styles = StyleSheet.create({
   featured: {
-    aspectRatio: FEATURED_COVER_ASPECT,
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    aspectRatio: COVER_ASPECT,
+    borderRadius: LAYOUT.BORDER_RADIUS.CONTROL,
   },
   tile: { width: 156 },
-  tileCover: { aspectRatio: 4 / 3, borderRadius: LAYOUT.BORDER_RADIUS.CONTROL },
+  tileCover: { aspectRatio: COVER_ASPECT, borderRadius: LAYOUT.BORDER_RADIUS.CONTROL },
   screen: LAYOUT.COMMON_STYLES.CONTAINER,
   toolbar: {
     flexDirection: 'row',

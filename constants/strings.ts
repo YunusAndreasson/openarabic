@@ -373,15 +373,13 @@ export const STRINGS = {
   SLEEP_TIMER_MINUTES: '{minutes} minutes',
   // Welcome & onboarding
   WELCOME_TITLE: 'OpenArabic',
-  // Onboarding — Get started checklist on Explore
-  CHECKLIST_TITLE: 'Get started',
-  CHECKLIST_PROGRESS: '{done} of {total}',
+  // Onboarding: the next step, on Explore
   CHECKLIST_READ: 'Read your first text',
   CHECKLIST_SAVE: 'Save a word to practice',
   CHECKLIST_LISTEN: 'Listen to bilingual audio',
   CHECKLIST_PRACTICE: 'Practice your first word',
-  /** Names the checklist's close glyph; hiding it is permanent until tutorials are reset. */
-  CHECKLIST_DISMISS_A11Y: 'Hide the Get started checklist',
+  /** Names the row's close glyph; hiding it is permanent until tutorials are reset. */
+  CHECKLIST_DISMISS_A11Y: 'Hide the next steps',
   // Sign In screen
   SIGN_IN_TITLE: 'Sign in',
   AUTH_BACK_TO_OPTIONS: 'Back to account options',
@@ -417,8 +415,8 @@ export const STRINGS = {
   } as Record<string, string>,
   // Section headers for Explore tab
   SECTION_CATEGORIES: 'Topics',
-  SECTION_GETTING_STARTED: 'Getting started',
-  SECTION_FEATURED: 'Featured',
+  /** Texts that hold the words the learner is practising. */
+  SECTION_YOUR_WORDS: 'Your words in context',
   SECTION_LONG_READS: 'Deep dives',
   SECTION_BEGINNER_FRIENDLY: 'Beginner friendly',
   SECTION_SHORT_READS: 'Quick reads',
@@ -442,6 +440,8 @@ export const STRINGS = {
   CONTINUE_READING: 'Continue reading',
   /** An article's estimated reading time, in its metadata line. */
   READING_TIME_MINUTES: '{minutes}\u00A0min',
+  /** The same, for what is left of a half-read text. */
+  READING_TIME_LEFT: '{minutes}\u00A0min left',
   MORE_FROM_AUTHOR: 'More from {author}',
   MORE_FROM_CATEGORY: 'More in {category}',
   SOURCE_BOOK: 'Source: {book}',

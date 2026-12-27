@@ -44,8 +44,8 @@ export const TOPIC_GRID_MIN_COLUMN_WIDTH = BASE_UNIT * 72;
 /** One corner treatment for both native form sheets and Gorhom bottom sheets. */
 const SHEET_CORNER_RADIUS = BASE_UNIT * 6;
 
-// Golden ratio for aesthetically pleasing proportions (φ = 1.618)
-export const GOLDEN_RATIO = 1.618;
+/** The shape every cover is made in. A frame of this shape crops nothing. */
+export const COVER_ASPECT = 3 / 2;
 
 // Systematic spacing scale based on base unit
 const SPACING_SCALE = {

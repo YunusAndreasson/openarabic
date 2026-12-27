@@ -2,6 +2,7 @@ import type { Href } from 'expo-router';
 
 import { ROUTE_PATHS } from '@/constants/routes';
 import type { ArticleId, CategoryId, RootId } from '@/types/branded.types';
+import { writeCoverFrame, type CoverFrame } from '@/utils/coverFrame';
 
 /*
  * Href objects, not hand-built query strings. Expo Router fills the dynamic
@@ -53,11 +54,13 @@ interface ArticleRouteOptions {
   readonly wordId?: number;
   /** What opened the reader, for analytics only. */
   readonly source?: ArticleOpenSource;
+  /** The cover that was tapped: the reader opens from it. */
+  readonly coverFrom?: CoverFrame;
 }
 
 export const getArticleRoute = (
   id: ArticleId,
-  { disableAutoScroll, sentenceId, wordId, source }: ArticleRouteOptions = {},
+  { disableAutoScroll, sentenceId, wordId, source, coverFrom }: ArticleRouteOptions = {},
 ) =>
   ({
     pathname: ROUTE_PATHS.ARTICLE,
@@ -68,6 +71,7 @@ export const getArticleRoute = (
       sentenceId,
       ...(wordId !== undefined && { wordId }),
       source,
+      ...(coverFrom && { coverFrom: writeCoverFrame(coverFrom) }),
     },
   }) satisfies Href;
 

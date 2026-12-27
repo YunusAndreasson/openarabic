@@ -30,7 +30,7 @@ interface CachedMultipleSelection {
 }
 
 // Number of articles to return in the featured carousel
-export const MAX_FEATURED_ARTICLES = 10;
+const MAX_FEATURED_ARTICLES = 10;
 
 /**
  * Generic hook for multiple featured articles selection

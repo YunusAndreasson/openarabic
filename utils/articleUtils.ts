@@ -4,40 +4,6 @@ import type { RootId } from '@/types/branded.types';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { shuffleArray } from '@/utils/list';
 import { getArticleProgressPercentage, type ReadingProgressLookup } from '@/utils/progressUtils';
-import { generateStorageUrl } from '@/utils/storageUtils';
-
-/**
- * Common props extracted from an Article for use with ArticleCard component.
- * This eliminates repetitive prop mapping across multiple components.
- */
-export interface ArticleCardBaseProps {
-  imageUrl: string;
-  summary: string;
-  title: string;
-}
-
-/**
- * Builds the common props for ArticleCard from an Article object.
- * Eliminates duplicated prop mapping across FeaturedSection, HorizontalArticleSlider, etc.
- *
- * @param article - The article to extract props from
- * @returns Common props ready to spread into ArticleCard
- *
- * @example
- * ```tsx
- * <ArticleCard
- *   article={article}
- *   {...buildArticleCardProps(article)}
- * />
- * ```
- */
-export function buildArticleCardProps(article: Article): ArticleCardBaseProps {
-  return {
-    imageUrl: generateStorageUrl('images', article.image_url),
-    summary: String(article.summary),
-    title: article.title,
-  };
-}
 
 /**
  * Keep the first article for each non-empty image URL. Articles without an
@@ -141,8 +107,8 @@ function buildProgressCache(
  * 3. any unread article, shortest first
  * 4. all articles, least progress first
  *
- * Used by the Getting Started rail, the welcome intro CTA, and the
- * Get Started checklist so they always have somewhere to send the user.
+ * Used by the first launch and by the next step on Explore, so they always have
+ * somewhere to send the learner.
  */
 export function pickStarterArticles(
   articles: Article[],

@@ -19,6 +19,8 @@ export function EnhancedImage({
   transition = 200,
   recyclingKey,
   priority = 'normal',
+  blurRadius,
+  onLoad,
 }: EnhancedImageProps) {
   const colors = useColors();
   const mayLoad = useContext(PictureGate);
@@ -27,10 +29,12 @@ export function EnhancedImage({
     <View style={[styles.container, { backgroundColor: colors.elevation2 }, style]}>
       <Image
         allowDownscaling
+        blurRadius={blurRadius}
         cachePolicy="memory-disk"
         contentFit={contentFit}
         contentPosition="center"
         priority={priority}
+        onLoad={onLoad}
         recyclingKey={recyclingKey}
         source={mayLoad ? source : null}
         style={styles.image}
