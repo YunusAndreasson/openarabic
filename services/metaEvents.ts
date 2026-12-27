@@ -56,35 +56,13 @@ type MetaEventParams = Record<string, string | number>;
 
 let appEventsLogger: typeof AppEventsLogger | null = null;
 let isSdkInitialized = false;
-let loggerResolveAttempts = 0;
+const RETRY_DELAYS_MS = [250, 1000, 3000];
+const MAX_PENDING_EVENTS = 10;
+const pending: { eventName: string; params?: MetaEventParams }[] = [];
 
-/**
- * Reaching AppEventsLogger before native initialization has landed throws out
- * of the JSI proxy ("Exception in HostObject::get for prop 'FBAppEventsLogger'").
- * The throw is caught below, but on Android it is also reported to LogBox, so
- * each attempt costs a red box in development.
- *
- * Two attempts: one immediate, one on a later event, which covers a native init
- * that had not settled in the first tick. Bounded tightly on purpose — a build
- * whose native project carries no Facebook app id never initializes at all, and
- * retrying that forever would just multiply the noise.
- */
-const MAX_LOGGER_RESOLVE_ATTEMPTS = 2;
-
-/**
- * Resolve the SDK on first use.
- *
- * The require is lazy and guarded because the Facebook SDK is not linked in Expo
- * Go or under Jest — the same reason services/analytics.ts defers Mixpanel. A
- * miss here leaves appEventsLogger null and every call below becomes a no-op.
- */
-const configureMeta = (): void => {
-  if (isSdkInitialized) {
-    return;
-  }
-
-  // Latch before the work: a throw must not leave this retrying on every event.
-  isSdkInitialized = true;
+// A failed native initialization must leave a later attempt free to retry.
+const configureMeta = (): boolean => {
+  if (isSdkInitialized) return true;
 
   try {
     // `react-native-fbsdk-next` eagerly evaluates every barrel export, including
@@ -114,36 +92,54 @@ const configureMeta = (): void => {
         // Already the effective default without ATT — nothing to recover.
       });
     }
+    isSdkInitialized = true;
+    return true;
   } catch {
-    // SDK unavailable (Expo Go / Jest / unlinked build) — stay a no-op.
+    return false;
   }
 };
 
-/**
- * Resolve the event logger, separately from initialization and only once the
- * SDK has been asked to initialize. Kept apart from `configureMeta` so a native
- * init that has not settled yet costs one skipped event rather than latching
- * attribution off for the whole process.
- */
 const resolveAppEventsLogger = (): typeof AppEventsLogger | null => {
-  if (appEventsLogger || loggerResolveAttempts >= MAX_LOGGER_RESOLVE_ATTEMPTS) {
-    return appEventsLogger;
-  }
-
-  loggerResolveAttempts += 1;
+  if (appEventsLogger) return appEventsLogger;
+  if (!configureMeta()) return null;
 
   try {
+    // Metro caches failed module evaluation. Probe the native getter first so a
+    // transient startup error cannot poison the JS wrapper for the whole launch.
+    const nativeLogger = NativeModules['FBAppEventsLogger'] as
+      { getConstants: () => unknown } | undefined;
+    if (!nativeLogger) return null;
+    nativeLogger.getConstants();
     appEventsLogger = (
       require('react-native-fbsdk-next/lib/commonjs/FBAppEventsLogger') as {
         default: typeof AppEventsLogger;
       }
     ).default;
+    return appEventsLogger;
   } catch {
-    // Not ready (or not linked) — a later event tries again, up to the cap.
-    appEventsLogger = null;
+    return null;
+  }
+};
+
+// The first event starts one bounded retry sequence. If it expires, the next
+// event can try again. Never retry a call already handed to the native SDK.
+const flushPending = (attempt: number): void => {
+  const logger = resolveAppEventsLogger();
+  if (!logger) {
+    const delay = RETRY_DELAYS_MS[attempt];
+    if (delay === undefined) pending.length = 0;
+    else setTimeout(() => flushPending(attempt + 1), delay);
+    return;
   }
 
-  return appEventsLogger;
+  for (const { eventName, params } of pending.splice(0)) {
+    try {
+      if (params) logger.logEvent(eventName, params);
+      else logger.logEvent(eventName);
+    } catch {
+      // A failure for one event must not block later events.
+    }
+  }
 };
 
 export const metaEvents = {
@@ -153,17 +149,9 @@ export const metaEvents = {
    * in constants/analytics.ts.
    */
   log: (eventName: string, params?: MetaEventParams): void => {
-    try {
-      configureMeta();
-      const logger = resolveAppEventsLogger();
-      if (params) {
-        logger?.logEvent(eventName, params);
-      } else {
-        logger?.logEvent(eventName);
-      }
-    } catch {
-      // Ad attribution is non-critical — never surface this.
-    }
+    if (pending.length >= MAX_PENDING_EVENTS) return;
+    pending.push({ eventName, params });
+    if (pending.length === 1) flushPending(0);
   },
 
   /** Account created. The conversion an install campaign is really buying. */
