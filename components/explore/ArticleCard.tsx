@@ -13,7 +13,7 @@ import { getArticleMetadata } from '@/utils/stringUtils';
 import { CoverCard } from './CoverCard';
 
 const TITLE_LINES = 2;
-const SUMMARY_LINES = 2;
+const SUMMARY_LINES = 3;
 
 interface ArticleCardProps {
   article: Article;
