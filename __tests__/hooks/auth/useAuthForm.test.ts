@@ -86,11 +86,9 @@ const emailIdentity = (userId: string): UserIdentity => ({
   updated_at: '2024-01-15T12:00:00Z',
 });
 
-// Mock Sentry
-jest.mock('@sentry/react-native', () => ({
-  captureMessage: jest.fn(),
-  captureException: jest.fn(),
-}));
+/** Supabase's answer to a second email within a minute, as OPENARABIC-TN has it. */
+const TOO_SOON = 'For security purposes, you can only request this after 41 seconds.';
+const WAIT_41_SECONDS = 'We just sent you an email. Check your inbox, or try again in 41 seconds.';
 
 describe('useAuthForm', () => {
   // Get references to mocked functions
@@ -491,6 +489,26 @@ describe('useAuthForm', () => {
         expect(mockAnalyticsTrackAuthFailed).toHaveBeenCalledWith('email', 'unknown');
         expect(mockAnalyticsTrackSignUp).not.toHaveBeenCalled();
       });
+
+      // The learner had just been sent the link and pressed Create account
+      // again; "Too many attempts" did not say that, or for how long.
+      test('a second try within a minute points to the email and says how long to wait', async () => {
+        mockSignUp.mockResolvedValue({
+          data: { user: null, session: null },
+          error: createAuthErrorMock(TOO_SOON, 429),
+        });
+
+        const { result } = await renderHook(() => useAuthForm());
+        await act(() => {
+          result.current.setEmail('new@example.com');
+          result.current.setPassword('Password123');
+        });
+        await act(async () => {
+          await result.current.signUpWithEmail();
+        });
+
+        expect(result.current.passwordError).toBe(WAIT_41_SECONDS);
+      });
     });
   });
 
@@ -543,6 +561,30 @@ describe('useAuthForm', () => {
   });
 
   describe('resetPassword', () => {
+    test.each([
+      ['a second email within a minute', TOO_SOON, WAIT_41_SECONDS],
+      ['any other refusal', 'email rate limit exceeded', STRINGS.RESET_PASSWORD_ERROR],
+    ])('%s is reported once, with its own message', async (_label, message, toastMessage) => {
+      const { supabase } = require('@/services/supabase');
+      const error = createAuthErrorMock(message, 429);
+      jest.mocked(supabase.auth.resetPasswordForEmail).mockResolvedValue({ data: null, error });
+
+      const { result } = await renderHook(() => useAuthForm());
+      await act(() => {
+        result.current.setEmail('user@example.com');
+      });
+      await act(async () => {
+        await result.current.resetPassword();
+      });
+
+      expect(mockHandleError).toHaveBeenCalledTimes(1);
+      expect(mockHandleError).toHaveBeenCalledWith(
+        error,
+        expect.objectContaining({ toastMessage, sentryTags: { location: 'password_reset' } }),
+      );
+      expect(mockShowSuccessToast).not.toHaveBeenCalled();
+    });
+
     test('confirms the email was sent even if the form has gone by then', async () => {
       const { supabase } = require('@/services/supabase');
       let resolveReset: ((value: { data: object; error: null }) => void) | undefined;

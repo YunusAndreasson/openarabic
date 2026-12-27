@@ -1,5 +1,4 @@
 import { trackReaderAccount, type StartReaderAuth } from '@/services/readerSaveAuth';
-import * as Sentry from '@sentry/react-native';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 
@@ -9,7 +8,12 @@ import { useMountSafety } from '@/hooks/common/useMountSafety';
 import { analytics } from '@/services/analytics';
 import { metaEvents } from '@/services/metaEvents';
 import { supabase } from '@/services/supabase';
-import { getAnalyticsErrorCode, getEmailError, getPasswordError } from '@/utils/authUtils';
+import {
+  getAnalyticsErrorCode,
+  getEmailCooldownMessage,
+  getEmailError,
+  getPasswordError,
+} from '@/utils/authUtils';
 import { handleError, showSuccessToast } from '@/utils/errorHandling';
 import { successFeedback } from '@/utils/haptics';
 import { isKnownOffline } from '@/utils/network';
@@ -219,9 +223,10 @@ export function useAuthForm(
               ? STRINGS.EMAIL_REGISTERED
               : error.code === 'weak_password'
                 ? STRINGS.WEAK_PASSWORD
-                : error.status === 429
-                  ? STRINGS.AUTH_RATE_LIMIT
-                  : STRINGS.ACCOUNT_CREATION_FAILED + '. ' + STRINGS.PLEASE_TRY_AGAIN,
+                : (getEmailCooldownMessage(error.message) ??
+                  (error.status === 429
+                    ? STRINGS.AUTH_RATE_LIMIT
+                    : STRINGS.ACCOUNT_CREATION_FAILED + '. ' + STRINGS.PLEASE_TRY_AGAIN)),
           );
           void handleError(error, {
             showToast: false,
@@ -289,19 +294,11 @@ export function useAuthForm(
         });
 
         if (error) {
-          // Supabase rate limiting is expected user behavior (spamming reset button), not a system error
-          const isRateLimit = error.message.includes('you can only request this after');
-          if (!isRateLimit) {
-            Sentry.captureException(error, {
-              tags: { location: 'password_reset' },
-              level: 'warning',
-            });
-          }
           void handleError(error, {
-            toastMessage: isRateLimit ? STRINGS.AUTH_RATE_LIMIT : STRINGS.RESET_PASSWORD_ERROR,
+            toastMessage: getEmailCooldownMessage(error.message) ?? STRINGS.RESET_PASSWORD_ERROR,
             analyticsEventName: 'Password_Reset_Error',
-            captureSentry: false, // Already handled above or skipped for rate limits
             sentrySeverity: 'warning',
+            sentryTags: { location: 'password_reset' },
           });
           return;
         }

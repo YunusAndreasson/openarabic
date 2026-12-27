@@ -4,7 +4,7 @@ import { DEFAULT_TOAST_DURATION } from '@/constants/animation';
 import { STRINGS } from '@/constants/strings';
 import { analytics } from '@/services/analytics';
 import { ToastType } from '@/types/enums';
-import { getAnalyticsErrorCode } from '@/utils/authUtils';
+import { getAnalyticsErrorCode, getEmailCooldownMessage } from '@/utils/authUtils';
 import { isNetworkFailure } from '@/utils/networkErrors';
 import { containsResponseBody, safeErrorMessage, toError } from '@/utils/toError';
 
@@ -213,7 +213,7 @@ function applyDefaults(defaults: ErrorOptions, overrides: ErrorOptions): ErrorOp
  * - Server errors (500s, etc.)
  * - Configuration issues
  * - Token refresh failures
- * - Rate limiting
+ * - Rate limiting, except the one-minute wait between two emails to one address
  * - Other unexpected errors
  */
 const isExpectedAuthError = (error: Error | string): boolean => {
@@ -246,7 +246,10 @@ const isExpectedAuthError = (error: Error | string): boolean => {
   // it by its code (OPENARABIC-TA).
   const isWeakPassword = errorName === 'AuthWeakPasswordError';
 
-  return isUserMistake || isInvalidCredentialsAuthError || isWeakPassword;
+  // Asked for a second email within a minute; the form says how long to wait.
+  const isEmailCooldown = getEmailCooldownMessage(errorMessage) !== undefined;
+
+  return isUserMistake || isInvalidCredentialsAuthError || isWeakPassword || isEmailCooldown;
 };
 
 /** Longest message a breadcrumb keeps; a network failure's text is a host name and a reason. */

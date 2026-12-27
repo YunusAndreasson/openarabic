@@ -1177,6 +1177,8 @@ export const STRINGS = {
   WEAK_PASSWORD: 'Weak password. Choose a stronger one.',
   EMAIL_REGISTERED: 'Email already registered. Sign in.',
   AUTH_RATE_LIMIT: 'Too many attempts. Try again later.',
+  EMAIL_COOLDOWN_TEMPLATE:
+    'We just sent you an email. Check your inbox, or try again in {seconds} seconds.',
   PASSWORD_RESET_FAILED: 'Password reset failed. Try again.',
   SAME_PASSWORD: 'Choose a different password.',
   ACTION_FAILED: 'Something went wrong. Try again.',

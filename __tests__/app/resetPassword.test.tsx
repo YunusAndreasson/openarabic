@@ -80,13 +80,17 @@ jest.mock('@/components/primitives/ThemedButton', () => {
 
 import { useLocalSearchParams } from 'expo-router';
 
+import { createAuthErrorMock } from '@/__tests__/helpers/serviceMocks';
 import ResetPasswordScreen from '@/app/reset-password';
 import { ROUTE_PATHS } from '@/constants/routes';
+import { STRINGS } from '@/constants/strings';
 import { supabase } from '@/services/supabase';
+import { handleError } from '@/utils/errorHandling';
 
 describe('ResetPasswordScreen', () => {
   beforeEach(() => {
     mockReplace.mockReset();
+    jest.mocked(handleError).mockReset();
     jest.mocked(supabase.auth.getSession).mockResolvedValue({
       data: { session: null },
       error: null,
@@ -119,6 +123,33 @@ describe('ResetPasswordScreen', () => {
       expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.AUTH);
     });
     expect(supabase.auth.verifyOtp).not.toHaveBeenCalled();
+    // A link with neither a token nor a reason lost them on the way in: a
+    // fault of ours once (OPENARABIC-TS), so Sentry hears of it.
+    expect(handleError).toHaveBeenCalledWith(expect.any(Error), {
+      toastMessage: STRINGS.RESET_PASSWORD_LINK_INVALID,
+      captureSentry: true,
+    });
+  });
+
+  test.each([
+    ['in the address of the link', { error: 'access_denied', error_code: 'otp_expired' }],
+    ['when the token is checked', { token: 'hash-123', type: 'recovery' }],
+  ])('a used or old link asks for a new one and is no Sentry issue: %s', async (_label, params) => {
+    jest.mocked(useLocalSearchParams).mockReturnValue(params);
+    jest.mocked(supabase.auth.verifyOtp).mockResolvedValue({
+      data: { user: null, session: null },
+      error: Object.assign(createAuthErrorMock('Email link is invalid or has expired', 403), {
+        code: 'otp_expired',
+      }),
+    });
+
+    await render(<ResetPasswordScreen />);
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.AUTH));
+    expect(handleError).toHaveBeenCalledWith(expect.any(Error), {
+      toastMessage: STRINGS.RESET_PASSWORD_LINK_INVALID,
+      captureSentry: false,
+    });
   });
 
   test('accepts the session carried by the default email link', async () => {

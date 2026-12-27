@@ -243,6 +243,23 @@ describe('errorHandling utility', () => {
       );
     });
 
+    test('asking for a second email within a minute stays out of Sentry; the project out of emails does not', async () => {
+      const refusal = (message: string) =>
+        Object.assign(new Error(message), {
+          name: 'AuthApiError',
+          status: 429,
+          code: 'over_email_send_rate_limit',
+        });
+
+      await handleError(
+        refusal('For security purposes, you can only request this after 41 seconds.'),
+      );
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+
+      await handleError(refusal('email rate limit exceeded'));
+      expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    });
+
     test('handles Sentry failure gracefully', async () => {
       jest.mocked(Sentry.captureException).mockImplementation(() => {
         throw new Error('Sentry failed');

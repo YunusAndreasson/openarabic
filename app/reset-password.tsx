@@ -12,9 +12,12 @@ import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { supabase } from '@/services/supabase';
-import { getPasswordError, NEW_PASSWORD_ACCESSIBILITY_HINT } from '@/utils/authUtils';
+import { getErrorCode, getPasswordError, NEW_PASSWORD_ACCESSIBILITY_HINT } from '@/utils/authUtils';
 import { handleError } from '@/utils/errorHandling';
 import { successFeedback } from '@/utils/haptics';
+
+/** Supabase's code for a link that has been used or is too old. */
+const LINK_EXPIRED = 'otp_expired';
 
 /**
  * Password Reset Screen
@@ -34,11 +37,13 @@ export default function ResetPasswordScreen(): JSX.Element {
     type,
     access_token: accessToken,
     refresh_token: refreshToken,
+    error_code: linkError,
   } = useLocalSearchParams<{
     token?: string;
     type?: string;
     access_token?: string;
     refresh_token?: string;
+    error_code?: string;
   }>();
   const confirmPasswordRef = useRef<TextInputInstance>(null);
   const [password, setPassword] = useState('');
@@ -54,7 +59,11 @@ export default function ResetPasswordScreen(): JSX.Element {
   // Handle password reset link and verify session
   useEffect(() => {
     const reject = (error: unknown, toastMessage: string = STRINGS.RESET_PASSWORD_LINK_INVALID) => {
-      void handleError(error, { toastMessage, showToast: true });
+      // Supabase says so itself when a link is used or too old, in the link's
+      // address or in its answer. A link that arrives with neither a token nor
+      // a reason lost them on the way in (OPENARABIC-TS), so it stays reported.
+      const isExpired = linkError === LINK_EXPIRED || getErrorCode(error) === LINK_EXPIRED;
+      void handleError(error, { toastMessage, captureSentry: !isExpired });
       router.replace(ROUTE_PATHS.AUTH);
     };
 
@@ -92,7 +101,7 @@ export default function ResetPasswordScreen(): JSX.Element {
     };
 
     void handleResetLink();
-  }, [router, token, type, accessToken, refreshToken]);
+  }, [router, token, type, accessToken, refreshToken, linkError]);
 
   const validatePassword = useCallback((value: string): boolean => {
     const error = getPasswordError(value);

@@ -74,6 +74,21 @@ export function getAnalyticsErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
+/**
+ * What to tell a learner who asks for another email too soon; undefined for
+ * every other failure.
+ *
+ * Supabase sends one confirmation or reset email per address a minute and
+ * refuses the next with "For security purposes, you can only request this
+ * after 41 seconds." (OPENARABIC-TN, -ST). It is read from the message because
+ * the code, `over_email_send_rate_limit`, also stands for the whole project
+ * having used up its emails, and then nobody can sign up: that one is a fault.
+ */
+export function getEmailCooldownMessage(errorMessage: string): string | undefined {
+  const seconds = /you can only request this after (\d+) second/i.exec(errorMessage)?.[1];
+  return seconds && fillTemplate(STRINGS.EMAIL_COOLDOWN_TEMPLATE, { seconds });
+}
+
 /** Signed in this close to the account's creation: the account was made by this sign-in. */
 const NEW_ACCOUNT_WINDOW_MS = 60_000;
 
