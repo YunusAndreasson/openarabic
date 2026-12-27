@@ -22,10 +22,30 @@ begin
      where schemaname = 'public' and tablename in ('reading_list', 'study_words')
        and (permissive <> 'PERMISSIVE'
             -- An UPDATE or ALL policy without WITH CHECK checks its USING rule.
-            or not pg_temp.is_owner_rule(coalesce(qual, with_check))
-            or not pg_temp.is_owner_rule(coalesce(with_check, qual)))
+            -- A policy with no rule at all gives NULL, which must stop this too.
+            or pg_temp.is_owner_rule(coalesce(qual, with_check)) is not true
+            or pg_temp.is_owner_rule(coalesce(with_check, qual)) is not true)
   ) then
     raise exception 'a policy on reading_list or study_words is not the plain owner rule';
+  end if;
+
+  if (select count(*) from pg_policies
+       where schemaname = 'public' and tablename = 'voice_grading_attempts'
+         and permissive = 'PERMISSIVE' and roles = array['authenticated']::name[]
+         and (policyname, cmd, coalesce(qual, ''), coalesce(with_check, '')) in (
+           ('voice_grading_attempts_select_own', 'SELECT', '(auth.uid() = user_id)', ''),
+           ('voice_grading_attempts_insert_own', 'INSERT', '', '(auth.uid() = user_id)')
+         )) <> 2 then
+    raise exception 'the policies on voice_grading_attempts are not the ones this rewrites';
+  end if;
+
+  -- The upserts on reading_progress need this key once the duplicate is gone.
+  if not exists (
+    select from pg_constraint
+     where conrelid = 'public.reading_progress'::regclass and contype = 'p'
+       and pg_get_constraintdef(oid) = 'PRIMARY KEY (user_id, article_id)'
+  ) then
+    raise exception 'reading_progress has no primary key on (user_id, article_id)';
   end if;
 end;
 $$;
