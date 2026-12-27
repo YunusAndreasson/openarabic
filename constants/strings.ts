@@ -24,7 +24,6 @@ export const STRINGS = {
   RESET: 'Reset',
   CLEAR: 'Clear',
   CLEAR_SEARCH: 'Clear search',
-  REFRESH: 'Refresh',
   CONTINUE: 'Continue',
 
   // Settings & preferences

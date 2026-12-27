@@ -53,7 +53,6 @@ export const ANALYTICS_EVENTS = {
   WIDGET_OFFER_DISMISSED: 'Widget Offer Dismissed',
   WIDGET_ADDED_CONFIRMED: 'Widget Added Confirmed',
   WIDGET_OPENED: 'Widget Opened',
-  FIRST_REVIEW_OFFERED: 'First Review Offered',
   FIRST_REVIEW_REMINDER_OFFERED: 'First Review Reminder Offered',
   REVIEW_REMINDER_REQUESTED: 'Review Reminder Requested',
   REVIEW_REMINDER_PLAN_VERIFIED: 'Review Reminder Plan Verified',
@@ -73,14 +72,9 @@ export const ANALYTICS_EVENTS = {
   SLEEP_TIMER_SET: 'Sleep Timer Set',
 
   // Article/Reading events
-  FIRST_RUN_SHOWN: 'First Run Shown',
-  FIRST_LINE_VISIBLE: 'First Line Visible',
-  FIRST_RUN_SKIPPED: 'First Run Skipped',
-  READER_TIP_DISMISSED: 'Reader Tip Dismissed',
   AUTH_METHOD_ATTEMPTED: 'Auth Method Attempted',
   AUTH_ATTEMPT_CANCELLED: 'Auth Attempt Cancelled',
   AUTH_ATTEMPT_FAILED: 'Auth Attempt Failed',
-  AUTH_SURFACE_DISMISSED: 'Auth Surface Dismissed',
   AUTH_SESSION_VERIFIED: 'Auth Session Verified',
   SAVE_INTENT_RESOLVED: 'Save Intent Resolved',
   AUTH_SURFACE_VIEWED: 'Auth Surface Viewed',

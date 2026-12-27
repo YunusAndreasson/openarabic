@@ -66,7 +66,6 @@ const TOUCH_TARGETS = {
   SMALL: BASE_UNIT * 8, // 32 - responsive to base unit
   MEDIUM: BASE_UNIT * 11, // 44 - responsive to base unit
   LARGE: BASE_UNIT * 12, // 48 - iOS/Android minimum recommended, responsive
-  ICON_PADDING: BASE_UNIT * 3, // 12
 } as const;
 
 /**
@@ -169,10 +168,6 @@ const TYPOGRAPHY_HIERARCHY = {
         letterSpacing: -0.58,
         lineHeightMultiplier: 1.2,
       },
-      AUTHOR_BYLINE: {
-        letterSpacing: 0.15,
-        lineHeightMultiplier: 1.25,
-      },
     },
   },
 } as const;
@@ -207,7 +202,6 @@ export const MIN_TOUCH_TARGET = {
 export const COMPLETION_THRESHOLD = 90;
 
 const OPACITY = {
-  FAINT: 0.15, // Very subtle elements (chart cursors, hints)
   SUBTLE: 0.3, // Secondary elements
   MEDIUM: 0.5, // Mid-level visibility
   PRESSED: 0.6, // Button pressed state
@@ -271,17 +265,11 @@ export const LAYOUT = {
       // Dynamic heights based on content
       LIST_ITEM: TOUCH_TARGETS.LARGE + SPACING_SCALE.LARGE * 2, // 48 + 32 = 80
       ARTICLE_ROW: TOUCH_TARGETS.LARGE + SPACING_SCALE.MEDIUM * 2 + SPACING_SCALE.TINY, // 48 + 24 + 4 = 76 (a text in a list)
-      AUDIO_ITEM: TOUCH_TARGETS.LARGE + SPACING_SCALE.XLARGE * 2, // 48 + 48 = 96
       MINI_PLAYER: TOUCH_TARGETS.LARGE + SPACING_SCALE.MEDIUM * 2, // 48 + 24 = 72 (one row: artwork, two lines, controls)
-      VOCABULARY_ITEM: TOUCH_TARGETS.MEDIUM + SPACING_SCALE.MEDIUM, // 44 + 12 = 56 (compact hairline dictionary row)
     },
     IMAGE: {
       MINI_PLAYER_ARTWORK: TOUCH_TARGETS.LARGE, // 48 - the height of the controls it shares a row with
       ARTICLE_ROW: BASE_UNIT * 14, // 56 - square cover in a list row
-      THUMBNAIL: {
-        WIDTH: BASE_UNIT * 20, // 80 - bookmark/list thumbnails (2025: larger for visual prominence)
-        HEIGHT: BASE_UNIT * 15, // 60 - 4:3 aspect ratio
-      },
     },
   },
 
@@ -353,15 +341,6 @@ export const LAYOUT = {
   /** 3D transform focal length (px) for perspective transforms (e.g. card flip) */
   PERSPECTIVE: {
     CARD: 1000, // Review flip card front/back rotateY depth
-  },
-
-  CHART: {
-    Y_AXIS_WIDTH: BASE_UNIT * 8, // 32 - adjusted for "100%" label visibility
-    CURSOR_WIDTH: 1, // Chart interaction cursor width — hairline, visibility comes from opacity
-    BADGE_PADDING: SPACING_SCALE.SMALL, // 8 - Chart badge padding
-    BADGE_DOT_MARGIN: BASE_UNIT * 1.5, // 6 - Margin for badge dots
-    HEIGHT: BASE_UNIT * 15, // 60 - Standard chart height for streak visualization
-    BAR_GAP: BASE_UNIT * 0.5, // 2 - Space between bars in charts
   },
 
   /** Brand assets standardized dimensions */
@@ -486,13 +465,6 @@ export const LAYOUT = {
      * Tab bar auto-adjusts for safe area, so just add small buffer
      */
     bottomDefault: SPACING_SCALE.SMALL, // 8px buffer above tab bar
-  },
-
-  /** Android Material Design 3 touch targets */
-  ANDROID: {
-    TOUCH_TARGET: {
-      RIPPLE_RADIUS: 20, // For ripple effects
-    },
   },
 };
 
