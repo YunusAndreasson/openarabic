@@ -62,7 +62,12 @@ export class SupabaseRequestError extends Error {
     // The status names the failure and the length describes the body, which
     // stays out of the report: a fixed title groups every occurrence into one
     // issue and carries none of the payload.
-    super(isBody ? `Unreadable response body (HTTP ${status})` : safeErrorMessage(error.message));
+    super(
+      isBody
+        ? `Unreadable response body (HTTP ${status})`
+        : // A gateway's 503 can have no body at all, and then no message.
+          safeErrorMessage(error.message) || `Empty error response (HTTP ${status})`,
+    );
     this.status = status;
     this.code = error.code ?? '';
     this.details =

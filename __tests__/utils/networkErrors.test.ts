@@ -40,6 +40,10 @@ describe('isNetworkFailure', () => {
         0,
       ),
     ],
+    [
+      'iOS, the TLS handshake cut off (OPENARABIC-T5)',
+      requestError('Error: fetch failed: A TLS error caused the secure connection to fail.', 0),
+    ],
     ['iOS offline', requestError('Error: The Internet connection appears to be offline.', 0)],
     [
       'OkHttp socket timeout',
@@ -85,6 +89,12 @@ describe('isNetworkFailure', () => {
       expect(isNetworkFailure(requestError('Unreadable response body (HTTP 200)', 200))).toBe(
         false,
       );
+    });
+
+    test("a certificate the phone refuses, which is the server's to fix", () => {
+      const refused =
+        'Error: fetch failed: The certificate for this server is invalid. You might be connecting to a server that is pretending to be “x.supabase.co”.';
+      expect(isNetworkFailure(requestError(refused, 0))).toBe(false);
     });
 
     test('supabase-js auth retrying a 5xx', () => {

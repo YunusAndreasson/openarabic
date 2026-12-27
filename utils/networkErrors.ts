@@ -44,6 +44,10 @@ const NETWORK_FAILURE_MESSAGES: readonly string[] = [
   'could not connect to the server', // -1004
   'a server with the specified hostname could not be found', // -1003
   'international roaming is currently off', // -1018
+  // -1200: the handshake was cut off (OPENARABIC-T5). A certificate that is
+  // expired, untrusted or for another host has its own code and words (-1201
+  // to -1204), and those stay reported.
+  'a tls error caused the secure connection to fail',
   // Android, java.net and OkHttp
   'unable to resolve host', // UnknownHostException: DNS, no connection
   'unknownhostexception',

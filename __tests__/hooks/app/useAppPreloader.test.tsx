@@ -2,10 +2,17 @@
 
 import { act, renderHook } from '@testing-library/react-native';
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as Sentry from '@sentry/react-native';
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from '@tanstack/react-query';
 import React from 'react';
 
 import { createPostgrestErrorMock } from '@/__tests__/helpers/serviceMocks';
+import { articleQueries } from '@/constants/queries';
 import { useAppPreloader } from '@/hooks/app/useAppPreloader';
 import { articlesService } from '@/services/articles';
 import { readingProgressService } from '@/services/readingProgress';
@@ -96,6 +103,29 @@ describe('useAppPreloader background warmup', () => {
       fetchStatus: 'idle',
     });
     expect(articlesService.getArticles).not.toHaveBeenCalled();
+  });
+
+  test('a screen that leaves during the preload cancels its fetch, which is no error', async () => {
+    // Reads the signal, as the real service does: only then does TanStack
+    // cancel a fetch whose last screen has gone.
+    jest.mocked(articlesService.getArticles).mockImplementation(
+      request =>
+        new Promise((_resolve, reject) => {
+          request?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+    const { result } = await renderPreloader();
+    const leaveScreen = new QueryObserver(queryClient, articleQueries.all()).subscribe(() => {});
+
+    await act(async () => {
+      const preload = result.current.preloadAppData();
+      await Promise.resolve();
+      leaveScreen();
+      await preload;
+    });
+
+    expect(result.current.isLoaded).toBe(true);
+    expect(Sentry.captureException).not.toHaveBeenCalled();
   });
 
   test('an online failure is not retried during preloading', async () => {

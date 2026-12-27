@@ -100,6 +100,12 @@ describe('supabaseHelpers', () => {
       expect(error.status).toBe(502);
     });
 
+    test('a refusal with no body at all is named by its status (OPENARABIC-T5)', () => {
+      expect(new SupabaseRequestError({ message: '' }, 503).message).toBe(
+        'Empty error response (HTTP 503)',
+      );
+    });
+
     test("keeps a gateway's short code-less message as it is", () => {
       const error = new SupabaseRequestError({ message: 'Invalid API key' }, 401);
 

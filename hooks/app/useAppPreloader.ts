@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react-native';
-import { useQueryClient } from '@tanstack/react-query';
+import { CancelledError, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
 import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
@@ -148,10 +148,14 @@ export const useAppPreloader = (): AppPreloaderResult => {
 
       breadcrumb('preloader', 'App preload complete');
     } catch (error) {
-      Sentry.captureException(error, {
-        tags: { location: 'preloader' },
-        extra: { userId: user?.id },
-      });
+      // A screen that leaves while it shares one of these fetches cancels it
+      // (OPENARABIC-TZ). The next screen to need the data fetches it again.
+      if (!(error instanceof CancelledError)) {
+        Sentry.captureException(error, {
+          tags: { location: 'preloader' },
+          extra: { userId: user?.id },
+        });
+      }
 
       setIsLoaded(true);
     }
