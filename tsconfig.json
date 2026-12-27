@@ -41,6 +41,9 @@
     "coverage",
     "translate",
     "assets",
+    // Ignored by Git, which tsc does not read: throwaway scripts that no clone or
+    // CI run has, and that fail to compile once the app code they import moves on.
+    "scripts/output",
     ".venv",
     "admin-dashboard",
     "__tests__"
