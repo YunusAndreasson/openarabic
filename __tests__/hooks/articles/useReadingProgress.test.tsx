@@ -307,6 +307,25 @@ describe('useReadingProgress', () => {
       );
     });
 
+    test('scrolling back up saves nothing; only a new furthest sentence does', async () => {
+      const { result } = await renderHook(
+        () => useReadingProgress({ articleId: testArticleId, totalSentences: 10, isActive: true }),
+        { wrapper },
+      );
+      await waitFor(() => expect(result.current.lastSentenceRead).toBe(5));
+
+      await act(async () => {
+        result.current.updateProgress(3);
+        result.current.updateProgress(5);
+        result.current.updateProgress(6);
+      });
+
+      const saved = mockReadingProgressService.updateProgress.mock.calls.map(
+        ([write]) => write.lastSentenceRead,
+      );
+      expect(saved).toEqual([6]);
+    });
+
     test('keeps the high-water mark when requests settle out of order', async () => {
       const resolvers = new Map<number, () => void>();
       mockReadingProgressService.updateProgress.mockImplementation(
