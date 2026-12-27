@@ -212,9 +212,11 @@ function PracticeDashboard(): JSX.Element {
   // - allWords may lag if mutations only invalidate 'due' keys
   // - dueWords reflects immediate availability for study
   const hasAnyStudyWords = (allWords?.length ?? 0) > 0 || dueWordsCount > 0;
-  // The tab badge can have due words before the full list arrives. Both
-  // charts need that list, or they first draw an empty week and memory band.
-  const loadingDashboard = isLoading && (!allWords || !hasAnyStudyWords);
+  // The tab badge can have due words before the full list arrives. Every other
+  // figure needs that list, so its absence is what counts as loading: a query
+  // paused by a dropped connection is not `isLoading`, and the cards then told a
+  // learner with thousands of reviews "No reviews yet".
+  const loadingDashboard = hasAnyStudyWords ? !allWords : isLoading;
 
   // What the cards are actually given. This tab stays mounted under the review
   // screen and refetches there, so left to themselves the figures above have
