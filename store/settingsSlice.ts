@@ -52,7 +52,9 @@ const initialState: SettingsState = {
   // Off until the learner says yes: turning it on downloads several hundred MB.
   voiceEnabled: false,
   voiceOfferDismissed: false,
-  voiceHandsFree: false,
+  // How voice works once it is on. The first answer still takes a tap, which is
+  // what asks for the microphone.
+  voiceHandsFree: true,
   voiceEnergyGateEnabled: true,
   voiceGainNormalizeEnabled: true,
   voiceIosRawMode: false,
@@ -77,8 +79,8 @@ export function deviceSettings(state: SettingsState = initialState): SettingsSta
     audioLanguagePreference,
     articlePlaybackRate,
     hapticsEnabled,
-    // Keep the device download choice across sign-out. A different learner
-    // must enable hands-free themselves, even if mic access is already granted.
+    // Keep the device download choice across sign-out. How to answer goes back to
+    // hands-free, the default for every learner.
     voiceEnabled,
     voiceOfferDismissed,
   };
@@ -223,7 +225,6 @@ export const selectVoiceIosRawMode = (state: DeveloperVoiceSettingsState): boole
 export const selectVoiceDebugEnabled = (state: DeveloperVoiceSettingsState): boolean =>
   __DEV__ ? state.settings.voiceDebugEnabled === true : initialState.voiceDebugEnabled;
 
-// Missing keys on older installs used to mean hands-free was on.
 export const selectVoiceHandsFree = selectDefaultTrueSetting('voiceHandsFree');
 
 /**

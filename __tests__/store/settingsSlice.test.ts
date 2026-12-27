@@ -198,10 +198,10 @@ describe('settingsSlice reducers', () => {
   describe('speak-the-answer offer', () => {
     const defaults = () => reducer(undefined, { type: '@@INIT' });
 
-    it('waits to be asked for on a new install, then for a tap before listening', () => {
+    it('waits to be asked for on a new install, and is hands-free once it is on', () => {
       const state = defaults();
       expect(state.voiceEnabled).toBe(false);
-      expect(state.voiceHandsFree).toBe(false);
+      expect(state.voiceHandsFree).toBe(true);
       expect(state.voiceOfferDismissed).toBe(false);
     });
 

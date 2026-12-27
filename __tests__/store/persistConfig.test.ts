@@ -142,16 +142,26 @@ describe('persisted store rehydration', () => {
 
   test.each([
     [{}, false, true],
-    [{ voiceEnabled: false, voiceHandsFree: false }, false, false],
+    [{ voiceEnabled: false, voiceHandsFree: false }, false, true],
     [{ voiceEnabled: true }, true, true],
-    [{ voiceEnabled: true, voiceHandsFree: false }, true, false],
+    [{ voiceEnabled: true, voiceHandsFree: false }, true, true],
   ] as const)(
-    'preserves version 3 preferences %j',
+    'an older install answers hands-free, with voice on or off as it was: %j',
     async (settings, voiceEnabled, voiceHandsFree) => {
-      const state = await rehydrate({ settings, _persist: { version: 3, rehydrated: true } });
-      expect(state.settings).toMatchObject({ voiceEnabled, voiceHandsFree });
+      for (const version of [3, 5]) {
+        const state = await rehydrate({ settings, _persist: { version, rehydrated: true } });
+        expect(state.settings).toMatchObject({ voiceEnabled, voiceHandsFree });
+      }
     },
   );
+
+  test('tap to speak chosen after that is kept', async () => {
+    const state = await rehydrate({
+      settings: { voiceEnabled: true, voiceHandsFree: false },
+      _persist: { version: PERSIST_VERSION, rehydrated: true },
+    });
+    expect(state.settings.voiceHandsFree).toBe(false);
+  });
 
   test('a store already at the current version is not migrated again', async () => {
     const state = await rehydrate({
@@ -184,7 +194,7 @@ describe('persisted store rehydration', () => {
       persistStore(store, null, resolve);
     });
 
-    expect(store.getState().settings).toMatchObject({ voiceEnabled: false, voiceHandsFree: false });
+    expect(store.getState().settings).toMatchObject({ voiceEnabled: false, voiceHandsFree: true });
     expect(selectThemeChoice(store.getState())).toBe(SYSTEM_THEME);
   });
 });
@@ -198,6 +208,7 @@ describe('migration 2', () => {
 
   test('never throws on a corrupt slice — a throw would discard the whole store', () => {
     const corrupt = persisted({ settings: 'not an object', theme: { theme: 'light' } });
+    expect(PERSIST_MIGRATIONS[6]?.(corrupt)).toBe(corrupt);
 
     expect(() => migrate(corrupt)).not.toThrow();
     expect(migrate(corrupt)).toBe(corrupt);

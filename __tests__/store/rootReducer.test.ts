@@ -6,13 +6,13 @@ import { setTheme } from '@/store/themeSlice';
 import { setDailyWordLimit, setVoiceEnabled, setVoiceHandsFree } from '@/store/settingsSlice';
 
 describe('rootReducer accountSwitched', () => {
-  test('signing out keeps voice downloads off and resets automatic listening', () => {
-    const handsFree = rootReducer(undefined, setVoiceHandsFree(true));
-    const off = rootReducer(handsFree, setVoiceEnabled(false));
+  test('signing out keeps voice downloads off and goes back to hands-free', () => {
+    const tap = rootReducer(undefined, setVoiceHandsFree(false));
+    const off = rootReducer(tap, setVoiceEnabled(false));
     expect(rootReducer(off, accountSwitched()).settings).toMatchObject({
       voiceEnabled: false,
       voiceOfferDismissed: true,
-      voiceHandsFree: false,
+      voiceHandsFree: true,
     });
   });
 
