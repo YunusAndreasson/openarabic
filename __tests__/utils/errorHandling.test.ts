@@ -526,6 +526,11 @@ describe('errorHandling utility', () => {
         breadcrumbs: [
           { category: 'http', data: { url: '/private row' } },
           { category: 'console', message: body },
+          {
+            category: 'fetch',
+            type: 'http',
+            data: { method: 'GET', status_code: 503, url: '/private row' },
+          },
           { category: 'voice', message: 'ready' },
         ],
         message: 'x'.repeat(500),
@@ -541,7 +546,10 @@ describe('errorHandling utility', () => {
         extra: { __serialized__: { rows: [body] }, response: body, attemptCount: 2 },
       };
       sanitizeSentryEvent(event);
-      expect(event.breadcrumbs).toEqual([{ category: 'voice', message: 'ready' }]);
+      expect(event.breadcrumbs).toEqual([
+        { category: 'fetch', type: 'http', data: { method: 'GET', status_code: 503 } },
+        { category: 'voice', message: 'ready' },
+      ]);
       expect(event.message).toHaveLength(200);
       expect(JSON.stringify(event)).not.toContain('private row');
       expect(event.extra).toEqual({ attemptCount: 2 });

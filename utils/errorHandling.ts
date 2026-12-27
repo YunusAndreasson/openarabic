@@ -312,12 +312,23 @@ const diagnosticStringKeys = new Set([
   'userId',
 ]);
 
+/**
+ * A request's breadcrumb without its address, which names the account and the
+ * text (`user_id=eq.…`). The JS SDK files requests under `fetch` and `xhr`, the
+ * native ones under `http`. The method and the status say what a report needs.
+ */
+const withoutRequestAddress = (crumb: Sentry.Breadcrumb): Sentry.Breadcrumb => {
+  if (crumb.category !== 'fetch' && crumb.category !== 'xhr') return crumb;
+  const { method, status_code }: Record<string, unknown> = crumb.data ?? {};
+  return { ...crumb, data: { method, status_code } };
+};
+
 export function sanitizeSentryEvent(event: Sentry.Event): void {
   delete event.request;
   if (event.breadcrumbs) {
-    event.breadcrumbs = event.breadcrumbs.filter(
-      crumb => crumb.category !== 'http' && crumb.category !== 'console',
-    );
+    event.breadcrumbs = event.breadcrumbs
+      .filter(crumb => crumb.category !== 'http' && crumb.category !== 'console')
+      .map(withoutRequestAddress);
   }
   if (event.logentry) {
     event.logentry = { message: safeErrorMessage(event.logentry.message ?? '') };
