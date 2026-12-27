@@ -466,6 +466,12 @@ export default defineConfig([
         },
         {
           selector:
+            ':matches(Identifier[name=/service_?role/i], Literal[value=/service_?role|sb_secret_/i], TemplateElement[value.raw=/service_?role|sb_secret_/i])',
+          message:
+            "Supabase's service role key passes every access rule. Everything here ships in the app; use the key in scripts/.",
+        },
+        {
+          selector:
             "ImportDeclaration[source.value='@gorhom/bottom-sheet'] > ImportSpecifier[imported.name=/^(BottomSheetModal|BottomSheetFlashList)$/]",
           message: 'Use BrandedBottomSheet with BottomSheetView or BottomSheetScrollView.',
         },
