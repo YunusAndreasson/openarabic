@@ -27,7 +27,8 @@ const URL = 'https://host/images/a.webp';
 const Cover = ({
   from = null,
   hasArrived,
-}: Pick<CoverArrival, 'hasArrived'> & Partial<CoverArrival>) => (
+  isTextShown = hasArrived,
+}: Pick<CoverArrival, 'hasArrived'> & Partial<CoverArrival> & { isTextShown?: boolean }) => (
   <ReaderCover
     imageUrl={URL}
     colors={createThemeColorsMock()}
@@ -36,9 +37,12 @@ const Cover = ({
     coverArrival={{
       from,
       arrival: useSharedValue(hasArrived ? 1 : 0),
+      pageOpacity: useSharedValue(hasArrived ? 1 : 0),
+      hasSetOut: hasArrived,
       hasArrived,
       onPhotoShown: () => {},
     }}
+    isTextShown={isTextShown}
   />
 );
 
@@ -47,6 +51,7 @@ const sharpImages = () =>
 
 describe('ReaderCover', () => {
   beforeEach(() => {
+    mockImage.mockClear();
     jest.mocked(useCoverDepth).mockReturnValue(null);
   });
 
@@ -56,9 +61,27 @@ describe('ReaderCover', () => {
     expect(jest.mocked(useCoverDepth)).toHaveBeenLastCalledWith(URL, false);
     expect(screen.queryByTestId('depth', { includeHiddenElements: true })).toBeNull();
 
-    await act(() => sharpImages().at(-1)?.onLoad?.());
+    await act(() => sharpImages().at(-1)?.onDisplay?.());
 
     expect(jest.mocked(useCoverDepth)).toHaveBeenLastCalledWith(URL, true);
+  });
+
+  test('leaves the GPU to the words until they are on the screen', async () => {
+    const view = await render(<Cover hasArrived isTextShown={false} />);
+    await act(() => sharpImages().at(-1)?.onDisplay?.());
+    expect(jest.mocked(useCoverDepth)).toHaveBeenLastCalledWith(URL, false);
+
+    await view.rerender(<Cover hasArrived isTextShown />);
+    expect(jest.mocked(useCoverDepth)).toHaveBeenLastCalledWith(URL, true);
+  });
+
+  test('a picture still loading never hides the one behind it', async () => {
+    const from = { x: 16, y: 540, width: 170, radius: 12 };
+    const view = await render(<Cover from={from} hasArrived={false} />);
+    await view.rerender(<Cover from={from} hasArrived />);
+
+    const placeholders = sharpImages().map(props => props.placeholderColor);
+    expect(new Set(placeholders)).toEqual(new Set(['transparent']));
   });
 
   test('moves only after the photograph has reached its place', async () => {

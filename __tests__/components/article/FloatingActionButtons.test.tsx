@@ -10,6 +10,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import React from 'react';
+import type { SharedValue } from 'react-native-reanimated';
 
 import { STRINGS } from '@/constants/strings';
 import { FloatingActionButtons } from '@/components/article/FloatingActionButtons';
@@ -44,6 +45,9 @@ jest.mock('@/components/ui/Icon', () => {
   };
 });
 
+/** The reader covers the page it opened over. */
+const arrived = { get: () => 1 } as SharedValue<number>;
+
 describe('FloatingActionButtons', () => {
   const mockOnToggleReadingList = jest.fn(async (..._args: unknown[]) => undefined);
   const mockOnClose = jest.fn();
@@ -59,6 +63,7 @@ describe('FloatingActionButtons', () => {
   test('Aa opens the text options', async () => {
     const { getByLabelText } = await render(
       <FloatingActionButtons
+        arrival={arrived}
         isInReadingList={false}
         onToggleReadingList={mockOnToggleReadingList}
         onClose={mockOnClose}
@@ -78,6 +83,7 @@ describe('FloatingActionButtons', () => {
     test('renders close button', async () => {
       const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
@@ -94,6 +100,7 @@ describe('FloatingActionButtons', () => {
     test('renders bookmark outline when not in reading list', async () => {
       const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
@@ -110,6 +117,7 @@ describe('FloatingActionButtons', () => {
     test('renders filled bookmark when in reading list', async () => {
       const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={true}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
@@ -126,6 +134,7 @@ describe('FloatingActionButtons', () => {
 
   test('offers the labelled share action only when the reader supplies a public link', async () => {
     const props = {
+      arrival: arrived,
       isInReadingList: false,
       onToggleReadingList: mockOnToggleReadingList,
       onClose: mockOnClose,
@@ -149,6 +158,7 @@ describe('FloatingActionButtons', () => {
     test('starts playback from the play button while nothing is playing', async () => {
       const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
@@ -171,6 +181,7 @@ describe('FloatingActionButtons', () => {
     ])('leaves no listen control in the header while this article is %s', async (_state, flags) => {
       const { queryByTestId, getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
@@ -192,6 +203,7 @@ describe('FloatingActionButtons', () => {
     test('calls onClose when close button is pressed', async () => {
       const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
@@ -215,6 +227,7 @@ describe('FloatingActionButtons', () => {
     test('calls onToggleReadingList when bookmark button is pressed', async () => {
       const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
@@ -236,6 +249,7 @@ describe('FloatingActionButtons', () => {
     test('toggles bookmark icon optimistically on press', async () => {
       const { getByTestId, rerender, queryByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
@@ -252,6 +266,7 @@ describe('FloatingActionButtons', () => {
       // Rerender with updated prop
       await rerender(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={true}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}

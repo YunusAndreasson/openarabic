@@ -50,6 +50,7 @@ jest.mock('expo-router', () => ({
     replace: (...args: unknown[]) => mockReplace(...args),
   },
   useLocalSearchParams: () => ({ id: '1' }),
+  useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 
 // The route module also builds the whole reader; only the two pieces the

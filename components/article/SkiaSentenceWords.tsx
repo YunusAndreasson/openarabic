@@ -59,6 +59,9 @@ import {
   type SentenceWordMetrics,
 } from '@/utils/sentenceWordLayout';
 
+/** Widths closer than this are one width: less than a pixel on any screen. */
+const SAME_WIDTH = 0.1;
+
 /** The id type of the reader's `activeWordIdSV` (`ArticleSentenceProps`). */
 type WordId = string | number;
 
@@ -94,6 +97,11 @@ export interface SkiaSentenceWordsProps {
   activeWordIdSV?: SharedValue<WordId | null>;
   /** Root to mark as the looked-up word (dictionary sentence examples). */
   highlightRootId?: RootId | null;
+  /**
+   * How wide the words' block will be, where the page knows. The words are then there
+   * the first time the sentence is drawn: without it, that drawing only measures.
+   */
+  width?: number;
   /** Screen-level selection snapshot. Omit and the sentence subscribes itself. */
   selectedRootIds?: ReadonlySet<number>;
 }
@@ -154,6 +162,7 @@ const SentenceWordsInternal = function SkiaSentenceWords({
   highlightFirstWord = false,
   activeWordIdSV,
   highlightRootId,
+  width: expectedWidth,
   selectedRootIds,
 }: SentenceWordsInternalProps) {
   const colors = useColors();
@@ -163,7 +172,7 @@ const SentenceWordsInternal = function SkiaSentenceWords({
   const fontSize = Math.round(readingSize * fontScale);
 
   const blockRef = useRef<ComponentRef<typeof View>>(null);
-  const [availableWidth, setAvailableWidth] = useState<number | null>(null);
+  const [availableWidth, setAvailableWidth] = useState<number | null>(expectedWidth ?? null);
 
   // The dim is a save-layer on the active word (see `getActiveWordLayer`), so
   // the sentence that holds the active word re-records. Each sentence narrows
@@ -201,7 +210,8 @@ const SentenceWordsInternal = function SkiaSentenceWords({
 
   const handleBlockLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
-    if (width > 0 && width !== availableWidth) {
+    // The page's sum and the native layout can differ in the last decimals.
+    if (width > 0 && Math.abs(width - (availableWidth ?? 0)) > SAME_WIDTH) {
       setAvailableWidth(width);
     }
   };

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { articleQueries } from '@/constants/queries';
 import type { ArticleId } from '@/types/branded.types';
@@ -20,4 +20,17 @@ export function useArticlePrefetch(): (articleId: ArticleId) => void {
     },
     [queryClient],
   );
+}
+
+/**
+ * Fetches the text most likely to be opened next while the page is only being
+ * looked at. A tap leaves half a second before the words are due, which a slow
+ * connection does not make. One text per caller: the rest wait for a press.
+ */
+export function useArticleReady(articleId: ArticleId | undefined): void {
+  const prefetchArticle = useArticlePrefetch();
+
+  useEffect(() => {
+    if (articleId !== undefined) prefetchArticle(articleId);
+  }, [articleId, prefetchArticle]);
 }

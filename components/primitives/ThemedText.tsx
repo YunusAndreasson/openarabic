@@ -95,13 +95,13 @@ const styles = StyleSheet.create({
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.LEAD + LAYOUT.SPACING.TINY,
   },
   heading1: {
-    fontFamily: FONTS.ENGLISH_MEDIUM,
+    fontFamily: FONTS.ENGLISH_SEMIBOLD,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.HUGE,
     letterSpacing: LETTER_SPACING.DISPLAY,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.HUGE * LINE_HEIGHT_MULTIPLIERS.TIGHT,
   },
   heading2: {
-    fontFamily: FONTS.ENGLISH_MEDIUM,
+    fontFamily: FONTS.ENGLISH_SEMIBOLD,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE,
     letterSpacing: TEXT_STYLES.SECTION_HEADER.letterSpacing,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.XXLARGE * TEXT_STYLES.SECTION_HEADER.lineHeightMultiplier,
@@ -109,13 +109,13 @@ const styles = StyleSheet.create({
   // Over the titles it groups by size AND weight. As `heading3` a section
   // title was set exactly like the playlist rows beneath it.
   sectionTitle: {
-    fontFamily: FONTS.ENGLISH_MEDIUM,
+    fontFamily: FONTS.ENGLISH_SEMIBOLD,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.SECTION,
     letterSpacing: TEXT_STYLES.SECTION_TITLE.letterSpacing,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SECTION * TEXT_STYLES.SECTION_TITLE.lineHeightMultiplier,
   },
   heading3: {
-    fontFamily: FONTS.ENGLISH_MEDIUM,
+    fontFamily: FONTS.ENGLISH_SEMIBOLD,
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.LARGE,
     letterSpacing: TEXT_STYLES.CARD_TITLE.letterSpacing,
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.LARGE * TEXT_STYLES.CARD_TITLE.lineHeightMultiplier,

@@ -18,8 +18,20 @@ import { getSavedReadingProgress } from '@/utils/savedReadingProgress';
 const MAX_HALF_READ = 5;
 /** Texts finished before the learner is past the beginner openings. */
 const PAST_STARTING_FINISHED = 3;
-/** The lead and the pair under it. */
-const OPENING_SIZE = 3;
+/** The large photographs at the top of the page, one beside the other. */
+const MAX_LEADS = 6;
+/**
+ * How far apart in the sets those are. Neighbouring sets would put tomorrow's lead
+ * second today. Shares no factor with the number of sets, so it reaches them all.
+ */
+const LEAD_STRIDE = 3;
+/**
+ * The longest title that keeps to one line under one, in characters. One title of two
+ * lines makes the whole row taller and leaves a gap under all the others.
+ */
+const ONE_LINE_TITLE = 26;
+/** The two under them. */
+const PAIR_SIZE = 2;
 const MAX_ARTICLES_PER_SHELF = 8;
 /** Fewer than this, and the words shelf is a gap with a heading over it. */
 const MIN_WORD_ARTICLES = 3;
@@ -41,11 +53,16 @@ export interface Shelf {
   articles: Article[];
 }
 
+export interface Opening {
+  /** The day's lead text first, then others to swipe to. */
+  leads: Article[];
+  pair: Article[];
+}
+
 interface ExploreRails {
   /** Texts to pick up again, most recently read first. */
   halfRead: ArticleRailItem[];
-  /** The day's lead text, then the pair under it. */
-  opening: Article[];
+  opening: Opening;
   /** Texts holding the words this learner is practising. Null without enough of them. */
   words: Shelf | null;
   discovery: Shelf[];
@@ -123,8 +140,9 @@ function getHalfRead(
  *
  * 1. **Half-read**: a text that was started lives here and nowhere else, so its
  *    card always resumes.
- * 2. **Opening**: the day's three photographs (`exploreOpenings`). They hold for
- *    the day. Opening one of the texts replaces that one and leaves the other two.
+ * 2. **Opening**: the day's photographs (`exploreOpenings`), a row of large ones and
+ *    a pair. They hold for the day. Opening one of the texts takes that one away:
+ *    the next in the row moves up, and in the pair another takes its place.
  * 3. **Discovery**: the browse shelves.
  * 4. **Words**: the texts with the most words this learner is practising. The
  *    words can arrive seconds after the page, when the shelves are in sight, so
@@ -160,7 +178,7 @@ export function useExploreRails(
   }
 
   if (articlesData.length === 0) {
-    return { halfRead: [], opening: [], words: null, discovery: [] };
+    return { halfRead: [], opening: { leads: [], pair: [] }, words: null, discovery: [] };
   }
 
   const byId = new Map<number, Article>(articlesData.map(article => [article.id, article]));
@@ -198,27 +216,35 @@ export function useExploreRails(
   const openings = isStarting ? BEGINNER_OPENINGS : EVERYONE_OPENINGS;
   const joined = user?.created_at ? Date.parse(user.created_at) : NaN;
   const day = localDayNumber(now) - (Number.isNaN(joined) ? 0 : localDayNumber(joined));
-  const opening: Article[] = [];
-  for (let place = 0; place < OPENING_SIZE; place++) {
-    const candidates = openings.map(
-      (_, step) => openings[(Math.max(0, day) + step) % openings.length]?.[place],
-    );
-    opening.push(
-      ...take(
-        candidates.flatMap(id => (id === undefined ? [] : (byId.get(id) ?? []))),
-        1,
-      ),
-    );
-  }
-  if (opening.length < OPENING_SIZE) {
+  /** The texts at one place in the sets, from today's set on. */
+  const chosen = (place: 0 | 1 | 2, stride = 1) =>
+    openings.flatMap((_, step) => {
+      const set = openings[(Math.max(0, day) + step * stride) % openings.length];
+      return (set && byId.get(set[place])) ?? [];
+    });
+  const isShort = (article: Article) => article.title.length <= ONE_LINE_TITLE;
+  const leads = take(chosen(0, LEAD_STRIDE), 1);
+  leads.push(...take(chosen(0, LEAD_STRIDE).filter(isShort), MAX_LEADS - 1));
+  const pair = [...take(chosen(1), 1), ...take(chosen(2), 1)];
+  if (leads.length < MAX_LEADS || pair.length < PAIR_SIZE) {
     // The chosen sets are used up. Unread texts come next, the easy ones first for
     // a beginner, and someone who has read everything meets old favourites.
     const rest = shuffleInPlaces(articlesData, article => article.id, day);
     const easy = isStarting
       ? rest.filter(article => article.difficulty_level <= BEGINNER_MAX_DIFFICULTY)
       : [];
-    opening.push(...take([...easy, ...rest], OPENING_SIZE - opening.length));
-    opening.push(...take(rest, OPENING_SIZE - opening.length, isUnclaimed));
+    // The first lead and the pair are always there, so they choose before the row.
+    const fill = (
+      part: Article[],
+      size: number,
+      fits: (article: Article) => boolean = () => true,
+    ) => {
+      part.push(...take([...easy, ...rest].filter(fits), size - part.length));
+      part.push(...take(rest.filter(fits), size - part.length, isUnclaimed));
+    };
+    fill(leads, 1);
+    fill(pair, PAIR_SIZE);
+    fill(leads, MAX_LEADS, isShort);
   }
 
   // 3. Discovery
@@ -243,5 +269,5 @@ export function useExploreRails(
       ? { key: 'words', title: STRINGS.SECTION_YOUR_WORDS, articles: wordArticles }
       : null;
 
-  return { halfRead, opening, words, discovery };
+  return { halfRead, opening: { leads, pair }, words, discovery };
 }

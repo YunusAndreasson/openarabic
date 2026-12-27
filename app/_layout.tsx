@@ -45,6 +45,7 @@ import interRegular from '@/assets/fonts/Inter-Regular.ttf';
 import interMedium from '@/assets/fonts/Inter-Medium.ttf';
 import interSemiBold from '@/assets/fonts/Inter-SemiBold.ttf';
 import interBold from '@/assets/fonts/Inter-Bold.ttf';
+import interDisplayBold from '@/assets/fonts/InterDisplay-Bold.ttf';
 import { AudioErrorBoundary, GlobalMiniPlayer } from '@/components/audio';
 import { ScreenErrorFallback } from '@/components/common';
 import { RootErrorFallback } from '@/components/common/RootErrorFallback';
@@ -109,6 +110,18 @@ import { retryWhileOnline } from '@/utils/queryRetry';
 export const unstable_settings = { anchor: '(tabs)' };
 
 const FADE_ROUTE_OPTIONS = { animation: 'fade' } as const;
+/*
+ * Tapped on its cover, the reader lies clear over the page that cover is on, and
+ * brings itself in (`useCoverArrival`): the photograph travels while the page
+ * around it fades. Faded in as a whole, it showed the photograph twice until the
+ * fade was over. The reader asks for the fade once it is in, for the way out.
+ */
+const OVER_PAGE_ROUTE_OPTIONS = {
+  presentation: 'transparentModal',
+  animation: 'none',
+  // The stack gives every other screen the page colour.
+  contentStyle: { backgroundColor: 'transparent' },
+} as const;
 const hasCoverFrom = (params: object | undefined) =>
   !!params && 'coverFrom' in params && typeof params.coverFrom === 'string';
 const readerOptions =
@@ -116,9 +129,6 @@ const readerOptions =
   ({ route }: { route: { params?: object } }) =>
     createNavigationOptions(colors, {
       headerShown: false,
-      // Tapped on its cover, the reader fades in over the page and
-      // the photograph moves from one to the other by itself.
-      ...(hasCoverFrom(route.params) && FADE_ROUTE_OPTIONS),
       /*
        * Full screen, not the app's usual pageSheet — the reader
        * is the one modal that hosts a bottom sheet.
@@ -134,7 +144,8 @@ const readerOptions =
        * like the finger is pulling both".
        *
        * `fullScreenModal` is `UIModalPresentationFullScreen`,
-       * which has no dismissal gesture to conflict with. The
+       * which has no dismissal gesture to conflict with, and neither
+       * does `transparentModal` (`UIModalPresentationOverFullScreen`). The
        * conflict cannot be suppressed on a pageSheet, so the
        * reader stops being one.
        *
@@ -146,6 +157,7 @@ const readerOptions =
        */
       presentation: 'fullScreenModal',
       gestureEnabled: false,
+      ...(hasCoverFrom(route.params) && OVER_PAGE_ROUTE_OPTIONS),
     });
 
 // A page of its own on both platforms. As a full-height form sheet, Android
@@ -182,19 +194,23 @@ const RUNTIME_FONT_MAP = {
   'Inter-Medium': interMedium,
   'Inter-SemiBold': interSemiBold,
   'Inter-Bold': interBold,
+  'InterDisplay-Bold': interDisplayBold,
 };
 
-// Newer than the oldest binary on this runtime, so the update carries it and it
-// loads behind the splash. `useFonts` skips a font the binary already has: once
-// app.json embeds this one with the next native change, the entry can go.
-const UPDATE_FONT_MAP = { 'Inter-Medium': interMedium };
+// Newer than the oldest binary on this runtime, so the update carries them and they
+// load behind the splash. `useFonts` skips a font the binary already has: once
+// app.json embeds these with the next native change, the entries can go.
+const UPDATE_FONT_MAP = {
+  'Inter-Medium': interMedium,
+  'InterDisplay-Bold': interDisplayBold,
+};
 
 // Every Inter file is registered as weight 400, so asking for more would embolden
 // it twice. Header titles take `medium`.
 const ANDROID_NAVIGATION_FONTS = {
   regular: { fontFamily: FONTS.ENGLISH, fontWeight: '400' },
-  medium: { fontFamily: FONTS.ENGLISH_MEDIUM, fontWeight: '400' },
-  bold: { fontFamily: FONTS.ENGLISH_MEDIUM, fontWeight: '400' },
+  medium: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
+  bold: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
   heavy: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
 } as const;
 

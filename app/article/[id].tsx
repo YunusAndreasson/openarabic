@@ -9,12 +9,12 @@ import {
 import { readerSave, type SaveMethod } from '@/services/readerSave';
 import type { ArticleId } from '@/types/branded.types';
 import type { ErrorBoundaryProps } from 'expo-router';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import type { ComponentRef, JSX } from 'react';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
-import { useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import {
   ArticleSentence,
@@ -29,12 +29,14 @@ import {
 import { AudioErrorBoundary, GlobalMiniPlayer } from '@/components/audio';
 import { EmptyState, ErrorState, LoadingState, ScreenErrorFallback } from '@/components/common';
 import { ToastProvider, useTutorialContext, useToast } from '@/components/providers';
+import { READING_COLUMN_WIDTH } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { TutorialId } from '@/constants/tutorials';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useArticleListen } from '@/hooks/articles/useArticleListen';
 import { useArticleScreen } from '@/hooks/articles/useArticleScreen';
+import { useCoverArrival, type CoverArrival } from '@/hooks/articles/useCoverArrival';
 import { useFirstWordMeaning } from '@/hooks/articles/useFirstWordMeaning';
 import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
 import { useReaderKeepAwake } from '@/hooks/articles/useReaderKeepAwake';
@@ -49,16 +51,14 @@ import { readArticleOpenSource } from '@/utils/routeBuilders';
 // Static constants to prevent recreation
 const FLEX_ONE_STYLE = { flex: 1 } as const;
 
-// Custom comparison function for React.memo optimization
-const ArticleScreenContentComparison = (
-  prevProps: { id: string },
-  nextProps: { id: string },
-): boolean => {
-  return prevProps.id === nextProps.id;
-};
-
 // Inner component with toast context access - optimized with React.memo
-const ArticleScreenContent = memo(({ id }: { id: string }) => {
+interface ArticleScreenContentProps {
+  id: string;
+  coverArrival: CoverArrival;
+}
+
+const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentProps) => {
+  const { hasSetOut, hasArrived } = coverArrival;
   const colors = useColors();
   const { showToast } = useToast();
   const { session } = useAuth();
@@ -69,7 +69,6 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     sentenceId?: string;
     wordId?: string;
     source?: string;
-    coverFrom?: string;
   }>();
   const disableAutoScroll = params.disableAutoScroll === 'true';
   const source = readArticleOpenSource(params.source);
@@ -118,6 +117,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     disableAutoScroll,
     targetSentenceId,
     source,
+    isTextHeld: !hasArrived,
     onFirstWordSaved: firstWordPriming.offer,
   });
 
@@ -240,6 +240,9 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     [handleWordTried, article, sentenceWordsMap, handleWordLongPress, guideSave, id],
   );
 
+  const { width: windowWidth } = useWindowDimensions();
+  const columnWidth = Math.min(windowWidth, READING_COLUMN_WIDTH);
+
   // Memoize renderSentenceItem to prevent unnecessary recreations
   const renderSentenceItem = useCallback(
     ({ item, index }: { item: Tables<'article_sentences'>; index: number }) => {
@@ -256,6 +259,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
           onWordLongPress={handleWordLongPressWithTutorial}
           highlightFirstWord={index === 0 && isWordTapNew}
           activeWordIdSV={activeWordIdSV}
+          width={columnWidth}
           selectedRootIds={selectedWordIds}
         />
       );
@@ -267,6 +271,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
       handleWordLongPressWithTutorial,
       isWordTapNew,
       activeWordIdSV,
+      columnWidth,
       selectedWordIds,
     ],
   );
@@ -292,7 +297,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
 
     return {
       article: shownArticle,
-      coverFrom: params.coverFrom,
+      coverArrival,
       sortedSentences,
       renderSentenceItem,
       handleScroll,
@@ -308,7 +313,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     };
   }, [
     shownArticle,
-    params.coverFrom,
+    coverArrival,
     sortedSentences,
     renderSentenceItem,
     handleScroll,
@@ -341,7 +346,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
     return (
       <View style={FLEX_ONE_STYLE}>
         <LoadingState />
-        <ReaderCloseButton onClose={() => void handleClose()} />
+        <ReaderCloseButton onClose={handleClose} />
       </View>
     );
   }
@@ -349,11 +354,11 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
   // A request that failed for an article that may well exist. It used to land
   // on "Article not found ... It may have been removed", which told someone on
   // a dropped connection that the text was gone, and offered no retry.
-  if ((!article && isArticleError) || (article && sortedSentences.length === 0)) {
+  if ((!article && isArticleError) || (article && hasArrived && sortedSentences.length === 0)) {
     return (
       <View style={FLEX_ONE_STYLE}>
         <ErrorState message={STRINGS.FAILED_TO_LOAD_ARTICLE} onRetry={refetchArticle} />
-        <ReaderCloseButton onClose={() => void handleClose()} />
+        <ReaderCloseButton onClose={handleClose} />
       </View>
     );
   }
@@ -367,7 +372,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
         hint={STRINGS.ARTICLE_NOT_FOUND_HINT}
         action={{
           label: STRINGS.ARTICLE_NOT_FOUND_GO_BACK,
-          onPress: () => void handleClose(),
+          onPress: handleClose,
         }}
       />
     );
@@ -399,25 +404,30 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
           and the word sheet, so those still draw over it. Sibling order is the
           whole of it: none of these sets a zIndex that would reorder them (the
           sheet has none, which is why the buttons carry none either). */}
-      <FloatingActionButtons
-        onShare={shareLink ? () => void sharePublicLink(shareLink) : undefined}
-        isInReadingList={isInReadingList}
-        onToggleReadingList={handleToggleReadLater}
-        isListening={isListeningToThisArticle}
-        isListenLoading={isListenLoading}
-        onToggleListen={() => void handleToggleListen()}
-        onTextOptions={() => {
-          handleCloseTooltip();
-          setTextOptionsOpen(true);
-        }}
-        onClose={() => void handleClose()}
-      />
+      {hasSetOut && (
+        <>
+          <FloatingActionButtons
+            arrival={coverArrival.arrival}
+            onShare={shareLink ? () => void sharePublicLink(shareLink) : undefined}
+            isInReadingList={isInReadingList}
+            onToggleReadingList={handleToggleReadLater}
+            isListening={isListeningToThisArticle}
+            isListenLoading={isListenLoading}
+            onToggleListen={() => void handleToggleListen()}
+            onTextOptions={() => {
+              handleCloseTooltip();
+              setTextOptionsOpen(true);
+            }}
+            onClose={handleClose}
+          />
 
-      {/* The reader is a native modal presented above the root view, so the
-          app-wide overlay can't reach it — host the player here instead. */}
-      <AudioErrorBoundary>
-        <GlobalMiniPlayer placement="screen" />
-      </AudioErrorBoundary>
+          {/* The reader is a native modal presented above the root view, so the
+              app-wide overlay can't reach it — host the player here instead. */}
+          <AudioErrorBoundary>
+            <GlobalMiniPlayer placement="screen" />
+          </AudioErrorBoundary>
+        </>
+      )}
 
       <WordTooltip {...tooltipProps} />
 
@@ -455,7 +465,7 @@ const ArticleScreenContent = memo(({ id }: { id: string }) => {
       />
     </View>
   );
-}, ArticleScreenContentComparison);
+});
 
 ArticleScreenContent.displayName = 'ArticleScreenContent';
 
@@ -511,7 +521,15 @@ export default function ArticleScreen(): JSX.Element {
   const playerOverlap = useMiniPlayerOverlap();
   const [targets] = useState(() => new Map<number, ComponentRef<typeof View>>());
   const { session } = useAuth();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const navigation = useNavigation();
+  const { id, coverFrom } = useLocalSearchParams<{ id: string; coverFrom?: string }>();
+  const coverArrival = useCoverArrival(coverFrom);
+  const { hasArrived, pageOpacity } = coverArrival;
+  const pageStyle = useAnimatedStyle(() => ({ opacity: pageOpacity.get() }));
+  // Opened over a cover it came in by itself; the way out is an ordinary fade.
+  useEffect(() => {
+    if (coverFrom && hasArrived) navigation.setOptions({ animation: 'fade' });
+  }, [coverFrom, hasArrived, navigation]);
   const pending = usePendingReaderSave();
   const save =
     pending?.word.source === 'article' &&
@@ -526,21 +544,23 @@ export default function ArticleScreen(): JSX.Element {
   // The wake lock lives in ArticleScreenContent (`useReaderKeepAwake`), which
   // can see playback. Leaving the reader unmounts it and releases the lock; the
   // MiniPlayer keeps the audio going without one.
-  const containerStyle = [FLEX_ONE_STYLE, { backgroundColor: colors.background }];
-
   // A plain View. This was a SafeAreaView with `edges={[]}`, and in
   // safe-area-context 5 an omitted edge is an edge turned off — so it applied
   // no inset at all, only the native work of measuring for one.
   return (
     <ToastProvider defaultPosition="bottom" bottomOffset={playerOverlap}>
-      <View style={containerStyle}>
+      <View style={FLEX_ONE_STYLE}>
+        {/* The page itself, clear until the photograph is on its way */}
+        <Animated.View
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, pageStyle]}
+        />
         <View
           style={FLEX_ONE_STYLE}
           accessibilityElementsHidden={showingSave}
           importantForAccessibility={showingSave ? 'no-hide-descendants' : 'auto'}
         >
           <ArticleWordTargets value={targets}>
-            <ArticleScreenContent id={id} />
+            <ArticleScreenContent id={id} coverArrival={coverArrival} />
           </ArticleWordTargets>
         </View>
         {save && (

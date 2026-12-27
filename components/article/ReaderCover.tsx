@@ -1,16 +1,19 @@
 import { useState, type JSX } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
+  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { EnhancedImage } from '@/components/ui';
+import { TIMING_CONFIG } from '@/constants/animation';
 import { COVER_ASPECT, LAYOUT } from '@/constants/layout';
 import type { CoverArrival } from '@/hooks/articles/useCoverArrival';
 import { useCoverDepth } from '@/hooks/articles/useCoverDepth';
@@ -37,6 +40,12 @@ interface ReaderCoverProps {
   /** Live scroll offset of the text. */
   scrollY: SharedValue<number>;
   coverArrival: CoverArrival;
+  /**
+   * The text is on the screen. The moving picture comes after it: they are drawn by
+   * the same GPU, one after the other, and the Arabic stood blank while the picture
+   * started up.
+   */
+  isTextShown: boolean;
 }
 
 /**
@@ -53,7 +62,8 @@ export function ReaderCover({
   colors,
   layout,
   scrollY,
-  coverArrival: { from, arrival, hasArrived, onPhotoShown },
+  coverArrival: { from, arrival, pageOpacity, hasArrived, onPhotoShown },
+  isTextShown,
 }: ReaderCoverProps): JSX.Element {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
@@ -70,8 +80,21 @@ export function ReaderCover({
     },
   );
 
+  // Android has the picture decoded at the card's own size, and needs a moment for
+  // the larger one, which then takes its place on the way. iOS keeps it at full
+  // size, and draws either as soon as the other.
+  const cardPicture =
+    Platform.OS === 'android' && from && Math.round(from.width) !== width ? from : null;
+  // Clear on the way in: the card's own photograph is right behind this one. Then a
+  // grey frame, behind both pictures: on the larger one it hid the smaller until the
+  // larger was there.
+  const frame = { height, backgroundColor: hasArrived ? colors.elevation2 : 'transparent' };
+
   const [shownSource, setShownSource] = useState<string | null>(null);
-  const cover = useCoverDepth(source, shownSource === source && !isCovered && !reducedMotion);
+  const cover = useCoverDepth(
+    source,
+    isTextShown && shownSource === source && !isCovered && !reducedMotion,
+  );
   const tiltX = useSharedValue(0);
   const tiltY = useSharedValue(0);
 
@@ -83,7 +106,7 @@ export function ReaderCover({
   });
 
   // On its way in, the photograph is a picture of its own, anywhere on the screen.
-  const photoStyle = useAnimatedStyle(() => {
+  const flight = useDerivedValue(() => {
     const left = from ? 1 - arrival.get() : 0;
     if (!from || left === 0) return RESTING_PHOTO;
     const scale = interpolate(left, [0, 1], [1, from.width / width]);
@@ -96,10 +119,22 @@ export function ReaderCover({
       ],
     };
   });
-  const skyStyle = useAnimatedStyle(() => ({ opacity: arrival.get() }));
+  const photoStyle = useAnimatedStyle(() =>
+    from ? flight.get() : { ...flight.get(), opacity: pageOpacity.get() },
+  );
+  // The light is blurred on the spot, and comes up when it is ready. It stands on
+  // the photograph's top edge all the way: waiting in its place, it was a band at
+  // the top of the screen with a gap under it until the photograph came.
+  const skyShown = useSharedValue(0);
+  const skyStyle = useAnimatedStyle(() => ({
+    opacity: arrival.get() * skyShown.get(),
+    transform: flight.get().transform,
+  }));
 
-  // Below the photograph, or out of its way until it has arrived.
+  // Below the photograph, or out of its way until it has arrived. The colour behind
+  // it is the same, so it is only needed, and only seen, once that is solid.
   const pageStyle = useAnimatedStyle(() => ({
+    opacity: pageOpacity.get() < 1 ? 0 : 1,
     transform: [
       {
         translateY:
@@ -124,8 +159,10 @@ export function ReaderCover({
             <EnhancedImage
               blurRadius={SKY_BLUR}
               contentFit="fill"
+              placeholderColor="transparent"
               source={source}
               style={styles.picture}
+              onDisplay={() => skyShown.set(withTiming(1, TIMING_CONFIG.SLOW))}
             />
           </View>
           <View
@@ -137,33 +174,36 @@ export function ReaderCover({
             ]}
           />
         </Animated.View>
-        <Animated.View style={[styles.photo, { height }, photoStyle]}>
-          {from && (
-            // The card's own picture, at the card's own size, is decoded already.
-            // The full one takes its place on the way.
+        <Animated.View style={[styles.photo, frame, photoStyle]}>
+          {cardPicture && (
             <View
               style={[
                 styles.cardPicture,
                 {
-                  width: from.width,
-                  height: from.width / COVER_ASPECT,
-                  transform: [{ scale: width / from.width }],
+                  width: cardPicture.width,
+                  height: cardPicture.width / COVER_ASPECT,
+                  transform: [{ scale: width / cardPicture.width }],
                 },
               ]}
             >
               <EnhancedImage
+                placeholderColor="transparent"
                 priority="high"
                 source={source}
                 style={styles.picture}
-                onLoad={onPhotoShown}
+                onDisplay={onPhotoShown}
               />
             </View>
           )}
           <EnhancedImage
             priority="high"
             source={source}
-            style={[styles.picture, from && styles.clear]}
-            onLoad={() => setShownSource(source)}
+            placeholderColor="transparent"
+            style={styles.picture}
+            onDisplay={() => {
+              setShownSource(source);
+              onPhotoShown();
+            }}
           />
           {cover && hasArrived && (
             <CoverDepthCanvas
@@ -197,7 +237,8 @@ const styles = StyleSheet.create({
     top: 0,
     transformOrigin: 'bottom',
   },
-  sky: { overflow: 'hidden' },
+  // From the same corner as the photograph under it.
+  sky: { overflow: 'hidden', transformOrigin: 'bottom left' },
   noSky: { display: 'none' },
   photo: { overflow: 'hidden', transformOrigin: 'top left' },
   // Upside down, so its bottom edge is the photograph's top row.
@@ -209,7 +250,6 @@ const styles = StyleSheet.create({
     transform: [{ scaleY: -1 }],
   },
   cardPicture: { left: 0, position: 'absolute', top: 0, transformOrigin: 'top left' },
-  clear: { backgroundColor: 'transparent' },
   picture: {
     borderRadius: LAYOUT.BORDER_RADIUS.NONE,
     height: '100%',

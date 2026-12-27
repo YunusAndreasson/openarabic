@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  withDelay,
   withSequence,
   withTiming,
   type SharedValue,
@@ -70,7 +71,11 @@ const WALK_LENGTH = 0.75;
 /** How far the page is pulled down for the full step in. */
 const PULL_DISTANCE = 140;
 
-/** Once, as the text opens: the viewer leans to one side and comes to rest. */
+/**
+ * Once, as the text opens: the viewer leans to one side and comes to rest. Only
+ * when the drawing is fully up. Moving while it came up over the flat photograph,
+ * it showed two of everything near.
+ */
 const LEAN = 0.6;
 const LEAN_OUT_MS = 380;
 const LEAN_BACK_MS = 900;
@@ -100,9 +105,12 @@ export function CoverDepthCanvas({
   useEffect(() => {
     opacity.set(withTiming(1, TIMING_CONFIG.MEDIUM));
     lean.set(
-      withSequence(
-        withTiming(1, { duration: LEAN_OUT_MS, easing: Easing.out(Easing.quad) }),
-        withTiming(0, { duration: LEAN_BACK_MS, easing: Easing.inOut(Easing.cubic) }),
+      withDelay(
+        TIMING_CONFIG.MEDIUM.duration,
+        withSequence(
+          withTiming(1, { duration: LEAN_OUT_MS, easing: Easing.inOut(Easing.quad) }),
+          withTiming(0, { duration: LEAN_BACK_MS, easing: Easing.inOut(Easing.cubic) }),
+        ),
       ),
     );
   }, [lean, opacity]);

@@ -2,16 +2,24 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { toLocalDateString } from '@/utils/dateTimeUtils';
+import { startOfLocalDay, toLocalDateString } from '@/utils/dateTimeUtils';
 
 const SAMPLE_INTERVAL_MS = 1000;
 const CLOCK_JUMP_THRESHOLD_MS = 2000;
 
+const toTheMillisecond = (time: number) => time;
+
 /** Refresh calendar-derived data on visible screens, including clock changes
- * while the screen stays mounted. Ordinary samples do not trigger renders. */
-export function useFocusedLocalClock(nextChangeAfter?: (now: number) => number): number {
+ * while the screen stays mounted. Ordinary samples do not trigger renders.
+ *
+ * @param round - How much of the time the screen shows. Coming back to a screen
+ * renders it again only if that much of it has changed. */
+export function useFocusedLocalClock(
+  nextChangeAfter?: (now: number) => number,
+  round: (time: number) => number = toTheMillisecond,
+): number {
   const focused = useIsFocused();
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => round(Date.now()));
 
   const nextChange = nextChangeAfter?.(now) ?? Infinity;
 
@@ -37,7 +45,7 @@ export function useFocusedLocalClock(nextChangeAfter?: (now: number) => number):
         offset !== previousOffset ||
         jump >= CLOCK_JUMP_THRESHOLD_MS
       ) {
-        setNow(wallTime);
+        setNow(round(wallTime));
       }
       previousDay = day;
       previousOffset = offset;
@@ -66,7 +74,10 @@ export function useFocusedLocalClock(nextChangeAfter?: (now: number) => number):
       stop();
       subscription.remove();
     };
-  }, [focused, nextChange]);
+  }, [focused, nextChange, round]);
 
   return now;
 }
+
+/** When today began. For a screen that changes with the day, not with the hour. */
+export const useFocusedLocalDay = (): number => useFocusedLocalClock(undefined, startOfLocalDay);

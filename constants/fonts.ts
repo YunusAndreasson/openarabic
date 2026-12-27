@@ -8,12 +8,20 @@
 export const FONTS = {
   /** Inter - Regular weight for body text */
   ENGLISH: 'Inter-Regular',
-  /** Inter - Medium, the one step up from body: titles, labels, buttons, numerals */
+  /** Inter - Medium, the one step up from body: card titles, labels, buttons, numerals */
   ENGLISH_MEDIUM: 'Inter-Medium',
-  /** Inter - SemiBold, what Regular becomes for a reader with Bold Text on */
+  /**
+   * Inter - SemiBold, every title over 16pt, and what Regular becomes for a reader
+   * with Bold Text on
+   */
   ENGLISH_SEMIBOLD: 'Inter-SemiBold',
   /** Inter - Bold, what Medium becomes for a reader with Bold Text on */
   ENGLISH_BOLD: 'Inter-Bold',
+  /**
+   * Inter Display - Bold, the name of a tab. Drawn for large sizes and set tight by
+   * itself, which matters there: a native header takes a face but no tracking.
+   */
+  ENGLISH_DISPLAY: 'InterDisplay-Bold',
   /** Default Arabic font with diacritics support */
   ARABIC: 'NotoSansArabic-Regular',
 } as const;

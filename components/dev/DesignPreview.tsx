@@ -209,7 +209,6 @@ function Explore() {
         onPress={noop}
       >
         <LeadArticleText
-          inset
           title={passage.title}
           metadataText={passage.author}
           topic={getCategoryArabicName('ihsan')}
@@ -494,7 +493,7 @@ function States() {
 const styles = StyleSheet.create({
   featured: {
     aspectRatio: COVER_ASPECT,
-    borderRadius: LAYOUT.BORDER_RADIUS.CONTROL,
+    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
   },
   tile: { width: 156 },
   tileCover: { aspectRatio: COVER_ASPECT, borderRadius: LAYOUT.BORDER_RADIUS.CONTROL },

@@ -287,7 +287,16 @@ export function useBulkReadingProgress(articleIds: ArticleId[]) {
   // ALL of the user's reading progress (not just the requested articleIds), in
   // the one shared cache entry every component reads — the factory's own
   // options, which this used to restate field for field.
-  const query = useQuery(gated(readingProgressQueries.bulk, user?.id));
+  //
+  // Only what is read here re-renders the callers, so the result is not spread: a
+  // spread reads every field, and Explore rendered twice more for each refetch and
+  // each saved sentence, once as `isFetching` went up and once as it came down.
+  const {
+    data: savedProgress,
+    isLoading,
+    isPlaceholderData,
+    isError,
+  } = useQuery(gated(readingProgressQueries.bulk, user?.id));
   const guestProgress = useAppSelector(state => state.guestLibrary.progress);
   const receipt = useAppSelector(state =>
     user ? state.guestLibrary.imported[user.id] : undefined,
@@ -296,7 +305,7 @@ export function useBulkReadingProgress(articleIds: ArticleId[]) {
   // Filter the full Map to only include requested articleIds for this component
   // This happens in the component, not in the query cache
   const filteredData = useMemo(() => {
-    const data = new Map(query.data);
+    const data = new Map(savedProgress);
     for (const row of pendingGuestProgress(guestProgress, receipt)) {
       const id = row.article_id as ArticleId;
       if (row.last_sentence_read > (data.get(id)?.last_sentence_read ?? -1)) data.set(id, row);
@@ -313,12 +322,12 @@ export function useBulkReadingProgress(articleIds: ArticleId[]) {
       }
     });
     return filtered;
-  }, [query.data, articleIds, guestProgress, receipt]);
+  }, [savedProgress, articleIds, guestProgress, receipt]);
 
   return {
-    ...query,
-    isLoading: !!user && query.isLoading,
-    isPlaceholderData: !!user && query.isPlaceholderData,
+    isLoading: !!user && isLoading,
+    isPlaceholderData: !!user && isPlaceholderData,
+    isError,
     // Always a Map: filteredData falls back to an empty Map, so consumers
     // never need null checks before the query resolves.
     data: filteredData,

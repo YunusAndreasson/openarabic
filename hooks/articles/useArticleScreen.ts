@@ -35,6 +35,8 @@ export interface UseArticleScreenOptions {
   targetSentenceId?: number;
   /** What opened the reader, for Article Viewed */
   source?: ArticleOpenSource | 'other';
+  /** The photograph is on its way in, and the sentences wait for it */
+  isTextHeld?: boolean;
   /** The learner's first word was just saved, here */
   onFirstWordSaved?: () => void;
 }
@@ -52,6 +54,7 @@ export function useArticleScreen({
   disableAutoScroll = false,
   targetSentenceId,
   source = 'other',
+  isTextHeld = false,
   onFirstWordSaved,
 }: UseArticleScreenOptions) {
   const { user } = useAuth();
@@ -78,7 +81,7 @@ export function useArticleScreen({
     refetchStudyWords,
     isLoadingStudyWords,
     isInReadingList,
-  } = useArticleData(articleId, user?.id);
+  } = useArticleData(articleId, user?.id, isTextHeld);
 
   // Track article viewed (once per article load)
   const hasTrackedArticleView = useRef(false);
@@ -153,12 +156,11 @@ export function useArticleScreen({
     [closeTooltipOnScroll],
   );
 
-  const handleClose = useCallback(async () => {
-    try {
-      await stopNonPlaylistAudioSafely(true);
-    } catch (error) {
+  const handleClose = useCallback(() => {
+    // Leaving does not wait for the audio session to answer.
+    stopNonPlaylistAudioSafely(true).catch((error: unknown) => {
       void handleError(error, { toastMessage: STRINGS.FAILED_TO_STOP_AUDIO_ON_CLOSE });
-    }
+    });
 
     // Dismiss the modal screen, or land on library home when it is the only
     // screen (a cold deep link into the reader)

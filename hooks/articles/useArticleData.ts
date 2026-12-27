@@ -69,10 +69,13 @@ interface ArticleDataResult {
  * Custom hook to fetch and process article data
  * @param articleId - The ID of the article to fetch
  * @param userId - The current user ID
+ * @param isTextHeld - Leave the sentences out for now: every word in them is
+ * coloured on the way, which is not for the middle of an opening
  */
 export const useArticleData = (
   articleId: ArticleId | undefined,
   userId: string | undefined,
+  isTextHeld = false,
 ): ArticleDataResult => {
   // Get theme colors for pre-computing word color analysis
   const colors = useColors();
@@ -133,7 +136,7 @@ export const useArticleData = (
   const isLoadingStudyWords = studyWordsQuery.isLoading;
 
   // Process sentences from article data - no additional fetch needed
-  const sentences = article?.article_sentences;
+  const sentences = isTextHeld ? undefined : article?.article_sentences;
   const sortedSentences = useMemo(
     () => (sentences ? [...sentences].sort((a, b) => a.position - b.position) : []),
     [sentences],

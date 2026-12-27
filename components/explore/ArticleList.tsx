@@ -17,6 +17,13 @@ import { createExternalStore } from '@/utils/createExternalStore';
 
 import { FeedReach } from './feedReach';
 
+/**
+ * The first section in view stays where it is when one above it comes or goes, as
+ * the row of half-read texts does while a text is open. Not at the top, where the
+ * new row is the first thing to see.
+ */
+const HOLD_PLACE = { minIndexForVisible: 0 };
+
 /** How often a scroll on iOS reports how far down it is, in ms. */
 const REACH_THROTTLE_MS = 100;
 
@@ -57,8 +64,9 @@ export function ArticleList({
 }: ArticleListProps) {
   const colors = useColors();
   const [reach] = useState(() => createExternalStore(0));
+  const [isAtTop, setIsAtTop] = useState(true);
   const noteReach = (offset: number, screen: number) =>
-    reach.update(furthest => Math.max(furthest, offset + 2 * screen));
+    reach.update(furthest => Math.max(furthest, offset + screen));
 
   const refreshControl = (
     <RefreshControl
@@ -89,6 +97,7 @@ export function ArticleList({
       onScroll={event => {
         const { contentOffset, layoutMeasurement } = event.nativeEvent;
         noteReach(contentOffset.y, layoutMeasurement.height);
+        setIsAtTop(contentOffset.y <= 0);
         onScroll?.(event);
       }}
       scrollEventThrottle={scrollEventThrottle ?? REACH_THROTTLE_MS}
@@ -98,6 +107,7 @@ export function ArticleList({
       // route's underlying chrome through any gaps.
       style={[styles.flex, { backgroundColor: colors.background }]}
       contentContainerStyle={contentContainerStyle}
+      maintainVisibleContentPosition={isAtTop ? undefined : HOLD_PLACE}
       showsVerticalScrollIndicator={false}
       refreshControl={refreshControl}
       keyboardShouldPersistTaps="handled"

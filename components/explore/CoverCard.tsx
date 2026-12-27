@@ -1,16 +1,14 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { EnhancedImage } from '@/components/ui';
-import { TIMING_CONSTANTS } from '@/constants/animation';
+import { LIST_PRESS_DELAY_MS, TIMING_CONSTANTS } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
 import { PRESS_ANIMATION_WIDE } from '@/hooks/animations';
 import { useCoverFrame } from '@/hooks/explore/useCoverFrame';
-import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { EnhancedImageProps } from '@/types/ui/image.types';
-import { pressedWash } from '@/utils/colorUtils';
 import type { CoverFrame } from '@/utils/coverFrame';
 
 interface CoverCardProps {
@@ -33,8 +31,8 @@ interface CoverCardProps {
  *
  * No surface: the cover is the object. Boxed, every text on Explore was the
  * same dark slab as a settings row, and the slab's edge was louder than the
- * picture in it. A press gives the whole card way and lights the cover, which
- * is the only part with an edge to light.
+ * picture in it. A press gives the whole card way. It used to light the cover
+ * too, and a tap is so short that the photograph only flashed.
  */
 export function CoverCard({
   imageUrl,
@@ -46,10 +44,8 @@ export function CoverCard({
   onPressIn,
   testID,
 }: CoverCardProps) {
-  const colors = useColors();
-  const [pressed, setPressed] = useState(false);
   const radius = Number(StyleSheet.flatten(coverStyle)?.borderRadius ?? 0);
-  const { coverRef, measureCover, getCoverFrame } = useCoverFrame(radius);
+  const { coverRef, awayStyle, measureCover, getCoverFrame } = useCoverFrame(radius);
   const { handlePress, handlePressIn, handlePressOut, animatedStyle } = useButtonPress({
     onPress: () => onPress(getCoverFrame()),
     animationOptions: PRESS_ANIMATION_WIDE,
@@ -60,19 +56,18 @@ export function CoverCard({
       <Pressable
         accessibilityRole="button"
         testID={testID}
+        // A finger that lands here to scroll neither presses the card nor fetches
+        // its text.
+        unstable_pressDelay={LIST_PRESS_DELAY_MS}
         onPress={handlePress}
         onPressIn={() => {
           measureCover();
-          setPressed(true);
           onPressIn?.();
           handlePressIn();
         }}
-        onPressOut={() => {
-          setPressed(false);
-          handlePressOut();
-        }}
+        onPressOut={handlePressOut}
       >
-        <View ref={coverRef} style={[styles.cover, coverStyle]}>
+        <Animated.View ref={coverRef} style={[styles.cover, coverStyle, awayStyle]}>
           <EnhancedImage
             priority={priority}
             style={styles.image}
@@ -80,12 +75,7 @@ export function CoverCard({
             recyclingKey={recyclingKey}
             transition={TIMING_CONSTANTS.TRANSITION_DELAY}
           />
-          {pressed && (
-            <View
-              style={[StyleSheet.absoluteFill, { backgroundColor: pressedWash(colors.text) }]}
-            />
-          )}
-        </View>
+        </Animated.View>
         {children}
       </Pressable>
     </Animated.View>

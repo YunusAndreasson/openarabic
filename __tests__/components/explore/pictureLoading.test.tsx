@@ -9,7 +9,7 @@ import { Dimensions, Text } from 'react-native';
 
 import { SnapRail } from '@/components/common/SnapRail';
 import { ArticleList } from '@/components/explore/ArticleList';
-import { useFeedReached } from '@/components/explore/feedReach';
+import { useShelfReach } from '@/components/explore/feedReach';
 import { EnhancedImage } from '@/components/ui/EnhancedImage';
 import { PictureGate } from '@/components/ui/PictureGate';
 
@@ -32,6 +32,15 @@ test('a rail loads the covers in sight and the next one', async () => {
   expect(getAllByText(/waits/)).toHaveLength(6);
 });
 
+test('a rail that is wholly on the screen loads the rest before it is swiped', async () => {
+  const { queryAllByText } = await render(
+    <SnapRail itemWidth={500} isInSight>
+      {covers}
+    </SnapRail>,
+  );
+  expect(queryAllByText(/waits/)).toHaveLength(0);
+});
+
 test('a rail far down the page loads none', async () => {
   const { queryAllByText } = await render(
     <SnapRail itemWidth={500} picturesHeld>
@@ -41,18 +50,20 @@ test('a rail far down the page loads none', async () => {
   expect(queryAllByText(/loads/)).toHaveLength(0);
 });
 
-test('a shelf counts as reached one screen ahead, and stays so', async () => {
-  const Shelf = ({ top }: { top: number }) => (
-    <Text>{`${top} ${useFeedReached(top) ? 'reached' : 'ahead'}`}</Text>
-  );
+test('a shelf loads a screen ahead, or once the page moves, and in full once seen', async () => {
+  const { height } = Dimensions.get('window');
+  const Shelf = ({ name, top }: { name: string; top: number }) => {
+    const { isNear, isInSight } = useShelfReach({ top, bottom: top + 200 });
+    return <Text>{`${name} ${isInSight ? 'in full' : isNear ? 'starts' : 'waits'}`}</Text>;
+  };
   const onScroll = jest.fn();
   const { getByText, getByTestId } = await render(
     <ArticleList
       onScroll={onScroll}
       ListHeaderComponent={
         <>
-          <Shelf top={1500} />
-          <Shelf top={1700} />
+          <Shelf name="first" top={height * 1.5} />
+          <Shelf name="last" top={height * 3} />
         </>
       }
     />,
@@ -60,27 +71,35 @@ test('a shelf counts as reached one screen ahead, and stays so', async () => {
   const feed = getByTestId('explore-feed');
   const scrollTo = (y: number) =>
     fireEvent.scroll(feed, {
-      nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width: 400, height: 800 } },
+      nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width: 400, height } },
     });
 
   await fireEvent(feed, 'layout', {
-    nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+    nativeEvent: { layout: { x: 0, y: 0, width: 400, height } },
   });
-  expect(getByText('1500 reached')).toBeTruthy();
-  expect(getByText('1700 ahead')).toBeTruthy();
+  expect(getByText('first starts')).toBeTruthy();
+  expect(getByText('last waits')).toBeTruthy();
 
+  // At the top a new section is meant to be seen. Further down it must not move
+  // what is being looked at.
+  expect(feed.props.maintainVisibleContentPosition).toBeUndefined();
   await scrollTo(100);
-  expect(getByText('1700 reached')).toBeTruthy();
+  expect(getByTestId('explore-feed').props.maintainVisibleContentPosition).toEqual({
+    minIndexForVisible: 0,
+  });
+  expect(getByText('last starts')).toBeTruthy();
+  await scrollTo(height);
+  expect(getByText('first in full')).toBeTruthy();
   await scrollTo(0);
-  expect(getByText('1700 reached')).toBeTruthy();
+  expect(getByText('first in full')).toBeTruthy();
   // The tab bar still hears every scroll.
-  expect(onScroll).toHaveBeenCalledTimes(2);
+  expect(onScroll).toHaveBeenCalledTimes(3);
 });
 
 test('outside a feed there is nothing to wait for', async () => {
-  const Probe = () => <Text>{useFeedReached(9999) ? 'reached' : 'ahead'}</Text>;
+  const Probe = () => <Text>{JSON.stringify(useShelfReach({ top: 9999, bottom: 9999 }))}</Text>;
   const { getByText } = await render(<Probe />);
-  expect(getByText('reached')).toBeTruthy();
+  expect(getByText('{"isNear":true,"isInSight":true}')).toBeTruthy();
 });
 
 test('a picture behind a closed gate is not asked for', async () => {

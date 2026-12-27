@@ -1,6 +1,10 @@
 import { Children, memo, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PictureGate } from '@/components/ui/PictureGate';
@@ -14,6 +18,19 @@ import { LAYOUT } from '@/constants/layout';
  */
 const RAIL_ITEM_SPACING = LAYOUT.SPACING.MEDIUM;
 
+/**
+ * A slot as wide as a rail of this width allows with the next one still in sight:
+ * as much of it as the page has for a margin.
+ */
+export const largestItemWidth = (railWidth: number) =>
+  railWidth - 2 * LAYOUT.SCREEN_HORIZONTAL_PADDING - RAIL_ITEM_SPACING;
+
+/** How many slots a rail has been moved, live. */
+export const slotsMoved = (scrollX: number, itemWidth: number) => {
+  'worklet';
+  return scrollX / (itemWidth + RAIL_ITEM_SPACING);
+};
+
 interface SnapRailProps {
   /**
    * Width of one slot. Also half the snap interval, which is why it is a prop
@@ -22,8 +39,12 @@ interface SnapRailProps {
    * apart.
    */
   itemWidth: number;
+  /** Told how far the rail has been moved, live. */
+  scrollX?: SharedValue<number>;
   /** The rail is nowhere near the screen: its pictures wait. */
   picturesHeld?: boolean;
+  /** The whole rail is on the screen: the pictures past its edge follow the first. */
+  isInSight?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
   children: ReactNode;
 }
@@ -31,8 +52,8 @@ interface SnapRailProps {
 /**
  * The app's one horizontal snap rail.
  *
- * Explore carries three of these — the half-read texts, the shelves, and the
- * hardest words — and until this existed they were three copies of the same
+ * Explore carries four of these — the half-read texts, the large photographs, the
+ * shelves, and the hardest words — and until this existed they were three copies of the same
  * eight lines. Two of them said so in a comment: "matches how `ArticleRail`
  * snaps, so the two rails on Explore behave identically". A comment asking two
  * copies to stay in step is the argument for one component, so here it is.
@@ -58,12 +79,15 @@ interface SnapRailProps {
  * the same height without anyone measuring anything.
  *
  * **Pictures load when they are about to be seen.** The cards on screen and the
- * next one load at once, the rest as the rail first moves. Explore used to fetch
- * every cover on it at launch, some fifty, to show five.
+ * next one load at once, the rest once the rail is in sight or moves. Waiting for
+ * it to move meant that the first flick ran into empty frames. Explore used to
+ * fetch every cover on it at launch, some fifty, to show five.
  */
 const SnapRailComponent = ({
   itemWidth,
+  scrollX,
   picturesHeld = false,
+  isInSight = false,
   onLayout,
   children,
 }: SnapRailProps) => {
@@ -74,6 +98,7 @@ const SnapRailComponent = ({
   const interval = itemWidth + RAIL_ITEM_SPACING;
   const firstPictures = Math.ceil(width / interval) + 1;
   const handleScroll = useAnimatedScrollHandler(event => {
+    scrollX?.set(event.contentOffset.x);
     if (!movedOnUI.get() && event.contentOffset.x !== 0) {
       movedOnUI.set(true);
       scheduleOnRN(setHasMoved, true);
@@ -99,7 +124,7 @@ const SnapRailComponent = ({
       {Children.map(children, (child, index) =>
         child === null || child === undefined ? null : (
           <View style={slotStyle}>
-            <PictureGate value={!picturesHeld && (hasMoved || index < firstPictures)}>
+            <PictureGate value={!picturesHeld && (isInSight || hasMoved || index < firstPictures)}>
               {child}
             </PictureGate>
           </View>

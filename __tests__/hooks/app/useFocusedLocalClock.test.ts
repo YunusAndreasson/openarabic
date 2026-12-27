@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useIsFocused } from 'expo-router';
 import { AppState } from 'react-native';
 
-import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
+import { useFocusedLocalClock, useFocusedLocalDay } from '@/hooks/app/useFocusedLocalClock';
 
 jest.mock('expo-router', () => ({ useIsFocused: jest.fn() }));
 
@@ -53,6 +53,26 @@ describe('useFocusedLocalClock', () => {
     jest.setSystemTime(later);
     await act(() => jest.advanceTimersByTime(1000));
     expect(result.current).toBe(later + 1000);
+  });
+
+  it('shows a new day only when there is one, not on every return to the screen', async () => {
+    const morning = new Date(2026, 10, 25, 9).getTime();
+    jest.setSystemTime(morning);
+    const today = new Date(2026, 10, 25).getTime();
+    const { result, rerender } = await renderHook(useFocusedLocalDay);
+    expect(result.current).toBe(today);
+
+    const leaveUntil = async (time: number) => {
+      jest.mocked(useIsFocused).mockReturnValue(false);
+      await rerender(undefined);
+      jest.setSystemTime(time);
+      jest.mocked(useIsFocused).mockReturnValue(true);
+      await rerender(undefined);
+    };
+    await leaveUntil(morning + 60 * 60 * 1000);
+    expect(result.current).toBe(today);
+    await leaveUntil(new Date(2026, 10, 26, 7).getTime());
+    expect(result.current).toBe(new Date(2026, 10, 26).getTime());
   });
 
   it('stops sampling off screen and refreshes on return', async () => {

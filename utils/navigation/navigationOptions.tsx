@@ -14,7 +14,7 @@ export function createNavigationOptions(
   return {
     headerStyle: { backgroundColor: colors.background },
     headerTintColor: colors.text,
-    headerTitleStyle: { fontFamily: FONTS.ENGLISH_MEDIUM },
+    headerTitleStyle: { fontFamily: FONTS.ENGLISH_SEMIBOLD },
     headerBackButtonDisplayMode: 'minimal',
     headerShadowVisible: false,
     ...(Platform.OS === 'ios' && { scrollEdgeEffects: { top: 'soft' } }),

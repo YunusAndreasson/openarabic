@@ -174,21 +174,21 @@ describe('ThemedText', () => {
       const { getByText } = await render(<ThemedText type="heading1">Heading 1</ThemedText>);
 
       const element = getByText('Heading 1');
-      expect(element).toHaveStyle({ fontSize: 32, fontFamily: 'Inter-Medium' });
+      expect(element).toHaveStyle({ fontSize: 32, fontFamily: 'Inter-SemiBold' });
     });
 
     test('renders heading2 type with appropriate font size', async () => {
       const { getByText } = await render(<ThemedText type="heading2">Heading 2</ThemedText>);
 
       const element = getByText('Heading 2');
-      expect(element).toHaveStyle({ fontSize: 24, fontFamily: 'Inter-Medium' });
+      expect(element).toHaveStyle({ fontSize: 24, fontFamily: 'Inter-SemiBold' });
     });
 
     test('renders heading3 type with medium family', async () => {
       const { getByText } = await render(<ThemedText type="heading3">Heading 3</ThemedText>);
 
       const element = getByText('Heading 3');
-      expect(element).toHaveStyle({ fontSize: 18, fontFamily: 'Inter-Medium' });
+      expect(element).toHaveStyle({ fontSize: 18, fontFamily: 'Inter-SemiBold' });
     });
 
     test('renders bodyBold type with medium family', async () => {

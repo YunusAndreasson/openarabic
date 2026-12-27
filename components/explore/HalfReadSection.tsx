@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { BaseCard, ProgressBar, SnapRail } from '@/components/common';
 import { ThemedText } from '@/components/primitives/ThemedText';
@@ -7,13 +7,13 @@ import { EnhancedImage } from '@/components/ui';
 import { TIMING_CONSTANTS } from '@/constants/animation';
 import { COVER_ASPECT, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
-import { useArticlePrefetch } from '@/hooks/articles/useArticlePrefetch';
+import { useArticlePrefetch, useArticleReady } from '@/hooks/articles/useArticlePrefetch';
 import type { ArticleRailItem } from '@/hooks/explore/useExploreRails';
 import { useColors } from '@/hooks/theme/useColors';
 import { useCoverFrame } from '@/hooks/explore/useCoverFrame';
+import { useOpenText } from '@/hooks/explore/useOpenText';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import { exploreRailBasis } from '@/utils/layoutUtils';
-import { getArticleRoute } from '@/utils/routeBuilders';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { formatReadingTimeLeft } from '@/utils/stringUtils';
 
@@ -26,6 +26,7 @@ const ROW_WIDTH_RATIO = 0.78;
  */
 export const HalfReadSection = ({ items }: { items: ArticleRailItem[] }) => {
   const { width } = useTextLayout();
+  useArticleReady(items[0]?.article.id);
   if (items.length === 0) return null;
 
   const basis = exploreRailBasis(width);
@@ -44,11 +45,13 @@ export const HalfReadSection = ({ items }: { items: ArticleRailItem[] }) => {
 };
 
 function HalfReadRow({ article, progress }: ArticleRailItem) {
-  const router = useRouter();
+  const openText = useOpenText();
   const colors = useColors();
   const prefetchArticle = useArticlePrefetch();
   const { crowded, wrapArticleText } = useTextLayout();
-  const { coverRef, measureCover, getCoverFrame } = useCoverFrame(LAYOUT.BORDER_RADIUS.SMALL);
+  const { coverRef, awayStyle, measureCover, getCoverFrame } = useCoverFrame(
+    LAYOUT.BORDER_RADIUS.SMALL,
+  );
   const timeLeft = formatReadingTimeLeft(article.article_sentences.length, progress);
 
   return (
@@ -57,22 +60,20 @@ function HalfReadRow({ article, progress }: ArticleRailItem) {
       contentStyle={[styles.row, crowded && styles.stackedRow]}
       elevation="none"
       style={styles.surface}
-      onPress={() =>
-        router.push(getArticleRoute(article.id, { source: 'continue', coverFrom: getCoverFrame() }))
-      }
+      onPress={() => openText(article.id, { source: 'continue', coverFrom: getCoverFrame() })}
       onPressIn={() => {
         measureCover();
         prefetchArticle(article.id);
       }}
     >
-      <View ref={coverRef} style={styles.cover}>
+      <Animated.View ref={coverRef} style={[styles.cover, awayStyle]}>
         <EnhancedImage
           source={generateStorageUrl('images', article.image_url)}
           style={styles.image}
           transition={TIMING_CONSTANTS.TRANSITION_DELAY}
           recyclingKey={`article-${article.id}`}
         />
-      </View>
+      </Animated.View>
       <View style={!crowded && styles.text}>
         <ThemedText type="bodyBold" numberOfLines={wrapArticleText ? undefined : 2}>
           {article.title}
@@ -94,7 +95,7 @@ function HalfReadRow({ article, progress }: ArticleRailItem) {
 
 const styles = StyleSheet.create({
   section: {
-    paddingBottom: LAYOUT.SPACING.LARGE + LAYOUT.SPACING.TINY,
+    paddingBottom: LAYOUT.SPACING.MEDIUM,
     paddingTop: LAYOUT.SPACING.MEDIUM,
   },
   // Square, or the corner cuts the end off the progress line.

@@ -332,6 +332,7 @@ export const LAYOUT = {
       SECTION: BASE_UNIT * 5, // 20 - section titles: one step over the 16 and 18pt titles they group
       XLARGE: BASE_UNIT * 5.5, // 22 - bolder heading (2025 trend)
       XXLARGE: BASE_UNIT * 6, // 24 - bolder heading (2025 trend)
+      SCREEN: BASE_UNIT * 7, // 28 - the name of a tab on Android, over the 24pt titles beneath it
       HUGE: BASE_UNIT * 8, // 32 - bolder heading (2025 trend); also the default Arabic size
       XXHUGE: BASE_UNIT * 9.5, // 38 - bolder heading (2025 trend)
       MASSIVE: BASE_UNIT * 11, // 44 - bolder heading (2025 trend)

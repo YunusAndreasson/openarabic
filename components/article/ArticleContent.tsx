@@ -1,14 +1,9 @@
 import type { FlashListRef, ViewToken } from '@shopify/flash-list';
 import { FlashList } from '@shopify/flash-list';
-import { memo, type ReactElement, type RefObject } from 'react';
+import { memo, useState, type ReactElement, type RefObject } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-  useReducedMotion,
-} from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState } from '@/components/common/LoadingState';
@@ -19,7 +14,7 @@ import { RelatedArticlesSection } from '@/components/article/RelatedArticlesSect
 import { SCROLL_EVENT_THROTTLE, TIMING_CONFIG, fadeInStyle } from '@/constants/animation';
 import { LAYOUT, READING_COLUMN_WIDTH, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
-import { useCoverArrival } from '@/hooks/articles/useCoverArrival';
+import type { CoverArrival } from '@/hooks/articles/useCoverArrival';
 import { useArticleScrollHandler } from '@/hooks/articles/useArticleScrollHandler';
 import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
 import type { Article } from '@/types/articles.types';
@@ -36,8 +31,10 @@ const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<Tables<'art
 // Mount fade-in — CSS @keyframes, module-level so no per-render allocation
 const MOUNT_FADE_IN_STYLE = fadeInStyle(TIMING_CONFIG.FAST.duration, 'forwards');
 
-/** How far along its way the photograph is when the words start to show. */
-const WORDS_FOLLOW_AT = 0.95;
+const WORDS_FADE = {
+  transitionProperty: 'opacity',
+  transitionDuration: TIMING_CONFIG.MEDIUM.duration,
+} as const;
 
 // Comfortable reading space constant
 const COMFORTABLE_READING_SPACE = MIN_TOUCH_TARGET.MEDIUM;
@@ -81,9 +78,8 @@ const sentenceKeyExtractor = (item: Tables<'article_sentences'>) => item.id.toSt
 
 interface ArticleContentProps {
   article: Article;
-  /** Where its cover was tapped (`writeCoverFrame`), to open from there */
-  coverFrom: string | undefined;
-  /** Empty while they are on their way */
+  coverArrival: CoverArrival;
+  /** Empty while they, or the photograph, are on their way */
   sortedSentences: Tables<'article_sentences'>[];
   renderSentenceItem: ({
     item,
@@ -104,7 +100,7 @@ interface ArticleContentProps {
 
 const ArticleContentInternal = function ArticleContent({
   article,
-  coverFrom,
+  coverArrival,
   sortedSentences,
   renderSentenceItem,
   handleScroll,
@@ -126,12 +122,15 @@ const ArticleContentInternal = function ArticleContent({
   // High-performance scroll handler - runs on UI thread (no cross-thread calls)
   const { scrollY, onScrollAnimated } = useArticleScrollHandler();
 
-  // The photograph travels from where it was tapped, and the words follow it in.
-  const coverArrival = useCoverArrival(coverFrom);
-  const { from, arrival } = coverArrival;
-  const wordsStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(arrival.get(), [WORDS_FOLLOW_AT, 1], [0, 1], Extrapolation.CLAMP),
-  }));
+  // The words follow the photograph in, together: the title with the sentences
+  // under it, or alone when those are still being fetched. Once shown they stay.
+  const { hasArrived } = coverArrival;
+  const [opensInPlace] = useState(hasArrived);
+  const [isListLoaded, setIsListLoaded] = useState(false);
+  const [areWordsShown, setAreWordsShown] = useState(hasArrived);
+  if (!areWordsShown && hasArrived && (isListLoaded || sortedSentences.length === 0)) {
+    setAreWordsShown(true);
+  }
 
   const headerComponent = (
     <View style={styles.intro}>
@@ -180,13 +179,12 @@ const ArticleContentInternal = function ArticleContent({
     paddingBottom: insets.bottom + miniPlayerClearance + COMFORTABLE_READING_SPACE,
   };
 
-  // React Compiler auto-memoizes
-  const listContainerStyle = [styles.listContainer, { backgroundColor: colors.background }];
-
   return (
     <View style={styles.content}>
-      <Animated.View style={[styles.flexOne, !reducedMotion && !from && MOUNT_FADE_IN_STYLE]}>
-        <View style={listContainerStyle}>
+      <Animated.View
+        style={[styles.flexOne, !reducedMotion && opensInPlace && MOUNT_FADE_IN_STYLE]}
+      >
+        <View style={styles.listContainer}>
           {/* Behind the list, whose own page slides over it */}
           <ReaderCover
             imageUrl={article.image_url}
@@ -194,8 +192,9 @@ const ArticleContentInternal = function ArticleContent({
             layout={cover}
             scrollY={scrollY}
             coverArrival={coverArrival}
+            isTextShown={isListLoaded}
           />
-          <Animated.View style={[styles.flexOne, wordsStyle]}>
+          <Animated.View style={[styles.flexOne, WORDS_FADE, { opacity: areWordsShown ? 1 : 0 }]}>
             {sortedSentences.length > 0 ? (
               <AnimatedFlashList
                 ref={scrollViewRef}
@@ -222,12 +221,15 @@ const ArticleContentInternal = function ArticleContent({
                 bounces={true}
                 overScrollMode="always"
                 extraData={selectedRootIds}
-                onLoad={onFlashListLoad}
+                onLoad={() => {
+                  setIsListLoaded(true);
+                  onFlashListLoad();
+                }}
               />
             ) : (
               <View style={[styles.flexOne, contentContainerStyle]}>
                 {headerComponent}
-                <LoadingState />
+                {hasArrived && <LoadingState />}
               </View>
             )}
           </Animated.View>

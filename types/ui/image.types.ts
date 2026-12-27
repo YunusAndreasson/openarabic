@@ -26,6 +26,9 @@ export interface EnhancedImageProps extends BaseStyleProps {
   /** Blur, for a picture that is only there as light */
   blurRadius?: number;
 
-  /** The picture is decoded and on screen */
-  onLoad?: () => void;
+  /** The colour of its box until the picture is there; clear over something else */
+  placeholderColor?: string;
+
+  /** The picture is on screen, not merely decoded */
+  onDisplay?: () => void;
 }

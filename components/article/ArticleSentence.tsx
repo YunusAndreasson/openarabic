@@ -30,6 +30,8 @@ export interface ArticleSentenceProps {
   activeWordIdSV?: SharedValue<string | number | null>;
   /** Root ID to highlight as target word (used in dictionary sentence examples) */
   highlightRootId?: RootId | null;
+  /** How wide the sentence will be, where the page knows: its words then need no measuring first. */
+  width?: number;
   /** Screen-level selection snapshot; avoids per-word query subscriptions. */
   selectedRootIds?: ReadonlySet<number>;
 }
@@ -52,7 +54,8 @@ export const areArticleSentencePropsEqual = (
     previous.containerStyle !== next.containerStyle ||
     previous.highlightFirstWord !== next.highlightFirstWord ||
     previous.activeWordIdSV !== next.activeWordIdSV ||
-    previous.highlightRootId !== next.highlightRootId
+    previous.highlightRootId !== next.highlightRootId ||
+    previous.width !== next.width
   ) {
     return false;
   }
@@ -83,6 +86,7 @@ const ArticleSentenceInternal = function ArticleSentence({
   highlightFirstWord = false,
   activeWordIdSV,
   highlightRootId,
+  width,
   selectedRootIds,
 }: ArticleSentenceProps) {
   const defaultColors = useColors();
@@ -113,6 +117,7 @@ const ArticleSentenceInternal = function ArticleSentence({
             highlightFirstWord={highlightFirstWord}
             activeWordIdSV={activeWordIdSV}
             highlightRootId={highlightRootId}
+            width={width === undefined ? undefined : width - 2 * LAYOUT.SCREEN_HORIZONTAL_PADDING}
             selectedRootIds={selectedRootIds}
           />
         </View>

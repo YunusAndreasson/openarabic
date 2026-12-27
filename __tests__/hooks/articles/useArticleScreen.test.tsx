@@ -189,7 +189,7 @@ describe('useArticleScreen Hook', () => {
       );
 
       // Should call useArticleData with undefined
-      expect(useArticleData).toHaveBeenCalledWith(undefined, 'test-user');
+      expect(useArticleData).toHaveBeenCalledWith(undefined, 'test-user', false);
     });
 
     test('handles empty article ID', async () => {
@@ -200,7 +200,7 @@ describe('useArticleScreen Hook', () => {
         }),
       );
 
-      expect(useArticleData).toHaveBeenCalledWith(undefined, 'test-user');
+      expect(useArticleData).toHaveBeenCalledWith(undefined, 'test-user', false);
     });
 
     test('initializes with loading state', async () => {
@@ -291,7 +291,7 @@ describe('useArticleScreen Hook', () => {
       );
 
       // Should call useArticleData with undefined userId
-      expect(useArticleData).toHaveBeenCalledWith(1, undefined);
+      expect(useArticleData).toHaveBeenCalledWith(1, undefined, false);
     });
   });
 

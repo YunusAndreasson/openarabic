@@ -19,13 +19,14 @@ import {
 import { LAYOUT } from '@/constants/layout';
 import { articleQueries, readingProgressQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
-import { useFocusedLocalClock } from '@/hooks/app/useFocusedLocalClock';
+import { useFocusedLocalDay } from '@/hooks/app/useFocusedLocalClock';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useExploreCatalog } from '@/hooks/explore/useExploreCatalog';
 import { useExploreRails, type Shelf } from '@/hooks/explore/useExploreRails';
 import { useOnboardingChecklist } from '@/hooks/onboarding/useOnboardingChecklist';
 import { useOpenFirstText } from '@/hooks/onboarding/useOpenFirstText';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
+import { useStructuralSharing } from '@/hooks/ui/useStructuralSharing';
 import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
 import type { Article } from '@/types/articles.types';
 import type { CategoryId } from '@/types/branded.types';
@@ -83,13 +84,15 @@ export default function ExploreScreen(): JSX.Element {
   useOpenFirstText(articlesData, checklist);
 
   // Every text on the tab, chosen together so none appears twice
-  const now = useFocusedLocalClock();
-  const { halfRead, opening, words, discovery } = useExploreRails(articlesData, refreshKey, now);
-  // Below the first screen, so what is on it does not wait for thirty more cards.
-  const [firstShelf, ...otherShelves] = useDeferredValue(
-    words ? [words, ...discovery] : discovery,
-    NO_SHELVES,
+  const today = useFocusedLocalDay();
+  // Worked out again on the way into a text, on the way out, and for every sentence
+  // read there. The page is some fifty covers, and next to none of them change.
+  const { halfRead, opening, words, discovery } = useStructuralSharing(
+    useExploreRails(articlesData, refreshKey, today),
   );
+  // Below the first screen, so what is on it does not wait for thirty more cards.
+  const shelves = useDeferredValue(words ? [words, ...discovery] : discovery, NO_SHELVES);
+  const [firstShelf, ...otherShelves] = shelves;
 
   const topics = useMemo(() => topicsOf(articlesData), [articlesData]);
 
@@ -141,21 +144,26 @@ export default function ExploreScreen(): JSX.Element {
         ) : (
           <>
             <HalfReadSection items={halfRead} />
-            <OpeningSection articles={opening} />
+            <OpeningSection leads={opening.leads} pair={opening.pair} />
             <NextStep articlesData={articlesData} checklist={checklist} />
             {/* The page goes on in photographs, turns to words and the index, and
-                comes back to photographs. */}
-            {firstShelf && <ArticleShelf shelf={firstShelf} large />}
-            <HardestWordsSection />
-            {topics.length > 0 && (
-              <View>
-                <SectionLabel title={STRINGS.SECTION_CATEGORIES} />
-                <FilterSection items={topics} onSelect={handleSelectTopic} />
-              </View>
+                comes back to photographs. All of it at once: ahead of the shelf over
+                them, the topics stood on the first screen and were pushed off it. */}
+            {shelves !== NO_SHELVES && (
+              <>
+                {firstShelf && <ArticleShelf shelf={firstShelf} large />}
+                <HardestWordsSection />
+                {topics.length > 0 && (
+                  <View>
+                    <SectionLabel title={STRINGS.SECTION_CATEGORIES} />
+                    <FilterSection items={topics} onSelect={handleSelectTopic} />
+                  </View>
+                )}
+                {otherShelves.map(shelf => (
+                  <ArticleShelf key={shelf.key} shelf={shelf} />
+                ))}
+              </>
             )}
-            {otherShelves.map(shelf => (
-              <ArticleShelf key={shelf.key} shelf={shelf} />
-            ))}
           </>
         )
       }

@@ -161,6 +161,9 @@ export function toLocalDateString(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** When the learner's calendar day began. */
+export const startOfLocalDay = (time: number): number => new Date(time).setHours(0, 0, 0, 0);
+
 /** The learner's calendar day as a number that goes up by one at each local midnight. */
 export function localDayNumber(time: number): number {
   const offset = new Date(time).getTimezoneOffset() * 60 * 1000;

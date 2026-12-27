@@ -1,6 +1,8 @@
 import { GlassIconButton } from '@/components/ui';
+import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { memo } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LAYOUT } from '@/constants/layout';
@@ -9,7 +11,14 @@ import { STRINGS } from '@/constants/strings';
 // Gesture-handler's Pressable, as everywhere in the reader — see ReaderPressable.
 import { ReaderPressable } from './ReaderPressable';
 
+/** Liquid glass does not draw inside a fading parent, and brings itself in. */
+const FADES_IN = !isLiquidGlassAvailable();
+/** How far along the photograph is when the page behind is dim enough to draw over. */
+const SHOWN_FROM = 0.6;
+
 export interface FloatingActionButtonsProps {
+  /** 0 as the reader opens over the page behind it, 1 once it covers that page. */
+  arrival: SharedValue<number>;
   /** Open reading size and face. */
   onTextOptions: () => void;
   onShare?: () => void;
@@ -78,6 +87,7 @@ ReaderCloseButton.displayName = 'ReaderCloseButton';
  */
 export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
   ({
+    arrival,
     isInReadingList,
     onToggleReadingList,
     onClose,
@@ -88,6 +98,11 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
     onTextOptions,
   }) => {
     const insets = useSafeAreaInsets();
+    // With the photograph, not with a clock of their own: that one ran out while the
+    // photograph was still being drawn, and left them on top of the title behind.
+    const arrivalStyle = useAnimatedStyle(() => ({
+      opacity: FADES_IN ? interpolate(arrival.get(), [SHOWN_FROM, 1], [0, 1], 'clamp') : 1,
+    }));
 
     // Level with ReaderCloseButton, which explains the offset
     const actionButtonsStyle = {
@@ -105,7 +120,7 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
     const isPlayingHere = isListening || isListenLoading;
 
     return (
-      <>
+      <Animated.View style={[StyleSheet.absoluteFill, arrivalStyle]} pointerEvents="box-none">
         <ReaderCloseButton onClose={onClose} />
 
         <View style={actionButtonsStyle}>
@@ -156,7 +171,7 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
             />
           )}
         </View>
-      </>
+      </Animated.View>
     );
   },
 );

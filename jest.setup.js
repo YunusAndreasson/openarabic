@@ -143,6 +143,7 @@ jest.mock('expo-router', () => {
     useIsFocused: () => true,
     useNavigation: () => ({
       navigate: jest.fn(),
+      isFocused: () => true,
       goBack: jest.fn(),
       setOptions: jest.fn(),
       addListener: jest.fn(() => () => {}),
@@ -309,6 +310,15 @@ jest.mock('react-native-reanimated', () => {
     // Cancellation
     cancelAnimation: jest.fn(),
     // Core animation values
+    makeMutable: initialValue => ({
+      value: initialValue,
+      get() {
+        return this.value;
+      },
+      set(next) {
+        this.value = typeof next === 'function' ? next(this.value) : next;
+      },
+    }),
     useSharedValue: (initialValue = 0) => {
       // Use React's useRef to maintain a stable reference across re-renders
       const React = require('react');

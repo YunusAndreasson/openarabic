@@ -6,8 +6,9 @@ type Opening = readonly [lead: number, left: number, right: number];
  *
  * Chosen by hand, so the three read as one picture: their scale, their light and
  * the way their figures face belong together. The lead holds up at the full width
- * of the screen, the pair at half of it. A text the learner has opened gives its
- * place to the same place in the next set (`useExploreRails`).
+ * of the screen, the pair at half of it. Beside the lead stand the leads of other
+ * sets, to swipe to. A text the learner has opened leaves the page, and another from
+ * the same place in the sets moves up (`useExploreRails`).
  *
  * The strongest set comes first. It is the one a learner meets on their first day.
  */

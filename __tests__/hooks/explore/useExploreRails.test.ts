@@ -38,6 +38,7 @@ import { saveReadingProgress } from '@/utils/savedReadingProgress';
 const article = (id: number, difficulty: number, sentences: number) =>
   ({
     id,
+    title: `Text ${id}`,
     difficulty_level: difficulty,
     image_url: `image-${id}.jpg`,
     article_sentences: Array.from({ length: sentences }, (_, index) => ({ id: index })),
@@ -58,10 +59,14 @@ const LIBRARY = [
 const ids = (articles: Article[]) => articles.map(entry => entry.id as number);
 const shownIds = (page: ReturnType<typeof useExploreRails>) => [
   ...page.halfRead.map(item => item.article.id as number),
-  ...ids(page.opening),
+  ...ids([...page.opening.leads, ...page.opening.pair]),
   ...ids(page.words?.articles ?? []),
   ...page.discovery.flatMap(shelf => ids(shelf.articles)),
 ];
+
+/** The day's lead and the pair under it: one hand-picked set, until a text in it is opened. */
+const setOf = ({ opening: { leads, pair } }: ReturnType<typeof useExploreRails>) =>
+  ids([...leads.slice(0, 1), ...pair]);
 
 const read = (id: number, sentences: number, updated_at = '2026-10-01') =>
   mockProgress.set(id, { last_sentence_read: sentences - 1, total_sentences: 10, updated_at });
@@ -83,7 +88,7 @@ describe('useExploreRails', () => {
       ...entry,
       image_url: `image-${Math.floor(index / 2)}.jpg`,
     }));
-    mockWithWords = paired.slice(0, 40);
+    mockWithWords = paired.slice(0, 60);
     read(7, 3);
 
     const { result } = await open(paired);
@@ -91,59 +96,102 @@ describe('useExploreRails', () => {
     expect(new Set(shown).size).toBe(shown.length);
     const covers = shown.map(id => paired.find(entry => entry.id === id)?.image_url);
     expect(new Set(covers).size).toBe(covers.length);
-    expect(result.current.opening).toHaveLength(3);
+    expect(result.current.opening.leads).toHaveLength(6);
+    expect(result.current.opening.pair).toHaveLength(2);
     expect(result.current.words?.articles).toHaveLength(8);
   });
 
   test('the first day has the first opening, and it holds until midnight', async () => {
     const { result, rerender } = await open();
-    expect(ids(result.current.opening)).toEqual(BEGINNER_OPENINGS[0]);
+    expect(setOf(result.current)).toEqual(BEGINNER_OPENINGS[0]);
 
     await rerender({ now: dayAfterJoining(1) - 11 * 60 * 1000 });
-    expect(ids(result.current.opening)).toEqual(BEGINNER_OPENINGS[0]);
+    expect(setOf(result.current)).toEqual(BEGINNER_OPENINGS[0]);
     await rerender({ now: dayAfterJoining(1) });
-    expect(ids(result.current.opening)).toEqual(BEGINNER_OPENINGS[1]);
+    expect(setOf(result.current)).toEqual(BEGINNER_OPENINGS[1]);
     await rerender({ now: dayAfterJoining(BEGINNER_OPENINGS.length) });
-    expect(ids(result.current.opening)).toEqual(BEGINNER_OPENINGS[0]);
+    expect(setOf(result.current)).toEqual(BEGINNER_OPENINGS[0]);
   });
 
   test('a refresh keeps the opening and deals the shelves again', async () => {
     const first = await open();
     const second = await open(LIBRARY, { refresh: 1 });
-    expect(ids(second.result.current.opening)).toEqual(ids(first.result.current.opening));
+    expect(second.result.current.opening).toEqual(first.result.current.opening);
     expect(shownIds(second.result.current)).not.toEqual(shownIds(first.result.current));
   });
 
-  test('opening one of the three replaces that one and no other', async () => {
-    const [lead, left, right] = BEGINNER_OPENINGS[0]!;
+  test('the leads of other sets stand beside the first, and tomorrow has others', async () => {
     const { result, rerender } = await open();
+    const today = ids(result.current.opening.leads);
+    expect(today).toEqual([0, 3, 6, 1, 4, 7].map(set => BEGINNER_OPENINGS[set]![0]));
+
+    for (const id of [1, 2, 3]) read(id, 10);
+    await rerender({ now: FIRST_DAY });
+    const everyone = ids(result.current.opening.leads);
+    expect(everyone).toHaveLength(6);
+    await rerender({ now: dayAfterJoining(1) });
+    expect(everyone).not.toContain(ids(result.current.opening.leads)[0]);
+  });
+
+  test('beside the first lead only titles of one line stand', async () => {
+    const [first, ...others] = [0, 3, 6, 1, 4, 7].map(set => BEGINNER_OPENINGS[set]![0]);
+    const long = 'A title far too long for one line';
+    const { result } = await open(
+      LIBRARY.map(entry =>
+        entry.id === first || entry.id === others[0] ? { ...entry, title: long } : entry,
+      ),
+    );
+    const leads = ids(result.current.opening.leads);
+    expect(leads).toHaveLength(6);
+    expect(leads[0]).toBe(first);
+    expect(leads).not.toContain(others[0]);
+  });
+
+  test('a text that is opened leaves the row, and the next one moves up', async () => {
+    const [lead, ...pair] = BEGINNER_OPENINGS[0]!;
+    const { result, rerender } = await open();
+    const [, ...others] = ids(result.current.opening.leads);
     read(lead, 4);
     await rerender({ now: FIRST_DAY });
 
     expect(result.current.halfRead.map(item => item.article.id)).toEqual([lead]);
-    expect(ids(result.current.opening)).toEqual([BEGINNER_OPENINGS[1]![0], left, right]);
+    expect(ids(result.current.opening.leads).slice(0, 5)).toEqual(others);
+    expect(ids(result.current.opening.pair)).toEqual(pair);
+  });
+
+  test('a text opened from the pair gives its place to another', async () => {
+    const [, left, right] = BEGINNER_OPENINGS[0]!;
+    const { result, rerender } = await open();
+    const leads = ids(result.current.opening.leads);
+    read(left, 4);
+    await rerender({ now: FIRST_DAY });
+
+    expect(ids(result.current.opening.leads)).toEqual(leads);
+    expect(ids(result.current.opening.pair)).toEqual([BEGINNER_OPENINGS[1]![1], right]);
   });
 
   test('three finished texts open the whole library', async () => {
     read(1, 10);
     read(2, 10);
     const { result, rerender } = await open();
-    expect(BEGINNER_OPENINGS).toContainEqual(ids(result.current.opening));
+    expect(BEGINNER_OPENINGS).toContainEqual(setOf(result.current));
     read(3, 10);
     await rerender({ now: FIRST_DAY });
-    expect(EVERYONE_OPENINGS).toContainEqual(ids(result.current.opening));
+    expect(EVERYONE_OPENINGS).toContainEqual(setOf(result.current));
   });
 
-  test('a library without the chosen texts still opens on three, easy ones first', async () => {
+  test('a library without the chosen texts still opens, on easy ones first', async () => {
     const { result } = await open(LIBRARY.filter(entry => entry.id <= 60));
-    expect(result.current.opening).toHaveLength(3);
-    expect(result.current.opening.every(entry => entry.difficulty_level <= 3)).toBe(true);
+    const { leads, pair } = result.current.opening;
+    expect([leads.length, pair.length]).toEqual([6, 2]);
+    expect([...leads, ...pair].every(entry => entry.difficulty_level <= 3)).toBe(true);
   });
 
-  test('someone who has read everything still finds three photographs', async () => {
+  test('someone who has read everything still finds photographs', async () => {
     for (const entry of LIBRARY) read(entry.id, 10);
     const { result } = await open();
-    expect(result.current.opening).toHaveLength(3);
+    expect(result.current.opening.leads).toHaveLength(6);
+    expect(result.current.opening.pair).toHaveLength(2);
     expect(result.current.discovery).toEqual([]);
   });
 
@@ -227,12 +275,19 @@ describe('useExploreRails', () => {
 
   test('shows nothing without a catalogue', async () => {
     const { result } = await open([]);
-    expect(result.current).toEqual({ halfRead: [], opening: [], words: null, discovery: [] });
+    expect(result.current).toEqual({
+      halfRead: [],
+      opening: { leads: [], pair: [] },
+      words: null,
+      discovery: [],
+    });
   });
 });
 
 test('no text is named twice in a set of openings', () => {
   for (const openings of [BEGINNER_OPENINGS, EVERYONE_OPENINGS]) {
     expect(new Set(openings.flat()).size).toBe(openings.length * 3);
+    // The row of leads steps three sets at a time, and must reach them all.
+    expect(openings.length % 3).not.toBe(0);
   }
 });
