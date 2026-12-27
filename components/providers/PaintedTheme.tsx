@@ -39,10 +39,13 @@ export function TabThemeProvider({ children }: PropsWithChildren) {
   const focused = useIsFocused();
   const painted = use(PaintedThemeContext);
   const [held, setHeld] = useState<Theme | null>(painted);
+  // What it showed in view it keeps. A text opened right after a change of theme takes
+  // the focus from the tab under it, which went back to the old theme in plain sight.
+  if (focused && held !== painted) setHeld(painted);
 
   useEffect(() => {
     startTransition(() => setHeld(painted));
   }, [painted]);
 
-  return <PaintedThemeContext value={focused ? painted : held}>{children}</PaintedThemeContext>;
+  return <PaintedThemeContext value={held}>{children}</PaintedThemeContext>;
 }
