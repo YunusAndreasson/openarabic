@@ -34,13 +34,15 @@ If you can sound out Arabic script, you can start reading classical texts. The
 app holds excerpts from works by Ibn al-Jawzī, Ibn al-Qayyim, an-Nawawī, Ibn
 Taymiyyah, al-Bukhārī and adh-Dhahabī, sorted by difficulty. Most are advanced;
 some are easier. Nothing in it teaches the script. It's free, with no ads and no
-subscription, and an account is needed to use it.
+subscription. You can read and listen without an account; saving words and
+practising them needs one.
 
 ## Features
 
 - **Read.** English above every Arabic line, so you can follow a text you
-  couldn't yet read alone. The English is machine-translated. Colour shows how
-  multi-part words are built, in any of five Arabic typefaces.
+  couldn't yet read alone. The English is machine-translated. Colour shows what
+  each part of a multi-part word does and pairs it with its English, in any of
+  five Arabic typefaces.
 - **Tap a word.** One tap gives you the meaning, a grammar note and audio, and
   for most words the root and other words built on it, so a word you don't
   know costs a tap instead of a trip to the dictionary. Long-press saves it to
@@ -48,13 +50,14 @@ subscription, and an account is needed to use it.
 - **Practice.** Saved words come back when your predicted recall falls to 90%,
   scheduled with FSRS. You recall the meaning before the app shows it.
 - **Speak to answer.** Hear the Arabic, then say what it means in English, and
-  the app grades the answer. On new installs, the app downloads several hundred
-  MB on Wi-Fi after sign-in. Tap “Speak to answer” to use the microphone or
-  “Show answer” to review silently. Audio stays on the phone and the text
-  of your answer is saved. You can turn voice off during onboarding or in
-  Account → Practice.
+  the app grades the answer. Voice is off until you turn it on, because it
+  downloads several hundred MB on Wi-Fi first. It is hands-free by default, or
+  tap to speak, set in Account → Practice; “Show answer” reviews silently. Audio
+  stays on the phone and the text of your answer is saved.
 - **Playlist.** Arabic audio on every word and every line, from AI voices. A
   queued text plays English first, then Arabic, or Arabic only.
+- **Widgets.** Your study streak and a word in its line, and on iOS a passage
+  for the Lock Screen.
 
 <table>
   <tr>
