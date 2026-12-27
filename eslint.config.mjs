@@ -501,6 +501,8 @@ export default defineConfig([
   },
 
   globalIgnores([
+    // Records of finished cover work, with the one-off scripts that did it.
+    'output/imagegen/**',
     'node_modules/',
     'dist/',
     '.expo/',
