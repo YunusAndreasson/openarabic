@@ -325,7 +325,7 @@ export async function logVoiceAttempt(log: VoiceAttemptLog): Promise<void> {
       model_id: log.modelId,
       platform: Platform.OS,
       app_version: Application.nativeApplicationVersion,
-      meta: log.meta as Json,
+      meta: log.meta as NonNullable<Json>,
     });
 
     if (error) {

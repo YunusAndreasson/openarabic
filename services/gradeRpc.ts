@@ -1,29 +1,8 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database, Json } from '@/types/database.types';
+import type { Json } from '@/types/database.types';
 import type { GradePrecondition, FSRSWordUpdate } from '@/types/fsrs.types';
 import { checkAuthentication, supabase } from '@/services/supabase';
 import { STRINGS } from '@/constants/strings';
 import { executeQuery, type RequestOptions } from '@/utils/supabaseHelpers';
-
-// Local migration contract until the coordinator applies it and regenerates DB types.
-type GradeDatabase = Omit<Database, 'public'> & {
-  public: Omit<Database['public'], 'Functions'> & {
-    Functions: Database['public']['Functions'] & {
-      grade_first_review: {
-        Args: {
-          p_root: number;
-          p_attempt: string;
-          p_expected?: Json;
-          p_grade?: string;
-          p_update?: Json;
-          p_previous?: string;
-        };
-        Returns: Json;
-      };
-    };
-  };
-};
-export const gradeDb = supabase as unknown as SupabaseClient<GradeDatabase>;
 
 function conflict(): never {
   throw Object.assign(new Error(STRINGS.FIRST_REVIEW_CONFLICT), { code: '40001' });
@@ -49,7 +28,7 @@ export async function savePracticeGrade(
   if (previous) {
     const prior = await executeQuery(
       () =>
-        gradeDb
+        supabase
           .rpc('grade_first_review', {
             p_root: root,
             p_attempt: previous,
@@ -69,7 +48,7 @@ export async function savePracticeGrade(
   if (revision === undefined) conflict();
   const result = await executeQuery(
     () =>
-      gradeDb
+      supabase
         .rpc('grade_first_review', {
           p_root: root,
           p_attempt: attempt.id,

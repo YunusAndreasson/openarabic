@@ -1,4 +1,4 @@
-import { gradeDb as db, isObject } from '@/services/gradeRpc';
+import { isObject } from '@/services/gradeRpc';
 import type { SaveWord } from '@/services/readerSave';
 import { loadFirstPage } from '@/services/firstPage';
 import type { FirstReview, GradeAttempt, ReviewCard } from '@/services/firstReview';
@@ -76,12 +76,12 @@ export async function sendFirstReview(
   const { session } = await checkAuthentication(review.owner);
   const bearer = `Bearer ${session.access_token}`;
   const id = { p_root: review.word.rootId, p_attempt: attempt.id };
-  const lookup = await db.rpc('grade_first_review', id).setHeader('Authorization', bearer);
+  const lookup = await supabase.rpc('grade_first_review', id).setHeader('Authorization', bearer);
   if (lookup.error) throw lookup.error;
   let data = lookup.data;
   const replayed = isObject(data) && data['status'] === 'confirmed';
   if (isObject(data) && data['status'] === 'missing') {
-    const written = await db
+    const written = await supabase
       .rpc('grade_first_review', {
         ...id,
         p_previous: review.previous,

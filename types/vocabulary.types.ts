@@ -40,6 +40,7 @@ export interface StudyWord extends Omit<
   | 'fsrs_model'
   | 'fsrs_stability_fast'
   | 'fsrs_fast_reviewed_at'
+  | 'review_revision'
 > {
   review_revision?: string | null;
   /** A local successor can depend on a receipt before its server revision arrives. */
