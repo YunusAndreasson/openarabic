@@ -15,3 +15,6 @@ native-runtimes.json
 # Frozen experiment inputs and raw evidence
 audit/protocol.json
 audit/evidence.jsonl
+
+# Generated review galleries and their records
+output/imagegen

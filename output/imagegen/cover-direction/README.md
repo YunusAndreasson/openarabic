@@ -2,7 +2,19 @@
 
 Start the next session by opening [the approved contact sheet](approved.jpg) and [the review history](decisions.json). The numbers under the pictures are article IDs. The first three rows come from round 5 and the last two from round 6. Full-resolution sources live in `../article-review-{round}/proposals/{id}.png`.
 
-## The look the user chose
+## Current direction (rounds 8 and 9, December 2026): this replaces the neon look below
+
+Round 8 dropped neon, wet streets and bokeh for documentary realism: believable light, one precise human idea from the article, and the future carried by architecture, worn machines and scale. The user approved 57 of 73; all 57 are live. Prompts and rules are in `../article-review-9/run.py`.
+
+- People are visibly practising Muslims: men with full natural beards and caps or turbans, women in niqab with arms covered to the wrist.
+- Bodies are lean or ordinary. The user objected to stereotypical overweight men.
+- Avoid repeating trains, viaducts, star-pattern concrete, and rusty white legged robots or robot arms across a set.
+- Round 9 is in `../article-review-9/`: 9 corrections and reshoots, 55 new. The user approved 63 of 64; 63 are live. 412 is undecided, as are 325 and 459 from round 8.
+- Round 10 is in `article-review-10/` beside round 9: 51 new, 46 approved and live; 381, 493, 520 and 555 kept; 397 to reshoot ("too weird"). For articles about a prophet or companion, never show a lone figure who could be taken for him, even an invented future one (the user kept the old cover on 381 for this). 402 and 507 were taken back for the same reason.
+- Round 11 (`article-review-11/`): 41 of 53 live, 5 kept, 7 to reshoot (409, 515, 521, 524, 547, 560, 577, no comments given). Round 12 (`article-review-12/`, 60 pictures) holds those seven with new, quieter ideas, 26 new pictures (19 older covers, 7 weak live ones), 24 corrections of approved pictures (people rules, or a walking robot removed) and 325, 412 and 459: 58 live, 289 kept, 515 to reshoot ("hard to understand": one gesture, readable in a second). My guess from the uncommented reshoots: avoid theatrical crying or laughing, posed groups and foot care (515, 488). Astra repeats whatever future element the prompt lists (robots in 9, airships in 10), so name one per picture and check the whole set.
+- Round 13 (`article-review-13/`, 42 pictures: 37 live; 437, 538, 540, 543 and 565 kept; nothing left to reshoot): 515 again, alternatives for the five covers the user likes (293, 329, 449, 513, 542), the unpublished 362, 373 and 479, and new pictures for the 33 live covers I judged weakest. The old prompt line "print it dark" caused the murk. This round's prompt asks for one clear key light, open shadows, true colour and a subject readable at 120 px, with one plain visual idea drawn from nature or work. Use its `run.py` from now on. 362, 373 and 479 have new covers but are still unpublished; the `apply.mjs` in that folder allows those three. All five covers the user had said they liked were replaced at their choice, so the protection of 449, 329, 293, 513 and 542 below no longer applies.
+
+## The earlier look (rounds 4 to 7)
 
 Imagine everyday Muslim life in Kuala Lumpur around 2079. The user named Blade Runner and Neuromancer for the atmosphere. Make original, photorealistic fine-art street photographs. The most useful reference is round 5, where the user chose 44 of 46. Round 6 had 39 of 50.
 

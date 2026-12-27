@@ -148,3 +148,6 @@ translate/data/images/
 admin-dashboard/public/books/
 
 /audit/__pycache__/
+
+# Raw image takes, about 4.5 GB. The galleries, picks, prompts and scripts beside them are tracked.
+output/imagegen/*/takes*/
