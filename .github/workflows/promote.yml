@@ -83,15 +83,19 @@ jobs:
         env:
           GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
 
+      # The inputs arrive as variables: written into the script with ${{ }}, a
+      # quote in one of them would be run as shell code next to the Play key.
       - name: Promote release
+        env:
+          FROM_TRACK: ${{ inputs.from_track }}
+          ROLLOUT: ${{ inputs.rollout }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          node scripts/promote-play-release.mjs \
-            --key ./google-service-account.json \
-            --from "${{ inputs.from_track }}" \
-            --to production \
-            --rollout "${{ inputs.rollout }}" \
-            ${{ inputs.version_code != '' && format('--version-code {0}', inputs.version_code) || '' }} \
-            ${{ inputs.dry_run && '--dry-run' || '' }}
+          args=(--key ./google-service-account.json --from "$FROM_TRACK" --to production --rollout "$ROLLOUT")
+          if [ -n "$VERSION_CODE" ]; then args+=(--version-code "$VERSION_CODE"); fi
+          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
+          node scripts/promote-play-release.mjs "${args[@]}"
 
       - name: Notify on failure
         if: failure()
