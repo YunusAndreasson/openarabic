@@ -12,6 +12,17 @@ import { containsResponseBody, safeErrorMessage, toError } from '@/utils/toError
 // sites keep working; leaf modules import '@/utils/toError' directly.
 export { toError };
 
+/**
+ * A request's breadcrumb without its address, which names the account and the
+ * text (`user_id=eq.…`). The JS SDK files requests under `fetch` and `xhr`, the
+ * native ones under `http`. The method and the status say what a report needs.
+ */
+const withoutRequestAddress = (crumb: Sentry.Breadcrumb): Sentry.Breadcrumb => {
+  if (crumb.category !== 'fetch' && crumb.category !== 'xhr') return crumb;
+  const { method, status_code }: Record<string, unknown> = crumb.data ?? {};
+  return { ...crumb, data: { method, status_code } };
+};
+
 /** The Android bridge can start native ANR reporting independently of the JS client. */
 export function sentryReportingOptions(dsn: string | undefined, development: boolean) {
   const enabled = Boolean(dsn) && !development;
@@ -22,6 +33,9 @@ export function sentryReportingOptions(dsn: string | undefined, development: boo
     enableNetworkBreadcrumbs: false,
     enableCaptureFailedRequests: false,
     tracePropagationTargets: [],
+    // Before it is stored: transactions and native crash reports carry the
+    // breadcrumbs too, and neither passes through beforeSend.
+    beforeBreadcrumb: withoutRequestAddress,
     // A request URL can identify a lesson even when its response is redacted.
     beforeSendTransaction(event) {
       event.spans = event.spans?.filter(span => !span.op?.startsWith('http'));
@@ -311,17 +325,6 @@ const diagnosticStringKeys = new Set([
   'notificationId',
   'userId',
 ]);
-
-/**
- * A request's breadcrumb without its address, which names the account and the
- * text (`user_id=eq.…`). The JS SDK files requests under `fetch` and `xhr`, the
- * native ones under `http`. The method and the status say what a report needs.
- */
-const withoutRequestAddress = (crumb: Sentry.Breadcrumb): Sentry.Breadcrumb => {
-  if (crumb.category !== 'fetch' && crumb.category !== 'xhr') return crumb;
-  const { method, status_code }: Record<string, unknown> = crumb.data ?? {};
-  return { ...crumb, data: { method, status_code } };
-};
 
 export function sanitizeSentryEvent(event: Sentry.Event): void {
   delete event.request;

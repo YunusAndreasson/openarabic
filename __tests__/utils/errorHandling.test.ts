@@ -737,6 +737,18 @@ describe('errorHandling utility', () => {
     },
   );
 
+  test('stores a request breadcrumb without its address, for every kind of report', () => {
+    const { beforeBreadcrumb } = sentryReportingOptions('configured', false);
+    const url = 'https://example.test/rest/v1/reading_list?user_id=eq.1';
+    for (const category of ['fetch', 'xhr']) {
+      expect(
+        beforeBreadcrumb({ category, data: { method: 'GET', status_code: 200, url } }),
+      ).toEqual({ category, data: { method: 'GET', status_code: 200 } });
+    }
+    const other = { category: 'voice', message: 'ready', data: { step: 1 } };
+    expect(beforeBreadcrumb(other)).toEqual(other);
+  });
+
   test('removes HTTP spans while retaining navigation timings', () => {
     const options = sentryReportingOptions('configured', false);
     const transaction = options.beforeSendTransaction({
