@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { SectionLabel, SnapRail } from '@/components/common';
 import { LAYOUT } from '@/constants/layout';
 import type { Shelf } from '@/hooks/explore/useExploreRails';
-import { useOpenText } from '@/hooks/explore/useOpenText';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import { exploreRailBasis } from '@/utils/layoutUtils';
 
@@ -22,9 +21,8 @@ interface ArticleShelfProps {
   large?: boolean;
 }
 
-/** One row of texts to browse. Unread texts only, so every card opens at the top. */
+/** One row of texts to browse. */
 export const ArticleShelf = ({ shelf, large = false }: ArticleShelfProps) => {
-  const openText = useOpenText();
   const { width, fontScale } = useTextLayout();
   const [place, setPlace] = useState<{ top: number; bottom: number } | null>(null);
   const { isNear, isInSight } = useShelfReach(place);
@@ -43,14 +41,8 @@ export const ArticleShelf = ({ shelf, large = false }: ArticleShelfProps) => {
           setPlace({ top: layout.y, bottom: layout.y + layout.height })
         }
       >
-        {shelf.articles.map(article => (
-          <ArticleTile
-            key={`${shelf.key}-${article.id}`}
-            article={article}
-            onPress={({ id }, coverFrom) =>
-              openText(id, { disableAutoScroll: true, source: 'discovery', coverFrom })
-            }
-          />
+        {shelf.items.map(item => (
+          <ArticleTile key={`${shelf.key}-${item.article.id}`} {...item} source="discovery" />
         ))}
       </SnapRail>
     </>

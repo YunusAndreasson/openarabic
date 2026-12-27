@@ -3,9 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { COVER_ASPECT, LAYOUT } from '@/constants/layout';
 import { useArticlePrefetch } from '@/hooks/articles/useArticlePrefetch';
+import type { ArticleRailItem } from '@/hooks/explore/useExploreRails';
+import { useOpenText } from '@/hooks/explore/useOpenText';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
-import type { Article } from '@/types/articles.types';
-import type { CoverFrame } from '@/utils/coverFrame';
+import { isHalfRead } from '@/utils/progressUtils';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { getArticleTileMetadata } from '@/utils/stringUtils';
 
@@ -13,13 +14,14 @@ import { CoverCard } from './CoverCard';
 
 const TITLE_LINES = 2;
 
-interface ArticleTileProps {
-  article: Article;
-  onPress: (article: Article, coverFrom: CoverFrame | undefined) => void;
+interface ArticleTileProps extends ArticleRailItem {
+  /** The part of the page it is on. */
+  source: 'featured' | 'discovery';
 }
 
 /** A text under the lead or on a shelf: its cover, whole, with the title under it. */
-export function ArticleTile({ article, onPress }: ArticleTileProps) {
+export function ArticleTile({ article, progress, source }: ArticleTileProps) {
+  const openText = useOpenText();
   const prefetchArticle = useArticlePrefetch();
 
   return (
@@ -27,10 +29,15 @@ export function ArticleTile({ article, onPress }: ArticleTileProps) {
       coverStyle={styles.cover}
       imageUrl={generateStorageUrl('images', article.image_url)}
       recyclingKey={`article-${article.id}`}
-      onPress={coverFrom => onPress(article, coverFrom)}
+      onPress={coverFrom =>
+        openText(article.id, { disableAutoScroll: !isHalfRead(progress), source, coverFrom })
+      }
       onPressIn={() => prefetchArticle(article.id)}
     >
-      <ArticleTileText title={article.title} metadataText={getArticleTileMetadata(article)} />
+      <ArticleTileText
+        title={article.title}
+        metadataText={getArticleTileMetadata(article, progress)}
+      />
     </CoverCard>
   );
 }

@@ -19,15 +19,17 @@ jest.mock('@/hooks/articles/useArticlePrefetch', () => ({
   useArticleReady: (id: number) => mockReady(id),
 }));
 
-const article = (id: number, title: string) =>
-  ({
+const item = (id: number, title: string, progress = 0) => ({
+  progress,
+  article: {
     id: articleId(id),
     title,
     image_url: `https://host/images/${id}.webp`,
-    article_sentences: [],
+    article_sentences: Array.from({ length: 20 }),
     author: { name: 'Ibn al-Qayyim' },
     category: { name: 'ihsan' },
-  }) as unknown as Article;
+  } as unknown as Article,
+});
 
 let now = Date.now();
 beforeEach(() => {
@@ -45,8 +47,8 @@ afterEach(() => {
 test('the leads show their topic in Arabic and open their text from the start', async () => {
   await render(
     <OpeningSection
-      leads={[article(1, 'Gratitude'), article(4, 'Patience')]}
-      pair={[article(2, 'Trust'), article(3, 'Awe')]}
+      leads={[item(1, 'Gratitude'), item(4, 'Patience')]}
+      pair={[item(2, 'Trust'), item(3, 'Awe')]}
     />,
   );
 
@@ -65,7 +67,7 @@ test('the leads show their topic in Arabic and open their text from the start', 
 });
 
 test('a second cover tapped while a text is opening does not open another', async () => {
-  await render(<OpeningSection leads={[article(1, 'Gratitude')]} pair={[article(2, 'Trust')]} />);
+  await render(<OpeningSection leads={[item(1, 'Gratitude')]} pair={[item(2, 'Trust')]} />);
 
   // The router has not acted on the first tap yet, and then it has.
   await fireEvent.press(screen.getByTestId('lead-article-1'));
@@ -75,6 +77,25 @@ test('a second cover tapped while a text is opening does not open another', asyn
   await fireEvent.press(screen.getByText('Trust'));
 
   expect(mockPush).toHaveBeenCalledTimes(1);
+});
+
+test('a text read since the page was arranged shows it in place, and resumes', async () => {
+  await render(
+    <OpeningSection
+      leads={[item(1, 'Gratitude', 40)]}
+      pair={[item(2, 'Trust', 40), item(3, 'Awe', 100)]}
+    />,
+  );
+
+  expect(screen.getAllByText(/3 min left/)).toHaveLength(2);
+  expect(screen.getByText(/^Completed/)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByText('Trust'));
+  expect(JSON.stringify(mockPush.mock.lastCall)).not.toContain('"disableAutoScroll":"true"');
+  jest.setSystemTime(now + 5000);
+  // There is nothing left to go back to in this one.
+  await fireEvent.press(screen.getByText('Awe'));
+  expect(JSON.stringify(mockPush.mock.lastCall)).toContain('"disableAutoScroll":"true"');
 });
 
 test('draws nothing without a text to open on', async () => {

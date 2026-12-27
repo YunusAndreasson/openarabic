@@ -1,17 +1,24 @@
+import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 
 import { BEGINNER_OPENINGS, EVERYONE_OPENINGS } from '@/constants/exploreOpenings';
 import { COMPLETION_THRESHOLD } from '@/constants/layout';
 import { APP_SESSION_ID } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
+import { useResumeFromBackground } from '@/hooks/app/useResumeFromBackground';
 import { useArticlesByDueWords } from '@/hooks/articles/useArticlesByDueWords';
 import { useBulkReadingProgress } from '@/hooks/articles/useReadingProgress';
 import { useAuth } from '@/hooks/auth/useAuth';
+import { useHeldProgress } from '@/hooks/explore/useHeldProgress';
 import type { ReadingProgress } from '@/services/readingProgress';
 import type { Article } from '@/types/articles.types';
-import { localDayNumber } from '@/utils/dateTimeUtils';
+import { localDayNumber, MILLISECONDS_PER_HOUR } from '@/utils/dateTimeUtils';
 import { shuffleInPlaces } from '@/utils/list';
-import { calculateProgressPercentage, getArticleProgressPercentage } from '@/utils/progressUtils';
+import {
+  calculateProgressPercentage,
+  getArticleProgressPercentage,
+  isHalfRead,
+} from '@/utils/progressUtils';
 import { getSavedReadingProgress } from '@/utils/savedReadingProgress';
 
 /** How many half-read texts wait at the top of the page. */
@@ -40,23 +47,25 @@ const SHORT_ARTICLE_MAX_SENTENCES = 10;
 const LONG_ARTICLE_MIN_SENTENCES = 29;
 const BEGINNER_MAX_DIFFICULTY = 3;
 const ADVANCED_MIN_DIFFICULTY = 4;
+/** Away for this long, the learner comes back to a new page and not to the one they left. */
+const NEW_VISIT_AFTER_MS = MILLISECONDS_PER_HOUR / 2;
 
 export interface ArticleRailItem {
   article: Article;
-  /** Reading progress, 0-100. */
+  /** Reading progress, 0-100, as it is now. */
   progress: number;
 }
 
 export interface Shelf {
   key: string;
   title: string;
-  articles: Article[];
+  items: ArticleRailItem[];
 }
 
 export interface Opening {
   /** The day's lead text first, then others to swipe to. */
-  leads: Article[];
-  pair: Article[];
+  leads: ArticleRailItem[];
+  pair: ArticleRailItem[];
 }
 
 interface ExploreRails {
@@ -114,21 +123,20 @@ const DISCOVERY_SHELVES: readonly DiscoveryShelfConfig[] = [
 function getHalfRead(
   articlesData: Article[],
   progressMap: ReadonlyMap<number, ReadingProgress>,
-): ArticleRailItem[] {
-  const partial: { article: Article; progress: number; updatedAt: string }[] = [];
+): Article[] {
+  const partial: { article: Article; updatedAt: string }[] = [];
 
   for (const article of articlesData) {
     const row = progressMap.get(article.id);
     if (!row) continue;
-    const progress = calculateProgressPercentage(row.last_sentence_read, row.total_sentences);
-    if (progress > 0 && progress < COMPLETION_THRESHOLD) {
-      partial.push({ article, progress, updatedAt: row.updated_at ?? '' });
+    if (isHalfRead(calculateProgressPercentage(row.last_sentence_read, row.total_sentences))) {
+      partial.push({ article, updatedAt: row.updated_at ?? '' });
     }
   }
 
   // ISO timestamps, so the plain comparison sorts them; localeCompare asks the system each time.
   partial.sort((a, b) => Number(a.updatedAt < b.updatedAt) - Number(a.updatedAt > b.updatedAt));
-  return partial.slice(0, MAX_HALF_READ).map(({ article, progress }) => ({ article, progress }));
+  return partial.slice(0, MAX_HALF_READ).map(({ article }) => article);
 }
 
 /**
@@ -136,13 +144,17 @@ function getHalfRead(
  * appears on the page at most once, and so does its photograph: some texts share
  * one, and two cards with one picture read as one text shown twice.
  *
+ * The page is arranged once and stays that way while the learner goes in and out of
+ * texts: a text that was read keeps its place, and only the time under it changes. It is
+ * arranged again on the next launch, a refresh, a new day, or a return after a while.
+ *
  * Each part claims its texts and the next one chooses from what is left:
  *
  * 1. **Half-read**: a text that was started lives here and nowhere else, so its
  *    card always resumes.
  * 2. **Opening**: the day's photographs (`exploreOpenings`), a row of large ones and
- *    a pair. They hold for the day. Opening one of the texts takes that one away:
- *    the next in the row moves up, and in the pair another takes its place.
+ *    a pair. They hold for the day. A text that was started is not among them the
+ *    next time: the next in the row moves up, and in the pair another takes its place.
  * 3. **Discovery**: the browse shelves.
  * 4. **Words**: the texts with the most words this learner is practising. The
  *    words can arrive seconds after the page, when the shelves are in sight, so
@@ -164,17 +176,33 @@ export function useExploreRails(
     isPlaceholderData || isError
       ? new Map([...getSavedReadingProgress(user?.id), ...knownProgress])
       : knownProgress;
-  const { articles: withWords } = useArticlesByDueWords(
+  const { articles: withWords, isLoading: areWordsLoading } = useArticlesByDueWords(
     user?.id,
     articlesData,
     articlesData.length,
   );
 
-  // Saving a word ranks the texts again. The shelf keeps the order it opened
-  // with, or it would reshuffle under the learner on the way out of a text.
-  const [wordOrder, setWordOrder] = useState<{ deal: number; ids: number[] } | null>(null);
-  if (withWords.length > 0 && wordOrder?.deal !== refreshKey) {
-    setWordOrder({ deal: refreshKey, ids: withWords.map(article => article.id) });
+  // Not from inside a text: closing it leads back to the page it was opened on.
+  const [visit, setVisit] = useState(0);
+  const isFocused = useIsFocused();
+  useResumeFromBackground(awayMs => {
+    if (isFocused && awayMs >= NEW_VISIT_AFTER_MS) setVisit(count => count + 1);
+  });
+
+  const today = localDayNumber(now);
+  // The saved catalogue gives way to the new one, with texts the first did not have.
+  const layout = [user?.id, articlesData.length, today, refreshKey, visit].join();
+  const arrangedBy = useHeldProgress(
+    progressMap,
+    articlesData.length > 0 && !isPlaceholderData && !isError,
+    layout,
+  );
+
+  // Saving a word ranks the texts again. The shelf keeps the order it opened with, and
+  // stays away if there was none: it stands above the other shelves.
+  const [wordOrder, setWordOrder] = useState<{ layout: string; ids: number[] } | null>(null);
+  if (articlesData.length > 0 && !areWordsLoading && wordOrder?.layout !== layout) {
+    setWordOrder({ layout, ids: withWords.map(article => article.id) });
   }
 
   if (articlesData.length === 0) {
@@ -184,7 +212,12 @@ export function useExploreRails(
   const byId = new Map<number, Article>(articlesData.map(article => [article.id, article]));
   const claimed = new Set<number>();
   const covers = new Set<string>();
-  const progressOf = (article: Article) => getArticleProgressPercentage(progressMap, article.id);
+  const progressOf = (article: Article) => getArticleProgressPercentage(arrangedBy, article.id);
+  const show = (articles: Article[]): ArticleRailItem[] =>
+    articles.map(article => ({
+      article,
+      progress: getArticleProgressPercentage(progressMap, article.id),
+    }));
   const isUnclaimed = (article: Article) =>
     !claimed.has(article.id) && !covers.has(article.image_url);
   const isFree = (article: Article) => progressOf(article) === 0 && isUnclaimed(article);
@@ -205,8 +238,8 @@ export function useExploreRails(
   };
 
   // 1. Half-read
-  const halfRead = getHalfRead(articlesData, progressMap);
-  for (const { article } of halfRead) claim(article);
+  const halfRead = getHalfRead(articlesData, arrangedBy);
+  for (const article of halfRead) claim(article);
 
   // 2. Opening. Counted from the day the learner joined, so everyone's first day
   // has the first set.
@@ -215,7 +248,7 @@ export function useExploreRails(
     PAST_STARTING_FINISHED;
   const openings = isStarting ? BEGINNER_OPENINGS : EVERYONE_OPENINGS;
   const joined = user?.created_at ? Date.parse(user.created_at) : NaN;
-  const day = localDayNumber(now) - (Number.isNaN(joined) ? 0 : localDayNumber(joined));
+  const day = today - (Number.isNaN(joined) ? 0 : localDayNumber(joined));
   /** The texts at one place in the sets, from today's set on. */
   const chosen = (place: 0 | 1 | 2, stride = 1) =>
     openings.flatMap((_, step) => {
@@ -258,7 +291,9 @@ export function useExploreRails(
       shuffleInPlaces(candidates, item => item.id, seed),
       MAX_ARTICLES_PER_SHELF,
     );
-    if (articles.length > 0) discovery.push({ key: shelf.key, title: shelf.title, articles });
+    if (articles.length > 0) {
+      discovery.push({ key: shelf.key, title: shelf.title, items: show(articles) });
+    }
   }
 
   // 4. Words
@@ -266,8 +301,13 @@ export function useExploreRails(
   const wordArticles = take(ranked, MAX_ARTICLES_PER_SHELF);
   const words =
     wordArticles.length >= MIN_WORD_ARTICLES
-      ? { key: 'words', title: STRINGS.SECTION_YOUR_WORDS, articles: wordArticles }
+      ? { key: 'words', title: STRINGS.SECTION_YOUR_WORDS, items: show(wordArticles) }
       : null;
 
-  return { halfRead, opening: { leads, pair }, words, discovery };
+  return {
+    halfRead: show(halfRead),
+    opening: { leads: show(leads), pair: show(pair) },
+    words,
+    discovery,
+  };
 }

@@ -1,10 +1,11 @@
 /**
- * useExploreRails: every text on Explore, chosen together, so none appears twice
- * and a half-read one always resumes.
+ * useExploreRails: every text on Explore, chosen together, so none appears twice,
+ * and kept in place while the learner reads.
  */
 
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
-import { renderHook } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { BEGINNER_OPENINGS, EVERYONE_OPENINGS } from '@/constants/exploreOpenings';
 import type { Article } from '@/types/articles.types';
@@ -12,9 +13,13 @@ import type { ArticleId } from '@/types/branded.types';
 
 type ProgressRow = { last_sentence_read: number; total_sentences: number; updated_at: string };
 
-const mockProgress = new Map<number, ProgressRow>();
+let mockProgress = new Map<number, ProgressRow>();
 let mockWithWords: Article[] = [];
+let mockAreWordsLoading = false;
 let mockIsPlaceholder = false;
+let mockIsFocused = true;
+
+jest.mock('expo-router', () => ({ useIsFocused: () => mockIsFocused }));
 
 jest.mock('@/hooks/articles/useReadingProgress', () => ({
   useBulkReadingProgress: () => ({
@@ -29,10 +34,10 @@ const mockUser = { id: 'reader', created_at: JOINED.toISOString() };
 jest.mock('@/hooks/auth/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 
 jest.mock('@/hooks/articles/useArticlesByDueWords', () => ({
-  useArticlesByDueWords: () => ({ articles: mockWithWords }),
+  useArticlesByDueWords: () => ({ articles: mockWithWords, isLoading: mockAreWordsLoading }),
 }));
 
-import { useExploreRails } from '@/hooks/explore/useExploreRails';
+import { useExploreRails, type ArticleRailItem } from '@/hooks/explore/useExploreRails';
 import { saveReadingProgress } from '@/utils/savedReadingProgress';
 
 const article = (id: number, difficulty: number, sentences: number) =>
@@ -56,31 +61,57 @@ const LIBRARY = [
   ),
 ];
 
-const ids = (articles: Article[]) => articles.map(entry => entry.id as number);
+const ids = (items: ArticleRailItem[]) => items.map(({ article: { id } }) => id as number);
 const shownIds = (page: ReturnType<typeof useExploreRails>) => [
-  ...page.halfRead.map(item => item.article.id as number),
+  ...ids(page.halfRead),
   ...ids([...page.opening.leads, ...page.opening.pair]),
-  ...ids(page.words?.articles ?? []),
-  ...page.discovery.flatMap(shelf => ids(shelf.articles)),
+  ...ids(page.words?.items ?? []),
+  ...page.discovery.flatMap(shelf => ids(shelf.items)),
 ];
 
 /** The day's lead and the pair under it: one hand-picked set, until a text in it is opened. */
 const setOf = ({ opening: { leads, pair } }: ReturnType<typeof useExploreRails>) =>
   ids([...leads.slice(0, 1), ...pair]);
 
-const read = (id: number, sentences: number, updated_at = '2026-10-01') =>
-  mockProgress.set(id, { last_sentence_read: sentences - 1, total_sentences: 10, updated_at });
+/** A new map each time, as the query cache has it. */
+const read = (id: number, sentences: number, updated_at = '2026-10-01') => {
+  mockProgress = new Map(mockProgress).set(id, {
+    last_sentence_read: sentences - 1,
+    total_sentences: 10,
+    updated_at,
+  });
+};
 
 const open = (articles = LIBRARY, { refresh = 0, now = FIRST_DAY } = {}) =>
-  renderHook((props: { now: number }) => useExploreRails(articles, refresh, props.now), {
-    initialProps: { now },
-  });
+  renderHook(
+    (props: { now: number; refresh?: number }) =>
+      useExploreRails(articles, props.refresh ?? refresh, props.now),
+    { initialProps: { now } },
+  );
+
+/** Leaves the app and comes back after `minutes`. */
+async function leaveFor(minutes: number) {
+  const listeners = jest
+    .mocked(AppState.addEventListener)
+    .mock.calls.map(([, listener]) => listener);
+  const move = (state: AppStateStatus) => act(() => listeners.forEach(listener => listener(state)));
+  const clock = jest.spyOn(Date, 'now');
+  const left = Date.now();
+  clock.mockReturnValue(left);
+  await move('background');
+  clock.mockReturnValue(left + minutes * 60 * 1000);
+  await move('active');
+  clock.mockRestore();
+}
 
 describe('useExploreRails', () => {
   beforeEach(() => {
-    mockProgress.clear();
+    mockProgress = new Map();
     mockWithWords = [];
+    mockAreWordsLoading = false;
     mockIsPlaceholder = false;
+    mockIsFocused = true;
+    jest.mocked(AppState.addEventListener).mockClear();
   });
 
   test('shows every text and every photograph at most once', async () => {
@@ -98,7 +129,7 @@ describe('useExploreRails', () => {
     expect(new Set(covers).size).toBe(covers.length);
     expect(result.current.opening.leads).toHaveLength(6);
     expect(result.current.opening.pair).toHaveLength(2);
-    expect(result.current.words?.articles).toHaveLength(8);
+    expect(result.current.words?.items).toHaveLength(8);
   });
 
   test('the first day has the first opening, and it holds until midnight', async () => {
@@ -126,7 +157,7 @@ describe('useExploreRails', () => {
     expect(today).toEqual([0, 3, 6, 1, 4, 7].map(set => BEGINNER_OPENINGS[set]![0]));
 
     for (const id of [1, 2, 3]) read(id, 10);
-    await rerender({ now: FIRST_DAY });
+    await rerender({ now: FIRST_DAY, refresh: 1 });
     const everyone = ids(result.current.opening.leads);
     expect(everyone).toHaveLength(6);
     await rerender({ now: dayAfterJoining(1) });
@@ -147,24 +178,68 @@ describe('useExploreRails', () => {
     expect(leads).not.toContain(others[0]);
   });
 
-  test('a text that is opened leaves the row, and the next one moves up', async () => {
+  // Closing a text led back to a page whose texts had all moved.
+  test('the page a text was opened on is there when it is closed', async () => {
+    const [lead, left] = BEGINNER_OPENINGS[0]!;
+    read(7, 3);
+    const { result, rerender } = await open();
+    const page = shownIds(result.current);
+    const onShelf = result.current.discovery[0]!.items[0]!.article.id;
+
+    read(lead, 4, '2026-10-09');
+    read(left, 10);
+    read(onShelf, 10);
+    read(7, 10);
+    for (const id of [1, 2, 3]) read(id, 10);
+    mockWithWords = LIBRARY.slice(20);
+    await rerender({ now: FIRST_DAY });
+
+    expect(shownIds(result.current)).toEqual(page);
+    // What was read shows on the texts themselves.
+    expect(result.current.opening.leads[0]!.progress).toBe(40);
+    expect(result.current.opening.pair[0]!.progress).toBe(100);
+    expect(result.current.halfRead[0]!.progress).toBe(100);
+  });
+
+  test('it is arranged again after a while away, but never under an open text', async () => {
+    const [lead] = BEGINNER_OPENINGS[0]!;
+    const { result, rerender } = await open();
+    const page = shownIds(result.current);
+    read(lead, 4);
+    await rerender({ now: FIRST_DAY });
+
+    await leaveFor(5);
+    expect(shownIds(result.current)).toEqual(page);
+
+    mockIsFocused = false;
+    await rerender({ now: FIRST_DAY });
+    await leaveFor(60);
+    mockIsFocused = true;
+    await rerender({ now: FIRST_DAY });
+    expect(shownIds(result.current)).toEqual(page);
+
+    await leaveFor(60);
+    expect(ids(result.current.halfRead)).toEqual([lead]);
+  });
+
+  test('the next time a started text is not in the row, and the next one moves up', async () => {
     const [lead, ...pair] = BEGINNER_OPENINGS[0]!;
     const { result, rerender } = await open();
     const [, ...others] = ids(result.current.opening.leads);
     read(lead, 4);
-    await rerender({ now: FIRST_DAY });
+    await rerender({ now: FIRST_DAY, refresh: 1 });
 
-    expect(result.current.halfRead.map(item => item.article.id)).toEqual([lead]);
+    expect(ids(result.current.halfRead)).toEqual([lead]);
     expect(ids(result.current.opening.leads).slice(0, 5)).toEqual(others);
     expect(ids(result.current.opening.pair)).toEqual(pair);
   });
 
-  test('a text opened from the pair gives its place to another', async () => {
+  test('the next time a text started from the pair gives its place to another', async () => {
     const [, left, right] = BEGINNER_OPENINGS[0]!;
     const { result, rerender } = await open();
     const leads = ids(result.current.opening.leads);
     read(left, 4);
-    await rerender({ now: FIRST_DAY });
+    await rerender({ now: FIRST_DAY, refresh: 1 });
 
     expect(ids(result.current.opening.leads)).toEqual(leads);
     expect(ids(result.current.opening.pair)).toEqual([BEGINNER_OPENINGS[1]![1], right]);
@@ -176,7 +251,7 @@ describe('useExploreRails', () => {
     const { result, rerender } = await open();
     expect(BEGINNER_OPENINGS).toContainEqual(setOf(result.current));
     read(3, 10);
-    await rerender({ now: FIRST_DAY });
+    await rerender({ now: FIRST_DAY, refresh: 1 });
     expect(EVERYONE_OPENINGS).toContainEqual(setOf(result.current));
   });
 
@@ -184,7 +259,9 @@ describe('useExploreRails', () => {
     const { result } = await open(LIBRARY.filter(entry => entry.id <= 60));
     const { leads, pair } = result.current.opening;
     expect([leads.length, pair.length]).toEqual([6, 2]);
-    expect([...leads, ...pair].every(entry => entry.difficulty_level <= 3)).toBe(true);
+    expect([...leads, ...pair].every(({ article: entry }) => entry.difficulty_level <= 3)).toBe(
+      true,
+    );
   });
 
   test('someone who has read everything still finds photographs', async () => {
@@ -225,21 +302,28 @@ describe('useExploreRails', () => {
     expect(result.current.halfRead).toHaveLength(1);
 
     mockIsPlaceholder = false;
-    mockProgress.set(1, row);
+    mockProgress = new Map([[1, row]]);
     await rerender({ now: FIRST_DAY });
     expect(shownIds(result.current)).toEqual(opened);
+  });
 
-    // The server has the last word, including that there is nothing.
-    mockProgress.clear();
+  test('the server has the last word, including that there is nothing', async () => {
+    mockIsPlaceholder = true;
+    read(1, 3);
+    const { result, rerender } = await open();
+    expect(ids(result.current.halfRead)).toEqual([1]);
+
+    mockIsPlaceholder = false;
+    mockProgress = new Map();
     await rerender({ now: FIRST_DAY });
     expect(result.current.halfRead).toEqual([]);
   });
 
-  test('a finished text is on no shelf', async () => {
+  test('a finished text is on no shelf the next time', async () => {
     const { result, rerender } = await open();
-    const [first] = ids(result.current.discovery[0]!.articles);
+    const [first] = ids(result.current.discovery[0]!.items);
     read(first!, 10);
-    await rerender({ now: FIRST_DAY });
+    await rerender({ now: FIRST_DAY, refresh: 1 });
     expect(shownIds(result.current)).not.toContain(first);
   });
 
@@ -247,24 +331,26 @@ describe('useExploreRails', () => {
     const texts = [...LIBRARY, article(901, 5, 28), article(902, 5, 29), article(903, 5, 60)];
     const { result } = await open(texts.filter(entry => entry.id > 100));
     const deepDives = result.current.discovery.find(shelf => shelf.key === 'long-reads');
-    expect(ids(deepDives!.articles).sort()).toEqual([902, 903]);
+    expect(ids(deepDives!.items).sort()).toEqual([902, 903]);
   });
 
   // The learner's words answer seconds after the page is up.
   test('words that arrive late leave the page as it was, and keep their order', async () => {
+    mockAreWordsLoading = true;
     const { result, rerender } = await open();
     const before = shownIds(result.current);
     expect(result.current.words).toBeNull();
 
+    mockAreWordsLoading = false;
     mockWithWords = LIBRARY.slice(20);
     await rerender({ now: FIRST_DAY });
-    const order = ids(result.current.words!.articles);
+    const order = ids(result.current.words!.items);
     expect(order).toHaveLength(8);
     expect(shownIds(result.current).filter(id => !order.includes(id))).toEqual(before);
 
     mockWithWords = LIBRARY.slice(20).reverse();
     await rerender({ now: FIRST_DAY });
-    expect(ids(result.current.words!.articles)).toEqual(order);
+    expect(ids(result.current.words!.items)).toEqual(order);
   });
 
   test('two texts with the learner’s words are not a shelf', async () => {

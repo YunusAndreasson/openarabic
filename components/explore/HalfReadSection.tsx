@@ -14,8 +14,9 @@ import { useCoverFrame } from '@/hooks/explore/useCoverFrame';
 import { useOpenText } from '@/hooks/explore/useOpenText';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import { exploreRailBasis } from '@/utils/layoutUtils';
+import { isHalfRead } from '@/utils/progressUtils';
 import { generateStorageUrl } from '@/utils/storageUtils';
-import { formatReadingTimeLeft } from '@/utils/stringUtils';
+import { articleReadingTime } from '@/utils/stringUtils';
 
 /** Wide enough for a title beside its cover, and the next one still shows its edge. */
 const ROW_WIDTH_RATIO = 0.78;
@@ -52,11 +53,13 @@ function HalfReadRow({ article, progress }: ArticleRailItem) {
   const { coverRef, awayStyle, measureCover, getCoverFrame } = useCoverFrame(
     LAYOUT.BORDER_RADIUS.SMALL,
   );
-  const timeLeft = formatReadingTimeLeft(article.article_sentences.length, progress);
+  const timeLeft = articleReadingTime(article, progress);
+  const label = `${article.title}, ${timeLeft}`;
 
   return (
     <BaseCard
-      accessibilityLabel={`${STRINGS.CONTINUE_READING}, ${article.title}, ${timeLeft}`}
+      // One that was finished since the page was arranged keeps its place on it.
+      accessibilityLabel={isHalfRead(progress) ? `${STRINGS.CONTINUE_READING}, ${label}` : label}
       contentStyle={[styles.row, crowded && styles.stackedRow]}
       elevation="none"
       style={styles.surface}

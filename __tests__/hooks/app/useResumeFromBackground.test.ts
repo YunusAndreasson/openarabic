@@ -26,6 +26,16 @@ test('runs once for each return from the background, not for a passing interrupt
   expect(onResume).toHaveBeenCalledTimes(1);
 });
 
+test('says how long the learner was away', async () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(1000);
+  await renderHook(() => useResumeFromBackground(onResume));
+  await moveApp('background');
+  clock.mockReturnValue(61_000);
+  await moveApp('inactive', 'active');
+  expect(onResume).toHaveBeenLastCalledWith(60_000);
+  clock.mockRestore();
+});
+
 test('a pause the caller does not count as leaving is no return', async () => {
   let dialogUp = true;
   await renderHook(() => useResumeFromBackground(onResume, true, () => !dialogUp));

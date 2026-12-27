@@ -5,15 +5,15 @@ import Animated from 'react-native-reanimated';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { COVER_ASPECT, LAYOUT } from '@/constants/layout';
 import { useArticlePrefetch } from '@/hooks/articles/useArticlePrefetch';
+import type { ArticleRailItem } from '@/hooks/explore/useExploreRails';
 import { useOpenText } from '@/hooks/explore/useOpenText';
-import type { Article } from '@/types/articles.types';
+import { isHalfRead } from '@/utils/progressUtils';
 import { generateStorageUrl } from '@/utils/storageUtils';
 import { getArticleMetadataWithoutCategory, getCategoryArabicName } from '@/utils/stringUtils';
 
 import { CoverCard } from './CoverCard';
 
-interface LeadArticleProps {
-  article: Article;
+interface LeadArticleProps extends ArticleRailItem {
   /** The one the page opens on. */
   isFirst?: boolean;
   /** Fades the words as the photograph is swiped out of its place. */
@@ -25,7 +25,13 @@ interface LeadArticleProps {
  * One of the texts Explore opens on. Its photograph stands in the page's margins with
  * rounded corners, like every other cover: edge to edge is the open text.
  */
-export function LeadArticle({ article, isFirst = false, textStyle, testID }: LeadArticleProps) {
+export function LeadArticle({
+  article,
+  progress,
+  isFirst = false,
+  textStyle,
+  testID,
+}: LeadArticleProps) {
   const openText = useOpenText();
   const prefetchArticle = useArticlePrefetch();
 
@@ -37,8 +43,11 @@ export function LeadArticle({ article, isFirst = false, textStyle, testID }: Lea
       recyclingKey={`article-${article.id}`}
       testID={testID}
       onPress={coverFrom =>
-        // Unread, so it starts from the beginning.
-        openText(article.id, { disableAutoScroll: true, source: 'featured', coverFrom })
+        openText(article.id, {
+          disableAutoScroll: !isHalfRead(progress),
+          source: 'featured',
+          coverFrom,
+        })
       }
       // Warm the detail cache while the press feedback plays
       onPressIn={() => prefetchArticle(article.id)}
@@ -46,7 +55,7 @@ export function LeadArticle({ article, isFirst = false, textStyle, testID }: Lea
       <Animated.View style={textStyle}>
         <LeadArticleText
           title={article.title}
-          metadataText={getArticleMetadataWithoutCategory(article)}
+          metadataText={getArticleMetadataWithoutCategory(article, progress)}
           topic={getCategoryArabicName(article.category.name)}
         />
       </Animated.View>

@@ -5,6 +5,7 @@
 import { STRINGS } from '@/constants/strings';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { fillTemplate } from '@/utils/fillTemplate';
+import { isHalfRead } from '@/utils/progressUtils';
 
 /**
  * Validates if a value is a non-empty string.
@@ -146,9 +147,17 @@ function joinMetadata(...parts: string[]): string {
   return parts.join(` ${METADATA_SEPARATOR} `);
 }
 
-/** An article's reading time, from its sentence count. */
-function articleReadingTime(article: { article_sentences?: unknown[] }): string {
-  return calculateReadingTime(article.article_sentences?.length ?? 0);
+/**
+ * An article's reading time, from its sentence count. Of one that was started, what is
+ * left of it, and of one that was finished, that it was. `progress` is 0-100.
+ */
+export function articleReadingTime(
+  article: { article_sentences?: unknown[] },
+  progress = 0,
+): string {
+  const sentenceCount = article.article_sentences?.length ?? 0;
+  if (isHalfRead(progress)) return formatReadingTimeLeft(sentenceCount, progress);
+  return progress > 0 ? STRINGS.COMPLETED : calculateReadingTime(sentenceCount);
 }
 
 /**
@@ -218,22 +227,28 @@ export function getArticleMetadataWithoutAuthor(article: {
  * getArticleMetadataWithoutCategory(article)
  * // Returns: 'Ibn Kathir · 4 min'
  */
-export function getArticleMetadataWithoutCategory(article: {
-  author: { name: string };
-  article_sentences?: unknown[];
-}): string {
-  return joinMetadata(getAuthorDisplayName(article.author.name), articleReadingTime(article));
+export function getArticleMetadataWithoutCategory(
+  article: { author: { name: string }; article_sentences?: unknown[] },
+  progress = 0,
+): string {
+  return joinMetadata(
+    getAuthorDisplayName(article.author.name),
+    articleReadingTime(article, progress),
+  );
 }
 
 /**
  * The metadata line of a narrow tile: reading time first, so a long author name
  * is what gives way.
  */
-export function getArticleTileMetadata(article: {
-  author: { name: string };
-  article_sentences?: unknown[];
-}): string {
-  return joinMetadata(articleReadingTime(article), getAuthorDisplayName(article.author.name));
+export function getArticleTileMetadata(
+  article: { author: { name: string }; article_sentences?: unknown[] },
+  progress = 0,
+): string {
+  return joinMetadata(
+    articleReadingTime(article, progress),
+    getAuthorDisplayName(article.author.name),
+  );
 }
 
 /**

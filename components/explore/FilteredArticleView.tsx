@@ -9,7 +9,11 @@ import { COMPLETION_THRESHOLD, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useFilteredArticles } from '@/hooks/articles/useFilteredArticles';
 import type { Article } from '@/types/articles.types';
-import { getArticleProgressPercentage, type ReadingProgressLookup } from '@/utils/progressUtils';
+import {
+  getArticleProgressPercentage,
+  isHalfRead,
+  type ReadingProgressLookup,
+} from '@/utils/progressUtils';
 
 import { ARTICLE_LIST_DRAW_DISTANCE, ArticleRow, useArticleListContentStyle } from './ArticleRow';
 
@@ -90,7 +94,7 @@ function groupArticlesWithHeaders(
 
   articles.forEach(article => {
     const progress = getArticleProgressPercentage(progressMap, article.id);
-    if (progress > 0 && progress < COMPLETION_THRESHOLD) {
+    if (isHalfRead(progress)) {
       continueReading.push(article);
     } else if (progress >= COMPLETION_THRESHOLD) {
       completed.push(article);
@@ -131,6 +135,7 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
   const {
     articles: visibleArticles,
     progressMap,
+    arrangedBy,
     isProgressLoading,
   } = useFilteredArticles(articles);
 
@@ -138,8 +143,8 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
   const deferredVisibleArticles = useDeferredValue(visibleArticles);
 
   const listData = useMemo(
-    () => groupArticlesWithHeaders(deferredVisibleArticles, progressMap),
-    [deferredVisibleArticles, progressMap],
+    () => groupArticlesWithHeaders(deferredVisibleArticles, arrangedBy),
+    [deferredVisibleArticles, arrangedBy],
   );
 
   const listContentStyle = useArticleListContentStyle();
@@ -155,17 +160,20 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
         return <SectionLabel title={item.title} density={index === 0 ? 'first' : 'comfortable'} />;
       }
 
-      const progress = getArticleProgressPercentage(progressMap, item.data.id);
+      const isUnderCompleted =
+        getArticleProgressPercentage(arrangedBy, item.data.id) >= COMPLETION_THRESHOLD;
       return (
         <ArticleRow
           article={item.data}
           // Under "Completed" a full bar on every row repeats the heading.
-          progressPercentage={progress < COMPLETION_THRESHOLD ? progress : undefined}
+          progressPercentage={
+            isUnderCompleted ? undefined : getArticleProgressPercentage(progressMap, item.data.id)
+          }
           onPress={onArticlePress}
         />
       );
     },
-    [progressMap, onArticlePress],
+    [progressMap, arrangedBy, onArticlePress],
   );
 
   if (shouldShowLoading) {

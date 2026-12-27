@@ -11,10 +11,8 @@ import { COVER_ASPECT, EXPANDED_WINDOW_WIDTH, LAYOUT } from '@/constants/layout'
 import { STRINGS } from '@/constants/strings';
 import { useArticleReady } from '@/hooks/articles/useArticlePrefetch';
 import { useColors } from '@/hooks/theme/useColors';
-import { useOpenText } from '@/hooks/explore/useOpenText';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
-import type { Opening } from '@/hooks/explore/useExploreRails';
-import type { Article } from '@/types/articles.types';
+import type { ArticleRailItem, Opening } from '@/hooks/explore/useExploreRails';
 
 import { ArticleTile } from './ArticleTile';
 import { LeadArticle } from './LeadArticle';
@@ -42,15 +40,14 @@ function useOpeningLayout() {
   };
 }
 
-interface LeadProps {
-  article: Article;
+interface LeadProps extends ArticleRailItem {
   index: number;
   itemWidth: number;
   scrollX: SharedValue<number>;
 }
 
 /** Beside the photograph in its place only the edge of the next shows, not a letter of its title. */
-function Lead({ article, index, itemWidth, scrollX }: LeadProps) {
+function Lead({ article, progress, index, itemWidth, scrollX }: LeadProps) {
   const textStyle = useAnimatedStyle(() => ({
     opacity: interpolate(
       Math.abs(slotsMoved(scrollX.get(), itemWidth) - index),
@@ -63,6 +60,7 @@ function Lead({ article, index, itemWidth, scrollX }: LeadProps) {
   return (
     <LeadArticle
       article={article}
+      progress={progress}
       isFirst={index === 0}
       textStyle={textStyle}
       testID={`lead-article-${article.id}`}
@@ -72,20 +70,19 @@ function Lead({ article, index, itemWidth, scrollX }: LeadProps) {
 
 /** The top of the page: the day's photographs. */
 export const OpeningSection = ({ leads, pair }: Opening) => {
-  const openText = useOpenText();
   const layout = useOpeningLayout();
   const scrollX = useSharedValue(0);
-  useArticleReady(leads[0]?.id);
+  useArticleReady(leads[0]?.article.id);
   if (leads.length === 0) return null;
 
   return (
     <View style={layout.section}>
       <View style={layout.lead}>
         <SnapRail itemWidth={layout.leadWidth} scrollX={scrollX}>
-          {leads.map((article, index) => (
+          {leads.map((item, index) => (
             <Lead
-              key={article.id}
-              article={article}
+              key={item.article.id}
+              {...item}
               index={index}
               itemWidth={layout.leadWidth}
               scrollX={scrollX}
@@ -95,14 +92,9 @@ export const OpeningSection = ({ leads, pair }: Opening) => {
       </View>
       {pair.length > 0 && (
         <View style={layout.pair}>
-          {pair.map(article => (
-            <View key={article.id} style={layout.tile}>
-              <ArticleTile
-                article={article}
-                onPress={({ id }, coverFrom) =>
-                  openText(id, { disableAutoScroll: true, source: 'featured', coverFrom })
-                }
-              />
+          {pair.map(item => (
+            <View key={item.article.id} style={layout.tile}>
+              <ArticleTile {...item} source="featured" />
             </View>
           ))}
         </View>
