@@ -29,17 +29,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The same Node as release.yml, the oldest line `engines` allows.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # The same Node as release.yml and the maintainer's machine.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       # Yarn 4 comes from the `packageManager` field via Corepack. Without this
       # the runner's bundled Yarn 1 would try to read a Berry lockfile.
       # setup-node has no Corepack input, so its `cache: 'yarn'` would probe the
       # wrong Yarn and cache the wrong folder, hence the explicit cache below.
       - name: Enable Corepack
-        run: corepack enable
+        # Node 25 and later no longer ship Corepack.
+        run: |
+          npm install --global corepack@0.37.0
+          corepack enable
 
       - name: Cache Yarn global cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
