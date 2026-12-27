@@ -1008,6 +1008,7 @@ export const VoiceGradingProvider = ({
       armClaimRef.current = true;
       const cancellation = armCancellationRef.current;
       const cancelled = () => cancellation !== armCancellationRef.current;
+      let listening: Promise<VoiceArmOutcome>;
       try {
         markArmEntered();
         // Whoever borrowed the session for playback may not have given it back —
@@ -1165,15 +1166,16 @@ export const VoiceGradingProvider = ({
             resolve({ ok: false, reason: 'error', message });
           }
         }
-        return promise;
+        listening = promise;
       } finally {
         // Released the instant a window is actually claimed too — from then
         // on `armResolveRef.current !== null` is the authoritative busy
-        // signal for the window's own lifetime, so this is a no-op by the
-        // time the Promise above is returned. Matters for the early-return
+        // signal for the window's own lifetime. That is why the window is
+        // returned below and not awaited in here. Matters for the early-return
         // paths and for an unexpected throw from either await.
         armClaimRef.current = false;
       }
+      return listening;
     },
     [capture, isReady, micLevel, openCapture, reopenCapture, setPlaybackPriority],
   );

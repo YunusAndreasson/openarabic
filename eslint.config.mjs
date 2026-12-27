@@ -108,6 +108,9 @@ export default defineConfig([
       // with no stack; `unbound-method` catches `onPress={obj.method}` losing `this`.
       '@typescript-eslint/only-throw-error': 'error',
       '@typescript-eslint/prefer-promise-reject-errors': 'error',
+      // `try { return load(); } catch { … }` leaves the try before `load` settles, so
+      // its catch and finally never see the failure. It has to be `return await`.
+      '@typescript-eslint/return-await': ['error', 'error-handling-correctness-only'],
       '@typescript-eslint/unbound-method': 'error',
       '@typescript-eslint/no-array-delete': 'error',
       '@typescript-eslint/no-misused-spread': 'error',
