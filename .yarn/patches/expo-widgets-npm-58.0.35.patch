@@ -23,7 +23,7 @@ index c1469db..516de49 100644
 +apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 +
  group = 'expo.modules.widgets'
- version = '58.0.34'
+ version = '58.0.35'
  
 @@ -64,6 +76,7 @@ android {
  
