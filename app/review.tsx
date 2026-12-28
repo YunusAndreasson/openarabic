@@ -45,6 +45,7 @@ import {
   VoiceResultPanel,
 } from '@/components/review';
 import { useVoiceGrading } from '@/components/providers';
+import { ToastProvider } from '@/components/providers/ToastProvider';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { QWEN_MODEL_ID, PARAKEET_MODEL_ID } from '@/constants/voiceModel';
 import { askForMicPermissionAgain } from '@/lib/voice/recording';
@@ -1159,17 +1160,23 @@ export default function ReviewScreen(): JSX.Element {
     Number.isSafeInteger(Number(rootId)) && Number(rootId) > 0
       ? (Number(rootId) as RootId)
       : undefined;
-  if (guidedRoot) return <FirstReviewScreen key={guidedRoot} rootId={guidedRoot} />;
+  // Its own toasts: iOS lifts this modal above the root's, which would show them underneath.
   return (
-    <ReviewContent
-      key={`${dueRoot ?? 'all'}:${fromRememberParam ?? ''}:${source ?? ''}`}
-      widget={source === 'widget'}
-      fromRemember={fromRememberParam === 'true'}
-      dueRoot={
-        Number.isSafeInteger(Number(dueRoot)) && Number(dueRoot) > 0
-          ? (Number(dueRoot) as RootId)
-          : undefined
-      }
-    />
+    <ToastProvider>
+      {guidedRoot ? (
+        <FirstReviewScreen key={guidedRoot} rootId={guidedRoot} />
+      ) : (
+        <ReviewContent
+          key={`${dueRoot ?? 'all'}:${fromRememberParam ?? ''}:${source ?? ''}`}
+          widget={source === 'widget'}
+          fromRemember={fromRememberParam === 'true'}
+          dueRoot={
+            Number.isSafeInteger(Number(dueRoot)) && Number(dueRoot) > 0
+              ? (Number(dueRoot) as RootId)
+              : undefined
+          }
+        />
+      )}
+    </ToastProvider>
   );
 }
