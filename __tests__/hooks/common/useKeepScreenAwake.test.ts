@@ -40,13 +40,13 @@ describe('useKeepScreenAwake', () => {
     mockDeactivate.mockImplementation(() => Promise.resolve());
   });
 
-  test('holds the display while mounted and releases the same tag on unmount', () => {
-    const { unmount } = renderHook(() => useKeepScreenAwake());
+  test('holds the display while mounted and releases the same tag on unmount', async () => {
+    const { unmount } = await renderHook(() => useKeepScreenAwake());
 
     expect(mockActivate).toHaveBeenCalledTimes(1);
     expect(mockDeactivate).not.toHaveBeenCalled();
 
-    unmount();
+    await unmount();
 
     expect(mockDeactivate).toHaveBeenCalledTimes(1);
     expect(tagsFrom(mockDeactivate)).toEqual(tagsFrom(mockActivate));
@@ -55,38 +55,38 @@ describe('useKeepScreenAwake', () => {
   // The defect this hook was written to fix. A shared literal tag made one
   // reader's exit clear the flag for the other, because the native side keys on
   // set membership rather than a count.
-  test('two mounted screens take distinct tags, so neither can release the other', () => {
-    const first = renderHook(() => useKeepScreenAwake());
-    const second = renderHook(() => useKeepScreenAwake());
+  test('two mounted screens take distinct tags, so neither can release the other', async () => {
+    const first = await renderHook(() => useKeepScreenAwake());
+    const second = await renderHook(() => useKeepScreenAwake());
 
     const [firstTag, secondTag] = tagsFrom(mockActivate);
     expect(firstTag).toBeTruthy();
     expect(secondTag).toBeTruthy();
     expect(firstTag).not.toBe(secondTag);
 
-    second.unmount();
+    await second.unmount();
 
     expect(tagsFrom(mockDeactivate)).toEqual([secondTag]);
 
-    first.unmount();
+    await first.unmount();
 
     expect(tagsFrom(mockDeactivate)).toEqual([secondTag, firstTag]);
   });
 
-  test('takes no lock at all while inactive', () => {
-    const { unmount } = renderHook(() => useKeepScreenAwake(false));
+  test('takes no lock at all while inactive', async () => {
+    const { unmount } = await renderHook(() => useKeepScreenAwake(false));
 
     expect(mockActivate).not.toHaveBeenCalled();
 
-    unmount();
+    await unmount();
 
     expect(mockDeactivate).not.toHaveBeenCalled();
   });
 
   // The review route flips this when the session ends, so the completion screen
   // does not hold the display on behind a summary nobody is reading.
-  test('releases when it goes inactive without unmounting, and re-takes it', () => {
-    const { rerender } = renderHook(
+  test('releases when it goes inactive without unmounting, and re-takes it', async () => {
+    const { rerender } = await renderHook(
       ({ active }: { active: boolean }) => useKeepScreenAwake(active),
       {
         initialProps: { active: true },
@@ -96,11 +96,11 @@ describe('useKeepScreenAwake', () => {
     expect(mockActivate).toHaveBeenCalledTimes(1);
     const tag = tagsFrom(mockActivate)[0];
 
-    rerender({ active: false });
+    await rerender({ active: false });
 
     expect(tagsFrom(mockDeactivate)).toEqual([tag]);
 
-    rerender({ active: true });
+    await rerender({ active: true });
 
     expect(mockActivate).toHaveBeenCalledTimes(2);
     expect(tagsFrom(mockActivate)[1]).toBe(tag);
@@ -108,12 +108,12 @@ describe('useKeepScreenAwake', () => {
 
   // A device that refuses the lock is not a reason to take down the screen the
   // learner is reading, so both calls swallow their rejections.
-  test('survives a rejected activate and a rejected release', () => {
+  test('survives a rejected activate and a rejected release', async () => {
     mockActivate.mockImplementation(() => Promise.reject(new Error('no activity')));
     mockDeactivate.mockImplementation(() => Promise.reject(new Error('no activity')));
 
-    const { unmount } = renderHook(() => useKeepScreenAwake());
+    const { unmount } = await renderHook(() => useKeepScreenAwake());
 
-    expect(() => unmount()).not.toThrow();
+    await expect(unmount()).resolves.not.toThrow();
   });
 });

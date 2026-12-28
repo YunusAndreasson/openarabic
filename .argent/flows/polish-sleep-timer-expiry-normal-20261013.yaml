@@ -44,7 +44,7 @@ steps:
     args:
       condition: visible
       selector:
-        text: Cancel
+        text: Turn off timer
         role: Button
       timeoutMs: 15000
 executionPrerequisite: QA normal dark Playlist with11 tracks, no playback or

@@ -24,10 +24,12 @@ interface MetricCardProps {
    */
   accessibilityLabel?: string;
   /**
-   * Inner padding. `compact` (default) is for a three-up row, where a tile is
-   * ~88pt wide and every point goes to the label. `comfortable` matches a full
-   * card's 16pt inset: use it in a two-up row sitting under full-width cards, so
-   * the tiles' text and chevrons land on the same edges as the cards' own.
+   * `compact` (default) is a readout on a sheet: no surface and no inset, so its
+   * text starts on the same edge as the rows below it. A card there was the
+   * sheet's own colour in the dark theme, so all it drew was the misalignment.
+   * `comfortable` is a card with a full card's 16pt inset: use it in a two-up row
+   * sitting under full-width cards, so the tiles' text and chevrons land on the
+   * same edges as the cards' own.
    */
   density?: 'compact' | 'comfortable';
   /**
@@ -39,6 +41,8 @@ interface MetricCardProps {
    * label is the only thing that speaks.
    */
   animated?: boolean;
+  /** The number is something still running, a streak: it takes the `live` colour. */
+  live?: boolean;
   onPress?: () => void;
 }
 
@@ -65,18 +69,30 @@ interface MetricCardProps {
  * tile in a690def7); with it on all of them, the static ones would lie.
  */
 export const MetricCard = memo<MetricCardProps>(
-  ({ value, label, accessibilityLabel, density = 'compact', animated = false, onPress, style }) => {
+  ({
+    value,
+    label,
+    accessibilityLabel,
+    density = 'compact',
+    animated = false,
+    live = false,
+    onPress,
+    style,
+  }) => {
     const displayValue = typeof value === 'number' ? formatCount(value) : value;
+
+    const valueColor = live ? 'live' : 'text';
+    const comfortable = density === 'comfortable';
 
     return (
       <BaseCard
-        style={[styles.card, style]}
+        style={[styles.card, !comfortable && styles.bare, style]}
         onPress={onPress}
         accessibilityLabel={accessibilityLabel}
       >
-        <View style={[styles.cardWrapper, density === 'comfortable' && styles.comfortable]}>
+        <View style={[styles.cardWrapper, comfortable && styles.comfortable]}>
           <ThemedText
-            type="caption"
+            type="label"
             colorName="subtleLabelText"
             style={styles.label}
             numberOfLines={1}
@@ -102,6 +118,7 @@ export const MetricCard = memo<MetricCardProps>(
               <AnimatedCount
                 value={value}
                 type="heading2"
+                colorName={valueColor}
                 style={styles.value}
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -111,6 +128,7 @@ export const MetricCard = memo<MetricCardProps>(
             ) : (
               <ThemedText
                 type="heading2"
+                colorName={valueColor}
                 style={styles.value}
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -135,16 +153,20 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
   },
+  bare: {
+    backgroundColor: 'transparent',
+    borderRadius: 0,
+    boxShadow: [],
+  },
   cardWrapper: {
     alignItems: 'flex-start',
     justifyContent: 'center',
-    paddingVertical: LAYOUT.SPACING.MEDIUM,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    paddingVertical: LAYOUT.SPACING.SMALL,
     gap: LAYOUT.SPACING.SMALL,
   },
   comfortable: {
-    paddingVertical: LAYOUT.SPACING.LARGE,
-    paddingHorizontal: LAYOUT.SPACING.LARGE,
+    paddingVertical: LAYOUT.CARD.PADDING.COMFORTABLE,
+    paddingHorizontal: LAYOUT.CARD.PADDING.COMFORTABLE,
   },
   // The chevron sits on the value's baseline row and is pushed to the tile's
   // right edge, so a one-digit and a four-digit value put it in the same place.
@@ -157,7 +179,7 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: LAYOUT.TYPOGRAPHY.SCALE.XLARGE,
-    fontFamily: FONTS.ENGLISH_SEMIBOLD,
+    fontFamily: FONTS.ENGLISH_MEDIUM,
     flexShrink: 1,
   },
   label: {

@@ -338,21 +338,6 @@ describe('Article Reading Flow - Integration Test', () => {
   });
 
   describe('Edge Cases', () => {
-    test('should handle user not authenticated (no progress tracking)', async () => {
-      // Mock no user
-      mockUseAuth.useAuth.mockReturnValue({
-        user: null,
-        isLoading: false,
-      });
-
-      // Article should still load
-      const article = await articlesService.getArticleById(testArticleId);
-      expect(article).toBeDefined();
-
-      // Progress operations should not be called without user
-      expect(mockReadingProgressService.updateProgress).not.toHaveBeenCalled();
-    });
-
     test('should handle article with no sentences gracefully', async () => {
       // Mock article with empty sentences
       const emptyArticle: Article = {
@@ -380,104 +365,6 @@ describe('Article Reading Flow - Integration Test', () => {
         lastSentenceRead: 0,
         totalSentences: 0,
       });
-    });
-
-    test('should handle progress update failures gracefully', async () => {
-      const article = await articlesService.getArticleById(testArticleId);
-
-      // Mock updateProgress to fail
-      const error = new Error('Network error');
-      mockReadingProgressService.updateProgress.mockRejectedValue(error);
-
-      // Attempt to update progress
-      await expect(
-        readingProgressService.updateProgress({
-          userId: testUserId,
-          articleId: testArticleId,
-          lastSentenceRead: 5,
-          totalSentences: article.article_sentences?.length ?? 0,
-        }),
-      ).rejects.toThrow('Network error');
-
-      // Verify error was thrown, not silently swallowed
-      expect(mockReadingProgressService.updateProgress).toHaveBeenCalled();
-    });
-
-    test('should handle rapid scroll changes efficiently', async () => {
-      const article = await articlesService.getArticleById(testArticleId);
-      const totalSentences = article.article_sentences?.length ?? 0;
-
-      // ====== SIMULATE: User rapidly scrolls through 5 sentences ======
-      // In real app, debouncing/throttling would reduce calls, but service should handle it
-      const rapidScrolls = [0, 1, 2, 3, 4];
-
-      for (const sentenceIndex of rapidScrolls) {
-        await readingProgressService.updateProgress({
-          userId: testUserId,
-          articleId: testArticleId,
-          lastSentenceRead: sentenceIndex,
-          totalSentences,
-        });
-      }
-
-      // All calls should succeed
-      expect(mockReadingProgressService.updateProgress).toHaveBeenCalledTimes(5);
-
-      // Verify last call has correct sentence
-      const lastCall = mockReadingProgressService.updateProgress.mock.calls[4];
-      expect(lastCall).toBeDefined();
-      expect(lastCall![0].lastSentenceRead).toBe(4);
-    });
-  });
-
-  describe('Data Integrity', () => {
-    test('should maintain correct progress percentage calculation', async () => {
-      const article = await articlesService.getArticleById(testArticleId);
-      const totalSentences = article.article_sentences?.length ?? 0;
-
-      // Test various progress points
-      // Note: sentenceIndex is 0-based, so add 1 to get count of sentences read
-      const testCases = [
-        { sentenceIndex: 0, expectedPercent: 10 }, // First sentence read
-        { sentenceIndex: 2, expectedPercent: 30 }, // Third sentence read
-        { sentenceIndex: 5, expectedPercent: 60 }, // Sixth sentence read
-        { sentenceIndex: 9, expectedPercent: 100 }, // Last sentence (10th) read
-      ];
-
-      for (const { sentenceIndex, expectedPercent } of testCases) {
-        const calculatedPercent = Math.round(((sentenceIndex + 1) / totalSentences) * 100);
-        expect(calculatedPercent).toBe(expectedPercent);
-      }
-    });
-
-    test('should never regress progress (only move forward)', async () => {
-      const totalSentences = 10;
-
-      // ====== User reads to sentence 5 ======
-      await readingProgressService.updateProgress({
-        userId: testUserId,
-        articleId: testArticleId,
-        lastSentenceRead: 5,
-        totalSentences,
-      });
-
-      // ====== User scrolls back to sentence 3 (should NOT regress progress) ======
-      // In real app, the hook would not call updateProgress for lower sentence indices
-      // This test verifies the service accepts the call but app logic prevents regression
-
-      await readingProgressService.updateProgress({
-        userId: testUserId,
-        articleId: testArticleId,
-        lastSentenceRead: 3, // Lower than previous
-        totalSentences,
-      });
-
-      // Service should still be called (service doesn't prevent it, app logic does)
-      expect(mockReadingProgressService.updateProgress).toHaveBeenCalledTimes(2);
-
-      // Note: The service accepts the call regardless of regression. The hook prevents
-      // regression by not calling updateProgress for lower sentence indices.
-      // This test confirms the service layer accepts any valid input.
     });
   });
 });

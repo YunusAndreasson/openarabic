@@ -514,7 +514,7 @@ describe('what the memory-strength surfaces claim to measure', () => {
     expect(reviewedToday).toBe(actuallyReviewed);
   });
 
-  test('the hero count is the retention average, un-averaged', () => {
+  test('the hero count is the retention average, un-averaged', async () => {
     // The hero's "412 words you'd recall right now" is Σ R, and the forecast's
     // percentage is Σ R / N — the same fact in two units.
     //
@@ -524,7 +524,7 @@ describe('what the memory-strength surfaces claim to measure', () => {
     // tapped, divided by its own denominator, has told you nothing. The
     // invariant still holds and still matters — the hero is derived from this
     // average, so if they could disagree the hero would be the one lying.
-    const { result } = renderHook(() => useMemoryInsights(WORDS));
+    const { result } = await renderHook(() => useMemoryInsights(WORDS));
     const { recallableWords, currentRetrievability, measuredWords } = result.current;
 
     expect(recallableWords).toBe(
@@ -534,9 +534,9 @@ describe('what the memory-strength surfaces claim to measure', () => {
     expect(recallableWords).toBeLessThanOrEqual(measuredWords);
   });
 
-  test('nothing practised yet reports no recallable words, never zero recall', () => {
+  test('nothing practised yet reports no recallable words, never zero recall', async () => {
     const allNew = NEVER_REVIEWED.map(makeWord);
-    const { result } = renderHook(() => useMemoryInsights(allNew));
+    const { result } = await renderHook(() => useMemoryInsights(allNew));
     const { recallableWords, measuredWords } = result.current;
 
     // measuredWords 0 is what the hero gates its "—" on. recallableWords is
@@ -546,10 +546,10 @@ describe('what the memory-strength surfaces claim to measure', () => {
     expect(recallableWords).toBe(0);
   });
 
-  test('the week-ahead slipping count is a delta, and never negative', () => {
+  test('the week-ahead slipping count is a delta, and never negative', async () => {
     // Retrievability decays monotonically with no reviews, so the number of
     // at-risk words can only grow across the window.
-    const { result } = renderHook(() => useMemoryInsights(WORDS));
+    const { result } = await renderHook(() => useMemoryInsights(WORDS));
     const { criticalWords, criticalWordsInWeek } = result.current;
     const forecast = calculateRetrievabilityForecast(WORDS, DAYS_7);
 
@@ -560,9 +560,9 @@ describe('what the memory-strength surfaces claim to measure', () => {
 
 // ===========================================================================
 describe('memory horizon constellation', () => {
-  test('the dots account for exactly the practised words, and no others', () => {
-    const { result } = renderHook(() => useMemoryHorizonDistribution(WORDS));
-    const { result: retention } = renderHook(() => useMemoryInsights(WORDS));
+  test('the dots account for exactly the practised words, and no others', async () => {
+    const { result } = await renderHook(() => useMemoryHorizonDistribution(WORDS));
+    const { result: retention } = await renderHook(() => useMemoryInsights(WORDS));
 
     const plotted = result.current.bins.reduce((sum, count) => sum + count, 0);
 
@@ -574,14 +574,14 @@ describe('memory horizon constellation', () => {
     expect(result.current.practisedCount + result.current.notStartedCount).toBe(WORDS.length);
   });
 
-  test('the bands partition the same population as the bins', () => {
-    const { result } = renderHook(() => useMemoryHorizonDistribution(WORDS));
+  test('the bands partition the same population as the bins', async () => {
+    const { result } = await renderHook(() => useMemoryHorizonDistribution(WORDS));
     const banded = result.current.bands.reduce((sum, band) => sum + band.count, 0);
     expect(banded).toBe(result.current.practisedCount);
   });
 
-  test('the median sits inside the collection it describes', () => {
-    const { result } = renderHook(() => useMemoryHorizonDistribution(WORDS));
+  test('the median sits inside the collection it describes', async () => {
+    const { result } = await renderHook(() => useMemoryHorizonDistribution(WORDS));
     const horizons = WORDS.map(getMemoryHorizonDays).filter((d): d is number => d != null);
 
     expect(result.current.medianDays).not.toBeNull();
@@ -592,7 +592,7 @@ describe('memory horizon constellation', () => {
     expect(atOrBelow).toBeGreaterThanOrEqual(Math.floor(horizons.length / 2));
   });
 
-  test('a placeholder word contributes to the total and to nothing else', () => {
+  test('a placeholder word contributes to the total and to nothing else', async () => {
     // Exactly what createInitialFSRSEntry / createResetFSRSUpdate write: NOT
     // nulls. Reading these as a real memory is the trap that has bitten twice.
     const placeholder = makeWord({
@@ -605,7 +605,7 @@ describe('memory horizon constellation', () => {
       reps: 0,
     });
 
-    const { result } = renderHook(() => useMemoryHorizonDistribution([placeholder]));
+    const { result } = await renderHook(() => useMemoryHorizonDistribution([placeholder]));
 
     expect(result.current.totalWords).toBe(1);
     expect(result.current.practisedCount).toBe(0);

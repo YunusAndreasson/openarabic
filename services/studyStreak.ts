@@ -24,16 +24,8 @@ export interface DailyReadingActivity {
   hasActivity: boolean;
 }
 
-export interface StreakPeriod {
-  startDate: string;
-  endDate: string;
-  length: number;
-  isActive: boolean;
-}
-
 export interface StreakHistoryData {
   dailyActivity: DailyReadingActivity[];
-  streakPeriods: StreakPeriod[];
   metrics: {
     currentStreak: number;
     longestStreak: number;
@@ -61,8 +53,7 @@ function parseDayKey(key: string): Date {
 }
 
 /** Today's and yesterday's local day keys — the two days a streak is still alive on. */
-function recentDayKeys(): { todayKey: string; yesterdayKey: string } {
-  const today = new Date();
+function recentDayKeys(today = new Date()): { todayKey: string; yesterdayKey: string } {
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
   return { todayKey: toLocalDateString(today), yesterdayKey: toLocalDateString(yesterday) };
@@ -92,13 +83,13 @@ function isNextDay(previous: Date, day: Date): boolean {
  *
  * The streak query's `select` (`studyStreakQueries.streak`).
  */
-export function calculateStreakFromDayKeys(dayKeys: Set<string>): ReadingStreak {
+export function calculateStreakFromDayKeys(dayKeys: Set<string>, now = new Date()): ReadingStreak {
   if (dayKeys.size === 0) return { ...EMPTY_STREAK };
 
   const sortedKeys = Array.from(dayKeys).sort();
   const mostRecentKey = sortedKeys.at(-1) ?? '';
 
-  const { todayKey, yesterdayKey } = recentDayKeys();
+  const { todayKey, yesterdayKey } = recentDayKeys(now);
 
   // Anchor on the latest day that is not in the future. A key can be ahead of
   // today's local date: a review just after midnight in Tokyo is keyed to that
@@ -146,8 +137,12 @@ export function calculateStreakFromDayKeys(dayKeys: Set<string>): ReadingStreak 
  * oldest day that happened earlier in the day than "now" was dropped — which is
  * why a fully saturated window reported 29 of 30 days and 39 of 40.
  */
-function buildActivityWindow(dayKeys: Set<string>, days: number): DailyReadingActivity[] {
-  const cursor = new Date();
+function buildActivityWindow(
+  dayKeys: Set<string>,
+  days: number,
+  now: Date,
+): DailyReadingActivity[] {
+  const cursor = new Date(now);
   cursor.setHours(0, 0, 0, 0);
   cursor.setDate(cursor.getDate() - (days - 1));
 
@@ -159,62 +154,6 @@ function buildActivityWindow(dayKeys: Set<string>, days: number): DailyReadingAc
   }
   return activity;
 }
-export class ReadingStreakService {
-  /**
-   * Calculate streak periods for visualization
-   */
-  static calculateStreakPeriods(activities: DailyReadingActivity[]): StreakPeriod[] {
-    const periods: StreakPeriod[] = [];
-    const activeDays = activities.filter(day => day.hasActivity);
-
-    if (activeDays.length === 0) return periods;
-
-    const sortedDays = activeDays.sort((a, b) => a.date.localeCompare(b.date));
-    let currentPeriod: { start: string; end: string; dates: string[] } | null = null;
-
-    for (const day of sortedDays) {
-      if (!currentPeriod) {
-        currentPeriod = { start: day.date, end: day.date, dates: [day.date] };
-      } else {
-        if (isNextDay(parseDayKey(currentPeriod.end), parseDayKey(day.date))) {
-          currentPeriod.end = day.date;
-          currentPeriod.dates.push(day.date);
-        } else {
-          // End current period and start new one
-          periods.push({
-            startDate: currentPeriod.start,
-            endDate: currentPeriod.end,
-            length: currentPeriod.dates.length,
-            isActive: false,
-          });
-          currentPeriod = { start: day.date, end: day.date, dates: [day.date] };
-        }
-      }
-    }
-
-    // Add the last period
-    if (currentPeriod) {
-      periods.push({
-        startDate: currentPeriod.start,
-        endDate: currentPeriod.end,
-        length: currentPeriod.dates.length,
-        isActive: false,
-      });
-    }
-
-    // Mark the most recent period as active if it's current
-    if (periods.length > 0) {
-      const lastPeriod = periods.at(-1);
-      const { todayKey, yesterdayKey } = recentDayKeys();
-
-      if (lastPeriod && (lastPeriod.endDate === todayKey || lastPeriod.endDate === yesterdayKey)) {
-        lastPeriod.isActive = true;
-      }
-    }
-
-    return periods;
-  }
-}
 
 /**
  * The streak chart's data: a `days`-long window plus the full-history metrics —
@@ -224,14 +163,16 @@ export class ReadingStreakService {
  * window of it, so this screen and the practice card report the same streak
  * however long each chooses to draw.
  */
-export function buildStudyHistory(dayKeys: Set<string>, days: number): StreakHistoryData {
-  const dailyActivity = buildActivityWindow(dayKeys, days);
-  const streakPeriods = ReadingStreakService.calculateStreakPeriods(dailyActivity);
-  const streak = calculateStreakFromDayKeys(dayKeys);
+export function buildStudyHistory(
+  dayKeys: Set<string>,
+  days: number,
+  now = new Date(),
+): StreakHistoryData {
+  const dailyActivity = buildActivityWindow(dayKeys, days, now);
+  const streak = calculateStreakFromDayKeys(dayKeys, now);
 
   return {
     dailyActivity,
-    streakPeriods,
     metrics: {
       currentStreak: streak.currentStreak,
       longestStreak: streak.longestStreak,
@@ -298,7 +239,8 @@ export class StudySessionStreakService {
           .order('root_id')
           .range(from, to)
           .abortSignal(signal),
-      { errorConfig: { ...errorConfig.activity, analyticsProperties: { userId } }, request },
+      // No `analyticsProperties: { userId }`: Mixpanel never gets the account id.
+      { errorConfig: errorConfig.activity, request },
     );
 
     const dayKeys = new Set<string>();

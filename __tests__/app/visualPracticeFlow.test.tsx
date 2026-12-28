@@ -132,7 +132,7 @@ describe('Visual Practice Flow - Real useReview Hook', () => {
   });
 
   afterEach(async () => {
-    cleanup();
+    await cleanup();
     await queryClient.cancelQueries();
     queryClient.clear();
     jest.clearAllMocks();
@@ -191,7 +191,7 @@ describe('Visual Practice Flow - Real useReview Hook', () => {
   }
 
   test('should render review session with real hook', async () => {
-    const { getByTestId, queryByTestId } = render(<ReviewTestComponent />, { wrapper });
+    const { getByTestId, queryByTestId } = await render(<ReviewTestComponent />, { wrapper });
 
     // Wait for loading to finish
     await waitFor(() => {
@@ -203,7 +203,7 @@ describe('Visual Practice Flow - Real useReview Hook', () => {
   });
 
   test('should reveal then grade a word with real hook', async () => {
-    const { getByTestId, queryByTestId } = render(<ReviewTestComponent />, { wrapper });
+    const { getByTestId, queryByTestId } = await render(<ReviewTestComponent />, { wrapper });
 
     // Wait for loading to finish and review screen to appear
     await waitFor(() => {
@@ -213,14 +213,14 @@ describe('Visual Practice Flow - Real useReview Hook', () => {
 
     // Reveal the answer first (the card flips to its answer face).
     await act(async () => {
-      fireEvent.press(getByTestId('reveal'));
+      await fireEvent.press(getByTestId('reveal'));
     });
 
     expect(getByTestId('revealed').props.children).toBe('yes');
 
     // Grade it "Knew it" → the card advances and the next card starts unrevealed.
     await act(async () => {
-      fireEvent.press(getByTestId('grade-known'));
+      await fireEvent.press(getByTestId('grade-known'));
     });
 
     await waitFor(() => {
@@ -232,7 +232,7 @@ describe('Visual Practice Flow - Real useReview Hook', () => {
     // Mock empty word list BEFORE rendering
     studyWordsFSRSService.getFSRSWords.mockResolvedValueOnce([]);
 
-    const { queryByTestId } = render(<ReviewTestComponent />, { wrapper });
+    const { queryByTestId } = await render(<ReviewTestComponent />, { wrapper });
 
     await waitFor(() => {
       expect(queryByTestId('loading-view')).toBeNull();

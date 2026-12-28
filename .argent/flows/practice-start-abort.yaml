@@ -1,6 +1,6 @@
 steps:
   - echo: Start a due-word review, then abort it without grading a card.
-  - tap: { text: { matches: '^Review [0-9]+ words?$' } }
+  - tap: { text: Start }
   - await: { visible: Show answer, timeout: 12000 }
   - tool: button
     args:

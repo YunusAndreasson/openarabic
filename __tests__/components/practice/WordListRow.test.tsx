@@ -38,38 +38,38 @@ describe('WordListRow', () => {
       <WordListRow accessibilityLabel="كتب, To write" arabic="كتب" gloss="To write" {...props} />,
     );
 
-  test('renders the gloss and the Arabic', () => {
-    const { getByText } = renderRow();
+  test('renders the gloss and the Arabic', async () => {
+    const { getByText } = await renderRow();
 
     expect(getByText('كتب')).toBeTruthy();
     expect(getByText('To write')).toBeTruthy();
   });
 
-  test('draws a chevron when — and only when — the row leads somewhere', () => {
-    expect(renderRow({ onPress: jest.fn() }).queryByTestId(CHEVRON)).toBeTruthy();
-    expect(renderRow().queryByTestId(CHEVRON)).toBeNull();
+  test('draws a chevron when — and only when — the row leads somewhere', async () => {
+    expect((await renderRow({ onPress: jest.fn() })).queryByTestId(CHEVRON)).toBeTruthy();
+    expect((await renderRow()).queryByTestId(CHEVRON)).toBeNull();
   });
 
-  test('calls onPress', () => {
+  test('calls onPress', async () => {
     const onPress = jest.fn();
-    const { getByLabelText } = renderRow({ onPress });
+    const { getByLabelText } = await renderRow({ onPress });
 
-    fireEvent.press(getByLabelText('كتب, To write'));
+    await fireEvent.press(getByLabelText('كتب, To write'));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  test('announces itself as a button, so a screen reader offers the action', () => {
+  test('announces itself as a button, so a screen reader offers the action', async () => {
     // `ListRow` defaults this to 'button' and the revisit sheet used to get it
     // for free; lifting the composition out of ListRow dropped it, and both
     // word lists read out their contents then stopped.
-    const { getByLabelText } = renderRow({ onPress: jest.fn() });
+    const { getByLabelText } = await renderRow({ onPress: jest.fn() });
 
     expect(getByLabelText('كتب, To write').props.accessibilityRole).toBe('button');
   });
 
-  test('is inert without onPress, rather than a control that does nothing', () => {
-    const { getByLabelText } = renderRow();
+  test('is inert without onPress, rather than a control that does nothing', async () => {
+    const { getByLabelText } = await renderRow();
 
     const row = getByLabelText('كتب, To write');
     expect(row.props.onPress).toBeUndefined();
@@ -80,26 +80,26 @@ describe('WordListRow', () => {
   // The row used to be a copy of ListRow on gesture-handler's Pressable, and
   // the copy skipped ListRow's press lock: a double-tap pushed the word screen
   // twice. It is ListRow now, so the lock comes with it.
-  test('a double-tap opens the word once', () => {
+  test('a double-tap opens the word once', async () => {
     const onPress = jest.fn();
-    const { getByLabelText } = renderRow({ onPress });
+    const { getByLabelText } = await renderRow({ onPress });
 
-    fireEvent.press(getByLabelText('كتب, To write'));
-    fireEvent.press(getByLabelText('كتب, To write'));
+    await fireEvent.press(getByLabelText('كتب, To write'));
+    await fireEvent.press(getByLabelText('كتب, To write'));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  test('renders whatever the caller puts in the trailing slot', () => {
-    const { getByText } = renderRow({
+  test('renders whatever the caller puts in the trailing slot', async () => {
+    const { getByText } = await renderRow({
       trailing: <ThemedText>3× forgot</ThemedText>,
     });
 
     expect(getByText('3× forgot')).toBeTruthy();
   });
 
-  test('carries the accessibility label the caller composed', () => {
-    const { getByLabelText } = renderRow({
+  test('carries the accessibility label the caller composed', async () => {
+    const { getByLabelText } = await renderRow({
       accessibilityLabel: 'كتب, To write, Easy, memory holds for 2 weeks',
     });
 

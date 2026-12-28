@@ -114,10 +114,7 @@ export const VERDICT = {
     easing: Easing.out(Easing.cubic),
   },
   /** Verdict releasing as the card leaves. Matched to CARD_EXIT so they land together. */
-  DECAY: {
-    duration: 180,
-    easing: Easing.out(Easing.cubic),
-  },
+  DECAY: TIMING_CONFIG.CARD_EXIT,
   /** Verdict falling back to its held level after a miss. */
   SETTLE: {
     duration: 220,
@@ -279,8 +276,6 @@ export const MIN_OPACITY_DURATION = 1;
 export const PRESS_SCALE = {
   /** Default press feedback for buttons (subtle) */
   BUTTON: 0.96,
-  /** Moderate press for toggles and interactive words */
-  MODERATE: 0.95,
   /** Strong press for icon buttons */
   STRONG: 0.9,
   /**
@@ -300,8 +295,8 @@ export const PRESS_SCALE = {
    * gone rather than retuned.
    */
   WIDE: 0.99,
-  /** Scale up for drag feedback */
-  DRAG_UP: 1.05,
+  /** A dragged row lifts. Full width, so it follows WIDE: 1.05 ran it past the gutters. */
+  DRAG_UP: 1.02,
 } as const;
 
 /** Default opacity reduction for card press animations */
@@ -316,6 +311,16 @@ export const CARD_PRESS_OPACITY = 0.97;
  * any deliberate second press.
  */
 export const PRESS_LOCK_WINDOW_MS = 300;
+
+/**
+ * How long a row or card waits before it answers a touch.
+ *
+ * A finger that starts a scroll lands on a row first. UIKit and Android both
+ * hold the highlight back inside a scroll view until the touch has stayed put;
+ * React Native answers at once, so every flick lit whatever it began on. A tap
+ * shorter than this still lights the row, on release.
+ */
+export const LIST_PRESS_DELAY_MS = 80;
 
 /**
  * Multiplier for FlashList draw distance (overscroll rendering).
@@ -357,23 +362,6 @@ export const TIMING_CONSTANTS = {
   MEDIUM_DELAY: 300,
 
   /**
-   * How long `dismissSheetThenNavigate` waits before opening the next screen.
-   *
-   * UIKit refuses to present anything from a controller that is still dismissing
-   * one, so a navigation issued while a form sheet closes is dropped — on iOS
-   * the memory sheet closed and the dictionary never opened, while Android ran
-   * both happily. 300ms and 400ms were both tried and both still failed, so this
-   * sits well clear of a sheet's slide-down instead of near it: the cost of
-   * waiting too long is a beat of animation under a sheet that is visibly
-   * closing, and the cost of waiting too little is a tap that does nothing.
-   *
-   * A `transitionEnd` listener beats this timer to the punch wherever the
-   * platform delivers a closing event for the dismissed screen; Android does
-   * not, so there this value is the whole mechanism.
-   */
-  SHEET_DISMISS_FALLBACK: 1000,
-
-  /**
    * How long the article reader keeps the display on after the learner's last
    * touch (a scroll, a word tap) — 10 minutes. Learners read slowly: parsing a
    * sentence and recalling its words can pass well beyond the OS idle timeout
@@ -383,6 +371,9 @@ export const TIMING_CONSTANTS = {
 
   /** Animation transition delays */
   TRANSITION_DELAY: 150,
+
+  /** How long a session's last save may run before the screen says it is saving. */
+  REVIEW_SAVING_NOTICE_DELAY: 1500,
 
   /** Touch interaction delays */
   LONG_PRESS_DELAY: 500,
@@ -420,7 +411,7 @@ export const TIMING_CONSTANTS = {
  * numbers stop living as literals in three files.
  */
 export const BREATHE_HALF_PERIOD = {
-  /** PulsatingLoader's ring. */
+  /** Spinner, under Reduce Motion. */
   LOADER: 750,
   /** The review card's meter while the microphone opens. */
   MIC_OPENING: 700,

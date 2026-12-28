@@ -212,7 +212,9 @@ describe('Reading to Dictionary Flow', () => {
 
   describe('Article Data Loading', () => {
     test('loads article with sentences and words', async () => {
-      const { result } = renderHook(() => useArticleData(articleId(1), mockUserId), { wrapper });
+      const { result } = await renderHook(() => useArticleData(articleId(1), mockUserId), {
+        wrapper,
+      });
 
       await waitFor(() => {
         expect(result.current.isLoadingArticle).toBeFalsy();
@@ -223,7 +225,9 @@ describe('Reading to Dictionary Flow', () => {
     });
 
     test('creates sentence words map with color analysis', async () => {
-      const { result } = renderHook(() => useArticleData(articleId(1), mockUserId), { wrapper });
+      const { result } = await renderHook(() => useArticleData(articleId(1), mockUserId), {
+        wrapper,
+      });
 
       await waitFor(() => {
         expect(result.current.sentenceWordsMap.size).toBeGreaterThan(0);
@@ -240,7 +244,9 @@ describe('Reading to Dictionary Flow', () => {
       const studyWords: StudyWord[] = [{ root_id: 501 } as StudyWord];
       queryClient.setQueryData(['fsrs-words', mockUserId], studyWords);
 
-      const { result } = renderHook(() => useArticleData(articleId(1), mockUserId), { wrapper });
+      const { result } = await renderHook(() => useArticleData(articleId(1), mockUserId), {
+        wrapper,
+      });
 
       await waitFor(() => {
         expect(result.current.isLoadingArticle).toBeFalsy();
@@ -251,71 +257,21 @@ describe('Reading to Dictionary Flow', () => {
   });
 
   describe('Word Interactions', () => {
-    test('shows tooltip when word is pressed (tooltip-first)', async () => {
+    test('opens word details modal from tooltip', async () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
-      });
-
-      expect(result.current.activeTooltip).not.toBeNull();
-      expect(result.current.activeTooltip?.word.id).toBe(mockWord.id);
-    });
-
-    test('closes tooltip when same word is pressed again (tooltip-first)', async () => {
-      const mockHandleRootPress = jest.fn<
-        (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
-      >(async () => true);
-      const { result } = renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
-          }),
-        { wrapper },
-      );
-
-      // First press - opens tooltip
-      await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
-      });
-
-      expect(result.current.activeTooltip).not.toBeNull();
-
-      // Second press - closes tooltip
-      await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
-      });
-
-      expect(result.current.activeTooltip).toBeNull();
-    });
-
-    test('opens word details modal from tooltip (tooltip-first)', async () => {
-      const mockHandleRootPress = jest.fn<
-        (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
-      >(async () => true);
-      const { result } = renderHook(
-        () =>
-          useArticleWordInteractions({
-            handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
 
       // Open tooltip first
       await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
+        result.current.showWordTooltip(mockWord, mockLayout);
       });
 
       // Open word details from tooltip
@@ -329,22 +285,21 @@ describe('Reading to Dictionary Flow', () => {
       expect(result.current.wordDetailsModal.data?.id).toBe(mockWord.id);
     });
 
-    test('closes tooltip on scroll (tooltip-first)', async () => {
+    test('closes tooltip on scroll', async () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
 
       // Open tooltip
       await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
+        result.current.showWordTooltip(mockWord, mockLayout);
       });
 
       expect(result.current.activeTooltip).not.toBeNull();
@@ -363,7 +318,7 @@ describe('Reading to Dictionary Flow', () => {
       const mockHandleRootPress = jest.fn<
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -377,9 +332,9 @@ describe('Reading to Dictionary Flow', () => {
       });
 
       expect(addResult!).toBeTruthy();
-      // The haptic belongs to the press, which each caller fires for itself (the
-      // word sheet a selection tick, long-press a medium one). This hook firing
-      // one too made a single save buzz twice.
+      // Each caller gives its own haptic (the word sheet as the change goes out,
+      // long-press as the hold is recognised). This hook firing one too made a
+      // single save buzz twice.
       const { selectionFeedback } = require('@/utils/haptics');
       expect(selectionFeedback).not.toHaveBeenCalled();
       expect(mockHandleRootPress).toHaveBeenCalledWith(mockWord.root_id, undefined, undefined);
@@ -399,7 +354,7 @@ describe('Reading to Dictionary Flow', () => {
           return true;
         },
       );
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -428,7 +383,7 @@ describe('Reading to Dictionary Flow', () => {
         (rootId: unknown, intent?: unknown, options?: unknown) => Promise<boolean>
       >(async () => true);
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
@@ -447,7 +402,7 @@ describe('Reading to Dictionary Flow', () => {
 
   describe('Study Word Mutations Integration', () => {
     test('handleRootPress toggles word study status', async () => {
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       let toggleResult: boolean | undefined;
       await act(async () => {
@@ -466,7 +421,7 @@ describe('Reading to Dictionary Flow', () => {
     test('respects daily word limit when adding new words', async () => {
       mockCanAddWord.mockResolvedValue(false);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(501 as RootId, 'add');
@@ -481,7 +436,7 @@ describe('Reading to Dictionary Flow', () => {
       queryClient.setQueryData(['fsrs-words', mockUserId], [{ root_id: 501 }]);
       mockCanAddWord.mockResolvedValue(false);
 
-      const { result } = renderHook(() => useStudyWordMutations(), { wrapper });
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
         await result.current.handleRootPress(501 as RootId);
@@ -504,30 +459,22 @@ describe('Reading to Dictionary Flow', () => {
         },
       );
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,
-            showTooltipFirst: true,
           }),
         { wrapper },
       );
 
-      // Step 1: Tap on a word to show tooltip
+      // Step 1: Tap on a word to open its card
       await act(async () => {
-        result.current.handleWordPress(mockWord, mockLayout);
-      });
-
-      expect(result.current.activeTooltip).not.toBeNull();
-
-      // Step 2: Open word details modal
-      await act(async () => {
-        result.current.handleOpenWordDetails();
+        result.current.handleWordPress(mockWord);
       });
 
       expect(result.current.wordDetailsModal.isVisible).toBeTruthy();
 
-      // Step 3: Add word to study list
+      // Step 2: Add word to study list
       await act(async () => {
         await result.current.handleAddWordToStudy(mockWord);
       });
@@ -551,7 +498,7 @@ describe('Reading to Dictionary Flow', () => {
         },
       );
 
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useArticleWordInteractions({
             handleRootPress: mockHandleRootPress,

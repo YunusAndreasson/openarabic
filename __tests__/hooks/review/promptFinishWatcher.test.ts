@@ -33,6 +33,7 @@ const IDLE: AudioStatus = {
   reasonForWaitingToPlay: '',
   didJustFinish: false,
   queue: null,
+  held: false,
 };
 
 /** Replays a real player's status stream into the watcher. */

@@ -22,7 +22,6 @@ export default function MemoryRetentionScreen(): JSX.Element {
   return (
     <ChartSheetScreen
       title={STRINGS.MEMORY_HORIZON_TITLE}
-      subtitle={STRINGS.MEMORY_HORIZON_SUBTITLE}
       ChartComponent={MemoryHorizonBreakdown}
     />
   );

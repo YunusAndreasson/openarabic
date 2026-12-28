@@ -3,10 +3,19 @@
  * Handles AsyncStorage operations for tutorial completion state with fail-safe error handling
  */
 
-import { TUTORIALS, type TutorialId } from '@/constants/tutorials';
-import { clearFlag, readFlag, setFlag } from '@/utils/createJsonStore';
+import { TUTORIAL_STORAGE_KEYS, type TutorialId } from '@/constants/tutorials';
+import { readFlag, setFlag } from '@/utils/createJsonStore';
 import { handleError } from '@/utils/errorHandling';
 import { scopedKey } from '@/constants/storageKeys';
+
+type CompletionListener = (id: TutorialId, owner?: string | null) => void;
+const listeners = new Set<CompletionListener>();
+export function observeTutorialCompletion(listener: CompletionListener) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 /**
  * Check if a tutorial has been completed
@@ -20,8 +29,10 @@ async function isTutorialCompleted(
   userId?: string | null,
 ): Promise<boolean> {
   try {
-    const config = TUTORIALS[tutorialId];
-    return await readFlag(scopedKey(config.storageKey, userId));
+    const storageKey = TUTORIAL_STORAGE_KEYS[tutorialId];
+    if (await readFlag(scopedKey(storageKey, userId))) return true;
+    // A tip already seen as a guest is not news once they make an account.
+    return userId ? await readFlag(storageKey) : false;
   } catch (error) {
     void handleError(error, {
       showToast: false,
@@ -42,35 +53,14 @@ export async function markTutorialCompleted(
   userId?: string | null,
 ): Promise<void> {
   try {
-    const config = TUTORIALS[tutorialId];
-    await setFlag(scopedKey(config.storageKey, userId));
+    const storageKey = TUTORIAL_STORAGE_KEYS[tutorialId];
+    await setFlag(scopedKey(storageKey, userId));
+    for (const listener of listeners) listener(tutorialId, userId);
   } catch (error) {
     void handleError(error, {
       showToast: false,
       analyticsEventName: 'Tutorial_Storage_Write_Error',
     });
-  }
-}
-
-/**
- * Reset all tutorials (clear completion state)
- * Used by "Show tutorials again" feature in Account settings
- */
-export async function resetAllTutorials(userId?: string | null): Promise<void> {
-  try {
-    const tutorialIds = Object.keys(TUTORIALS) as TutorialId[];
-    await Promise.all(
-      tutorialIds.map(id => {
-        const config = TUTORIALS[id];
-        return clearFlag(scopedKey(config.storageKey, userId));
-      }),
-    );
-  } catch (error) {
-    void handleError(error, {
-      showToast: false,
-      analyticsEventName: 'Tutorial_Storage_Reset_Error',
-    });
-    throw error; // Re-throw so caller can show error to user
   }
 }
 
@@ -83,7 +73,7 @@ export async function resetAllTutorials(userId?: string | null): Promise<void> {
 export async function loadAllTutorialStates(
   userId?: string | null,
 ): Promise<Record<TutorialId, boolean>> {
-  const tutorialIds = Object.keys(TUTORIALS) as TutorialId[];
+  const tutorialIds = Object.keys(TUTORIAL_STORAGE_KEYS) as TutorialId[];
   const states = await Promise.all(tutorialIds.map(id => isTutorialCompleted(id, userId)));
 
   const stateMap = {} as Record<TutorialId, boolean>;

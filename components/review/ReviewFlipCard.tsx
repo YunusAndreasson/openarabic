@@ -15,7 +15,6 @@ import Animated, {
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { CSS_EASING, TIMING_CONFIG, VERDICT } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
-import { STRINGS } from '@/constants/strings';
 import { useSwipeGesture } from '@/hooks/gestures/useSwipeGesture';
 import { useCardVerdict, VERDICT_TONE, type VerdictJudge } from '@/hooks/review/useCardVerdict';
 import { useColors } from '@/hooks/theme/useColors';
@@ -25,6 +24,7 @@ import type {
   AnimatedStyleProp as AppAnimatedStyleProp,
   ReanimatedCSSAnimationStyle,
 } from '@/types/ui/base.types';
+import { isInkTint } from '@/utils/colorUtils';
 import { capitalizeFirstLetter } from '@/utils/stringUtils';
 
 import { WordDisplay } from './WordDisplay';
@@ -232,18 +232,14 @@ const STATIC_STYLES = StyleSheet.create({
     right: 0,
     bottom: 0,
     backfaceVisibility: 'hidden',
-    // MEDIUM, not LARGE: matches BaseCard (the app's card radius everywhere
-    // else) and the action buttons this card sits directly above — LARGE was
-    // a one-off that made this the only card/button pair in the app whose
-    // corners didn't match.
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    // Match the shared card surface and its verdict ring.
+    borderRadius: LAYOUT.CARD.RADIUS,
     // No resting border. BaseCard, TodayCard, ArticleCard and PlaylistItemCard
     // all separate from the page with a flat elevation step (+4% L) and a
-    // shadow, no stroke — see surfaceStyle below. A border was the other half
-    // of this card's one-off chrome, alongside the LARGE radius above.
-    paddingHorizontal: LAYOUT.SPACING.LARGE,
-    paddingTop: LAYOUT.SPACING.LARGE,
-    paddingBottom: LAYOUT.SPACING.LARGE,
+    // shadow, no stroke — see surfaceStyle below.
+    paddingHorizontal: LAYOUT.CARD.PADDING.COMFORTABLE,
+    paddingTop: LAYOUT.CARD.PADDING.COMFORTABLE,
+    paddingBottom: LAYOUT.CARD.PADDING.COMFORTABLE,
   },
   facePressable: {
     flex: 1,
@@ -258,7 +254,7 @@ const STATIC_STYLES = StyleSheet.create({
     right: 0,
     bottom: 0,
     // Kept in lockstep with `face`'s radius — see the comment there.
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    borderRadius: LAYOUT.CARD.RADIUS,
     borderWidth: CARD_CONSTANTS.VERDICT_RING_WIDTH,
   },
   // No rule between the Arabic and its meaning. A hairline across a card that
@@ -268,17 +264,16 @@ const STATIC_STYLES = StyleSheet.create({
   answerBody: {
     width: '100%',
     alignItems: 'center',
-    paddingTop: LAYOUT.SPACING.XLARGE,
+    paddingTop: LAYOUT.SPACING.SMALL,
   },
-  // Content-sized, like answerBody: WordDisplay's trailer owns the slack below
-  // the block now, so neither face's body may grow into it.
+  // Content-sized, like answerBody: the slack stays below the block.
   // The gap spaces the one pair the slot can hold: the disclosed answer and the
   // "you said" line under it. Every other occupant is a single node.
   questionBody: {
     width: '100%',
     alignItems: 'center',
     gap: LAYOUT.SPACING.SMALL,
-    paddingTop: LAYOUT.SPACING.XLARGE,
+    paddingTop: LAYOUT.SPACING.SMALL,
   },
   meaning: {
     textAlign: 'center',
@@ -534,23 +529,22 @@ export function ReviewFlipCard({
     return faceStyle(flipProgress.get(), 1, restShadowOpacity);
   });
 
-  // Dark mode carries no shadow, same as BaseCard. This card doesn't compensate
-  // with a border or a step up to elevation2 either — `colors.card` is already
-  // +4% L above the page background (sage.dark vs. sage.darkest), which is the
-  // app's actual separation mechanism everywhere else (BaseCard, ArticleCard,
-  // PlaylistItemCard). Stepping up to elevation2 and adding a border on top was
-  // doing that job twice, and made this the only card in the app with either a
-  // stroke or a background a full level lighter than plain `card`.
+  // In the dark theme the word stands on the page itself: a face the page's own
+  // colour, so it still hides the other one through the turn, with no slab round
+  // a single word and nothing to outshine it. The grades under it are then the
+  // only surfaces on the screen, and the verdict ring draws the card's edge when
+  // there is something to say. Light and sepia keep a card, lifted by its shadow.
+  const surface = isInkTint(colors) ? colors.background : colors.card;
   const surfaceStyle = useMemo(
     () => [
       {
-        backgroundColor: colors.card,
+        backgroundColor: surface,
         shadowColor: colors.shadow,
         ...FLIP_SHADOW,
         shadowOpacity: restShadowOpacity,
       },
     ],
-    [colors.card, colors.shadow, restShadowOpacity],
+    [surface, colors.shadow, restShadowOpacity],
   );
 
   // Recentre for the new card. cancelAnimation first: the committed card is
@@ -642,12 +636,11 @@ export function ReviewFlipCard({
   // The question face's one slot, resolved once: a voice result outranks the
   // microphone (a result is up only when the mic is idle), and most cards have
   // neither, which is the case the face has to collapse for. Within a result
-  // the English shows only once disclosed — a hearing failure leaves `answer`
-  // empty and shows its caption alone.
+  // the English shows only once disclosed. A hearing failure only has a caption.
   const questionBody =
-    discloseAnswer && (answer || discloseCaption) ? (
+    discloseAnswer || discloseCaption ? (
       <>
-        {answer ? (
+        {discloseAnswer && answer ? (
           <ThemedText type="heading2" colorName="englishText" style={STATIC_STYLES.meaning}>
             {capitalizeFirstLetter(answer)}
           </ThemedText>
@@ -703,31 +696,33 @@ export function ReviewFlipCard({
                     so the learner can carry on with one tap anywhere rather than
                     aiming at the button. Outside that hold there is no face-level
                     press — the grade bar owns the decision. */}
-                <Pressable
-                  style={STATIC_STYLES.facePressable}
-                  onPress={restudying ? onRestudyContinue : undefined}
-                  disabled={!restudying}
-                  accessibilityRole={restudying ? 'button' : undefined}
-                  accessibilityLabel={restudying ? STRINGS.RESTUDY_CONTINUE : undefined}
-                >
-                  <WordDisplay
-                    word={word}
-                    wordType={wordType}
-                    onWordPress={onReplayAudio}
-                    holdWordPress={replayHeld}
+                {revealed && (
+                  <Pressable
+                    style={STATIC_STYLES.facePressable}
+                    onPress={restudying ? onRestudyContinue : undefined}
+                    disabled={!restudying}
+                    accessible={false}
+                    importantForAccessibility="no"
                   >
-                    <View style={STATIC_STYLES.answerBody}>
-                      <ThemedText
-                        type="heading2"
-                        colorName="englishText"
-                        style={STATIC_STYLES.meaning}
-                      >
-                        {answer ? capitalizeFirstLetter(answer) : answer}
-                      </ThemedText>
-                      {answerSlot}
-                    </View>
-                  </WordDisplay>
-                </Pressable>
+                    <WordDisplay
+                      word={word}
+                      wordType={wordType}
+                      onWordPress={onReplayAudio}
+                      holdWordPress={replayHeld}
+                    >
+                      <View style={STATIC_STYLES.answerBody}>
+                        <ThemedText
+                          type="heading2"
+                          colorName="englishText"
+                          style={STATIC_STYLES.meaning}
+                        >
+                          {answer ? capitalizeFirstLetter(answer) : answer}
+                        </ThemedText>
+                        {answerSlot}
+                      </View>
+                    </WordDisplay>
+                  </Pressable>
+                )}
                 {faceFeedback}
               </Animated.View>
 
@@ -742,8 +737,8 @@ export function ReviewFlipCard({
                 <Pressable
                   style={STATIC_STYLES.facePressable}
                   onPress={onReveal}
-                  accessibilityRole="button"
-                  accessibilityLabel={STRINGS.SHOW_ANSWER}
+                  accessible={false}
+                  importantForAccessibility="no"
                 >
                   {/* The word is the replay control on this face too, exactly
                       as it is on the answer face. While the microphone holds

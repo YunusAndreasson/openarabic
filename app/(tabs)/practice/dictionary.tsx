@@ -1,14 +1,16 @@
-import { FlashList } from '@shopify/flash-list';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { JSX } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import type { SearchBarCommands } from 'react-native-screens';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { ThemedView } from '@/components/primitives/ThemedView';
-import { ListSeparator, LoadingState } from '@/components/common';
+import { ScreenStateHandler } from '@/components/common/ScreenStateHandler';
+import { ListSeparator } from '@/components/common';
 import {
   DictionaryEmptyState,
   DictionarySortBar,
@@ -18,15 +20,18 @@ import {
 import { SettingsPicker, TextLink } from '@/components/ui';
 import { HeaderSearchBar } from '@/components/ui/HeaderSearchBar';
 import type { SettingsPickerOption } from '@/components/ui/SettingsPicker';
-import { LIST_DRAW_DISTANCE_MULTIPLIER, TIMING_CONFIG, fadeInStyle } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
+import { firstLoadError } from '@/utils/firstLoadError';
+import { fsrsQueries, gated } from '@/constants/queries';
+import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
-import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useColors } from '@/hooks/theme/useColors';
-import { useDictionaryList, useFSRSQueries, useResetWordProgress } from '@/hooks/vocabulary';
+import { usePracticeClock } from '@/hooks/vocabulary/useFSRSQueries';
+import { useDictionaryList, useResetWordProgress } from '@/hooks/vocabulary';
 import { isDictionaryScope, isNarrowScope } from '@/hooks/vocabulary/useDictionaryList';
 import type { DictionaryScope, PickerScope } from '@/hooks/vocabulary/useDictionaryList';
+import { useRemoveWord } from '@/hooks/vocabulary/useRemoveWord';
 import { useRootEnrichmentPrefetch } from '@/hooks/vocabulary/useRootEnrichmentPrefetch';
 import { simpleAudioService } from '@/services/audioPlayer';
 import type { StudyWord } from '@/types/vocabulary.types';
@@ -52,23 +57,42 @@ const SCOPE_EMPTY_MESSAGES: Record<Exclude<DictionaryScope, 'all'>, string> = {
   'depth-none': STRINGS.SCOPE_EMPTY_DEPTH_NONE,
 };
 
-// Row mount fade — Reanimated 4 CSS @keyframes. Unlike entering/exiting layout
-// animations, a CSS animation doesn't re-fire when FlashList recycles the row
-// onto a new item, so fast scrolls stay clean.
-//
-// Every row fades on the same clock: a per-row stagger across a dozen dense
-// hairline rows reads as a cascade of lines rather than a list appearing.
-const ROW_FADE_IN_STYLE = fadeInStyle(TIMING_CONFIG.MEDIUM.duration, 'backwards');
+// Keep the next screens ready for a fling. Newly mounted rows need to be
+// opaque immediately, including when the recycler grows its pool mid-scroll.
+const DICTIONARY_BUFFER_SCREENS = 2;
+const SEARCH_DELAY_MS = 120;
+
 // Search and sorting replace the visible collection. Retaining a recycled
 // item's position can jump past the header when an empty search is cleared.
 const DISABLED_SCROLL_ANCHORING = { disabled: true };
+const keyExtractor = (word: StudyWord) => String(word.root_id);
 
 export default function DictionaryScreen(): JSX.Element {
   const { user } = useAuth();
+  // A sheet can reopen this route with a different filter. Reset the list
+  // only when the requested scope changes, preserving it on Back from a word.
+  const { scope } = useLocalSearchParams<{ scope?: string }>();
+  const initialScope = scope && isDictionaryScope(scope) ? scope : 'all';
+  return user ? (
+    <SavedWords key={initialScope} userId={user.id} initialScope={initialScope} />
+  ) : (
+    <Redirect href={ROUTE_PATHS.DICTIONARY} />
+  );
+}
+
+function SavedWords({
+  userId,
+  initialScope,
+}: {
+  userId: string;
+  initialScope: DictionaryScope;
+}): JSX.Element {
   const router = useRouter();
+  const searchBarRef = useRef<SearchBarCommands>(null);
   const prefetchRootEnrichment = useRootEnrichmentPrefetch();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
 
   // Preconfigure audio session on mount for instant audio playback. A command
   // only, so it goes to the service: the player hook would subscribe this
@@ -79,38 +103,56 @@ export default function DictionaryScreen(): JSX.Element {
     });
   }, []);
 
-  const { allWords: studyWords, isLoading } = useFSRSQueries({ userId: user?.id });
+  const query = useQuery(gated(fsrsQueries.all, userId));
+  const studyWords = query.data;
+  const now = usePracticeClock(userId, studyWords);
+  const loadError = firstLoadError(query, STRINGS.FAILED_TO_LOAD_PRACTICE_DATA);
 
-  // No refetch callback needed - mutation's onSuccess handles invalidation
-  const { handleRootPress } = useStudyWordMutations();
+  const confirmRemove = useRemoveWord();
   const { confirmReset } = useResetWordProgress();
-
-  // The memory-horizon, review-depth and words-to-revisit sheets open this
-  // screen *at* a scope. Validated rather than cast: the value arrives from a
-  // URL, and an unrecognised one must fall back to the whole dictionary instead
-  // of filtering it down to nothing.
-  //
-  // `isDictionaryScope`, NOT `isNarrowScope`: the leech sheet hands over
-  // `struggling`, which is a picker scope. Validating with the narrow test threw
-  // it away and opened the entire vocabulary — a filter that fails open, with
-  // nothing at the call site to show for it.
-  const { scope: scopeParam } = useLocalSearchParams<{ scope?: string }>();
-  const initialScope = scopeParam && isDictionaryScope(scopeParam) ? scopeParam : undefined;
 
   const {
     words,
+    scopedWords,
     totalCount,
     sortField,
     sortDirection,
+    listSortField,
     selectSortField,
     searchQuery,
     setSearchQuery,
     scope,
     setScope,
     scopeCounts,
-  } = useDictionaryList({ studyWords: studyWords || [], initialScope });
+  } = useDictionaryList({ studyWords: studyWords || [], initialScope, now });
+
+  // The native search field owns the text. Collapse a burst of keystrokes
+  // before replacing the list, and always clear immediately on cancel.
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    const cancelSearch = () => clearTimeout(searchTimer.current);
+    return cancelSearch;
+  }, []);
+  const handleSearch = (text: string) => {
+    clearTimeout(searchTimer.current);
+    if (!text) setSearchQuery('');
+    else searchTimer.current = setTimeout(() => setSearchQuery(text), SEARCH_DELAY_MS);
+  };
+
+  // Android's native search field can open halfway down the dictionary.
+  // Keep the underlying rows mounted while searching. Clearing a narrow
+  // result otherwise remounts every buffered swipe gesture in one frame.
+  const listRef = useRef<FlashListRef<StudyWord>>(null);
+  const showSearchResults = Platform.OS === 'android' && !!searchQuery.trim();
+  useEffect(() => {
+    if (showSearchResults) listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [showSearchResults]);
 
   const [isScopePickerVisible, setScopePickerVisible] = useState(false);
+
+  const openRowRef = useRef<(() => void) | null>(null);
+  const closeOpenRow = useCallback(() => openRowRef.current?.(), []);
+  useEffect(closeOpenRow, [closeOpenRow, scope, searchQuery, sortDirection, sortField]);
 
   // No jump to the top on re-sort any more.
   //
@@ -195,17 +237,15 @@ export default function DictionaryScreen(): JSX.Element {
 
   const handleWordPress = useCallback(
     (word: StudyWord) => {
+      searchBarRef.current?.blur();
+      closeOpenRow();
       // Warm the root explanation before the push, not after the screen mounts:
       // it renders directly under the hero there.
       prefetchRootEnrichment(word.root_id);
       router.push(getPracticeWordRoute(word.root_id));
     },
-    [prefetchRootEnrichment, router],
+    [closeOpenRow, prefetchRootEnrichment, router],
   );
-
-  // Stable identity per word so recycling, deletions, and sort flips keep
-  // rows anchored (maintainVisibleContentPosition anchors by key).
-  const keyExtractor = useCallback((word: StudyWord) => String(word.root_id), []);
 
   const handleResetProgress = useCallback(
     (word: StudyWord) => {
@@ -214,30 +254,19 @@ export default function DictionaryScreen(): JSX.Element {
     [confirmReset],
   );
 
-  // One instant for every row's age meter, read once per screen. A clock read
-  // inside each row would give two words measured a millisecond apart different
-  // fractions and defeat the row's memo comparison on every pass; a bare
-  // `Date.now()` in render is an impure call the React Compiler rejects. Same
-  // lazy-initialiser pattern as useSessionMetrics and useReview.
-  const [nowMs] = useState(() => Date.now());
-
   const renderItem = useCallback(
     (props: { item: StudyWord }) => (
-      <Animated.View style={ROW_FADE_IN_STYLE}>
-        <DictionaryWordRow
-          word={props.item}
-          sortField={sortField}
-          nowMs={nowMs}
-          onPress={handleWordPress}
-          // Explicit intent: a delete must never flip into a re-add when the
-          // cached study list is stale. A failure is reported once, by the
-          // mutation's own onError.
-          onRemove={word => void handleRootPress(word.root_id, 'remove')}
-          onResetProgress={handleResetProgress}
-        />
-      </Animated.View>
+      <DictionaryWordRow
+        word={props.item}
+        openRowRef={openRowRef}
+        sortField={listSortField}
+        nowMs={now}
+        onPress={handleWordPress}
+        onRemove={word => confirmRemove(word.root_id)}
+        onResetProgress={handleResetProgress}
+      />
     ),
-    [sortField, nowMs, handleWordPress, handleRootPress, handleResetProgress],
+    [listSortField, now, handleWordPress, confirmRemove, handleResetProgress],
   );
 
   // A hairline rule, not a gap: the rows are flat, so the line is what
@@ -334,42 +363,55 @@ export default function DictionaryScreen(): JSX.Element {
     return <DictionaryEmptyState />;
   }, [hasWords, searchQuery, scope, handleShowAllWords]);
 
+  const listProps = {
+    onScrollBeginDrag: closeOpenRow,
+    maintainVisibleContentPosition: DISABLED_SCROLL_ANCHORING,
+    renderItem,
+    keyExtractor,
+    ListHeaderComponent,
+    ListEmptyComponent,
+    ItemSeparatorComponent: renderSeparator,
+    contentContainerStyle,
+    contentInsetAdjustmentBehavior: 'automatic',
+    keyboardDismissMode: 'on-drag',
+    keyboardShouldPersistTaps: 'handled',
+    showsVerticalScrollIndicator: true,
+    drawDistance: height * DICTIONARY_BUFFER_SCREENS,
+    maxItemsInRecyclePool: 40,
+  } as const;
+
   return (
     <ThemedView
       includeBottomInset={false}
       safeAreaEdges={['left', 'right']}
       style={styles.container}
     >
-      <HeaderSearchBar placeholder={STRINGS.SEARCH_WORDS} onQueryChange={setSearchQuery} />
-      {isLoading ? (
-        <LoadingState />
-      ) : (
+      <HeaderSearchBar
+        ref={searchBarRef}
+        placeholder={STRINGS.SEARCH_WORDS}
+        onQueryChange={handleSearch}
+      />
+      <ScreenStateHandler
+        isLoading={query.isLoading}
+        isError={!!loadError}
+        errorMessage={loadError ?? STRINGS.FAILED_TO_LOAD_PRACTICE_DATA}
+        onRetry={() => void query.refetch()}
+      >
         <View style={styles.contentContainer}>
-          <FlashList
-            testID="dictionary-word-list"
-            maintainVisibleContentPosition={DISABLED_SCROLL_ANCHORING}
-            data={words}
-            renderItem={renderItem}
-            keyExtractor={keyExtractor}
-            ListHeaderComponent={ListHeaderComponent}
-            ListEmptyComponent={ListEmptyComponent}
-            ItemSeparatorComponent={renderSeparator}
-            contentContainerStyle={contentContainerStyle}
-            contentInsetAdjustmentBehavior="automatic"
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={true}
-            drawDistance={LAYOUT.CARD.HEIGHT.VOCABULARY_ITEM * LIST_DRAW_DISTANCE_MULTIPLIER}
-            // v2 performance optimizations
-            maxItemsInRecyclePool={40} // Control memory usage for vocabulary lists
-            // v2 automatically handles layout - no estimates needed
-          />
+          <View style={showSearchResults ? styles.hiddenList : styles.list}>
+            <FlashList
+              {...listProps}
+              ref={listRef}
+              testID={showSearchResults ? undefined : 'dictionary-word-list'}
+              data={showSearchResults ? scopedWords : words}
+            />
+          </View>
+          {showSearchResults && (
+            <FlashList {...listProps} testID="dictionary-word-list" data={words} />
+          )}
         </View>
-      )}
+      </ScreenStateHandler>
 
-      {/* Inline <BottomSheet> (what SettingsPicker uses), and rendered inside
-          this screen rather than at the root: this route is itself a modal, and
-          a root-level overlay draws behind a modal screen. */}
       <SettingsPicker
         isVisible={isScopePickerVisible}
         options={scopeOptions}
@@ -387,6 +429,8 @@ export default function DictionaryScreen(): JSX.Element {
 
 const styles = StyleSheet.create({
   container: LAYOUT.COMMON_STYLES.CONTAINER,
+  list: { flex: 1 },
+  hiddenList: { display: 'none' },
   contentContainer: {
     ...LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
     flex: 1,

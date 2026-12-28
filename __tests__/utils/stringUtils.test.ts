@@ -12,7 +12,9 @@
 import { describe, expect, test } from '@jest/globals';
 
 import {
+  formatReadingTimeLeft,
   capitalizeFirstLetter,
+  cleanGloss,
   formatArticleMetadata,
   formatCount,
   getAuthorDisplayName,
@@ -21,6 +23,18 @@ import {
 } from '../../utils/stringUtils';
 
 describe('stringUtils', () => {
+  test.each([
+    [' al-Jawzi, ', 'al-Jawzi'],
+    ['he said:', 'he said'],
+    ["the Prophet's family", "the Prophet's family"],
+    ['forbidden/sacred', 'forbidden/sacred'],
+    ['[18:5]', '[18:5]'],
+    [';', ';'],
+    ['', ''],
+  ])('cleanGloss(%j) keeps every mark that is part of the meaning', (gloss, shown) => {
+    expect(cleanGloss(gloss)).toBe(shown);
+  });
+
   describe('formatCount', () => {
     test.each([
       [0, '0'],
@@ -161,5 +175,13 @@ describe('stringUtils', () => {
     test('should fall back to raw name for unknown authors', () => {
       expect(getAuthorDisplayName('Unknown Author')).toBe('Unknown Author');
     });
+  });
+});
+
+describe('formatReadingTimeLeft', () => {
+  test('counts what is left, never less than a minute', () => {
+    expect(formatReadingTimeLeft(60, 0)).toBe('15\u00A0min left');
+    expect(formatReadingTimeLeft(60, 50)).toBe('8\u00A0min left');
+    expect(formatReadingTimeLeft(60, 99)).toBe('1\u00A0min left');
   });
 });

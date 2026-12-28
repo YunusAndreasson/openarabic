@@ -88,7 +88,7 @@ describe('useParakeetStt', () => {
   });
 
   it('builds an unbiased engine when there is no vocabulary', async () => {
-    const { result } = renderStt();
+    const { result } = await renderStt();
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
@@ -103,7 +103,7 @@ describe('useParakeetStt', () => {
   });
 
   it('builds the engine from the hotword files when there is one', async () => {
-    const { result } = renderStt('book\nhouse\n');
+    const { result } = await renderStt('book\nhouse\n');
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
@@ -113,12 +113,28 @@ describe('useParakeetStt', () => {
   });
 
   it('destroys the old engine before building one for a new vocabulary', async () => {
-    const { result, rerender } = renderStt();
+    const { result, rerender } = await renderStt();
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
-    rerender({ hotwords: 'book\nhouse\n' });
+    // Hold the second build open: an awaited rerender flushes every settled
+    // promise, so an engine that builds at once would already be ready.
+    let finishBuild!: () => void;
+    const building = new Promise<void>(resolve => {
+      finishBuild = resolve;
+    });
+    const build = jest.mocked(createSTT).getMockImplementation();
+    if (!build) throw new Error('createSTT has no implementation');
+    jest.mocked(createSTT).mockImplementationOnce(async (...args) => {
+      await building;
+      return build(...args);
+    });
+
+    await rerender({ hotwords: 'book\nhouse\n' });
     // Not ready on the old engine's word while the new one is being built.
     expect(result.current.isReady).toBe(false);
+    await act(async () => {
+      finishBuild();
+    });
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
     expect(events).toEqual(['create engine1', 'destroy engine1', 'create engine2']);
@@ -133,11 +149,11 @@ describe('useParakeetStt', () => {
         finishFirst = resolve;
       });
     });
-    const { result, rerender } = renderStt();
+    const { result, rerender } = await renderStt();
     await waitFor(() => expect(events).toEqual(['create engine1']));
 
     // The session's vocabulary arrives while the unbiased build is still running.
-    rerender({ hotwords: 'book\nhouse\n' });
+    await rerender({ hotwords: 'book\nhouse\n' });
     await act(async () => {
       await Promise.resolve();
     });
@@ -155,7 +171,7 @@ describe('useParakeetStt', () => {
 
   it('falls back to an unbiased engine when the hotwords cannot be prepared', async () => {
     jest.mocked(prepareHotwordFiles).mockRejectedValue(new Error('no tokens.txt'));
-    const { result } = renderStt('book\nhouse\n');
+    const { result } = await renderStt('book\nhouse\n');
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
@@ -175,7 +191,7 @@ describe('useParakeetStt', () => {
     jest
       .mocked(createSTT)
       .mockImplementationOnce(() => Promise.reject(new Error('HOTWORDS_NOT_SUPPORTED')));
-    const { result } = renderStt('book\nhouse\n');
+    const { result } = await renderStt('book\nhouse\n');
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
@@ -186,7 +202,7 @@ describe('useParakeetStt', () => {
   it('does not start a second build behind one that hung', async () => {
     jest.useFakeTimers();
     jest.mocked(createSTT).mockImplementation(() => new Promise(() => undefined));
-    const { result } = renderStt('book\nhouse\n');
+    const { result } = await renderStt('book\nhouse\n');
 
     await act(async () => {
       await jest.advanceTimersByTimeAsync(45_000);
@@ -198,10 +214,10 @@ describe('useParakeetStt', () => {
   });
 
   it('destroys the engine when nothing retains it any more', async () => {
-    const { result, unmount } = renderStt();
+    const { result, unmount } = await renderStt();
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
-    unmount();
+    await unmount();
     await waitFor(() => expect(events).toEqual(['create engine1', 'destroy engine1']));
   });
 });

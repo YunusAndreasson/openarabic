@@ -30,6 +30,22 @@ export function seededRandom(seed: number): () => number {
 }
 
 /**
+ * Shuffles by giving each item a place of its own, drawn from `seed` and its key.
+ * One item leaving or joining moves no other, where {@link shuffleArray} deals the
+ * whole list again.
+ */
+export function shuffleInPlaces<T>(
+  items: readonly T[],
+  keyOf: (item: T) => number,
+  seed: number,
+): T[] {
+  return items
+    .map(item => ({ item, place: seededRandom(seed ^ Math.imul(keyOf(item), 0x9e3779b1))() }))
+    .sort((a, b) => a.place - b.place)
+    .map(({ item }) => item);
+}
+
+/**
  * Whether `value` is one of `list`'s members — narrowing it to their union.
  *
  * The typed form of `list.includes(value)`, which does not compile against an

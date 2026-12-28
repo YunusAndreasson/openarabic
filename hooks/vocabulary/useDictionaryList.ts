@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 
 import type { StudyWord } from '@/types/vocabulary.types';
 import { normalizeForSearch } from '@/utils/searchNormalization';
@@ -12,7 +12,7 @@ import {
   type HorizonBandKey,
 } from '@/utils/memoryHorizon';
 import { getWordDepthBand, type DepthBandKey } from '@/utils/practiceDepth';
-import { hasBeenPractised, isDueWord, isMasteredWord } from '@/utils/wordClassification';
+import { hasBeenPractised, isDueAt, isMasteredWord } from '@/utils/wordClassification';
 
 export type DictionarySortField = 'difficulty' | 'strength' | 'recent';
 export type SortDirection = 'asc' | 'desc';
@@ -25,9 +25,7 @@ export type PickerScope = (typeof PICKER_SCOPES)[number];
 /**
  * The horizon bands, as scopes.
  *
- * These are NOT in the scope picker: it renders full-height option cards inside
- * a dynamically-sized bottom sheet with no scroll, and nine of them overflow a
- * small phone. They are reached from the memory-horizon sheet, which is where
+ * These are reached from the memory-horizon sheet, where
  * the bands are drawn and explained, and left through the sort bar's clear
  * control.
  *
@@ -141,9 +139,9 @@ const DEFAULT_DIRECTIONS: Record<DictionarySortField, SortDirection> = {
  * word can never be "due" here and not due on the Practice screen, or
  * "struggling" here and absent from Words to revisit.
  */
-const SCOPE_PREDICATES: Record<DictionaryScope, (word: StudyWord) => boolean> = {
+const SCOPE_PREDICATES: Record<DictionaryScope, (word: StudyWord, now?: number) => boolean> = {
   all: () => true,
-  due: isDueWord,
+  due: (word, now) => isDueAt(word, now ?? Date.now()),
   struggling: isLeechWord,
   mastered: isMasteredWord,
   // Through `getWordHorizonBand`, never a bare stability comparison: the band
@@ -230,6 +228,7 @@ function sortValue(word: StudyWord, field: DictionarySortField): number {
 
 interface UseDictionaryListProps {
   studyWords: StudyWord[];
+  now?: number;
   /**
    * The scope this list opens under, when it was opened *at* something — the
    * memory sheet's horizon rows are the only caller today.
@@ -244,10 +243,13 @@ interface UseDictionaryListProps {
 interface UseDictionaryListReturn {
   /** Words after scope + search filtering, sorted */
   words: StudyWord[];
+  scopedWords: StudyWord[];
   /** Word count before any filtering */
   totalCount: number;
   sortField: DictionarySortField;
   sortDirection: SortDirection;
+  /** The field `words` is ordered by now. Trails `sortField` while rows re-render. */
+  listSortField: DictionarySortField;
   /** Select a sort field; re-selecting the active field flips its direction */
   selectSortField: (field: DictionarySortField) => void;
   searchQuery: string;
@@ -272,6 +274,7 @@ interface UseDictionaryListReturn {
 export const useDictionaryList = ({
   studyWords,
   initialScope = 'all',
+  now,
 }: UseDictionaryListProps): UseDictionaryListReturn => {
   // A band arrives with its own ordering — see NARROW_SCOPE_SORT. Applied here
   // rather than by calling `selectSortField` later, which flips the direction
@@ -283,6 +286,10 @@ export const useDictionaryList = ({
 
   const [sortField, setSortField] = useState<DictionarySortField>(initialSort.field);
   const [sortDirection, setSortDirection] = useState<SortDirection>(initialSort.direction);
+  // Re-sorting re-renders every buffered row, long enough to see. The heading
+  // answers the tap at once and the rows follow, rather than both waiting.
+  const listSortField = useDeferredValue(sortField);
+  const listSortDirection = useDeferredValue(sortDirection);
   const [searchQuery, setSearchQuery] = useState('');
   const [scope, setScope] = useState<DictionaryScope>(initialScope);
 
@@ -301,29 +308,29 @@ export const useDictionaryList = ({
   const scopeCounts = useMemo<Record<PickerScope, number>>(
     () => ({
       all: studyWords?.length ?? 0,
-      due: studyWords?.filter(SCOPE_PREDICATES.due).length ?? 0,
+      due: studyWords?.filter(word => SCOPE_PREDICATES.due(word, now)).length ?? 0,
       struggling: studyWords?.filter(SCOPE_PREDICATES.struggling).length ?? 0,
       mastered: studyWords?.filter(SCOPE_PREDICATES.mastered).length ?? 0,
     }),
-    [studyWords],
+    [studyWords, now],
   );
 
   // Sorting is independent of scope and search. Prepare it only when data or
   // ordering changes, and parse each timestamp once rather than per comparison.
   const sortedWords = useMemo(() => {
-    const direction = sortDirection === 'asc' ? 1 : -1;
+    const direction = listSortDirection === 'asc' ? 1 : -1;
     return studyWords
       .map(word => ({
         word,
-        value: sortValue(word, sortField),
-        unmeasured: isUnmeasured(word, sortField),
+        value: sortValue(word, listSortField),
+        unmeasured: isUnmeasured(word, listSortField),
       }))
       .sort((a, b) => {
         if (a.unmeasured !== b.unmeasured) return a.unmeasured ? 1 : -1;
         return direction * (a.value - b.value) || a.word.root_id - b.word.root_id;
       })
       .map(entry => entry.word);
-  }, [studyWords, sortField, sortDirection]);
+  }, [studyWords, listSortField, listSortDirection]);
 
   const query = normalizeForSearch(searchQuery.trim());
   const hasSearch = query.length > 0;
@@ -345,22 +352,29 @@ export const useDictionaryList = ({
     [studyWords, hasSearch],
   );
 
-  const words = useMemo(() => {
-    // Keep time-sensitive scope predicates on the filtering path: typing can
-    // reveal a word that became due since the vocabulary cache last changed.
-    const inScope = scope === 'all' ? sortedWords : sortedWords.filter(SCOPE_PREDICATES[scope]);
-    if (!query || !searchIndex) return inScope;
-    return inScope.filter(word => {
-      const text = searchIndex.get(word);
-      return text?.meaning.includes(query) || text?.letters.includes(query);
-    });
-  }, [sortedWords, query, searchIndex, scope]);
+  const scopedWords = useMemo(
+    () =>
+      scope === 'all'
+        ? sortedWords
+        : sortedWords.filter(word => SCOPE_PREDICATES[scope](word, now)),
+    [sortedWords, scope, now],
+  );
+
+  const words =
+    !query || !searchIndex
+      ? scopedWords
+      : scopedWords.filter(word => {
+          const text = searchIndex.get(word);
+          return text?.meaning.includes(query) || text?.letters.includes(query);
+        });
 
   return {
     words,
+    scopedWords,
     totalCount: studyWords?.length ?? 0,
     sortField,
     sortDirection,
+    listSortField,
     selectSortField,
     searchQuery,
     setSearchQuery,

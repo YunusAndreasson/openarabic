@@ -52,7 +52,7 @@ describe('FSRSDataProvider', () => {
   });
 
   test('provides the full word list', async () => {
-    const { result } = renderHook(() => useFSRSData(), { wrapper: wrapperFor('user-1') });
+    const { result } = await renderHook(() => useFSRSData(), { wrapper: wrapperFor('user-1') });
 
     await waitFor(() => expect(result.current.studyWords).toEqual(ALL_WORDS));
     expect(result.current.isLoading).toBe(false);
@@ -60,7 +60,7 @@ describe('FSRSDataProvider', () => {
   });
 
   test('keeps the review session’s due entry observed, without reading it', async () => {
-    renderHook(() => useFSRSData(), { wrapper: wrapperFor('user-1') });
+    await renderHook(() => useFSRSData(), { wrapper: wrapperFor('user-1') });
 
     const dueKey = fsrsQueries.due('user-1', DEFAULT_SESSION_COOLDOWN_HOURS).queryKey;
     await waitFor(() => expect(queryClient.getQueryData(dueKey)).toEqual([ALL_WORDS[0]]));
@@ -82,7 +82,7 @@ describe('FSRSDataProvider', () => {
       return ALL_WORDS;
     });
 
-    const { result } = renderHook(() => useFSRSData(), { wrapper: wrapperFor('user-1') });
+    const { result } = await renderHook(() => useFSRSData(), { wrapper: wrapperFor('user-1') });
 
     await waitFor(() => expect(result.current.studyWords).toEqual(ALL_WORDS));
     expect(result.current.error).toBeNull();
@@ -94,39 +94,39 @@ describe('FSRSDataProvider', () => {
       throw Object.assign(new Error('Failed to load words'), { status: 403 });
     });
 
-    const { result } = renderHook(() => useFSRSData(), { wrapper: wrapperFor('user-1') });
+    const { result } = await renderHook(() => useFSRSData(), { wrapper: wrapperFor('user-1') });
 
     await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
     expect(result.current.studyWords).toBeUndefined();
   });
 
-  test('fetches nothing without a user', () => {
-    const { result } = renderHook(() => useFSRSData(), { wrapper: wrapperFor(undefined) });
+  test('fetches nothing without a user', async () => {
+    const { result } = await renderHook(() => useFSRSData(), { wrapper: wrapperFor(undefined) });
 
     expect(getFSRSWords).not.toHaveBeenCalled();
     expect(result.current.studyWords).toBeUndefined();
     expect(result.current.isLoading).toBe(false);
   });
 
-  test('throws when used outside the provider', () => {
+  test('throws when used outside the provider', async () => {
     const originalError = console.error;
     console.error = jest.fn();
 
-    expect(() => {
-      renderHook(() => useFSRSData());
-    }).toThrow('useFSRSData must be used within an FSRSDataProvider');
+    await expect(renderHook(() => useFSRSData())).rejects.toThrow(
+      'useFSRSData must be used within an FSRSDataProvider',
+    );
 
     console.error = originalError;
   });
 
   test('memoizes the context value', async () => {
-    const { result, rerender } = renderHook(() => useFSRSData(), {
+    const { result, rerender } = await renderHook(() => useFSRSData(), {
       wrapper: wrapperFor('user-1'),
     });
     await waitFor(() => expect(result.current.studyWords).toEqual(ALL_WORDS));
 
     const firstValue = result.current;
-    rerender(undefined);
+    await rerender(undefined);
 
     expect(result.current).toBe(firstValue);
   });

@@ -1,4 +1,4 @@
-import type { AndroidSymbol, SFSymbol } from 'expo-symbols';
+import type { SFSymbol } from 'expo-symbols';
 
 import { AppTab } from '@/types/enums';
 
@@ -19,28 +19,27 @@ type TabName = (typeof TAB_ORDER)[number];
  * Tab icons: each platform's own symbol set, like every icon in the app
  * (constants/icons.ts).
  * - `sf` → SF Symbols, default and selected, for iOS NativeTabs.
- * - `md` → Material Symbols for Android NativeTabs. One name for both states:
- *   NativeTabs draws `md` from the outlined font only and these four symbols
- *   have no `_filled` variant, so the selected tab is marked by the Material
- *   active-indicator pill alone.
+ * - `drawable` → Material Symbols compiled into the Android app by
+ *   plugins/withAndroidTabIcons.js, so they are there on the first frame.
+ * On both, the selected tab's symbol is filled.
  */
 interface TabIconDefinition {
   readonly sf: { readonly default: SFSymbol; readonly selected: SFSymbol };
-  readonly md: AndroidSymbol;
+  readonly drawable: { readonly default: string; readonly selected: string };
 }
 
 const TAB_ICONS = {
   explore: {
     sf: { default: 'safari', selected: 'safari.fill' },
-    md: 'explore',
+    drawable: { default: 'tab_explore', selected: 'tab_explore_filled' },
   },
   playlist: {
     sf: { default: 'headphones', selected: 'headphones' },
-    md: 'headphones',
+    drawable: { default: 'tab_playlist', selected: 'tab_playlist_filled' },
   },
   practice: {
     sf: { default: 'graduationcap', selected: 'graduationcap.fill' },
-    md: 'school',
+    drawable: { default: 'tab_practice', selected: 'tab_practice_filled' },
   },
   // Rightmost by convention: settings is where a user looks last, and both
   // platforms park it there (iOS Settings/Music "More", Material's trailing
@@ -48,7 +47,7 @@ const TAB_ICONS = {
   // one screen a learner needs least in the corner hardest to reach.
   account: {
     sf: { default: 'gearshape', selected: 'gearshape.fill' },
-    md: 'settings',
+    drawable: { default: 'tab_account', selected: 'tab_account_filled' },
   },
   // Keyed by the tab's own route segment, not by free string and not by an
   // uppercased variant of it: the key IS the name the screen list looks up, so

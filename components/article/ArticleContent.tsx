@@ -1,40 +1,40 @@
-import type { FlashListProps, FlashListRef, ViewToken } from '@shopify/flash-list';
+import type { FlashListRef, ViewToken } from '@shopify/flash-list';
 import { FlashList } from '@shopify/flash-list';
-import { memo, type ComponentType, type ReactElement, type RefObject } from 'react';
+import { memo, useState, type ReactElement, type RefObject } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LoadingState } from '@/components/common/LoadingState';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { HeaderScrim } from '@/components/article/HeaderScrim';
-import { ParallaxHeader } from '@/components/article/ParallaxHeader';
+import { ReaderCover } from '@/components/article/ReaderCover';
 import { RelatedArticlesSection } from '@/components/article/RelatedArticlesSection';
 import { SCROLL_EVENT_THROTTLE, TIMING_CONFIG, fadeInStyle } from '@/constants/animation';
-import {
-  LAYOUT,
-  LETTER_SPACING,
-  LINE_HEIGHT_MULTIPLIERS,
-  MIN_TOUCH_TARGET,
-  TEXT_STYLES,
-} from '@/constants/layout';
+import { LAYOUT, READING_COLUMN_WIDTH, MIN_TOUCH_TARGET } from '@/constants/layout';
+import { useTextLayout } from '@/hooks/ui/useTextLayout';
+import type { CoverArrival } from '@/hooks/articles/useCoverArrival';
 import { useArticleScrollHandler } from '@/hooks/articles/useArticleScrollHandler';
 import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
 import type { Article } from '@/types/articles.types';
 import type { Tables } from '@/types/database.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
-import { calculateHeaderHeight } from '@/utils/gradientUtils';
+import { readerCoverLayout } from '@/utils/readerCover';
 import { STRINGS } from '@/constants/strings';
 import { getArticleMetadata } from '@/utils/stringUtils';
 import { fillTemplate } from '@/utils/fillTemplate';
 
 // Animated version of FlashList for UI-thread scroll handling
-const AnimatedFlashList = Animated.createAnimatedComponent(
-  FlashList as ComponentType<FlashListProps<Tables<'article_sentences'>>>,
-);
+const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<Tables<'article_sentences'>>);
 
 // Mount fade-in — CSS @keyframes, module-level so no per-render allocation
 const MOUNT_FADE_IN_STYLE = fadeInStyle(TIMING_CONFIG.FAST.duration, 'forwards');
+
+const WORDS_FADE = {
+  transitionProperty: 'opacity',
+  transitionDuration: TIMING_CONFIG.MEDIUM.duration,
+} as const;
 
 // Comfortable reading space constant
 const COMFORTABLE_READING_SPACE = MIN_TOUCH_TARGET.MEDIUM;
@@ -45,13 +45,6 @@ const VIEWABILITY_CONFIG = {
   minimumViewTime: 0, // Immediate updates for accurate scrubber tracking
   waitForInteraction: false, // Update during scroll for real-time sync
 };
-
-/**
- * How much the title block overlaps the parallax hero gradient at the bottom.
- * Tuned so the title sits inside the gradient fade-out (not under the bright
- * image area), giving a magazine-style hero / title relationship.
- */
-const TITLE_HERO_OVERLAP = LAYOUT.SPACING.XXXLARGE + LAYOUT.SPACING.SMALL; // 56
 
 // Static styles for better performance
 const styles = StyleSheet.create({
@@ -65,50 +58,18 @@ const styles = StyleSheet.create({
     flex: 1,
     position: 'relative',
   },
-  titleContainer: {
+  intro: {
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    marginTop: -TITLE_HERO_OVERLAP,
+    paddingTop: LAYOUT.SPACING.LARGE,
+    gap: LAYOUT.SPACING.SMALL,
+    // The first sentence brings the rest of the gap with it.
     paddingBottom: LAYOUT.SPACING.SMALL,
-    zIndex: LAYOUT.Z_INDEX.OVERLAY,
   },
-  titleText: {
-    width: '100%',
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.XXHUGE, // 38
-    letterSpacing: LETTER_SPACING.EXTRA_TIGHT, // -0.5
-    lineHeight: Math.round(LAYOUT.TYPOGRAPHY.SCALE.XXHUGE * LINE_HEIGHT_MULTIPLIERS.TIGHT), // 1.2 — multi-line spacing
-    textShadowOffset: LAYOUT.TEXT_SHADOW.offset,
-    textShadowRadius: LAYOUT.TEXT_SHADOW.radius,
+  credit: {
+    gap: LAYOUT.SPACING.TINY,
   },
-  leftAlign: {
-    textAlign: 'left',
-  },
-  authorContainer: {
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    paddingBottom: LAYOUT.SPACING.SMALL,
-    zIndex: LAYOUT.Z_INDEX.OVERLAY,
-  },
-  summaryContainer: {
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    paddingBottom: LAYOUT.SPACING.LARGE,
+  summary: {
     marginTop: LAYOUT.SPACING.SMALL,
-    zIndex: LAYOUT.Z_INDEX.OVERLAY,
-  },
-  summaryText: {
-    textAlign: 'left',
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
-    letterSpacing: LETTER_SPACING.WIDE,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL, // Increased from TIGHT for better breathing
-  },
-  authorText: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
-    letterSpacing: TEXT_STYLES.AUTHOR_BYLINE.letterSpacing,
-  },
-  bookText: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL,
-    letterSpacing: TEXT_STYLES.AUTHOR_BYLINE.letterSpacing,
-    // No `fontStyle: 'italic'`: no Inter italic face is bundled, so it rendered
-    // as the platform's synthesised slant of the regular face.
-    marginTop: LAYOUT.SPACING.TINY,
   },
 });
 
@@ -117,6 +78,8 @@ const sentenceKeyExtractor = (item: Tables<'article_sentences'>) => item.id.toSt
 
 interface ArticleContentProps {
   article: Article;
+  coverArrival: CoverArrival;
+  /** Empty while they, or the photograph, are on their way */
   sortedSentences: Tables<'article_sentences'>[];
   renderSentenceItem: ({
     item,
@@ -129,7 +92,7 @@ interface ArticleContentProps {
   handleViewableItemsChanged: (info: { viewableItems: ViewToken<unknown>[] }) => void;
   handleScrollEnd: () => void;
   colors: ThemeColors;
-  scrollViewRef: RefObject<FlashListRef<Tables<'article_sentences'>>>;
+  scrollViewRef: RefObject<FlashListRef<Tables<'article_sentences'>> | null>;
   // FlashList ready callback for scroll-to-position
   onFlashListLoad: () => void;
   selectedRootIds: ReadonlySet<number>;
@@ -137,6 +100,7 @@ interface ArticleContentProps {
 
 const ArticleContentInternal = function ArticleContent({
   article,
+  coverArrival,
   sortedSentences,
   renderSentenceItem,
   handleScroll,
@@ -148,75 +112,51 @@ const ArticleContentInternal = function ArticleContent({
   selectedRootIds,
 }: ArticleContentProps) {
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
 
   // React Compiler auto-memoizes
-  const { width: windowWidth } = useWindowDimensions();
-  const headerHeight = calculateHeaderHeight(insets.top, windowWidth);
+  const { width: windowWidth, crowded } = useTextLayout();
+  const { height: windowHeight } = useWindowDimensions();
+  const cover = readerCoverLayout(insets.top, windowWidth);
 
   // High-performance scroll handler - runs on UI thread (no cross-thread calls)
   const { scrollY, onScrollAnimated } = useArticleScrollHandler();
 
-  // Reserve right-side space so text never sits under the two floating action
-  // buttons (Listen + playlist, TINY gap between them)
-  // React Compiler auto-memoizes
-  const rightOverlayPadding =
-    2 * MIN_TOUCH_TARGET.MEDIUM + LAYOUT.SPACING.TINY + LAYOUT.SPACING.LARGE;
+  // The words follow the photograph in, together: the title with the sentences
+  // under it, or alone when those are still being fetched. Once shown they stay.
+  const { hasArrived } = coverArrival;
+  const [opensInPlace] = useState(hasArrived);
+  const [isListLoaded, setIsListLoaded] = useState(false);
+  const [areWordsShown, setAreWordsShown] = useState(hasArrived);
+  if (!areWordsShown && hasArrived && (isListLoaded || sortedSentences.length === 0)) {
+    setAreWordsShown(true);
+  }
 
-  // React Compiler auto-memoizes — title needs extra right padding so it never sits
-  // under the floating action buttons in the top-right corner.
-  const titleContainerStyle = [styles.titleContainer, { paddingRight: rightOverlayPadding }];
-
-  // React Compiler auto-memoizes
-  const authorContainerStyle = [styles.authorContainer, { paddingRight: rightOverlayPadding }];
-
-  // 1px solid divider at full border opacity — the previous hairline + 50% opacity
-  // was effectively invisible in light mode and a smudge in dark mode.
-  const dividerStyle = {
-    height: LAYOUT.BORDER.WIDTH.NORMAL,
-    backgroundColor: colors.border,
-    marginHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    marginTop: LAYOUT.SPACING.TINY,
-    marginBottom: LAYOUT.SPACING.MEDIUM,
-  } as const;
-
-  // Get formatted metadata (author · category · reading time)
-  const metadataText = getArticleMetadata(article);
-
-  // Render title/author below the hero image but above content
-  // React Compiler auto-memoizes
   const headerComponent = (
-    <View>
-      <View style={titleContainerStyle}>
-        <ThemedText
-          type="heading1"
-          colorName="headingText"
-          style={[styles.titleText, styles.leftAlign, { textShadowColor: colors.shadow }]}
-        >
-          {article.title}
-        </ThemedText>
-      </View>
-
-      {/* Metadata line - author, category, and reading time */}
-      <View style={authorContainerStyle}>
-        <ThemedText type="body" colorName="authorText" style={styles.authorText}>
-          {metadataText}
+    <View style={styles.intro}>
+      <ThemedText
+        accessibilityRole="header"
+        type={crowded ? 'heading2' : 'heading1'}
+        textBreakStrategy="balanced"
+        align="left"
+      >
+        {article.title}
+      </ThemedText>
+      <View style={styles.credit}>
+        <ThemedText type="label" colorName="secondaryText">
+          {getArticleMetadata(article)}
         </ThemedText>
         {article.book && (
-          <ThemedText type="label" weight="normal" colorName="authorText" style={styles.bookText}>
+          <ThemedText type="caption">
             {fillTemplate(STRINGS.SOURCE_BOOK, { book: article.book })}
           </ThemedText>
         )}
       </View>
-
-      {/* Summary section - positioned between author and content for natural reading flow */}
       {article.summary && (
-        <View style={styles.summaryContainer}>
-          <ThemedText type="caption" colorName="subtitleText" style={styles.summaryText}>
-            {article.summary}
-          </ThemedText>
-        </View>
+        <ThemedText colorName="secondaryText" style={styles.summary}>
+          {article.summary}
+        </ThemedText>
       )}
-      <View style={dividerStyle} />
     </View>
   );
 
@@ -234,70 +174,71 @@ const ArticleContentInternal = function ArticleContent({
 
   // React Compiler auto-memoizes
   const contentContainerStyle = {
-    paddingTop: headerHeight,
+    paddingTop: cover.bottom,
+    paddingHorizontal: Math.max(0, (windowWidth - READING_COLUMN_WIDTH) / 2),
     paddingBottom: insets.bottom + miniPlayerClearance + COMFORTABLE_READING_SPACE,
   };
 
-  // React Compiler auto-memoizes
-  const listContainerStyle = [styles.listContainer, { backgroundColor: colors.background }];
-
   return (
     <View style={styles.content}>
-      <Animated.View style={[styles.flexOne, MOUNT_FADE_IN_STYLE]}>
-        {sortedSentences.length > 0 ? (
-          <View style={listContainerStyle}>
-            {/* Sticky parallax hero, behind the list it scrolls under */}
-            <ParallaxHeader article={article} colors={colors} scrollY={scrollY} />
-            <AnimatedFlashList
-              /**
-               * TypeScript limitation with Reanimated's createAnimatedComponent:
-               * When FlashList is wrapped with Animated.createAnimatedComponent, the ref type
-               * becomes AnimatedRef<FlashListRef> instead of FlashListRef. However, at runtime,
-               * the ref works correctly and exposes all FlashList methods (scrollToOffset, etc.).
-               *
-               * This is a known issue: https://github.com/software-mansion/react-native-reanimated/issues/4995
-               * The workaround is to use @ts-expect-error since the runtime behavior is correct.
-               *
-               * Alternative solutions considered but rejected:
-               * - Using 'any' type for ref: Loses all type safety
-               * - Separate ref types: Requires maintaining two ref definitions
-               * - Not using Animated component: Loses UI-thread scroll performance
-               */
-              // @ts-expect-error - AnimatedFlashList ref type incompatible with FlashListRef (runtime behavior is correct)
-              ref={scrollViewRef}
-              data={sortedSentences}
-              renderItem={renderSentenceItem}
-              keyExtractor={sentenceKeyExtractor}
-              contentContainerStyle={contentContainerStyle}
-              ListHeaderComponent={headerComponent}
-              ListFooterComponent={footerComponent}
-              onScroll={onScrollAnimated}
-              // Closes the tooltip once per drag, not on every scroll event
-              onScrollBeginDrag={handleScroll}
-              onViewableItemsChanged={handleViewableItemsChanged}
-              onMomentumScrollEnd={handleScrollEnd}
-              viewabilityConfig={VIEWABILITY_CONFIG}
-              scrollEventThrottle={SCROLL_EVENT_THROTTLE}
-              showsVerticalScrollIndicator={true}
-              alwaysBounceVertical={true}
-              bounces={true}
-              overScrollMode="always"
-              extraData={selectedRootIds}
-              onLoad={onFlashListLoad}
-            />
-          </View>
-        ) : null}
+      <Animated.View
+        style={[styles.flexOne, !reducedMotion && opensInPlace && MOUNT_FADE_IN_STYLE]}
+      >
+        <View style={styles.listContainer}>
+          {/* Behind the list, whose own page slides over it */}
+          <ReaderCover
+            imageUrl={article.image_url}
+            colors={colors}
+            layout={cover}
+            scrollY={scrollY}
+            coverArrival={coverArrival}
+            isTextShown={isListLoaded}
+          />
+          <Animated.View style={[styles.flexOne, WORDS_FADE, { opacity: areWordsShown ? 1 : 0 }]}>
+            {sortedSentences.length > 0 ? (
+              <AnimatedFlashList
+                ref={scrollViewRef}
+                data={sortedSentences}
+                renderItem={renderSentenceItem}
+                keyExtractor={sentenceKeyExtractor}
+                // A sentence's canvas is blank until its first frame, so draw it
+                // a screen before it is read.
+                drawDistance={windowHeight}
+                contentContainerStyle={contentContainerStyle}
+                ListHeaderComponent={headerComponent}
+                ListFooterComponent={footerComponent}
+                onScroll={onScrollAnimated}
+                // Closes the tooltip once per drag, not on every scroll event
+                onScrollBeginDrag={handleScroll}
+                onViewableItemsChanged={handleViewableItemsChanged}
+                // A slow drag ends without momentum
+                onScrollEndDrag={handleScrollEnd}
+                onMomentumScrollEnd={handleScrollEnd}
+                viewabilityConfig={VIEWABILITY_CONFIG}
+                scrollEventThrottle={SCROLL_EVENT_THROTTLE}
+                showsVerticalScrollIndicator={true}
+                alwaysBounceVertical={true}
+                bounces={true}
+                overScrollMode="always"
+                extraData={selectedRootIds}
+                onLoad={() => {
+                  setIsListLoaded(true);
+                  onFlashListLoad();
+                }}
+              />
+            ) : (
+              <View style={[styles.flexOne, contentContainerStyle]}>
+                {headerComponent}
+                {hasArrived && <LoadingState />}
+              </View>
+            )}
+          </Animated.View>
+        </View>
       </Animated.View>
 
-      {/* Persistent backdrop for the status bar + button row — ParallaxHeader's
-          own gradient fades to opacity 0 once content scrolls past the hero
-          (by design), so without this, body text scrolls directly under the
-          status bar and buttons with no scrim for the rest of the article. */}
-      {sortedSentences.length > 0 && (
-        <HeaderScrim colors={colors} scrollY={scrollY} headerHeight={headerHeight} />
-      )}
+      <HeaderScrim colors={colors} scrollY={scrollY} pageTop={cover.bottom} />
 
-      {/* The close/listen/playlist buttons this scrim sits under are drawn by
+      {/* The floating controls this scrim sits under are drawn by
           the reader screen (app/article/[id].tsx), above this whole view. */}
     </View>
   );

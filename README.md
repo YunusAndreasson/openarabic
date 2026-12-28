@@ -34,13 +34,15 @@ If you can sound out Arabic script, you can start reading classical texts. The
 app holds excerpts from works by Ibn al-Jawzī, Ibn al-Qayyim, an-Nawawī, Ibn
 Taymiyyah, al-Bukhārī and adh-Dhahabī, sorted by difficulty. Most are advanced;
 some are easier. Nothing in it teaches the script. It's free, with no ads and no
-subscription, and an account is needed to use it.
+subscription. You can read and listen without an account; saving words and
+practising them needs one.
 
 ## Features
 
 - **Read.** English above every Arabic line, so you can follow a text you
-  couldn't yet read alone. The English is machine-translated. Colour shows how
-  multi-part words are built, in any of five Arabic typefaces.
+  couldn't yet read alone. The English is machine-translated. Colour shows what
+  each part of a multi-part word does and pairs it with its English, in any of
+  five Arabic typefaces.
 - **Tap a word.** One tap gives you the meaning, a grammar note and audio, and
   for most words the root and other words built on it, so a word you don't
   know costs a tap instead of a trip to the dictionary. Long-press saves it to
@@ -48,11 +50,14 @@ subscription, and an account is needed to use it.
 - **Practice.** Saved words come back when your predicted recall falls to 90%,
   scheduled with FSRS. You recall the meaning before the app shows it.
 - **Speak to answer.** Hear the Arabic, then say what it means in English, and
-  the app grades the answer. A 100 MB model transcribes your voice on the
-  phone and the audio is never uploaded; the text of your answer is saved. It
-  listens for English, so your Arabic pronunciation isn't graded.
+  the app grades the answer. Voice is off until you turn it on, because it
+  downloads several hundred MB on Wi-Fi first. It is hands-free by default, or
+  tap to speak, set in Account → Practice; “Show answer” reviews silently. Audio
+  stays on the phone and the text of your answer is saved.
 - **Playlist.** Arabic audio on every word and every line, from AI voices. A
   queued text plays English first, then Arabic, or Arabic only.
+- **Widgets.** Your study streak and a word in its line, and on iOS a passage
+  for the Lock Screen.
 
 <table>
   <tr>
@@ -87,8 +92,7 @@ you've changed.
 The app doesn't run in Expo Go. It needs a
 [development build](https://docs.expo.dev/develop/development-builds/introduction/),
 and it reads the production database with the public key in
-[`constants/supabase.ts`](constants/supabase.ts). [AGENTS.md](AGENTS.md) has the
-conventions, and [CONTRIBUTING.md](CONTRIBUTING.md) what a pull request needs.
+[`constants/supabase.ts`](constants/supabase.ts). See [CONTRIBUTING.md](CONTRIBUTING.md) for pull request guidance.
 
 ## Layout
 
@@ -107,14 +111,13 @@ brand/ store-listing/               the app mark and the store images
 The website is its own repository,
 [openarabic.io](https://github.com/YunusAndreasson/openarabic.io).
 
-## Docs
+## Reference
 
-- [Design system](docs/DESIGN_SYSTEM.md): colour, type, motion and components
-- [Grammar colour](.claude/docs/arabic-grammar.md): which parts get which colour
-- [State](.claude/docs/state-management.md): Redux, TanStack Query or Context
-- [Releases](.claude/docs/deployment.md): EAS builds, store submission, OTA
-  updates
-- [Testing](.claude/docs/testing.md)
+- [Design tokens](constants/layout.ts) and [theme colours](constants/colors.ts)
+- [Grammar invariants](__tests__/utils/arabicGrammar.uiInvariant.test.ts)
+- [App state](store/rootReducer.ts) and [queries](constants/queries.ts)
+- [Store releases](.github/workflows/release.yml) and [production OTA](scripts/eas-update.sh)
+- [Verification](.github/workflows/verify.yml)
 
 ## Under the hood
 
@@ -126,10 +129,10 @@ The website is its own repository,
   [TanStack Query](https://tanstack.com/query) for state
 - [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) for review
   scheduling
-- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) running NVIDIA's
-  Parakeet TDT 110M for speech recognition, and
-  [ExecuTorch](https://github.com/software-mansion/react-native-executorch) for
-  voice activity detection
+- [ExecuTorch](https://github.com/software-mansion/react-native-executorch) running
+  Qwen3-ASR 0.6B for speech recognition and FSMN for voice activity detection,
+  with Parakeet TDT 110M via [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+  as the offline fallback for existing installations
 - [Skia](https://shopify.github.io/react-native-skia/),
   [Reanimated](https://docs.swmansion.com/react-native-reanimated/) and
   [FlashList](https://shopify.github.io/flash-list/) for drawing and lists

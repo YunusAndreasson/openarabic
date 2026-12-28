@@ -1,0 +1,12 @@
+import fs from 'node:fs';import {createRequire} from 'node:module';
+const S='/home/yunus/.cache/tmp/claude-1000/s/888236004503/scratchpad/',W=process.cwd();
+const sharp=createRequire(W+'/package.json')('sharp');
+const jobs=new Map(JSON.parse(fs.readFileSync(S+'web/jobs.json')).map(j=>[j[0],j[1]])),arts=new Map(JSON.parse(fs.readFileSync(S+'articles.json')).map(a=>[a.id,a]));
+const ids=[559,307,288,488,352,549,505,357,451];
+const who=new Map(JSON.parse(fs.readFileSync(W+'/src/data/footer-scholars.json')).map(s=>[+s.path.split('-').pop(),s.name]));
+const wall=JSON.parse(fs.readFileSync(W+'/src/data/wall.json'));
+wall.articles=ids.map((id,n)=>{const a=arts.get(id);if(!who.get(a.author_id)||!a.published)throw id;return{id,title:a.title,scholar:who.get(a.author_id),...(n?{}:{summary:a.summary})}});
+wall.source='Published articles, 2026-12-27. Covers from one world: ordinary moments between people, in soft daylight, with the old structures far behind. Stored covers at 3:2.';
+fs.writeFileSync(W+'/src/data/wall.json',JSON.stringify(wall,null,1)+'\n');console.log(wall.articles);
+const out=W+'/src/assets/story/articles/';
+await Promise.all(ids.flatMap((id,n)=>(n?[['',720]]:[['',720],['-large',960]]).flatMap(([s,w])=>{const p=()=>sharp(jobs.get(id)).resize({width:w,height:w*2/3,fit:'cover'});return[p().avif({quality:56,effort:5}).toFile(`${out}${id}${s}.avif`),p().webp({quality:78,effort:5}).toFile(`${out}${id}${s}.webp`)]})));

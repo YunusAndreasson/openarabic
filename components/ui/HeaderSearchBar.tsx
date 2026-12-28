@@ -3,6 +3,7 @@ import type { JSX, RefObject } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
 
 import { useColors } from '@/hooks/theme/useColors';
+import { useAndroidAccentRefresh } from '@/hooks/theme/useSystemUITheme';
 
 interface HeaderSearchBarProps {
   readonly placeholder: string;
@@ -29,6 +30,7 @@ export function HeaderSearchBar({
   autoFocus,
 }: HeaderSearchBarProps): JSX.Element {
   const colors = useColors();
+  useAndroidAccentRefresh();
 
   return (
     <Stack.SearchBar
@@ -40,10 +42,16 @@ export function HeaderSearchBar({
       onChangeText={event => onQueryChange(event.nativeEvent.text)}
       onCancelButtonPress={() => onQueryChange('')}
       onClose={() => onQueryChange('')}
-      // Android SearchView colors (iOS adapts to the theme on its own)
+      // iOS: the caret and Cancel. The rest of the field follows the theme on its
+      // own, but these stay the system's blue unless told.
+      tintColor={colors.tint}
+      // Android SearchView colors
       headerIconColor={colors.text}
       textColor={colors.text}
       hintTextColor={colors.textTertiary}
+      // Android tints its own magnifier for a light bar and offers no colour for
+      // it, so at night it was a near-black smudge ahead of the placeholder.
+      shouldShowHintSearchIcon={false}
     />
   );
 }

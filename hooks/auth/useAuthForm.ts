@@ -1,6 +1,6 @@
-import * as Sentry from '@sentry/react-native';
+import { trackReaderAccount, type StartReaderAuth } from '@/services/readerSaveAuth';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
@@ -8,7 +8,12 @@ import { useMountSafety } from '@/hooks/common/useMountSafety';
 import { analytics } from '@/services/analytics';
 import { metaEvents } from '@/services/metaEvents';
 import { supabase } from '@/services/supabase';
-import { getEmailError, getPasswordError } from '@/utils/authUtils';
+import {
+  getAnalyticsErrorCode,
+  getEmailCooldownMessage,
+  getEmailError,
+  getPasswordError,
+} from '@/utils/authUtils';
 import { handleError, showSuccessToast } from '@/utils/errorHandling';
 import { successFeedback } from '@/utils/haptics';
 import { isKnownOffline } from '@/utils/network';
@@ -19,6 +24,10 @@ export interface UseAuthFormReturn {
   password: string;
   setPassword: (value: string) => void;
   loading: boolean;
+  /** The address a confirmation link went to; the account waits on it. */
+  confirmationSentTo: string;
+  /** Back to the form, the typed address still in it. */
+  changeEmailAddress: () => void;
   emailError: string;
   passwordError: string;
   validateEmail: (email: string) => boolean;
@@ -32,34 +41,33 @@ export interface UseAuthFormReturn {
 interface AuthRequestFailure {
   toastMessage: string;
   analyticsEventName: string;
-  /** Shown under the password field as well, when the form has room for it. */
-  fieldError?: string;
+  /** A sign-in or sign-up, whose failures are counted as `Auth Failed` (a reset email is neither). */
+  isAuthAttempt?: boolean;
 }
+
+/** The method every request in this form signs in with. */
+const EMAIL_METHOD = 'email';
 
 /**
  * Hook handling authentication form logic
  */
-export function useAuthForm(): UseAuthFormReturn {
+export function useAuthForm(
+  returnToReader = false,
+  startAttempt?: StartReaderAuth,
+): UseAuthFormReturn {
   // Form state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmationSentTo, setConfirmationSentTo] = useState('');
 
   // Validation state
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
 
   const isMountedRef = useMountSafety();
-  const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Cleanup timeout on unmount to prevent navigation race conditions
-  useEffect(() => {
-    return () => {
-      if (navigationTimeoutRef.current) {
-        clearTimeout(navigationTimeoutRef.current);
-      }
-    };
-  }, []);
+  const changeEmailAddress = () => setConfirmationSentTo('');
 
   const validateEmail = useCallback((value: string) => {
     const error = getEmailError(value);
@@ -89,13 +97,14 @@ export function useAuthForm(): UseAuthFormReturn {
   const runAuthRequest = useCallback(
     async (request: () => Promise<void>, failure: AuthRequestFailure): Promise<void> => {
       if (await isKnownOffline()) {
+        if (failure.isAuthAttempt) void analytics.trackAuthFailed(EMAIL_METHOD, 'offline');
         setPasswordError(STRINGS.NO_INTERNET_CONNECTION);
         void handleError(new Error('No network connection available'), {
           toastMessage: STRINGS.NO_INTERNET_CONNECTION,
           analyticsEventName: 'Auth_No_Network',
           captureSentry: false,
           trackAnalytics: false,
-          showToast: true,
+          showToast: false,
         });
         return;
       }
@@ -109,9 +118,13 @@ export function useAuthForm(): UseAuthFormReturn {
       try {
         await request();
       } catch (err) {
-        if (failure.fieldError) setPasswordError(failure.fieldError);
+        if (failure.isAuthAttempt) {
+          void analytics.trackAuthFailed(EMAIL_METHOD, getAnalyticsErrorCode(err) ?? 'unknown');
+        }
+        if (failure.isAuthAttempt) setPasswordError(failure.toastMessage);
         void handleError(err, {
           toastMessage: failure.toastMessage,
+          showToast: !failure.isAuthAttempt,
           analyticsEventName: failure.analyticsEventName,
           sentrySeverity: 'error',
         });
@@ -129,36 +142,59 @@ export function useAuthForm(): UseAuthFormReturn {
 
     await runAuthRequest(
       async () => {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+        const attempt = await startAttempt?.('password');
+        if (startAttempt && !attempt) return;
+        const request = () =>
+          supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
 
+        const { error } = await (attempt
+          ? attempt.exchange({ email, password }, request).catch((cause: unknown) => {
+              attempt.end('failed', 'password');
+              throw cause;
+            })
+          : request());
         if (error) {
-          // Show inline error so it's visible even when auth screen overlays the toast
-          setPasswordError(error.message);
+          attempt?.end('failed', 'password');
+          void analytics.trackAuthFailed(EMAIL_METHOD, getAnalyticsErrorCode(error) ?? 'unknown');
+          setPasswordError(
+            error.code === 'invalid_credentials'
+              ? STRINGS.CHECK_CREDENTIALS
+              : error.code === 'email_not_confirmed'
+                ? STRINGS.CHECK_EMAIL_CONFIRMATION
+                : error.status === 429
+                  ? STRINGS.AUTH_RATE_LIMIT
+                  : STRINGS.SIGN_IN_FAILED + '. ' + STRINGS.PLEASE_TRY_AGAIN,
+          );
           void handleError(error, {
-            toastMessage: `${STRINGS.SIGN_IN_FAILED}. ${error.message}`,
+            showToast: false,
             analyticsEventName: 'Sign_In_Error',
             sentrySeverity: 'error',
           });
           return;
         }
 
-        await analytics.identify(data.user.id, {
-          last_sign_in: new Date().toISOString(),
-        });
-        await analytics.trackSignIn('email');
+        await trackReaderAccount(EMAIL_METHOD, false, attempt);
         successFeedback();
-        router.replace(ROUTE_PATHS.EXPLORE_TAB);
+        if (!returnToReader) router.replace(ROUTE_PATHS.EXPLORE_TAB);
       },
       {
         toastMessage: `${STRINGS.SIGN_IN_FAILED}. ${STRINGS.PLEASE_TRY_AGAIN}`,
         analyticsEventName: 'Sign_In_Error',
-        fieldError: STRINGS.PLEASE_TRY_AGAIN,
+        isAuthAttempt: true,
       },
     );
-  }, [email, password, validateEmail, validatePassword, runAuthRequest]);
+  }, [
+    email,
+    password,
+    validateEmail,
+    validatePassword,
+    runAuthRequest,
+    returnToReader,
+    startAttempt,
+  ]);
 
   const signUpWithEmail = useCallback(async () => {
     const isEmailValid = validateEmail(email);
@@ -169,16 +205,31 @@ export function useAuthForm(): UseAuthFormReturn {
 
     await runAuthRequest(
       async () => {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-        });
+        const attempt = await startAttempt?.('password');
+        if (startAttempt && !attempt) return;
+        const request = () => supabase.auth.signUp({ email, password });
+        const { data, error } = await (attempt
+          ? attempt.exchange({ email, password }, request)
+          : request());
         if (error) {
+          void analytics.trackAuthFailed(EMAIL_METHOD, getAnalyticsErrorCode(error) ?? 'unknown');
+          attempt?.end('failed', 'password');
           // "User already registered" is expected user behavior, not a system error
-          const isAlreadyRegistered = error.message.toLowerCase().includes('already registered');
-          setPasswordError(error.message);
+          const isAlreadyRegistered =
+            error.code === 'user_already_exists' ||
+            /already registered|already exists/i.test(error.message);
+          setPasswordError(
+            isAlreadyRegistered
+              ? STRINGS.EMAIL_REGISTERED
+              : error.code === 'weak_password'
+                ? STRINGS.WEAK_PASSWORD
+                : (getEmailCooldownMessage(error.message) ??
+                  (error.status === 429
+                    ? STRINGS.AUTH_RATE_LIMIT
+                    : STRINGS.ACCOUNT_CREATION_FAILED + '. ' + STRINGS.PLEASE_TRY_AGAIN)),
+          );
           void handleError(error, {
-            toastMessage: `${STRINGS.ACCOUNT_CREATION_FAILED}. ${error.message}`,
+            showToast: false,
             analyticsEventName: 'Sign_Up_Error',
             captureSentry: !isAlreadyRegistered,
             sentrySeverity: 'error',
@@ -189,58 +240,50 @@ export function useAuthForm(): UseAuthFormReturn {
         // Check if email confirmation is disabled (session created immediately)
         const hasImmediateSession = !!data.session;
 
-        // CRITICAL: Show toast immediately before any async operations that might unmount component
         successFeedback();
 
         // If session exists, user is auto-confirmed and can be logged in
         if (hasImmediateSession) {
-          showSuccessToast(STRINGS.SIGN_UP_WELCOME, 5000);
-          // Navigate to library after brief delay to show toast
-          // Store ref for cleanup on unmount to prevent navigation race conditions
-          navigationTimeoutRef.current = setTimeout(() => {
-            router.replace(ROUTE_PATHS.EXPLORE_TAB);
-          }, 1000);
+          if (!returnToReader) router.replace(ROUTE_PATHS.EXPLORE_TAB);
         } else {
-          // Email confirmation required
-          showSuccessToast(STRINGS.CHECK_EMAIL_CONFIRMATION, 5000);
+          // Email confirmation required: the form gives way to a screen that
+          // says where the link went.
+          setConfirmationSentTo(email);
         }
 
-        // Analytics can happen asynchronously without blocking UX
-        if (data.user) {
-          analytics
-            .identify(data.user.id, {
-              email: data.user.email,
-              created_at: new Date().toISOString(),
-            })
-            .catch(() => {
-              // Silent failure for analytics
-            });
+        // Sign Up only for an account that was made. With email confirmation on,
+        // Supabase answers an address that is already registered with a stand-in
+        // user that has no identities, and no error, so that nobody can probe
+        // which addresses have accounts. Fire-and-forget: analytics never
+        // blocks the UX.
+        if (data.user?.identities?.length) {
+          trackReaderAccount(EMAIL_METHOD, true, attempt).catch(() => {
+            // Silent failure for analytics
+          });
+          metaEvents.logSignUp(EMAIL_METHOD);
+        } else if (data.user) {
+          void analytics.trackAuthFailed(EMAIL_METHOD, 'user_already_exists');
         }
-        analytics.trackSignUp('email').catch(() => {
-          // Silent failure for analytics
-        });
-        metaEvents.logSignUp('email');
       },
       {
         toastMessage: `${STRINGS.ACCOUNT_CREATION_FAILED}. ${STRINGS.PLEASE_TRY_AGAIN}`,
         analyticsEventName: 'Sign_Up_Error',
-        fieldError: STRINGS.PLEASE_TRY_AGAIN,
+        isAuthAttempt: true,
       },
     );
-  }, [email, password, validateEmail, validatePassword, runAuthRequest]);
+  }, [
+    email,
+    password,
+    validateEmail,
+    validatePassword,
+    runAuthRequest,
+    returnToReader,
+    startAttempt,
+  ]);
 
   const resetPassword = useCallback(async (): Promise<void> => {
     const isEmailValid = validateEmail(email);
     if (!isEmailValid) {
-      // Show inline error (already set by validateEmail) and toast message
-      // This is expected user validation, not a system error
-      void handleError(new Error('Invalid email'), {
-        toastMessage: email ? STRINGS.ENTER_VALID_EMAIL : STRINGS.ERROR_EMPTY_EMAIL,
-        analyticsEventName: 'Password_Reset_Invalid_Email',
-        captureSentry: false, // Don't log user validation errors to Sentry
-        trackAnalytics: false, // Don't track expected validation errors
-        showToast: true, // Show toast in addition to inline error for clarity
-      });
       return;
     }
 
@@ -251,19 +294,11 @@ export function useAuthForm(): UseAuthFormReturn {
         });
 
         if (error) {
-          // Supabase rate limiting is expected user behavior (spamming reset button), not a system error
-          const isRateLimit = error.message.includes('you can only request this after');
-          if (!isRateLimit) {
-            Sentry.captureException(error, {
-              tags: { location: 'password_reset' },
-              level: 'warning',
-            });
-          }
           void handleError(error, {
-            toastMessage: isRateLimit ? STRINGS.PLEASE_TRY_AGAIN : STRINGS.RESET_PASSWORD_ERROR,
+            toastMessage: getEmailCooldownMessage(error.message) ?? STRINGS.RESET_PASSWORD_ERROR,
             analyticsEventName: 'Password_Reset_Error',
-            captureSentry: false, // Already handled above or skipped for rate limits
             sentrySeverity: 'warning',
+            sentryTags: { location: 'password_reset' },
           });
           return;
         }
@@ -285,6 +320,8 @@ export function useAuthForm(): UseAuthFormReturn {
     password,
     setPassword,
     loading,
+    confirmationSentTo,
+    changeEmailAddress,
     emailError,
     passwordError,
     validateEmail,

@@ -59,8 +59,8 @@ describe('voiceIndicatorState', () => {
 describe('VoiceListeningIndicator', () => {
   // "Opening mic…" was the app talking about itself. A breathing meter says the
   // same thing and then becomes the live meter without changing shape.
-  test('opening the mic is wordless', () => {
-    const { queryByText } = renderIndicator('opening');
+  test('opening the mic is wordless', async () => {
+    const { queryByText } = await renderIndicator('opening');
     expect(queryByText(STRINGS.VOICE_LISTENING)).toBeNull();
     expect(queryByText(STRINGS.VOICE_CHECKING)).toBeNull();
   });
@@ -68,25 +68,25 @@ describe('VoiceListeningIndicator', () => {
   // The opening breath is opacity only — the substitution Reduce Motion asks
   // for, not motion it removes. It used to be dropped, which left a still grey
   // row of stubs while the mic opened.
-  test('the opening breath plays under Reduce Motion too', () => {
+  test('the opening breath plays under Reduce Motion too', async () => {
     jest.mocked(useReducedMotion).mockReturnValue(true);
 
-    const { toJSON } = renderIndicator('opening');
+    const { toJSON } = await renderIndicator('opening');
 
     const json = toJSON() as unknown as { children: { props: { style: unknown } }[] };
     const barRow = [json.children[0]?.props.style].flat(Infinity);
     expect(barRow).toContainEqual(expect.objectContaining({ animationIterationCount: 'infinite' }));
   });
 
-  test('a live mic names itself once, on the card', () => {
-    const { getByText } = renderIndicator('live');
+  test('a live mic names itself once, on the card', async () => {
+    const { getByText } = await renderIndicator('live');
     expect(getByText(STRINGS.VOICE_LISTENING)).toBeTruthy();
   });
 
   // The bars are frozen through grading, and frozen bars with no caption read
   // as a hang.
-  test('grading says so, because a still meter cannot', () => {
-    const { getByText } = renderIndicator('grading');
+  test('grading says so, because a still meter cannot', async () => {
+    const { getByText } = await renderIndicator('grading');
     expect(getByText(STRINGS.VOICE_CHECKING)).toBeTruthy();
   });
 });

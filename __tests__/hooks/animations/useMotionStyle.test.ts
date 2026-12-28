@@ -13,24 +13,24 @@ const MOVING = { transitionProperty: 'width' } as const;
 const STILL = { opacity: 1 } as const;
 
 describe('useMotionStyle', () => {
-  test('hands back the moving style when motion is allowed', () => {
-    const { result } = renderHook(() => useMotionStyle<object>(MOVING, STILL));
+  test('hands back the moving style when motion is allowed', async () => {
+    const { result } = await renderHook(() => useMotionStyle<object>(MOVING, STILL));
 
     expect(result.current).toBe(MOVING);
   });
 
-  test('swaps in the reduced style when the learner asked for less motion', () => {
+  test('swaps in the reduced style when the learner asked for less motion', async () => {
     jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true);
 
-    const { result } = renderHook(() => useMotionStyle<object>(MOVING, STILL));
+    const { result } = await renderHook(() => useMotionStyle<object>(MOVING, STILL));
 
     expect(result.current).toBe(STILL);
   });
 
-  test('drops the style entirely when there is no reduced form', () => {
+  test('drops the style entirely when there is no reduced form', async () => {
     jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true);
 
-    const { result } = renderHook(() => useMotionStyle(MOVING));
+    const { result } = await renderHook(() => useMotionStyle(MOVING));
 
     expect(result.current).toBeNull();
   });

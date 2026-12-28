@@ -1,12 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { createHookTestWrapper, type HookTestWrapper } from '@/__tests__/helpers/hookMocks';
 import { STRINGS } from '@/constants/strings';
 import { useAccountDeletion } from '@/hooks/account/useAccountDeletion';
 import { AccountDeletionService } from '@/services/accountDeletion';
 import { handleError, showSuccessToast } from '@/utils/errorHandling';
-import { successFeedback } from '@/utils/haptics';
+import { commitFeedback, warningFeedback } from '@/utils/haptics';
 
 const mockUseAuth = jest.fn();
 
@@ -21,10 +20,6 @@ jest.mock('@/services/accountDeletion', () => ({
   },
 }));
 
-jest.mock('@/services/analytics', () => ({
-  analytics: { track: jest.fn().mockResolvedValue(undefined) },
-}));
-
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), back: jest.fn() },
 }));
@@ -35,29 +30,22 @@ jest.mock('@/utils/errorHandling', () => ({
 }));
 
 jest.mock('@/utils/haptics', () => ({
-  successFeedback: jest.fn(),
+  commitFeedback: jest.fn(),
+  warningFeedback: jest.fn(),
 }));
 
 const getCurrentUserEmail = jest.mocked(AccountDeletionService.getCurrentUserEmail);
 const deleteAccountService = jest.mocked(AccountDeletionService.deleteAccount);
-
-// The real client: the deletion clears its cache. One per test, kept across
-// re-renders (a client built inside the wrapper was a new, empty cache on every
-// render of the hook).
-let wrapper: HookTestWrapper;
-beforeEach(() => {
-  ({ wrapper } = createHookTestWrapper());
-});
 
 describe('useAccountDeletion identity', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('shows the authenticated user email immediately without a second network lookup', () => {
-    mockUseAuth.mockReturnValue({ user: { email: 'learner@example.com' } });
+  it('shows the authenticated user email immediately without a second network lookup', async () => {
+    mockUseAuth.mockReturnValue({ user: { id: 'learner', email: 'learner@example.com' } });
 
-    const { result } = renderHook(() => useAccountDeletion(), { wrapper });
+    const { result } = await renderHook(() => useAccountDeletion());
 
     expect(result.current.userEmail).toBe('learner@example.com');
     expect(getCurrentUserEmail).not.toHaveBeenCalled();
@@ -67,7 +55,7 @@ describe('useAccountDeletion identity', () => {
     mockUseAuth.mockReturnValue({ user: { email: null } });
     getCurrentUserEmail.mockResolvedValue('fallback@example.com');
 
-    const { result } = renderHook(() => useAccountDeletion(), { wrapper });
+    const { result } = await renderHook(() => useAccountDeletion());
 
     await waitFor(() => expect(result.current.userEmail).toBe('fallback@example.com'));
     expect(getCurrentUserEmail).toHaveBeenCalledTimes(1);
@@ -77,19 +65,19 @@ describe('useAccountDeletion identity', () => {
 describe('useAccountDeletion deleteAccount', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseAuth.mockReturnValue({ user: { email: 'learner@example.com' } });
+    mockUseAuth.mockReturnValue({ user: { id: 'learner', email: 'learner@example.com' } });
   });
 
-  const renderWithConfirmation = (text: string) => {
-    const hook = renderHook(() => useAccountDeletion(), { wrapper });
-    act(() => {
+  const renderWithConfirmation = async (text: string) => {
+    const hook = await renderHook(() => useAccountDeletion());
+    await act(() => {
       hook.result.current.setConfirmationText(text);
     });
     return hook;
   };
 
   it('deletes nothing until the confirmation word is typed', async () => {
-    const { result } = renderWithConfirmation('delete');
+    const { result } = await renderWithConfirmation('delete');
 
     await act(async () => {
       await result.current.deleteAccount();
@@ -99,17 +87,18 @@ describe('useAccountDeletion deleteAccount', () => {
     expect(result.current.confirmationError).toBe(STRINGS.DELETE_ACCOUNT_CONFIRMATION_MISMATCH);
   });
 
-  it('on success confirms, then navigates to auth itself', async () => {
+  it('on success confirms and returns to Explore', async () => {
     deleteAccountService.mockResolvedValue(undefined);
-    const { result } = renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
+    const { result } = await renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
 
     await act(async () => {
       await result.current.deleteAccount();
     });
 
-    expect(successFeedback).toHaveBeenCalledTimes(1);
+    expect(deleteAccountService).toHaveBeenCalledWith('learner');
+    expect(commitFeedback).toHaveBeenCalledTimes(1);
     expect(showSuccessToast).toHaveBeenCalledWith(STRINGS.DELETE_ACCOUNT_SUCCESS);
-    expect(router.replace).toHaveBeenCalledWith('/auth');
+    expect(router.replace).toHaveBeenCalledWith('/(tabs)/explore');
   });
 
   it('confirms the deletion even when the screen is already gone', async () => {
@@ -123,27 +112,29 @@ describe('useAccountDeletion deleteAccount', () => {
           finishDeletion = resolve;
         }),
     );
-    const { result, unmount } = renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
+    const { result, unmount } = await renderWithConfirmation(
+      STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD,
+    );
 
     let pending: Promise<void> | undefined;
-    act(() => {
+    await act(() => {
       pending = result.current.deleteAccount();
     });
     await waitFor(() => expect(finishDeletion).toBeDefined());
-    unmount();
+    await unmount();
 
     await act(async () => {
       finishDeletion?.();
       await pending;
     });
 
-    expect(successFeedback).toHaveBeenCalledTimes(1);
+    expect(commitFeedback).toHaveBeenCalledTimes(1);
     expect(showSuccessToast).toHaveBeenCalledWith(STRINGS.DELETE_ACCOUNT_SUCCESS);
   });
 
   it('on failure reports, keeps the typed confirmation, and stays on the screen', async () => {
     deleteAccountService.mockRejectedValue(new Error('server said no'));
-    const { result } = renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
+    const { result } = await renderWithConfirmation(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
 
     await act(async () => {
       await result.current.deleteAccount();
@@ -157,5 +148,8 @@ describe('useAccountDeletion deleteAccount', () => {
     expect(result.current.confirmationText).toBe(STRINGS.DELETE_ACCOUNT_CONFIRMATION_WORD);
     expect(router.replace).not.toHaveBeenCalled();
     expect(router.back).not.toHaveBeenCalled();
+    expect(showSuccessToast).not.toHaveBeenCalled();
+    expect(warningFeedback).toHaveBeenCalledTimes(1);
+    expect(commitFeedback).not.toHaveBeenCalled();
   });
 });

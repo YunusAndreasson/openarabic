@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react';
 import { Children, isValidElement, memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { BaseCard, ListSeparator, SectionLabel } from '@/components/common';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 
 interface SettingsSectionProps {
-  title: string;
+  /** Omit for a group its rows already name, or the only one on its screen. */
+  title?: string;
   /**
    * A caveat the whole group shares, shown under the label.
    *
-   * Prefer this to repeating the same qualifier on every row: "Applies to
-   * article audio and playlists" on the Listening section is what lets its two
-   * rows stay one word long. Leave it off when the label already says it.
+   * Prefer this to repeating the same qualifier on every row. Leave it off when
+   * the label already says it.
    */
   subtitle?: string;
   children: ReactNode;
@@ -38,12 +38,10 @@ export const SettingsSection = memo(({ title, subtitle, children }: SettingsSect
 
   return (
     <>
-      {/* No style override: `density="comfortable"` is already the 24/8 rhythm
-          this used to restate by hand. */}
-      <SectionLabel title={title} subtitle={subtitle} />
-      <BaseCard style={styles.sectionContainer}>
-        <View style={styles.linksContainer}>{childrenWithDividers}</View>
-      </BaseCard>
+      {title !== undefined && (
+        <SectionLabel variant="quiet" title={title} subtitle={subtitle} flush />
+      )}
+      <BaseCard style={title === undefined && styles.untitled}>{childrenWithDividers}</BaseCard>
     </>
   );
 });
@@ -65,22 +63,15 @@ const Divider = memo(() => {
 });
 Divider.displayName = 'Divider';
 
-/** Card padding + icon padding + icon + icon padding + text margin. */
-const DIVIDER_INSET =
-  LAYOUT.SPACING.MEDIUM +
-  LAYOUT.SPACING.SMALL +
-  LAYOUT.BUTTON.ICON_SIZE.MEDIUM +
-  LAYOUT.SPACING.SMALL +
-  LAYOUT.SPACING.MEDIUM;
+/** Row padding + icon + text margin: the rule starts where the labels do. */
+const DIVIDER_INSET = LAYOUT.SPACING.LARGE + LAYOUT.BUTTON.ICON_SIZE.MEDIUM + LAYOUT.SPACING.MEDIUM;
 
 const styles = StyleSheet.create({
-  sectionContainer: {
-    overflow: 'hidden',
-  },
-  linksContainer: {
-    marginBottom: LAYOUT.SPACING.SMALL,
+  // The room a label would have made.
+  untitled: {
+    marginTop: LAYOUT.SPACING.LARGE,
   },
   divider: {
-    opacity: LAYOUT.OPACITY.MEDIUM,
+    opacity: LAYOUT.OPACITY.ACTIVE,
   },
 });

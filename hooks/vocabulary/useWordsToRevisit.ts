@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fsrsQueries, gated } from '@/constants/queries';
+import { STRINGS } from '@/constants/strings';
 
 import { useAuth } from '@/hooks/auth/useAuth';
 import type { StudyWord } from '@/types/vocabulary.types';
+import { firstLoadError } from '@/utils/firstLoadError';
 import { isLeechWord, rankStrugglingWords } from '@/utils/leechUtils';
 
 interface UseWordsToRevisitResult {
@@ -20,7 +22,9 @@ interface UseWordsToRevisitResult {
    */
   totalCount: number;
   isLoading: boolean;
-  isError: boolean;
+  /** Set only while there are no words to show: a failed refresh keeps the last ones. */
+  loadError: string | undefined;
+  retry: () => void;
 }
 
 /**
@@ -31,7 +35,8 @@ interface UseWordsToRevisitResult {
  */
 export function useWordsToRevisit(): UseWordsToRevisitResult {
   const { user } = useAuth();
-  const { data: allWords, isLoading, error } = useQuery(gated(fsrsQueries.all, user?.id));
+  const query = useQuery(gated(fsrsQueries.all, user?.id));
+  const { data: allWords, isLoading, refetch } = query;
 
   // Filtered ONCE, then counted and ranked off the same array. `allWords` pages
   // the whole table for a heavy account, and `rankStrugglingWords` runs this very
@@ -46,6 +51,7 @@ export function useWordsToRevisit(): UseWordsToRevisitResult {
     leeches,
     totalCount,
     isLoading,
-    isError: Boolean(error),
+    loadError: firstLoadError(query, STRINGS.FAILED_TO_LOAD_WORDS_TO_REVISIT),
+    retry: () => void refetch(),
   };
 }

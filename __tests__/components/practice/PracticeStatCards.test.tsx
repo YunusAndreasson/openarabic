@@ -49,28 +49,28 @@ const handlers = () => ({
 });
 
 describe('PracticeStatCards order', () => {
-  test('the due count comes first — it is the number the tab badge points at', () => {
-    const view = render(
+  test('the due count comes first — it is the number the tab badge points at', async () => {
+    const view = await render(
       <PracticeStatCards distribution={distribution} dueWords={23} {...handlers()} />,
     );
 
     // Document order of the three labels, read off the rendered tree.
     const tree = JSON.stringify(view.toJSON());
     const due = tree.indexOf(STRINGS.DUE_NOW_LABEL);
-    const recall = tree.indexOf(STRINGS.PRACTICE_RECALL_NOW_LABEL);
+    const memory = tree.indexOf(STRINGS.PRACTICE_TYPICAL_WORD_LABEL);
     const streak = tree.indexOf(STRINGS.STREAK_LABEL);
 
     expect(due).toBeGreaterThan(-1);
-    expect(due).toBeLessThan(recall);
-    expect(recall).toBeLessThan(streak);
+    expect(due).toBeLessThan(memory);
+    expect(memory).toBeLessThan(streak);
   });
 });
 
 describe('PracticeStatCards memory constellation', () => {
-  test('a rescaled dot says so on screen, not only to a screen reader', () => {
+  test('a rescaled dot says so on screen, not only to a screen reader', async () => {
     // Past ~20 words in one column each dot stands for several. A unit chart
     // that changes its unit silently overstates every sparse column.
-    const view = render(
+    const view = await render(
       <PracticeStatCards
         distribution={{
           ...distribution,
@@ -79,35 +79,42 @@ describe('PracticeStatCards memory constellation', () => {
           practisedCount: 120,
           hasDistribution: true,
         }}
-        recallableWords={100}
         {...handlers()}
       />,
     );
 
-    const typical = STRINGS.PRACTICE_TYPICAL_HORIZON.replace('{horizon}', '3 weeks');
-    const scale = STRINGS.PRACTICE_DOT_SCALE.replace('{count}', '4');
-    expect(view.getByText(`${typical} · ${scale}`)).toBeTruthy();
+    expect(view.getByText(STRINGS.PRACTICE_DOT_KEY.replace('{count}', '4'))).toBeTruthy();
   });
 
-  test('one word per dot needs no note', () => {
-    const view = render(
+  test('leads with the figure its own rule stands at', async () => {
+    const view = await render(
       <PracticeStatCards
         distribution={{ ...distribution, medianLabel: '3 weeks', hasDistribution: true }}
-        recallableWords={10}
         {...handlers()}
       />,
     );
 
-    expect(
-      view.getByText(STRINGS.PRACTICE_TYPICAL_HORIZON.replace('{horizon}', '3 weeks')),
-    ).toBeTruthy();
+    expect(view.getByText(STRINGS.PRACTICE_TYPICAL_WORD_LABEL)).toBeTruthy();
+    expect(view.getAllByText('3 weeks').length).toBeGreaterThan(0);
+    expect(view.getByLabelText(/A typical word holds for 3 weeks/)).toBeTruthy();
+  });
+
+  test('one word per dot needs no key', async () => {
+    const view = await render(
+      <PracticeStatCards
+        distribution={{ ...distribution, medianLabel: '3 weeks', hasDistribution: true }}
+        {...handlers()}
+      />,
+    );
+
+    expect(view.queryByText(STRINGS.PRACTICE_DOT_KEY.replace('{count}', '1'))).toBeNull();
   });
 });
 
 describe('PracticeStatCards habit row', () => {
-  test('every tile in the row opens something — none of them swallows a press', () => {
+  test('every tile in the row opens something — none of them swallows a press', async () => {
     const press = handlers();
-    const view = render(
+    const view = await render(
       <PracticeStatCards
         distribution={distribution}
         currentStreak={9}
@@ -116,15 +123,15 @@ describe('PracticeStatCards habit row', () => {
       />,
     );
 
-    fireEvent.press(view.getByText(STRINGS.STREAK_LABEL));
+    await fireEvent.press(view.getByText(STRINGS.STREAK_LABEL));
     expect(press.onStreakPress).toHaveBeenCalled();
 
-    fireEvent.press(view.getByText(STRINGS.REVIEWS_LABEL));
+    await fireEvent.press(view.getByText(STRINGS.REVIEWS_LABEL));
     expect(press.onReviewsPress).toHaveBeenCalled();
   });
 
-  test('every panel that opens something shows the chevron — and only those', () => {
-    const view = render(
+  test('every panel that opens something shows the chevron — and only those', async () => {
+    const view = await render(
       <PracticeStatCards
         distribution={distribution}
         currentStreak={9}
@@ -133,19 +140,19 @@ describe('PracticeStatCards habit row', () => {
       />,
     );
 
-    // Four pressable panels: the due card, the recall card, and the two habit
+    // Four pressable panels: the due card, the memory card, and the two habit
     // tiles. One signifier each, no more and no fewer.
     expect(view.getAllByText(CHEVRON)).toHaveLength(4);
   });
 
-  test('the reviews tile shows a measured zero rather than the empty metric', () => {
+  test('the reviews tile shows a measured zero rather than the empty metric', async () => {
     // Unlike the streak beside it, zero reviews is a fact and not a pending
     // read — it sits directly above a "Review N words" button and reads as an
     // invitation.
     // The numeral counts to its value, so it is hidden from a screen reader
     // and read through the tile's own label instead — which also scopes the
-    // query: the due and recall cards above render a hidden `0` of their own.
-    const view = render(
+    // query: the due card above renders a hidden `0` of its own.
+    const view = await render(
       <PracticeStatCards
         distribution={distribution}
         currentStreak={7}

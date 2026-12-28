@@ -5,10 +5,12 @@ import { TIMING_CONFIG } from '@/constants/animation';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
-import { createAndroidRipple } from '@/utils/layoutUtils';
+import { showAlert } from '@/utils/showAlert';
 
 export interface DragHandleProps {
   onLongPress: () => void;
+  moveEarlier?: () => void;
+  moveLater?: () => void;
   delayLongPress: number;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -17,6 +19,8 @@ export interface DragHandleProps {
 
 export const DragHandle = ({
   onLongPress,
+  moveEarlier,
+  moveLater,
   delayLongPress = TIMING_CONFIG.FAST.duration,
   style,
   testID,
@@ -24,15 +28,36 @@ export const DragHandle = ({
 }: DragHandleProps) => {
   const colors = useColors();
 
+  function showReorderActions() {
+    showAlert(
+      accessibilityLabel,
+      undefined,
+      [
+        { text: STRINGS.CANCEL, style: 'cancel' },
+        ...(moveEarlier ? [{ text: STRINGS.PLAYLIST_MOVE_EARLIER, onPress: moveEarlier }] : []),
+        ...(moveLater ? [{ text: STRINGS.PLAYLIST_MOVE_LATER, onPress: moveLater }] : []),
+      ],
+      { cancelable: true },
+    );
+  }
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint={STRINGS.PLAYLIST_A11Y_REORDER_HINT}
-      style={[styles.container, style]}
+      accessible={Boolean(moveEarlier || moveLater)}
+      accessibilityActions={[
+        ...(moveEarlier ? [{ name: 'earlier', label: STRINGS.PLAYLIST_MOVE_EARLIER }] : []),
+        ...(moveLater ? [{ name: 'later', label: STRINGS.PLAYLIST_MOVE_LATER }] : []),
+      ]}
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === 'earlier') moveEarlier?.();
+        if (nativeEvent.actionName === 'later') moveLater?.();
+      }}
+      style={({ pressed }) => [styles.container, pressed && styles.pressed, style]}
+      onPress={moveEarlier || moveLater ? showReorderActions : undefined}
       onLongPress={onLongPress}
       delayLongPress={delayLongPress}
-      android_ripple={createAndroidRipple(colors)}
       testID={testID}
     >
       <Icon
@@ -45,10 +70,11 @@ export const DragHandle = ({
 };
 
 const styles = StyleSheet.create({
+  pressed: LAYOUT.COMMON_STYLES.PRESSED,
   container: {
     alignItems: 'center',
     height: MIN_TOUCH_TARGET.LARGE,
     justifyContent: 'center',
-    width: MIN_TOUCH_TARGET.LARGE,
+    width: MIN_TOUCH_TARGET.MEDIUM,
   },
 });

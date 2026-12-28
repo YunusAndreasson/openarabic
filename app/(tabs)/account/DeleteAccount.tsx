@@ -28,9 +28,7 @@ const DeleteAccountScreen = () => {
     <ScreenScaffold contentContainerStyle={styles.scrollContent}>
       {/* Warning Message */}
       <View style={styles.warningContainer}>
-        <ThemedText type="body" style={styles.warningText}>
-          {STRINGS.DELETE_ACCOUNT_WARNING}
-        </ThemedText>
+        <ThemedText type="body">{STRINGS.DELETE_ACCOUNT_WARNING}</ThemedText>
 
         {/* Data List */}
         <View style={styles.dataList}>
@@ -44,26 +42,22 @@ const DeleteAccountScreen = () => {
         </View>
 
         {/* Permanent Warning */}
-        <ThemedText type="body" weight="semibold" colorName="error" style={styles.permanentText}>
+        <ThemedText type="bodyBold" colorName="error" style={styles.permanentText}>
           {STRINGS.DELETE_ACCOUNT_PERMANENT}
         </ThemedText>
       </View>
 
       {/* Show Current Email */}
       <View style={styles.emailContainer}>
-        <ThemedText type="caption" colorName="textTertiary" style={styles.signedInLabel}>
+        <ThemedText type="caption" style={styles.signedInLabel}>
           {STRINGS.SIGNED_IN_AS}
         </ThemedText>
-        <ThemedText type="body" style={styles.emailText}>
-          {userEmail || STRINGS.NO_EMAIL}
-        </ThemedText>
+        <ThemedText type="body">{userEmail || STRINGS.NO_EMAIL}</ThemedText>
       </View>
 
       {/* DELETE Confirmation */}
       <View style={styles.inputContainer}>
-        <ThemedText type="body" style={styles.inputLabel}>
-          {STRINGS.DELETE_ACCOUNT_ENTER_CONFIRMATION}
-        </ThemedText>
+        <ThemedText type="body">{STRINGS.DELETE_ACCOUNT_ENTER_CONFIRMATION}</ThemedText>
         <ThemedInput
           value={confirmationText}
           onChangeText={setConfirmationText}
@@ -85,6 +79,7 @@ const DeleteAccountScreen = () => {
         disabled={!confirmationText || loading}
         loading={loading}
         fullWidth
+        allowTitleWrap
         title={loading ? STRINGS.ACCOUNT_DELETION_IN_PROGRESS : STRINGS.DELETE_ACCOUNT}
         tone="destructive"
         onPress={handleDeletePress}
@@ -99,9 +94,6 @@ const styles = StyleSheet.create({
   },
   warningContainer: {
     gap: LAYOUT.SPACING.MEDIUM,
-  },
-  warningText: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
   },
   dataList: {
     paddingLeft: LAYOUT.SPACING.SMALL,
@@ -120,14 +112,8 @@ const styles = StyleSheet.create({
   signedInLabel: {
     lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL,
   },
-  emailText: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
-  },
   inputContainer: {
     gap: LAYOUT.SPACING.SMALL,
-  },
-  inputLabel: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
   },
 });
 

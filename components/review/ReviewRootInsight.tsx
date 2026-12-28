@@ -2,9 +2,10 @@ import { memo } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { Prose } from '@/components/common/Prose';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { TIMING_CONFIG } from '@/constants/animation';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 
 interface Props {
@@ -35,9 +36,7 @@ export const ReviewRootInsight = memo(({ explanation }: Props) => {
       <ThemedText colorName="secondaryText" type="caption">
         {STRINGS.REVIEW_ROOT_INSIGHT_TITLE}
       </ThemedText>
-      <ThemedText colorName="secondaryText" type="body" style={styles.explanation}>
-        {explanation}
-      </ThemedText>
+      <Prose>{explanation}</Prose>
     </Animated.View>
   );
 });
@@ -47,12 +46,8 @@ ReviewRootInsight.displayName = 'ReviewRootInsight';
 const styles = StyleSheet.create({
   container: {
     width: '100%',
+    maxWidth: LAYOUT.REVIEW.NOTE_MAX_WIDTH,
     marginTop: LAYOUT.SPACING.XLARGE,
-    alignItems: 'center',
     gap: LAYOUT.SPACING.TINY,
-  },
-  explanation: {
-    textAlign: 'center',
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.LOOSE,
   },
 });

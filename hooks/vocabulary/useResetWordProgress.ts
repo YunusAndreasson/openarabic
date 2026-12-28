@@ -1,6 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
 
 import { useToast } from '@/components/providers';
 import { fsrsQueries } from '@/constants/queries';
@@ -11,7 +10,9 @@ import type { RootId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import { handleError } from '@/utils/errorHandling';
 import { createResetFSRSUpdate } from '@/utils/fsrsInitializers';
+import { commitFeedback, warningFeedback } from '@/utils/haptics';
 import { managedRequest } from '@/utils/supabaseHelpers';
+import { showAlert } from '@/utils/showAlert';
 
 interface UseResetWordProgressResult {
   /** Confirm with the user (destructive), then reset the word's FSRS progress. */
@@ -46,22 +47,33 @@ export function useResetWordProgress(): UseResetWordProgressResult {
       if (user?.id) {
         void fsrsQueries.invalidateAll(queryClient, user.id);
       }
+      commitFeedback();
       showToast(STRINGS.WORD_PROGRESS_RESET, undefined, ToastType.SUCCESS);
     },
     onError: (error: Error) => {
-      void handleError(error);
-      showToast(STRINGS.FAILED_TO_RESET_WORD_PROGRESS, undefined, ToastType.ERROR);
+      warningFeedback();
+      void handleError(error, { toastMessage: STRINGS.FAILED_TO_RESET_WORD_PROGRESS });
     },
   });
 
   const confirmReset = useCallback(
     (rootId: RootId) => {
-      Alert.alert(STRINGS.RESET_WORD_PROGRESS, STRINGS.RESET_WORD_PROGRESS_CONFIRM, [
-        { text: STRINGS.CANCEL, style: 'cancel' },
-        { text: STRINGS.RESET, style: 'destructive', onPress: () => mutate(rootId) },
-      ]);
+      // Offline the write would wait, unseen, and be gone after a restart.
+      if (!onlineManager.isOnline()) {
+        showToast(STRINGS.NO_INTERNET_CONNECTION, undefined, ToastType.ERROR);
+        return;
+      }
+      showAlert(
+        STRINGS.RESET_WORD_PROGRESS,
+        STRINGS.RESET_WORD_PROGRESS_CONFIRM,
+        [
+          { text: STRINGS.CANCEL, style: 'cancel' },
+          { text: STRINGS.RESET, style: 'destructive', onPress: () => mutate(rootId) },
+        ],
+        { cancelable: true },
+      );
     },
-    [mutate],
+    [mutate, showToast],
   );
 
   return { confirmReset, isResetting: isPending };

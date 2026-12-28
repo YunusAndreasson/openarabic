@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useDerivedValue, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { TIMING_CONFIG } from '@/constants/animation';
@@ -14,9 +14,15 @@ import { TIMING_CONFIG } from '@/constants/animation';
  */
 export function useBaselineGrowth(replayKey?: unknown, delayMs = 0) {
   const growth = useSharedValue(0);
+  const lastReplayKey = useRef(replayKey);
 
   useEffect(() => {
-    growth.set(0);
+    // Native tabs reconnect effects when a retained chart becomes visible.
+    // Resume from its current height unless the drawing actually changed.
+    if (!Object.is(lastReplayKey.current, replayKey)) {
+      lastReplayKey.current = replayKey;
+      growth.set(0);
+    }
     const grow = withTiming(1, TIMING_CONFIG.PROGRESS);
     growth.set(delayMs > 0 ? withDelay(delayMs, grow) : grow);
   }, [growth, replayKey, delayMs]);

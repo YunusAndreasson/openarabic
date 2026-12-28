@@ -9,14 +9,13 @@ import { COMPLETION_THRESHOLD, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useFilteredArticles } from '@/hooks/articles/useFilteredArticles';
 import type { Article } from '@/types/articles.types';
-import { getArticleProgressPercentage, type ReadingProgressLookup } from '@/utils/progressUtils';
-
 import {
-  ARTICLE_LIST_DRAW_DISTANCE,
-  ArticleRow,
-  ArticleRowSeparator,
-  useArticleListContentStyle,
-} from './ArticleRow';
+  getArticleProgressPercentage,
+  isHalfRead,
+  type ReadingProgressLookup,
+} from '@/utils/progressUtils';
+
+import { ARTICLE_LIST_DRAW_DISTANCE, ArticleRow, useArticleListContentStyle } from './ArticleRow';
 
 // List item types
 interface SectionHeaderItem {
@@ -39,11 +38,6 @@ const STATIC_STYLES = StyleSheet.create({
   },
   footerSpacer: {
     height: LAYOUT.SPACING.LARGE,
-  },
-  // The list contentContainer already applies the screen inset — zero out the
-  // label's own so it stays flush with the card edges below it.
-  flushLabel: {
-    paddingHorizontal: 0,
   },
 });
 
@@ -100,7 +94,7 @@ function groupArticlesWithHeaders(
 
   articles.forEach(article => {
     const progress = getArticleProgressPercentage(progressMap, article.id);
-    if (progress > 0 && progress < COMPLETION_THRESHOLD) {
+    if (isHalfRead(progress)) {
       continueReading.push(article);
     } else if (progress >= COMPLETION_THRESHOLD) {
       completed.push(article);
@@ -141,6 +135,7 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
   const {
     articles: visibleArticles,
     progressMap,
+    arrangedBy,
     isProgressLoading,
   } = useFilteredArticles(articles);
 
@@ -148,8 +143,8 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
   const deferredVisibleArticles = useDeferredValue(visibleArticles);
 
   const listData = useMemo(
-    () => groupArticlesWithHeaders(deferredVisibleArticles, progressMap),
-    [deferredVisibleArticles, progressMap],
+    () => groupArticlesWithHeaders(deferredVisibleArticles, arrangedBy),
+    [deferredVisibleArticles, arrangedBy],
   );
 
   const listContentStyle = useArticleListContentStyle();
@@ -160,20 +155,25 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
   // No entering/exiting layout animations here: FlashList v2 recycles cells,
   // and mount animations re-fire on recycled rows during fast scrolls.
   const renderItem = useCallback(
-    ({ item }: { item: ListItem }): JSX.Element => {
+    ({ item, index }: { item: ListItem; index: number }): JSX.Element => {
       if (item.type === 'header') {
-        return <SectionLabel title={item.title} style={STATIC_STYLES.flushLabel} />;
+        return <SectionLabel title={item.title} density={index === 0 ? 'first' : 'comfortable'} />;
       }
 
+      const isUnderCompleted =
+        getArticleProgressPercentage(arrangedBy, item.data.id) >= COMPLETION_THRESHOLD;
       return (
         <ArticleRow
           article={item.data}
-          progressPercentage={getArticleProgressPercentage(progressMap, item.data.id)}
+          // Under "Completed" a full bar on every row repeats the heading.
+          progressPercentage={
+            isUnderCompleted ? undefined : getArticleProgressPercentage(progressMap, item.data.id)
+          }
           onPress={onArticlePress}
         />
       );
     },
-    [progressMap, onArticlePress],
+    [progressMap, arrangedBy, onArticlePress],
   );
 
   if (shouldShowLoading) {
@@ -187,11 +187,7 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
   if (listData.length === 0) {
     return (
       <ThemedView {...THEMED_VIEW_PROPS}>
-        <EmptyState
-          icon="library-outline"
-          title={STRINGS.CATEGORY_EMPTY_TITLE}
-          hint={STRINGS.CATEGORY_EMPTY_HINT}
-        />
+        <EmptyState icon="library-outline" title={STRINGS.CATEGORY_EMPTY_TITLE} />
       </ThemedView>
     );
   }
@@ -205,7 +201,6 @@ export const FilteredArticleView = ({ articles, onArticlePress }: FilteredArticl
         scrollEventThrottle={SCROLL_EVENT_THROTTLE}
         showsVerticalScrollIndicator={true}
         contentContainerStyle={listContentStyle}
-        ItemSeparatorComponent={ArticleRowSeparator}
         ListFooterComponent={FooterComponent}
         renderItem={renderItem}
         getItemType={getItemType}

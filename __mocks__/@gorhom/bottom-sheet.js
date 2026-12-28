@@ -1,14 +1,10 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 
-// Mock BottomSheet component
-const BottomSheet = React.forwardRef((props, ref) => {
-  return React.createElement(View, { ...props, ref });
-});
-
-// Mock BottomSheetModal component (same as BottomSheet for testing)
-const BottomSheetModal = React.forwardRef((props, ref) => {
-  // Expose present/dismiss methods for imperative API
+// The imperative API both sheets expose through their ref. The ref goes here
+// and not on to the View: the test renderer hands a host ref a real instance,
+// which has none of these methods.
+const useSheetMethods = ref =>
   React.useImperativeHandle(ref, () => ({
     present: jest.fn(),
     dismiss: jest.fn(),
@@ -20,7 +16,16 @@ const BottomSheetModal = React.forwardRef((props, ref) => {
     forceClose: jest.fn(),
   }));
 
-  return React.createElement(View, { ...props, ref });
+// Mock BottomSheet component
+const BottomSheet = React.forwardRef((props, ref) => {
+  useSheetMethods(ref);
+  return React.createElement(View, props);
+});
+
+// Mock BottomSheetModal component (same as BottomSheet for testing)
+const BottomSheetModal = React.forwardRef((props, ref) => {
+  useSheetMethods(ref);
+  return React.createElement(View, props);
 });
 
 // Mock BottomSheetView component

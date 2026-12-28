@@ -1,6 +1,8 @@
 import { GlassIconButton } from '@/components/ui';
-import { memo, startTransition, useOptimistic } from 'react';
-import { View } from 'react-native';
+import { isLiquidGlassAvailable } from 'expo-glass-effect';
+import { memo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LAYOUT } from '@/constants/layout';
@@ -9,9 +11,19 @@ import { STRINGS } from '@/constants/strings';
 // Gesture-handler's Pressable, as everywhere in the reader — see ReaderPressable.
 import { ReaderPressable } from './ReaderPressable';
 
+/** Liquid glass does not draw inside a fading parent, and brings itself in. */
+const FADES_IN = !isLiquidGlassAvailable();
+/** How far along the photograph is when the page behind is dim enough to draw over. */
+const SHOWN_FROM = 0.6;
+
 export interface FloatingActionButtonsProps {
+  /** 0 as the reader opens over the page behind it, 1 once it covers that page. */
+  arrival: SharedValue<number>;
+  /** Open reading size and face. */
+  onTextOptions: () => void;
+  onShare?: () => void;
   isInReadingList: boolean;
-  onToggleReadingList: () => Promise<void>;
+  onToggleReadingList?: () => Promise<void>;
   onClose: () => void;
   /** This article is playing through the MiniPlayer */
   isListening: boolean;
@@ -57,6 +69,8 @@ export const ReaderCloseButton = ({ onClose }: ReaderCloseButtonProps) => {
   return (
     <GlassIconButton
       accessibilityLabel={STRINGS.ARTICLE_CLOSE_A11Y}
+      // Closing a screen is silent everywhere: see utils/haptics.
+      hapticType="none"
       hitSlop={LAYOUT.HIT_SLOP.MEDIUM}
       icon="close"
       iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
@@ -71,19 +85,26 @@ ReaderCloseButton.displayName = 'ReaderCloseButton';
 
 /**
  * Floating action buttons component positioned over parallax header
- * Provides controls for listening to the article, adding to playlist,
- * and closing the article
+ * Holds the reader’s close, listen, text, share and playlist controls.
  */
 export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
   ({
+    arrival,
     isInReadingList,
     onToggleReadingList,
     onClose,
     isListening,
     isListenLoading,
     onToggleListen,
+    onShare,
+    onTextOptions,
   }) => {
     const insets = useSafeAreaInsets();
+    // With the photograph, not with a clock of their own: that one ran out while the
+    // photograph was still being drawn, and left them on top of the title behind.
+    const arrivalStyle = useAnimatedStyle(() => ({
+      opacity: FADES_IN ? interpolate(arrival.get(), [SHOWN_FROM, 1], [0, 1], 'clamp') : 1,
+    }));
 
     // Level with ReaderCloseButton, which explains the offset
     const actionButtonsStyle = {
@@ -94,22 +115,6 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
       gap: LAYOUT.SPACING.TINY,
     };
 
-    // React 19: Use native useOptimistic for immediate UI feedback
-    const [optimisticIsInReadingList, setOptimisticBookmark] = useOptimistic(
-      isInReadingList,
-      (_currentState, newValue: boolean) => newValue,
-    );
-
-    const handleOptimisticToggle = () => {
-      const newValue = !optimisticIsInReadingList;
-      // React 19: keep the async work inside the transition so the optimistic
-      // value stays committed until the parent prop has caught up.
-      startTransition(async () => {
-        setOptimisticBookmark(newValue);
-        await onToggleReadingList();
-      });
-    };
-
     // Listen only starts playback. Once this article is loading or playing, the
     // MiniPlayer at the foot of the reader is the control — it has the stop,
     // the progress and the sleep timer. This button used to turn into a second
@@ -117,14 +122,15 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
     const isPlayingHere = isListening || isListenLoading;
 
     return (
-      <>
+      <Animated.View style={[StyleSheet.absoluteFill, arrivalStyle]} pointerEvents="box-none">
         <ReaderCloseButton onClose={onClose} />
 
-        {/* Action buttons - top right: [Listen] [Add to playlist] */}
         <View style={actionButtonsStyle}>
-          {/* No hitSlop on the paired buttons: 12px slop would overlap the 4px
+          {/* No hitSlop on adjacent buttons: 12px slop would overlap the 4px
               gap and let the later sibling claim taps on its neighbour's edge.
-              Both buttons already meet the 44px minimum touch target. */}
+              All buttons already meet the 44px minimum touch target. */}
+          {/* Listen disappears on press. Keep it at the leading edge so
+              Share and Save stay put, including on a second quick tap. */}
           {!isPlayingHere && (
             <GlassIconButton
               accessibilityLabel={STRINGS.ARTICLE_LISTEN_A11Y}
@@ -134,22 +140,40 @@ export const FloatingActionButtons = memo<FloatingActionButtonsProps>(
               onPress={onToggleListen}
             />
           )}
-
           <GlassIconButton
-            accessibilityLabel={
-              optimisticIsInReadingList
-                ? STRINGS.ARTICLE_REMOVE_FROM_PLAYLIST_A11Y
-                : STRINGS.ARTICLE_ADD_TO_PLAYLIST_A11Y
-            }
-            accessibilityState={{ selected: optimisticIsInReadingList }}
-            active={optimisticIsInReadingList}
-            icon={optimisticIsInReadingList ? 'headset' : 'headset-outline'}
+            accessibilityLabel={STRINGS.ARABIC_FONT}
+            icon="text"
             iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
             PressableComponent={ReaderPressable}
-            onPress={handleOptimisticToggle}
+            onPress={onTextOptions}
           />
+          {onShare && (
+            <GlassIconButton
+              accessibilityLabel={STRINGS.SHARE_ARTICLE}
+              icon="share-outline"
+              iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+              PressableComponent={ReaderPressable}
+              onPress={onShare}
+            />
+          )}
+
+          {onToggleReadingList && (
+            <GlassIconButton
+              accessibilityLabel={
+                isInReadingList
+                  ? STRINGS.ARTICLE_REMOVE_FROM_READ_LATER_A11Y
+                  : STRINGS.ARTICLE_ADD_TO_READ_LATER_A11Y
+              }
+              accessibilityState={{ selected: isInReadingList }}
+              active={isInReadingList}
+              icon={isInReadingList ? 'bookmark' : 'bookmark-outline'}
+              iconSize={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+              PressableComponent={ReaderPressable}
+              onPress={() => void onToggleReadingList()}
+            />
+          )}
         </View>
-      </>
+      </Animated.View>
     );
   },
 );

@@ -25,19 +25,34 @@ export const REDUX_PERSIST_KEY = 'root';
 
 /** Static keys — the full value is the key. */
 export const STORAGE_KEYS = {
+  WIDGET_COPY: '@openarabic/widget/last-word.v1',
+  WIDGET_WORDS: '@openarabic/widget/occurrences.v1',
+  WIDGET_OFFERS: '@openarabic/widget/offers.v1',
+  FIRST_REVIEWS: '@openarabic/reader/reviews.v1',
+  /** What Explore opens on before the server answers — see utils/savedReadingProgress. */
+  READING_PROGRESS: '@openarabic/reader/progress.v1',
+  READER_SAVE: '@openarabic/reader/pendingSave.v1',
   ONBOARDING_PROGRESS: '@openarabic/onboarding/progress',
   NOTIFICATION_PROMPT_STATE: '@openarabic/notifications/promptState',
   SMART_REMINDER_PREFS: '@openarabic/notifications/smartReminderPrefs',
   AUDIO_CACHE_LEGACY_SWEEP: '@openarabic/audioCache/legacySweepV1',
   /** Id of the account that last signed in here — see utils/accountSwitch. */
   LAST_SIGNED_IN_USER: '@openarabic/auth/lastSignedInUser',
+  /** Install date, install_id and once-per-install flags for analytics — see services/analyticsInstall. */
+  REVIEW_REMINDER_DETAIL: '@openarabic/reminders/detail.v1',
+  REVIEW_REMINDER_JOURNEY: '@openarabic/reminders/journey.v1',
+  ACCOUNT_TEARDOWN: '@openarabic/account/teardown.v1',
+  ANALYTICS_INSTALL: '@openarabic/analytics/install',
 
   TUTORIAL_WELCOME_INTRO: '@openarabic/tutorials/welcomeIntroSeen',
   TUTORIAL_WORD_TAP: '@openarabic/tutorials/wordTapCompleted',
+  /** Nothing writes it any more; it stays so account deletion still sweeps old installs. */
   TUTORIAL_REVIEW_GRADES: '@openarabic/tutorials/reviewGradesCompleted.v2',
 
   /** Local day ledger behind the practice streak. */
   STUDY_DAYS: 'study_day_keys',
+  /** The ledger of a learner who signed out, waiting for them to come back. */
+  STUDY_DAYS_KEPT: 'study_day_keys_kept',
   /** Rolling recall outcomes the adaptive new-word pacing reads. */
   RECENT_RECALL_SESSIONS: 'recent_recall_sessions',
   /** Words added today, and the day that count belongs to. */
@@ -79,6 +94,13 @@ export type StorageKeyScope = 'account' | 'account-scoped' | 'device';
  * list it replaced would have.
  */
 const STORAGE_KEY_SCOPES = {
+  // The pending guest-to-account handoff survives the claim of its verified owner.
+  WIDGET_COPY: 'account-scoped',
+  WIDGET_WORDS: 'account-scoped',
+  WIDGET_OFFERS: 'device',
+  FIRST_REVIEWS: 'account-scoped',
+  READING_PROGRESS: 'account-scoped',
+  READER_SAVE: 'device',
   ONBOARDING_PROGRESS: 'account-scoped',
   TUTORIAL_WELCOME_INTRO: 'account-scoped',
   TUTORIAL_WORD_TAP: 'account-scoped',
@@ -90,6 +112,8 @@ const STORAGE_KEY_SCOPES = {
   SMART_REMINDER_PREFS: 'account',
   /** Streak ledger, pacing history and the daily add cap — all per learner. */
   STUDY_DAYS: 'account',
+  /** Swept with the account, but not by a sign-out — see accountLifecycle. */
+  STUDY_DAYS_KEPT: 'account-scoped',
   RECENT_RECALL_SESSIONS: 'account',
   DAILY_WORD_COUNT: 'account',
   DAILY_WORD_RESET_DATE: 'account',
@@ -99,8 +123,13 @@ const STORAGE_KEY_SCOPES = {
 
   /** One-time migration marker for files on this filesystem. */
   AUDIO_CACHE_LEGACY_SWEEP: 'device',
-  /** Remembers who owns the unscoped keys above; must outlive a sign-out. */
+  /** Remembers who owns the unscoped keys above; also handles direct account switches. */
   LAST_SIGNED_IN_USER: 'device',
+  /** Belongs to the install: a sign-out must not make the install new again. */
+  REVIEW_REMINDER_DETAIL: 'account-scoped',
+  REVIEW_REMINDER_JOURNEY: 'device',
+  ACCOUNT_TEARDOWN: 'device',
+  ANALYTICS_INSTALL: 'device',
   /** See the note on the key itself — mixed contents, swept a different way. */
   REDUX_PERSIST_ROOT: 'device',
 } satisfies Record<keyof typeof STORAGE_KEYS, StorageKeyScope>;
@@ -118,7 +147,7 @@ export const scopedKey = (key: string, userId?: string | null): string =>
 export const USER_STORAGE_KEYS = {
   /** Locally cached avatar URI. Written by the picker, read by the header. */
   profilePhoto: (userId: string) => `profile_photo_${userId}`,
-  /** iOS never re-prompts, so a denial has to be remembered to route the user to Settings. */
+  /** No longer written: the photo picker needs no permission. Kept so older installs are swept. */
   photoPermissionDenied: (userId: string) => `photo_permission_denied_${userId}`,
   screenshotPermissionDenied: (userId?: string | null) =>
     `screenshot_permission_denied_${userId || 'anonymous'}`,

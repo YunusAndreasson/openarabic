@@ -1,9 +1,14 @@
 import type { JSX } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BottomSheetHeader, BottomSheetStateHandler, ListRow } from '@/components/common';
+import {
+  BottomSheetHeader,
+  BottomSheetStateHandler,
+  ListRow,
+  SheetGrabber,
+} from '@/components/common';
 import { WordListRow } from '@/components/practice';
 import { WordDetailContent } from '@/components/practice/WordDetailContent';
 import { ThemedText } from '@/components/primitives/ThemedText';
@@ -16,6 +21,7 @@ import { useAndroidBackHandler } from '@/hooks/ui/useAndroidBackHandler';
 import { useWordsToRevisit } from '@/hooks/vocabulary/useWordsToRevisit';
 import type { RootId } from '@/types/branded.types';
 import type { StudyWord } from '@/types/vocabulary.types';
+import { fillTemplate } from '@/utils/fillTemplate';
 import { getHorizonAccessibilityLabel, getMemoryHorizonDays } from '@/utils/memoryHorizon';
 import { dismissSheetThenNavigate } from '@/utils/sheetNavigation';
 import { getRootLemma } from '@/utils/stringUtils';
@@ -71,11 +77,7 @@ function LeechRow({ word, divider, onSelect }: LeechRowProps): JSX.Element {
       arabic={letters}
       divider={divider}
       gloss={meaning}
-      trailing={
-        <ThemedText type="caption" colorName="textTertiary">
-          {formatForgotCount(lapses)}
-        </ThemedText>
-      }
+      trailing={<ThemedText type="caption">{formatForgotCount(lapses)}</ThemedText>}
       onPress={() => onSelect(word.root_id)}
     />
   );
@@ -90,7 +92,8 @@ function LeechRow({ word, divider, onSelect }: LeechRowProps): JSX.Element {
  * sheet was where that disagreement dead-ended: twenty rows, nothing saying more
  * existed, and no route to them.
  *
- * The dictionary already holds the answer. `struggling` is one of its four
+ * The header's "20 of 47" says so before the list starts, and this row opens
+ * the rest. The dictionary already holds the answer. `struggling` is one of its four
  * picker scopes and it runs the SAME `isLeechWord` predicate this list ranks by,
  * so the two can never disagree about which words qualify — only about how many
  * of them are shown.
@@ -99,7 +102,7 @@ function LeechRow({ word, divider, onSelect }: LeechRowProps): JSX.Element {
  * twenty words already on screen would be a drill-down leading back to what you
  * just read.
  */
-function SeeAllRow({ total, shown }: { total: number; shown: number }): JSX.Element {
+function SeeAllRow({ total }: { total: number }): JSX.Element {
   const colors = useColors();
 
   return (
@@ -113,14 +116,9 @@ function SeeAllRow({ total, shown }: { total: number; shown: number }): JSX.Elem
         })
       }
     >
-      <View style={styles.wordColumn}>
-        <ThemedText type="body">
-          {STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', String(total))}
-        </ThemedText>
-        <ThemedText type="caption" colorName="textTertiary" numberOfLines={1}>
-          {STRINGS.WORDS_TO_REVISIT_SEE_ALL_HINT.replace('{shown}', String(shown))}
-        </ThemedText>
-      </View>
+      <ThemedText type="body" style={styles.seeAll}>
+        {STRINGS.WORDS_TO_REVISIT_SEE_ALL.replace('{count}', String(total))}
+      </ThemedText>
 
       <Icon
         color={colors.textTertiary}
@@ -159,9 +157,17 @@ function SeeAllRow({ total, shown }: { total: number; shown: number }): JSX.Elem
  * file's layout already had to be rebuilt around.
  */
 export default function WordsToRevisitScreen(): JSX.Element {
-  const { leeches, totalCount, isLoading, isError } = useWordsToRevisit();
+  const { leeches, totalCount, isLoading, loadError, retry } = useWordsToRevisit();
+  const isTruncated = totalCount > leeches.length;
   const insets = useSafeAreaInsets();
   const [selectedRootId, setSelectedRootId] = useState<RootId | null>(null);
+  // The word view replaces the list, so the list's place is kept here.
+  const scrollY = useRef(0);
+  const [listOffset, setListOffset] = useState({ x: 0, y: 0 });
+  const handleSelect = (rootId: RootId) => {
+    setListOffset({ x: 0, y: scrollY.current });
+    setSelectedRootId(rootId);
+  };
 
   // Android's hardware/gesture back would otherwise close the whole sheet
   // while a word is open inline — this returns to the list first, the same
@@ -175,18 +181,27 @@ export default function WordsToRevisitScreen(): JSX.Element {
   return (
     <>
       <View collapsable={false} style={styles.header}>
+        <SheetGrabber />
         <BottomSheetHeader
           title={STRINGS.WORDS_TO_REVISIT}
-          subtitle={STRINGS.WORDS_TO_REVISIT_SUBTITLE}
+          subtitle={
+            isTruncated
+              ? fillTemplate(STRINGS.WORDS_TO_REVISIT_SHOWN, {
+                  shown: leeches.length,
+                  total: totalCount,
+                })
+              : undefined
+          }
         />
       </View>
 
       <BottomSheetStateHandler
         isLoading={isLoading}
-        isError={isError}
+        isError={!!loadError}
         isEmpty={leeches.length === 0}
         loadingMessage={STRINGS.LOADING_WORDS_TO_REVISIT}
-        errorMessage={STRINGS.FAILED_TO_LOAD_WORDS_TO_REVISIT}
+        errorMessage={loadError}
+        onRetry={retry}
         emptyMessage={STRINGS.WORDS_TO_REVISIT_EMPTY_STATE}
       >
         <ScrollView
@@ -199,6 +214,11 @@ export default function WordsToRevisitScreen(): JSX.Element {
             { paddingBottom: insets.bottom + LAYOUT.SPACING.MEDIUM },
           ]}
           showsVerticalScrollIndicator={false}
+          contentOffset={listOffset}
+          scrollEventThrottle={16}
+          onScroll={event => {
+            scrollY.current = event.nativeEvent.contentOffset.y;
+          }}
         >
           {leeches.map((word, index) => (
             <LeechRow
@@ -207,12 +227,12 @@ export default function WordsToRevisitScreen(): JSX.Element {
               // No rule under the last row — unless the overflow row follows it,
               // in which case the rule separates them rather than trailing off
               // before content that isn't there.
-              divider={index < leeches.length - 1 || totalCount > leeches.length}
-              onSelect={setSelectedRootId}
+              divider={index < leeches.length - 1 || isTruncated}
+              onSelect={handleSelect}
             />
           ))}
 
-          {totalCount > leeches.length && <SeeAllRow total={totalCount} shown={leeches.length} />}
+          {isTruncated && <SeeAllRow total={totalCount} />}
         </ScrollView>
       </BottomSheetStateHandler>
     </>
@@ -231,8 +251,7 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
-  wordColumn: {
+  seeAll: {
     flex: 1,
-    gap: LAYOUT.SPACING.TINY,
   },
 });

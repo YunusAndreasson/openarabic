@@ -1,6 +1,7 @@
 import type { NativeStackNavigationOptions } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { FONTS } from '@/constants/fonts';
 import { LAYOUT } from '@/constants/layout';
 
 interface TabHeaderOptions {
@@ -21,7 +22,12 @@ interface TabHeaderOptions {
    * the iOS layout because that is the one it matches literally.
    */
   readonly leftComponent?: () => React.ReactElement;
-  /** The screen's primary action, as text (`Play all`, `Review`). */
+  /**
+   * The screen's primary action, as text (`Play all`, `Start`). Android only:
+   * on iOS it is a native bar button that the screen adds, as is Playlist's
+   * "Edit", see
+   * `HeaderPrimaryAction`.
+   */
   readonly rightComponent?: () => React.ReactElement;
 }
 
@@ -30,7 +36,6 @@ const styles = StyleSheet.create({
   androidActions: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: LAYOUT.SPACING.SMALL,
   },
 });
 
@@ -96,6 +101,14 @@ export function createTabHeaderOptions({
     headerLargeTitleShadowVisible: false,
     headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',
+    // Inter, as everything under it, and the heaviest and largest text on the tab.
+    // In Medium the name of the tab was fainter than the photographs and titles it
+    // stands over.
+    headerLargeTitleStyle: { fontFamily: FONTS.ENGLISH_DISPLAY },
+    headerTitleStyle:
+      Platform.OS === 'android'
+        ? { fontFamily: FONTS.ENGLISH_DISPLAY, fontSize: LAYOUT.TYPOGRAPHY.SCALE.SCREEN }
+        : { fontFamily: FONTS.ENGLISH_SEMIBOLD },
   };
 
   // iOS: tools lead, the primary action trails — see `leftComponent`.

@@ -1,0 +1,1040 @@
+diff --git a/android/build.gradle b/android/build.gradle
+index c1469db..516de49 100644
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -1,10 +1,22 @@
+ import org.apache.tools.ant.taskdefs.condition.Os
+ 
++buildscript {
++  repositories {
++    mavenCentral()
++  }
++  dependencies {
++    // The same Compose compiler already used by Expo UI.
++    classpath("org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:${kotlinVersion}")
++  }
++}
++
+ plugins {
+   id 'com.android.library'
+   id 'expo-module-gradle-plugin'
+ }
+ 
++apply plugin: 'org.jetbrains.kotlin.plugin.compose'
++
+ group = 'expo.modules.widgets'
+ version = '58.0.35'
+ 
+@@ -64,6 +76,7 @@ android {
+ 
+   buildFeatures {
+     prefab true
++    compose true
+   }
+ 
+   packagingOptions {
+diff --git a/android/src/main/AndroidManifest.xml b/android/src/main/AndroidManifest.xml
+index 2fa6c08..8ec4b05 100644
+--- a/android/src/main/AndroidManifest.xml
++++ b/android/src/main/AndroidManifest.xml
+@@ -1,5 +1,14 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+   <application>
++    <receiver android:name="expo.modules.widgets.WordWidgetActionReceiver" android:exported="false" />
++    <receiver android:name="expo.modules.widgets.WordWidgetClockReceiver" android:exported="false">
++      <intent-filter>
++        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
++        <action android:name="android.intent.action.TIME_SET" />
++        <action android:name="android.intent.action.DATE_CHANGED" />
++        <action android:name="android.intent.action.LOCALE_CHANGED" />
++      </intent-filter>
++    </receiver>
+     <receiver
+       android:name="expo.modules.widgets.notifications.ExpoWidgetsNotificationReceiver"
+       android:exported="false" />
+diff --git a/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt b/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
+index 2122f9d..2de39a1 100644
+--- a/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
++++ b/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
+@@ -155,7 +155,7 @@ private fun ReadableMap.toPeekNodes(converterContext: WidgetConverterContext, so
+     "RowView" -> listOf(toPeekRow(converterContext, source))
+     "SpacerView" -> listOf(toPeekSpacer(converterContext))
+     "SwitchView" -> listOf(toPeekSwitch(converterContext))
+-    "TextView" -> listOf(toPeekText(converterContext))
++    "TextView" -> listOf(toPeekText(converterContext, source))
+     "Button", "FilledTonalButton", "OutlinedButton", "ElevatedButton", "TextButton" -> listOf(
+       toPeekButton(converterContext, source)
+     )
+@@ -217,8 +217,21 @@ private fun ReadableMap.toPeekSpacer(converterContext: WidgetConverterContext):
+   }
+ }
+ 
+-private fun ReadableMap.toPeekText(converterContext: WidgetConverterContext): EmittableText {
++private fun ReadableMap.toPeekText(converterContext: WidgetConverterContext, source: InteractionSource): Emittable {
+   val props = props<TextProps>(converterContext)
++  if (source.name == WordWidgetReveal.NAME && props.fontFamily == "Amiri-Regular") {
++    val bounds = props.modifiers.firstOrNull { it["\$type"]?.asString() == "size" }
++      ?.asRecord<SizeParams>(converterContext)
++    if (bounds != null) {
++      val bitmap = wordArabicBitmap(converterContext.applicationContext, props, bounds)
++      return EmittableImage().also {
++        it.provider = ImageProvider(bitmap)
++        it.modifier = props.textModifier(converterContext)
++          .semantics { contentDescription = props.textContent() }
++        it.contentScale = ContentScale.Fit
++      }
++    }
++  }
+   val typography = props.typography?.toGlanceTypography()
+   return EmittableText().also {
+     it.text = props.textContent()
+@@ -299,17 +312,27 @@ private fun ImageContentScale.toGlanceContentScale(): ContentScale {
+ private fun ReadableMap.toPeekButton(converterContext: WidgetConverterContext, source: InteractionSource): Emittable {
+   val props = props<WidgetButtonProps>(converterContext)
+   val children = children()
+-  val action =
+-    props.target?.let { target -> WidgetInteraction(source, target).toGlanceAction(converterContext.applicationContext) }
++  val word = (source as? InteractionSource.Widget)?.takeIf { it.name == WordWidgetReveal.NAME }
++  val action = if (word != null) {
++    when (props.target) {
++      "word" -> word.wordAction
++      "passage" -> word.passageAction
++      "reveal" -> word.revealAction
++      else -> null
++    }
++  } else props.target?.let { target -> WidgetInteraction(source, target).toGlanceAction(converterContext.applicationContext) }
+   // Glance uses the last click action. The press action goes first, so a click modifier such as
+   // `openURL` replaces it.
+-  val modifier = props.buttonModifier(converterContext).let {
++  var modifier = props.buttonModifier(converterContext).let {
+     when {
+       !props.enabled -> it.withoutActions()
+       action != null -> GlanceModifier.clickable(action).then(it)
+       else -> it
+     }
+   }
++  if (props.target == "reveal") word?.revealLabel?.let { label ->
++    modifier = modifier.semantics { contentDescription = label }
++  }
+   val contentColor = props.contentColorProvider()
+   val textContent = children.textContent(converterContext) ?: props.label
+   if (textContent != null && (children.isEmpty() || children.isTextOnlyContent())) {
+diff --git a/android/src/main/java/expo/modules/widgets/ExpoWidgetsAppWidgetProvider.kt b/android/src/main/java/expo/modules/widgets/ExpoWidgetsAppWidgetProvider.kt
+index 84c025f..069c49b 100644
+--- a/android/src/main/java/expo/modules/widgets/ExpoWidgetsAppWidgetProvider.kt
++++ b/android/src/main/java/expo/modules/widgets/ExpoWidgetsAppWidgetProvider.kt
+@@ -6,12 +6,32 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
+ import io.github.expo.peek.emittables.PeekEmittableAppWidget
+ 
+ open class ExpoWidgetsAppWidgetProvider(
+-  widgetName: String
++  private val widgetName: String
+ ) : GlanceAppWidgetReceiver() {
+   override val glanceAppWidget: PeekEmittableAppWidget = ExpoWidgetsPeekWidget(widgetName)
+ 
++  private fun refreshWord(context: Context) {
++    WordWidgetConfiguration.observe(context)
++    val pending = goAsync()
++    WidgetsUpdater.enqueueReload(context, widgetName).invokeOnCompletion { pending?.finish() }
++  }
++
++  override fun onUpdate(context: Context, manager: android.appwidget.AppWidgetManager, ids: IntArray) {
++    if (widgetName == "WordInContext" || widgetName == "StudyStreak") refreshWord(context) else super.onUpdate(context, manager, ids)
++  }
++
++  override fun onAppWidgetOptionsChanged(context: Context, manager: android.appwidget.AppWidgetManager, id: Int, options: android.os.Bundle) {
++    if (widgetName == "WordInContext" || widgetName == "StudyStreak") refreshWord(context) else super.onAppWidgetOptionsChanged(context, manager, id, options)
++  }
++
++  override fun onDeleted(context: Context, ids: IntArray) {
++    if (widgetName == WordWidgetReveal.NAME || widgetName == "StudyStreak") ids.forEach { WordWidgetReveal.forget(context, it) }
++    super.onDeleted(context, ids)
++  }
++
+   override fun onReceive(context: Context, intent: Intent) {
+     if (intent.action == WIDGET_INTERACTION_ACTION) {
++      if (widgetName == WordWidgetReveal.NAME || widgetName == "StudyStreak") return // Only the private per-instance receiver handles its controls.
+       val source = intent.getStringExtra(WIDGET_INTERACTION_SOURCE_EXTRA) ?: return
+       val target = intent.getStringExtra(WIDGET_INTERACTION_TARGET_EXTRA) ?: return
+       WidgetsInteraction.handle(context.applicationContext, source, target)
+@@ -21,3 +41,4 @@ open class ExpoWidgetsAppWidgetProvider(
+     super.onReceive(context, intent)
+   }
+ }
++
+diff --git a/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt b/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
+index edabde8..2f72211 100644
+--- a/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
++++ b/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
+@@ -2,19 +2,89 @@
+ package expo.modules.widgets
+ 
+ import android.annotation.SuppressLint
++import android.appwidget.AppWidgetManager
++import android.widget.RemoteViews
++import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
++import androidx.glance.appwidget.GlanceRemoteViews
++import androidx.glance.appwidget.action.actionSendBroadcast
++import android.app.KeyguardManager
++import android.content.Intent
++import android.net.Uri
++import androidx.glance.action.clickable
++import androidx.glance.semantics.contentDescription
++import androidx.glance.semantics.semantics
++import androidx.glance.appwidget.action.actionStartActivity
+ import android.content.Context
+ import android.os.Bundle
++import android.os.Build
++import android.util.SizeF
++import androidx.core.os.BundleCompat
+ import androidx.compose.ui.unit.DpSize
++import androidx.compose.ui.unit.dp
+ import androidx.glance.Emittable
+ import androidx.glance.appwidget.AppWidgetId
+ import androidx.glance.appwidget.SizeMode
+ import io.github.expo.peek.emittables.PeekEmittableAppWidget
++import io.github.expo.peek.emittables.EmittableTree
++
++internal data class RenderedWord(val generation: String?, val view: RemoteViews,
++                                val boundary: Long, val visibleAnswer: String?)
+ 
+ internal class ExpoWidgetsPeekWidget(
+-  private val widgetName: String
++  private val widgetName: String,
++  private val frame: WordRevealFrame? = null,
++  private val revealed: Boolean = false
+ ) : PeekEmittableAppWidget() {
+   override val sizeMode = SizeMode.Exact
+ 
++  // A newly bound ID need not have an active Glance session yet. Compose
++  // RemoteViews from the measured options and the real ID used by the actions.
++  @OptIn(ExperimentalGlanceRemoteViewsApi::class)
++  suspend fun composeSnapshot(context: Context, id: AppWidgetId): RenderedWord {
++    val (frame, revealed) = synchronized(WordWidgetReveal.prefs(context)) {
++      if (widgetName == "StudyStreak") return@synchronized streakFrame(context) to false
++      val current = WordWidgetReveal.current(context)
++      current to WordWidgetReveal.read(context, id.appWidgetId, current)
++    }
++    val manager = AppWidgetManager.getInstance(context)
++    val options = manager.getAppWidgetOptions(id.appWidgetId)
++    val widget = ExpoWidgetsPeekWidget(widgetName, frame, revealed)
++    suspend fun render(size: SizeF): RemoteViews {
++      val dpSize = DpSize(size.width.dp, size.height.dp)
++      val root = widget.provideRoot(context, id, options, dpSize)
++      return wordRemoteViews.compose(context, dpSize, null, options) {
++        EmittableTree(root)
++      }.remoteViews
++    }
++    val hostSizes = if (Build.VERSION.SDK_INT >= 31) {
++      BundleCompat.getParcelableArrayList(options, AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
++        .orEmpty().filter { it.width > 0f && it.height > 0f }.distinct()
++    } else emptyList()
++    val view = if (Build.VERSION.SDK_INT >= 31 && hostSizes.size > 1) {
++      RemoteViews(hostSizes.associateWith { render(it) })
++    } else if (hostSizes.size == 1) {
++      render(hostSizes.first())
++    } else {
++      // Until the launcher reports a measured size, use the provider minimum.
++      val density = context.resources.displayMetrics.density
++      val info = manager.getAppWidgetInfo(id.appWidgetId)
++      fun dimension(key: String, providerPixels: Int?) =
++        options.getInt(key).takeIf { it > 0 }?.toFloat()
++          ?: ((providerPixels ?: 0) / density).coerceAtLeast(110f)
++      val portrait = SizeF(
++        dimension(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, info?.minWidth),
++        dimension(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, info?.minHeight)
++      )
++      val landscape = SizeF(
++        dimension(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, info?.minWidth),
++        dimension(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, info?.minHeight)
++      )
++      if (landscape == portrait) render(portrait)
++      else RemoteViews(render(landscape), render(portrait))
++    }
++    return RenderedWord(frame.face["generation"] as? String, view, frame.boundary, frame.identity.takeIf { revealed })
++  }
++
+   override fun provideRoot(
+     context: Context,
+     id: AppWidgetId,
+@@ -24,10 +94,113 @@ internal class ExpoWidgetsPeekWidget(
+     val appContext = context.applicationContext
+     val layout = WidgetsLayoutRegistry.layout(appContext, widgetName)
+       ?: return createErrorRoot("No layout found for $widgetName")
+-    val props = WidgetsLayoutRegistry.props(appContext, widgetName)
+-    val environment = getWidgetEnvironment(appContext)
++    // Platform previews and any independently created Glance session only
++    // receive the public seed. Personal views must go through composeSnapshot.
++    val stored = if (widgetName == "WordInContext" || widgetName == "StudyStreak") frame?.face else WidgetsLayoutRegistry.props(appContext, widgetName)
++    val generation = stored?.get("generation") as? String
++    val allowed = generation == "" ||
++      (generation != null &&
++      (appContext.getSharedPreferences("word_widget", Context.MODE_PRIVATE).getString("generation", "") == generation &&
++        !appContext.getSystemService(KeyguardManager::class.java).isDeviceLocked))
++    val isWord = widgetName == WordWidgetReveal.NAME
++    val seed = WidgetsLayoutRegistry.initialProps(appContext, widgetName)
++    val props = when {
++      (isWord || widgetName == "StudyStreak") && !allowed -> null
++      isWord && !revealed -> stored?.plus("gloss" to "")
++      else -> stored
++    }
++    val safeFace = if (allowed) stored else seed
++    val tap = frame?.takeIf { allowed }?.let { WordWidgetReveal.tap(appContext, id.appWidgetId, it, revealed) }
++    val environment = getWidgetEnvironment(appContext) + mapOf(
++      "widthDp" to size.width.value.toDouble(), "heightDp" to size.height.value.toDouble(), "seed" to if (isWord) seed?.plus("gloss" to "") else seed,
++      "wordRevealed" to (allowed && revealed),
++      "wordCanReveal" to (tap != null),
++      "fontScale" to appContext.resources.configuration.fontScale.toDouble()
++    )
+     val node = evaluateLayout(appContext, layout, props, environment)
+ 
+-    return node.toPeekRoot(appContext, InteractionSource.Widget(widgetName), size)
++    if (widgetName == "StudyStreak") {
++      val root = node.toPeekRoot(appContext, InteractionSource.Widget(widgetName), size)
++      (props?.get("summary") as? String)?.let { summary ->
++        root.modifier = root.modifier.semantics { contentDescription = summary }
++      }
++      appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)?.let { intent ->
++        intent.action = Intent.ACTION_VIEW
++        intent.data = Uri.parse("open-arabic:///widget/streak").buildUpon()
++          .appendQueryParameter("v", if (allowed) generation.orEmpty() else "").build()
++        root.modifier = root.modifier.clickable(actionStartActivity(intent))
++      }
++      return root
++    }
++    if (!isWord) return node.toPeekRoot(appContext, InteractionSource.Widget(widgetName), size)
++    val label = tap?.let {
++      val action = appContext.getString(
++        if (revealed) R.string.word_widget_hide_meaning else R.string.word_widget_reveal_meaning)
++      if (revealed) "${props?.get("gloss")}, $action" else action
++    }
++    val wordAction = wordWidgetLink(appContext, safeFace, word = true)?.let { actionStartActivity(it) }
++    val passageAction = wordWidgetLink(appContext, safeFace, word = false)?.let { actionStartActivity(it) }
++    val source = InteractionSource.Widget(widgetName, tap?.let { actionSendBroadcast(it) }, label, wordAction, passageAction)
++    val root = node.toPeekRoot(appContext, source, size)
++    (passageAction ?: wordAction)?.let { root.modifier = root.modifier.clickable(it) }
++    return root
+   }
+ }
++
++@OptIn(ExperimentalGlanceRemoteViewsApi::class)
++private val wordRemoteViews = GlanceRemoteViews()
++
++internal fun wordWidgetLink(context: Context, face: Map<String, Any?>?, word: Boolean): Intent? {
++  val generation = (face?.get("generation") as? String).orEmpty()
++  val position = face?.get("passagePosition") as? String
++  val root = face?.get("rootId") as? Number
++  val article = face?.get("articleId") as? Number
++  val sentence = face?.get("sentenceId") as? Number
++  val route = when {
++    word && (position != null || (generation.isNotEmpty() && root != null)) -> "word"
++    !word && (position != null || (generation.isNotEmpty() && article != null)) -> "passage"
++    generation.isNotEmpty() && root != null -> "word"
++    generation.isNotEmpty() -> "practice"
++    else -> "read"
++  }
++  val uri = Uri.parse("open-arabic:///widget/$route").buildUpon()
++  position?.let { uri.appendQueryParameter("p", it) }
++  if (generation.isNotEmpty()) {
++    uri.appendQueryParameter("v", generation)
++    root?.let { uri.appendQueryParameter("r", it.toLong().toString()) }
++    article?.let { uri.appendQueryParameter("a", it.toLong().toString()) }
++    sentence?.let { uri.appendQueryParameter("s", it.toLong().toString()) }
++  }
++  return context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
++    action = Intent.ACTION_VIEW
++    data = uri.build()
++  }
++}
++
++// Select by local date so a time-zone change cannot leave yesterday marked complete.
++internal fun streakFrame(context: Context): WordRevealFrame {
++  val now = System.currentTimeMillis()
++  val calendar = java.util.Calendar.getInstance().apply {
++    timeInMillis = now
++    add(java.util.Calendar.DATE, 1)
++    set(java.util.Calendar.HOUR_OF_DAY, 0)
++    set(java.util.Calendar.MINUTE, 0)
++    set(java.util.Calendar.SECOND, 0)
++    set(java.util.Calendar.MILLISECOND, 0)
++  }
++  val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(now))
++  val stored = WidgetsLayoutRegistry.props(context, "StudyStreak")
++  val frames = stored?.get("days") as? Map<*, *>
++  val scheduled = frames?.get(day) as? Map<*, *>
++  val lastDay = frames?.keys?.filterIsInstance<String>()?.maxOrNull()
++  val active = scheduled ?: if (lastDay != null && day > lastDay) {
++    (frames?.get(lastDay) as? Map<*, *>)?.takeIf { (it["count"] as? Number)?.toInt() == 0 }
++  } else null
++  val generation = WordWidgetReveal.prefs(context).getString("generation", "")
++  val locked = context.getSystemService(KeyguardManager::class.java).isDeviceLocked
++  if (active != null && locked) WordWidgetConfiguration.refreshOnUnlock(context)
++  val face = if (active != null && !generation.isNullOrEmpty() && active["generation"] == generation && !locked) {
++    active.entries.associate { it.key.toString() to it.value }
++  } else WidgetsLayoutRegistry.initialProps(context, "StudyStreak").orEmpty()
++  return WordRevealFrame(face, null, if (scheduled == null) Long.MAX_VALUE else calendar.timeInMillis, now)
++}
+diff --git a/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt b/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
+index 7bb4cd5..61d6506 100644
+--- a/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
++++ b/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
+@@ -17,7 +17,7 @@ internal const val WIDGET_INTERACTION_NOTIFICATION_ID_EXTRA = "expo.modules.widg
+ internal sealed interface InteractionSource {
+   val name: String
+ 
+-  data class Widget(override val name: String) : InteractionSource
++  data class Widget(override val name: String, val revealAction: Action? = null, val revealLabel: String? = null, val wordAction: Action? = null, val passageAction: Action? = null) : InteractionSource
+ 
+   data class Notification(override val name: String, val notificationId: String) : InteractionSource
+ }
+diff --git a/android/src/main/java/expo/modules/widgets/WidgetObject.kt b/android/src/main/java/expo/modules/widgets/WidgetObject.kt
+index 881ad3b..0dbbb41 100644
+--- a/android/src/main/java/expo/modules/widgets/WidgetObject.kt
++++ b/android/src/main/java/expo/modules/widgets/WidgetObject.kt
+@@ -23,7 +23,10 @@ internal class WidgetObject(
+   }
+ 
+   fun updateSnapshot(props: Map<String, Any?>) {
+-    WidgetsStorage.set(context, "__expo_widgets_${name}_props", props)
++    if (name == WordWidgetReveal.NAME || name == "StudyStreak") synchronized(WordWidgetReveal.prefs(context)) {
++      if (name == "StudyStreak" && props["generation"] != WordWidgetReveal.prefs(context).getString("generation", "")) return
++      WidgetsStorage.set(context, "__expo_widgets_${name}_props", props)
++    } else WidgetsStorage.set(context, "__expo_widgets_${name}_props", props)
+     reload()
+   }
+ }
+diff --git a/android/src/main/java/expo/modules/widgets/WidgetsLayoutRegistry.kt b/android/src/main/java/expo/modules/widgets/WidgetsLayoutRegistry.kt
+index 0591e9e..363ab71 100644
+--- a/android/src/main/java/expo/modules/widgets/WidgetsLayoutRegistry.kt
++++ b/android/src/main/java/expo/modules/widgets/WidgetsLayoutRegistry.kt
+@@ -14,6 +14,8 @@ internal object WidgetsLayoutRegistry {
+   private var embeddedWidgets: Map<String, EmbeddedWidget>? = null
+ 
+   fun layout(context: Context, name: String): String? {
++    // An upgrade can draw before the app replaces its previous JS layout.
++    if (name == WordWidgetReveal.NAME) return embeddedWidget(context, name)?.layout
+     return WidgetsStorage.getString(context, storageKey(name, "layout"))?.takeIf { it.isNotEmpty() }
+       ?: embeddedWidget(context, name)?.layout
+   }
+@@ -23,7 +25,8 @@ internal object WidgetsLayoutRegistry {
+       ?: initialProps(context, name)
+   }
+ 
+-  private fun initialProps(context: Context, name: String): Map<String, Any?>? {
++  fun initialProps(context: Context, name: String): Map<String, Any?>? {
++    if (name == WordWidgetReveal.NAME) embeddedWidget(context, name)?.initialProps?.let { return it }
+     return WidgetsStorage.getDictionary(context, storageKey(name, "initial_props"))
+       ?: embeddedWidget(context, name)?.initialProps
+   }
+diff --git a/android/src/main/java/expo/modules/widgets/WidgetsModule.kt b/android/src/main/java/expo/modules/widgets/WidgetsModule.kt
+index 05d6a9c..6696eeb 100644
+--- a/android/src/main/java/expo/modules/widgets/WidgetsModule.kt
++++ b/android/src/main/java/expo/modules/widgets/WidgetsModule.kt
+@@ -44,6 +44,10 @@ class WidgetsModule : Module() {
+       }
+     }
+ 
++    AsyncFunction("submitPublicWidget") Coroutine { name: String, word: String ->
++      WidgetsUpdater.publishPublic(context, name, word)
++    }
++
+     Function("reloadAllWidgets") {
+       WidgetsUpdater.reloadAll(context)
+     }
+diff --git a/android/src/main/java/expo/modules/widgets/WidgetsUpdater.kt b/android/src/main/java/expo/modules/widgets/WidgetsUpdater.kt
+index e1caef7..287a352 100644
+--- a/android/src/main/java/expo/modules/widgets/WidgetsUpdater.kt
++++ b/android/src/main/java/expo/modules/widgets/WidgetsUpdater.kt
+@@ -8,23 +8,49 @@ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.SupervisorJob
+ import kotlinx.coroutines.launch
++import kotlinx.coroutines.withTimeoutOrNull
+ import kotlinx.coroutines.sync.Mutex
+ import kotlinx.coroutines.sync.withLock
+ 
+ internal object WidgetsUpdater {
++  private const val COMPOSITION_TIMEOUT_MS = 3_000L
+   private val updateMutex = Mutex()
+   private val updateScope = CoroutineScope(
+     Dispatchers.Default + SupervisorJob() + CoroutineName("expo.widgets.UpdaterScope")
+   )
+ 
+-  fun reload(context: Context, name: String) {
+-    val appContext = context.applicationContext
++  private fun publicView(context: Context, word: String): android.widget.RemoteViews {
++    val res = context.resources
++    val layout = res.getIdentifier("word_widget_public", "layout", context.packageName)
++    val text = res.getIdentifier("word_widget_public_word", "id", context.packageName)
++    val view = android.widget.RemoteViews(context.packageName, layout)
++    view.setTextViewText(text, word)
++    context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { intent ->
++      intent.action = android.content.Intent.ACTION_VIEW
++      intent.data = android.net.Uri.parse("open-arabic:///widget/read")
++      val tap = android.app.PendingIntent.getActivity(context, 0, intent,
++        android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
++      view.setOnClickPendingIntent(text, tap)
++    }
++    return view
++  }
+ 
+-    updateScope.launch {
+-      updateMutex.withLock {
+-        updateWidget(appContext, name)
++  suspend fun publishPublic(context: Context, name: String, word: String) {
++    val manager = AppWidgetManager.getInstance(context)
++    val prefs = context.getSharedPreferences("word_widget", Context.MODE_PRIVATE)
++    synchronized(prefs) {
++      val view = publicView(context, word)
++      for (id in manager.getAppWidgetIds(widgetProviderComponentName(context, name))) {
++        manager.updateAppWidget(id, view)
+       }
+     }
++    reload(context, name)
++  }
++
++  fun reload(context: Context, name: String) { enqueueReload(context, name) }
++
++  fun enqueueReload(context: Context, name: String) = updateScope.launch {
++    updateMutex.withLock { updateWidget(context.applicationContext, name) }
+   }
+ 
+   fun reloadAll(context: Context) {
+@@ -39,13 +65,48 @@ internal object WidgetsUpdater {
+     }
+   }
+ 
+-  private suspend fun updateWidget(context: Context, name: String) {
++  fun updateInstance(context: Context, id: Int, intent: android.content.Intent) = updateScope.launch {
++    updateMutex.withLock {
++      updateWidget(context, WordWidgetReveal.NAME, id, intent)
++    }
++  }
++
++  private suspend fun updateWidget(context: Context, name: String, onlyId: Int? = null, intent: android.content.Intent? = null) {
+     val appWidgetManager = AppWidgetManager.getInstance(context)
+     val componentName = widgetProviderComponentName(context, name)
+     val widget = ExpoWidgetsPeekWidget(name)
+ 
+     appWidgetManager.getAppWidgetIds(componentName).forEach { appWidgetId ->
+-      widget.refresh(context, AppWidgetId(appWidgetId))
++      if (onlyId != null && onlyId != appWidgetId) return@forEach
++      if (name == "WordInContext" || name == "StudyStreak") {
++        if (intent != null) synchronized(WordWidgetReveal.prefs(context)) {
++          WordWidgetReveal.interact(context, appWidgetId, intent, WordWidgetReveal.current(context))
++        }
++        val snapshot = withTimeoutOrNull(COMPOSITION_TIMEOUT_MS) {
++          widget.composeSnapshot(context, AppWidgetId(appWidgetId))
++        }
++        val prefs = context.getSharedPreferences("word_widget", Context.MODE_PRIVATE)
++        // setOwner holds this same monitor when changing the native token.
++        // Keep the comparison and the final binder submission indivisible.
++        synchronized(prefs) {
++          val current = prefs.getString("generation", "")
++          val token = snapshot?.generation
++          val validOwner = token != null && (token.isEmpty() || token == current)
++          val visibleAnswer = snapshot?.visibleAnswer
++          val validAnswer = visibleAnswer == null || WordWidgetReveal.isStillRevealed(context, appWidgetId, visibleAnswer)
++          val view = if (snapshot != null && validOwner && System.currentTimeMillis() < snapshot.boundary && validAnswer) {
++            WordWidgetReveal.schedule(context, appWidgetId, snapshot.boundary, name == "StudyStreak")
++            snapshot.view
++          } else {
++            val safeFrame = if (name == "StudyStreak") streakFrame(context) else WordWidgetReveal.current(context)
++            WordWidgetReveal.schedule(context, appWidgetId, safeFrame.boundary, name == "StudyStreak")
++            if (name == "StudyStreak") android.widget.RemoteViews(context.packageName,
++              context.resources.getIdentifier("study_streak_public", "layout", context.packageName))
++            else publicView(context, WidgetsLayoutRegistry.initialProps(context, name)?.get("arabic") as? String ?: "")
++          }
++          appWidgetManager.updateAppWidget(appWidgetId, view)
++        }
++      } else widget.refresh(context, AppWidgetId(appWidgetId))
+     }
+   }
+ 
+diff --git a/android/src/main/java/expo/modules/widgets/WordWidgetArabic.kt b/android/src/main/java/expo/modules/widgets/WordWidgetArabic.kt
+new file mode 100644
+index 0000000..bf2bc55
+--- /dev/null
++++ b/android/src/main/java/expo/modules/widgets/WordWidgetArabic.kt
+@@ -0,0 +1,78 @@
++package expo.modules.widgets
++
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Paint
++import android.graphics.Rect
++import android.graphics.Typeface
++import android.text.Layout
++import android.text.SpannableStringBuilder
++import android.text.Spanned
++import android.text.StaticLayout
++import android.text.TextDirectionHeuristics
++import android.text.TextPaint
++import android.text.style.ForegroundColorSpan
++import android.util.TypedValue
++import androidx.compose.ui.graphics.toArgb
++import expo.modules.ui.SizeParams
++import expo.modules.ui.TextProps
++import expo.modules.ui.TextSpanRecord
++import expo.modules.ui.colorToComposeColorOrNull
++import java.util.Locale
++import kotlin.math.ceil
++import kotlin.math.roundToInt
++
++/** Glance cannot load an application typeface in the launcher process. Shape the
++ * Arabic in one run here, while the widget retains the original text for TalkBack. */
++internal fun wordArabicBitmap(context: Context, props: TextProps, bounds: SizeParams): Bitmap {
++  val resources = context.resources
++  val metrics = resources.displayMetrics
++  val width = (bounds.width * metrics.density).roundToInt().coerceAtLeast(1)
++  val height = (bounds.height * metrics.density).roundToInt().coerceAtLeast(1)
++  val pad = ceil(metrics.density * 3).toInt()
++  val measure = (width - 2 * pad).coerceAtLeast(1)
++  val font = resources.getIdentifier("amiri", "font", context.packageName)
++  val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
++    typeface = if (font != 0) resources.getFont(font) else Typeface.DEFAULT
++    textLocale = Locale.forLanguageTag("ar")
++    color = colorToComposeColorOrNull(props.color)?.toArgb() ?: android.graphics.Color.BLACK
++    textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, props.fontSize ?: 24f, metrics)
++  }
++
++  val text = SpannableStringBuilder()
++  fun append(span: TextSpanRecord) {
++    val start = text.length
++    span.children?.forEach(::append) ?: text.append(span.text)
++    colorToComposeColorOrNull(span.color)?.let {
++      text.setSpan(ForegroundColorSpan(it.toArgb()), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
++    }
++  }
++  props.spans?.forEach(::append) ?: text.append(props.text)
++
++  fun line() = StaticLayout.Builder.obtain(text, 0, text.length, paint, measure)
++    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
++    .setTextDirection(TextDirectionHeuristics.RTL)
++    .setIncludePad(true)
++    .setMaxLines(1)
++    .build()
++
++  val desiredWidth = Layout.getDesiredWidth(text, paint)
++  if (desiredWidth > measure) paint.textSize *= (measure - 1).coerceAtLeast(1) / desiredWidth
++  val ink = Rect()
++  val plain = text.toString()
++  paint.getTextBounds(plain, 0, plain.length, ink)
++  val availableHeight = (height - 2 * pad).coerceAtLeast(1)
++  if (ink.height() > availableHeight) {
++    paint.textSize *= availableHeight.toFloat() / ink.height()
++    paint.getTextBounds(plain, 0, plain.length, ink)
++  }
++  val layout = line()
++
++  return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
++    val canvas = Canvas(it)
++    val baseline = (height - ink.height()) / 2f - ink.top
++    canvas.translate(pad.toFloat(), baseline - layout.getLineBaseline(0))
++    layout.draw(canvas)
++  }
++}
+diff --git a/android/src/main/java/expo/modules/widgets/WordWidgetCalendar.kt b/android/src/main/java/expo/modules/widgets/WordWidgetCalendar.kt
+new file mode 100644
+index 0000000..feb6f07
+--- /dev/null
++++ b/android/src/main/java/expo/modules/widgets/WordWidgetCalendar.kt
+@@ -0,0 +1,21 @@
++package expo.modules.widgets
++
++import java.time.Instant
++import java.time.ZoneId
++
++/** Public rotation is indexed by civil date and does not require a running app. */
++internal object WordWidgetCalendar {
++  data class Day(val face: Map<String, Any?>, val midnight: Long)
++
++  fun day(rotation: Map<*, *>?, now: Long, zone: ZoneId = ZoneId.systemDefault()): Day? {
++    val start = (rotation?.get("firstUse") as? Number)?.toLong() ?: return null
++    val faces = rotation["faces"] as? List<*> ?: return null
++    if (faces.isEmpty()) return null
++    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
++    val first = Instant.ofEpochMilli(start).atZone(zone).toLocalDate()
++    val elapsed = (today.toEpochDay() - first.toEpochDay()).coerceAtLeast(0)
++    val face = faces[(elapsed % faces.size).toInt()] as? Map<*, *> ?: return null
++    val midnight = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
++    return Day(face.entries.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }.toMap(), midnight)
++  }
++}
+diff --git a/android/src/main/java/expo/modules/widgets/WordWidgetConfiguration.kt b/android/src/main/java/expo/modules/widgets/WordWidgetConfiguration.kt
+new file mode 100644
+index 0000000..a2d674e
+--- /dev/null
++++ b/android/src/main/java/expo/modules/widgets/WordWidgetConfiguration.kt
+@@ -0,0 +1,61 @@
++package expo.modules.widgets
++
++import android.content.BroadcastReceiver
++import android.content.ComponentCallbacks
++import android.content.Context
++import android.content.Intent
++import android.content.res.Configuration
++
++/** Launcher RemoteViews outlive an Activity. Recompose when the system changes
++ * the appearance or text scale while the widget process is alive. */
++internal object WordWidgetConfiguration {
++  private var observed = false
++  private var waitingForUnlock = false
++
++  @Synchronized
++  fun refreshOnUnlock(context: Context) {
++    if (waitingForUnlock) return
++    val app = context.applicationContext
++    val receiver = object : BroadcastReceiver() {
++      override fun onReceive(context: Context, intent: Intent) {
++        app.unregisterReceiver(this)
++        synchronized(WordWidgetConfiguration) { waitingForUnlock = false }
++        val pending = goAsync()
++        WidgetsUpdater.enqueueReload(app, "StudyStreak").invokeOnCompletion { pending?.finish() }
++      }
++    }
++    androidx.core.content.ContextCompat.registerReceiver(app, receiver,
++      android.content.IntentFilter(Intent.ACTION_USER_PRESENT), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
++    waitingForUnlock = true
++  }
++
++  @Synchronized
++  fun observe(context: Context) {
++    if (observed) return
++    observed = true
++    val application = context.applicationContext
++    var prior = Configuration(application.resources.configuration)
++    application.registerComponentCallbacks(object : ComponentCallbacks {
++      override fun onConfigurationChanged(current: Configuration) {
++        val mask = Configuration.UI_MODE_NIGHT_MASK
++        val changed = (current.uiMode and mask) != (prior.uiMode and mask) ||
++          current.fontScale != prior.fontScale || current.densityDpi != prior.densityDpi ||
++          current.locales != prior.locales
++        prior = Configuration(current)
++        if (changed) WidgetsUpdater.reloadAll(application)
++      }
++
++      override fun onLowMemory() = Unit
++    })
++  }
++}
++
++class WordWidgetClockReceiver : BroadcastReceiver() {
++  override fun onReceive(context: Context, intent: Intent) {
++    WordWidgetConfiguration.observe(context)
++    val pending = goAsync()
++    WidgetsUpdater.enqueueReload(context, WordWidgetReveal.NAME).invokeOnCompletion {
++      WidgetsUpdater.enqueueReload(context, "StudyStreak").invokeOnCompletion { pending?.finish() }
++    }
++  }
++}
+diff --git a/android/src/main/java/expo/modules/widgets/WordWidgetReveal.kt b/android/src/main/java/expo/modules/widgets/WordWidgetReveal.kt
+new file mode 100644
+index 0000000..365b5c7
+--- /dev/null
++++ b/android/src/main/java/expo/modules/widgets/WordWidgetReveal.kt
+@@ -0,0 +1,152 @@
++package expo.modules.widgets
++
++import android.app.AlarmManager
++import android.app.KeyguardManager
++import android.app.PendingIntent
++import android.appwidget.AppWidgetManager
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++import android.net.Uri
++import android.os.Build
++import java.security.MessageDigest
++
++/** The displayed frame, its tap identity and the first instant it must be re-evaluated. */
++internal class WordRevealFrame(
++  val face: Map<String, Any?>,
++  val identity: String?,
++  val boundary: Long,
++  val evaluatedAt: Long
++) {
++  companion object {
++    @JvmOverloads
++    fun select(stored: Map<String, Any?>, seed: Map<String, Any?>, generation: String,
++               locked: Boolean, now: Long, ownerEpoch: String,
++               public: WordWidgetCalendar.Day? = null): WordRevealFrame {
++      val frames = (stored["frames"] as? List<*>)?.filterIsInstance<Map<*, *>>().orEmpty()
++      fun time(frame: Map<*, *>) = (frame["at"] as? Number)?.toLong() ?: Long.MAX_VALUE
++      val active = frames.lastOrNull { time(it) <= now }?.get("face") as? Map<*, *>
++      val current = active?.entries?.mapNotNull { (key, value) ->
++        (key as? String)?.let { it to value }
++      }?.toMap() ?: stored.minus(listOf("frames", "publicRotation"))
++      val owner = current["generation"] as? String
++      val expires = (current["expires"] as? Number)?.toLong() ?: 0L
++      val needsPublic = owner == null || owner.isEmpty() || owner != generation || locked ||
++        (expires > 0 && now >= expires)
++      val face = when {
++        needsPublic && public != null -> public.face
++        needsPublic && owner != "" -> seed
++        else -> current
++      }
++      val dueAt = (face["dueAt"] as? Number)?.toLong() ?: 0L
++      val boundary = if (needsPublic && public != null) public.midnight else listOfNotNull(
++        frames.firstOrNull { time(it) > now }?.let(::time), expires.takeIf { it > now },
++        dueAt.takeIf { it > now }).minOrNull() ?: Long.MAX_VALUE
++      val canReveal = face["due"] == false && !(face["gloss"] as? String).isNullOrBlank() &&
++        (dueAt <= 0 || now < dueAt)
++      // PendingIntents and reveal preferences contain an opaque identity, never the answer.
++      val identity = if (!canReveal) null else {
++        val fields = listOf(ownerEpoch, generation, face["generation"], face["occurrenceKey"] ?: face["key"], face["arabic"], face["gloss"], dueAt)
++        val bytes = fields.joinToString("") { "${it.toString().length}:$it" }.toByteArray()
++        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
++      }
++      return WordRevealFrame(face, identity, boundary, now)
++    }
++  }
++}
++
++internal object WordWidgetReveal {
++  const val NAME = "WordInContext"
++  private const val DEADLINE = "word-widget.deadline"
++  private const val SHOW = "word-widget.show"
++  private const val HIDE = "word-widget.hide"
++
++  fun prefs(context: Context) = context.getSharedPreferences("word_widget", Context.MODE_PRIVATE)
++  private fun key(id: Int) = "wordReveal.$id"
++
++  fun current(context: Context): WordRevealFrame {
++    val seed = WidgetsLayoutRegistry.initialProps(context, NAME).orEmpty()
++    val stored = WidgetsLayoutRegistry.props(context, NAME) ?: seed
++    val now = System.currentTimeMillis()
++    val rotation = stored["publicRotation"] as? Map<*, *>
++    return WordRevealFrame.select(stored, seed,
++      prefs(context).getString("generation", "").orEmpty(),
++      context.getSystemService(KeyguardManager::class.java).isDeviceLocked, now,
++      prefs(context).getString("revealEpoch", "").orEmpty(), WordWidgetCalendar.day(rotation, now))
++  }
++
++  // Call with the same preferences monitor as setOwner and the final launcher write.
++  fun read(context: Context, id: Int, frame: WordRevealFrame): Boolean {
++    val prefs = prefs(context)
++    val saved = prefs.getString(key(id), null) ?: return false
++    val until = saved.substringAfter(':', "").toLongOrNull()
++    if (until != null && frame.evaluatedAt < until && saved.substringBefore(':') == frame.identity) return true
++    check(prefs.edit().remove(key(id)).commit())
++    return false
++  }
++
++  fun isStillRevealed(context: Context, id: Int, identity: String): Boolean =
++    current(context).let { it.identity == identity && read(context, id, it) }
++
++  fun interact(context: Context, id: Int, intent: Intent, frame: WordRevealFrame) {
++    if (frame.identity == null || intent.data?.lastPathSegment != frame.identity) return
++    val edit = prefs(context).edit()
++    when (intent.action) {
++      SHOW -> edit.putString(key(id), "${frame.identity}:${frame.boundary}")
++      HIDE -> edit.remove(key(id))
++      else -> return
++    }
++    check(edit.commit())
++  }
++
++  private fun intent(context: Context, id: Int, action: String, identity: String) =
++    Intent(context, WordWidgetActionReceiver::class.java).setAction(action)
++      .setData(Uri.Builder().scheme("word-widget").authority("instance")
++        .appendPath(id.toString()).appendPath(identity).build())
++      .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
++
++  fun tap(context: Context, id: Int, frame: WordRevealFrame, revealed: Boolean) =
++    frame.identity?.let { intent(context, id, if (revealed) HIDE else SHOW, it) }
++
++  private fun alarm(context: Context, id: Int, flags: Int, streak: Boolean) = PendingIntent.getBroadcast(
++    context, id, intent(context, id, if (streak) "streak.deadline" else DEADLINE, "refresh"), PendingIntent.FLAG_IMMUTABLE or flags)
++
++  /** A launcher retains its RemoteViews after process death. Arrange a native redraw
++   * before publishing the answer, even if the app never opens again. */
++  fun schedule(context: Context, id: Int, at: Long, streak: Boolean = false) {
++    val alarms = context.getSystemService(AlarmManager::class.java)
++    if (at == Long.MAX_VALUE) {
++      alarm(context, id, PendingIntent.FLAG_NO_CREATE, false)?.let(alarms::cancel)
++      alarm(context, id, PendingIntent.FLAG_NO_CREATE, true)?.let(alarms::cancel)
++      return
++    }
++    val request = requireNotNull(alarm(context, id, PendingIntent.FLAG_UPDATE_CURRENT, streak))
++    if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
++      try {
++        alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, request)
++        return
++      } catch (_: SecurityException) { /* Exact-alarm access changed during scheduling. */ }
++    }
++    alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, request)
++  }
++
++  fun forget(context: Context, id: Int) = synchronized(prefs(context)) {
++    check(prefs(context).edit().remove(key(id)).commit())
++    schedule(context, id, Long.MAX_VALUE)
++  }
++}
++
++/** Explicit, non-exported Glance action target. No Activity or JS app session is started. */
++class WordWidgetActionReceiver : BroadcastReceiver() {
++  override fun onReceive(context: Context, intent: Intent) {
++    val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
++    if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
++    val pending = goAsync()
++    if (intent.action == "streak.deadline") {
++      WidgetsUpdater.enqueueReload(context, "StudyStreak").invokeOnCompletion { pending.finish() }
++      return
++    }
++    WidgetsUpdater.updateInstance(context.applicationContext, id, intent)
++      .invokeOnCompletion { pending.finish() }
++  }
++}
+diff --git a/android/src/main/res/values/word_widget_actions.xml b/android/src/main/res/values/word_widget_actions.xml
+new file mode 100644
+index 0000000..b21f6b0
+--- /dev/null
++++ b/android/src/main/res/values/word_widget_actions.xml
+@@ -0,0 +1,4 @@
++<resources>
++  <string name="word_widget_reveal_meaning">Reveal meaning</string>
++  <string name="word_widget_hide_meaning">Hide meaning</string>
++</resources>
+diff --git a/ios/Widgets/AppIntent.swift b/ios/Widgets/AppIntent.swift
+index 1730fff..9f1de03 100644
+--- a/ios/Widgets/AppIntent.swift
++++ b/ios/Widgets/AppIntent.swift
+@@ -55,12 +55,23 @@ struct WidgetUserInteraction: AppIntent {
+     guard let layout = WidgetsLayoutRegistry.layout(for: source) else {
+       return .result()
+     }
+-    let timeline = WidgetsStorage.getArray(forKey: "__expo_widgets_\(source)_timeline")
+-
+-    guard let timeline,
+-          let entryIndex,
+-          timeline.indices.contains(entryIndex),
+-          let entry = timeline[entryIndex] as? [String: Any],
++    let storageKey = "__expo_widgets_\(source)_timeline"
++    let stored = WidgetsStorage.getArray(forKey: storageKey)
++    let timeline: [Any]
++    let index: Int
++    if let stored, let entryIndex {
++      timeline = stored
++      index = entryIndex
++    } else if stored == nil, source == "WordInContext" || source == "OpenText",
++              let seed = WidgetsLayoutRegistry.initialProps(for: source) {
++      // A placed widget can display its binary seed before the host app has written anything.
++      timeline = [["timestamp": Int(Date().timeIntervalSince1970 * 1000), "props": seed]]
++      index = 0
++    } else {
++      return .result()
++    }
++    guard timeline.indices.contains(index),
++          let entry = timeline[index] as? [String: Any],
+           let props = entry["props"] as? [String: Any],
+           let environmentData = environmentString?.data(using: .utf8),
+           var environment = try? JSONSerialization.jsonObject(with: environmentData) as? [String: Any] else {
+@@ -85,7 +96,13 @@ struct WidgetUserInteraction: AppIntent {
+       guard var newTimeline = timeline as? [[String: Any]] else {
+         return .result()
+       }
+-      newTimeline[entryIndex] = newEntry
++      // A queued tap must not replace a newer account or schedule published while it evaluated.
++      let current = WidgetsStorage.getArray(forKey: storageKey)
++      guard (stored == nil && current == nil) ||
++              (stored != nil && current != nil && (stored as NSArray?)?.isEqual(current) == true) else {
++        return .result()
++      }
++      newTimeline[index] = newEntry
+       WidgetsStorage.set(newTimeline, forKey: "__expo_widgets_\(source)_timeline")
+     }
+ 
+diff --git a/ios/Widgets/EntryView.swift b/ios/Widgets/EntryView.swift
+index 638ee48..7744709 100644
+--- a/ios/Widgets/EntryView.swift
++++ b/ios/Widgets/EntryView.swift
+@@ -1,3 +1,4 @@
++import CoreText
+ import SwiftUI
+ import ExpoModulesCore
+ import WidgetKit
+@@ -10,8 +11,30 @@ public struct WidgetsEntryView: View {
+     self.entry = entry
+   }
+ 
++  private static let loadArabicFont: Void = {
++    if let url = Bundle.main.url(forResource: "Amiri", withExtension: "ttf") {
++      CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
++    }
++  }()
++
++  private var safeProps: [String: Any]? {
++    guard entry.name == "WordInContext" || entry.name == "StudyStreak" else { return entry.props }
++    guard let generation = entry.props?["generation"] as? String else {
++      return WidgetsLayoutRegistry.initialProps(for: entry.name)
++    }
++    if generation.isEmpty { return entry.props }
++    let file = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.openarabic")?
++      .appendingPathComponent("word-widget-generation")
++    if let file, (try? String(contentsOf: file, encoding: .utf8)) == generation,
++       !environment.redactionReasons.contains(.privacy) { return entry.props }
++    return WidgetsLayoutRegistry.initialProps(for: entry.name)
++  }
++
+   private var widgetEnvironment: [String: Any] {
+     var env: [String: Any] = getWidgetEnvironment(environment: environment)
++    _ = Self.loadArabicFont
++    env["wordDesign"] = WidgetsLayoutRegistry.initialProps(for: entry.name)?["design"]
++    env["accessibilityText"] = environment.dynamicTypeSize.isAccessibilitySize
+     env["timestamp"] = Int(entry.date.timeIntervalSince1970 * 1000)
+     return env
+   }
+@@ -26,7 +49,7 @@ public struct WidgetsEntryView: View {
+ 
+   public var body: some View {
+     if let layout = WidgetsLayoutRegistry.layout(for: entry.name) {
+-      let node = evaluateLayout(layout: layout, props: entry.props, environment: widgetEnvironment)
++      let node = evaluateLayout(layout: layout, props: safeProps, environment: widgetEnvironment)
+       WidgetsDynamicView(name: entry.name, kind: .widget, node: node, entryIndex: entry.entryIndex, environmentString: widgetEnvironmentString)
+     } else {
+       // No layout is stored until the app has run once after install or
+diff --git a/ios/Widgets/TimelineProvider.swift b/ios/Widgets/TimelineProvider.swift
+index f339d98..1f34bfa 100644
+--- a/ios/Widgets/TimelineProvider.swift
++++ b/ios/Widgets/TimelineProvider.swift
+@@ -15,6 +15,16 @@ public struct WidgetsTimelineProvider: TimelineProvider {
+       return
+     }
+ 
++    if context.isPreview && name == "StudyStreak" {
++      var props = WidgetsLayoutRegistry.initialProps(for: name)
++      props?["preview"] = true
++      completion(WidgetsTimelineEntry(date: Date(), name: name, props: props, entryIndex: nil))
++      return
++    }
++    if context.isPreview && (name == "WordInContext" || name == "OpenText") {
++      completion(placeholder(in: context))
++      return
++    }
+     let entries = parseTimeline(identifier: groupIdentifier, name: name, family: context.family)
+     completion(entries.first ?? WidgetsTimelineEntry(date: Date(), name: name, props: WidgetsLayoutRegistry.initialProps(for: name), entryIndex: nil))
+   }
+diff --git a/ios/Widgets/WidgetsLayoutRegistry.swift b/ios/Widgets/WidgetsLayoutRegistry.swift
+index f499bdc..462d936 100644
+--- a/ios/Widgets/WidgetsLayoutRegistry.swift
++++ b/ios/Widgets/WidgetsLayoutRegistry.swift
+@@ -7,6 +7,8 @@ private struct EmbeddedWidget {
+ 
+ public enum WidgetsLayoutRegistry {
+   public static func layout(for name: String) -> String? {
++    if name == "WordInContext" || name == "OpenText" || name == "StudyStreak",
++       let embedded = embeddedWidgets[name]?.layout { return embedded }
+     if let layout = WidgetsStorage.getString(forKey: "__expo_widgets_\(name)_layout"),
+        !layout.isEmpty {
+       return layout
+@@ -19,6 +21,8 @@ public enum WidgetsLayoutRegistry {
+   }
+ 
+   public static func initialProps(for name: String) -> [String: Any]? {
++    if name == "WordInContext" || name == "OpenText" || name == "StudyStreak",
++       let embedded = embeddedWidgets[name]?.initialProps { return embedded }
+     if let props = WidgetsStorage.getDictionary(forKey: "__expo_widgets_\(name)_initial_props") {
+       return props
+     }

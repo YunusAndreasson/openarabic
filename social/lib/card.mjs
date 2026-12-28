@@ -2,9 +2,9 @@
 //
 // A minimal, centered vocabulary card — big vocalized Arabic word, a Latin
 // transliteration, the English meaning, and the OpenArabic wordmark — on the
-// app's dark forest background with the current sage brand accent. Mirrors the
-// reference card layout (publish/generate_arabic_word_images.py) re-skinned to
-// the live brand and with a transliteration line added.
+// black ground of the app's Dark theme. Mirrors the reference card layout
+// (publish/generate_arabic_word_images.py) re-skinned to the live brand and with a
+// transliteration line added.
 //
 // Stack (ported from ../zuhd.news/scripts/lib/ig-image.js): hand-built SVG
 // string → @resvg/resvg-js. Instagram's publish API rejects PNG, so we take
@@ -36,14 +36,16 @@ const ARABIC_FAMILY = 'DigitalKhatt New Madina' // Madina.otf — the brand Arab
 const ARABIC_FALLBACK = 'Amiri' // if Madina renders poorly, swap ARABIC_FAMILY → ARABIC_FALLBACK
 const LATIN_FAMILY = 'Inter'
 
-// --- brand palette (current OpenArabic dark theme) ---
+// --- brand palette (the app's Dark theme, constants/colors.ts) ---
+// Black and white, ranked by lightness alone: the word is the brightest thing on
+// the card, its meaning is next, and the rest steps back.
 const COLORS = {
-  bg: '#040D07', // sage.darkest — the app's dark background / icon bg
-  sage: '#7dae8d', // brightened brand sage, legible on the dark bg (Arabic word)
-  translit: '#8a9990', // muted sage-gray — transliteration
-  meaning: '#e8f1ec', // soft white — English meaning
-  kicker: '#6f827a', // dim sage-gray — "WORD OF THE DAY" label
-  wordmark: '#b9c8c0', // soft sage — wordmark text
+  bg: '#0a0909', // night.page — the app's dark background
+  arabic: '#f1f0ed', // night.white — the word
+  translit: '#9f9e9c', // night.icon — transliteration, 7.4:1
+  meaning: '#dcdad8', // subtitle ink — English meaning
+  kicker: '#7b7a78', // night.disabled — "WORD OF THE DAY" label, 4.6:1
+  wordmark: '#f1f0ed', // the ring's own white
 }
 
 // Canonical output sizes.
@@ -78,7 +80,7 @@ const arabicFontSize = (arabic) => {
   return 130
 }
 
-// The OpenArabic wordmark: sage ring (the real logo PNG) + "OpenArabic",
+// The OpenArabic wordmark: the white ring (the real logo PNG) + "OpenArabic",
 // centered as a group. Widths are approximated from Inter's average advance —
 // good enough for a footer lockup.
 let _logoDataUri = null
@@ -128,7 +130,7 @@ export const buildCardSvg = (entry, size = SQUARE) => {
 
   <text x="${cx}" y="${(H * L.kickerY).toFixed(0)}" text-anchor="middle" font-family="${LATIN_FAMILY}" font-size="${L.kicker}" font-weight="600" fill="${COLORS.kicker}" letter-spacing="6">${escXml(kicker)}</text>
 
-  <text x="${cx}" y="${(H * L.arabicY).toFixed(0)}" text-anchor="middle" direction="rtl" font-family="${ARABIC_FAMILY}, ${ARABIC_FALLBACK}" font-size="${arSize}" fill="${COLORS.sage}">${escXml(arabic)}</text>
+  <text x="${cx}" y="${(H * L.arabicY).toFixed(0)}" text-anchor="middle" direction="rtl" font-family="${ARABIC_FAMILY}, ${ARABIC_FALLBACK}" font-size="${arSize}" fill="${COLORS.arabic}">${escXml(arabic)}</text>
 
   <text x="${cx}" y="${(H * L.translitY).toFixed(0)}" text-anchor="middle" font-family="${LATIN_FAMILY}" font-size="${L.translit}" font-weight="400" font-style="italic" fill="${COLORS.translit}">${escXml(translit)}</text>
 

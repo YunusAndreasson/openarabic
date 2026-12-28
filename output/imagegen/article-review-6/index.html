@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Open Arabic · Cover studies VI</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 0 4vw 50px;
+      max-width: 1600px;
+      background: #141514;
+      color: #f5eee1;
+      font: 15px/1.5 system-ui;
+      --gold: #e5bc83;
+      --rule: #41413b;
+    }
+    header,
+    nav,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    header b {
+      font: 23px Georgia;
+    }
+    small,
+    em {
+      font: 600 11px/1.4 system-ui;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .push {
+      margin-left: auto;
+    }
+    button,
+    textarea {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 8px 13px;
+    }
+    button {
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: var(--gold);
+    }
+    button[aria-pressed='true'],
+    .gold {
+      color: #191812;
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+    h1,
+    h2 {
+      font: normal clamp(32px, 4.4vw, 70px)/1.07 Georgia;
+      letter-spacing: -0.03em;
+      margin: 10px 0;
+    }
+    h2 {
+      font-size: clamp(26px, 3vw, 46px);
+    }
+    p {
+      max-width: 72ch;
+      color: #c6c5bd;
+      margin: 8px 0 16px;
+    }
+    .intro {
+      margin: 4vh 0 3vh;
+    }
+    .grid,
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px 18px;
+    }
+    .pair {
+      grid-template-columns: 1fr 1fr;
+    }
+    .tile,
+    .picture {
+      width: 100%;
+      display: block;
+      padding: 0;
+      border: none;
+      text-align: left;
+    }
+    .tile:hover img,
+    .picture:hover img {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1.618;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+    .tile span {
+      display: block;
+      font: 22px Georgia;
+      margin: 9px 0 3px;
+    }
+    .tile div {
+      color: #bdb9b2;
+    }
+    .tile em {
+      float: right;
+      margin-top: 12px;
+    }
+    .picture {
+      cursor: zoom-in;
+    }
+    .picture small {
+      display: block;
+      margin-bottom: 8px;
+    }
+    .pair + section {
+      padding: 16px 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    nav {
+      margin: 20px 0;
+    }
+    .row {
+      margin-bottom: 10px;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      resize: vertical;
+      font-size: 16px;
+    }
+    footer {
+      color: #b6b4ac;
+      font-size: 13px;
+      border-top: 1px solid var(--rule);
+      border-bottom: 0;
+      margin-top: 24px;
+    }
+    dialog {
+      border: none;
+      background: #101110;
+      color: inherit;
+      max-width: 99vw;
+      padding: 10px;
+    }
+    dialog::backdrop {
+      background: #000e;
+    }
+    dialog img {
+      object-fit: contain;
+      aspect-ratio: auto;
+      max-height: 82vh;
+      width: auto;
+      max-width: 94vw;
+      cursor: zoom-in;
+    }
+    dialog img.full {
+      max-height: none;
+      max-width: none;
+      cursor: zoom-out;
+    }
+    dialog nav {
+      position: sticky;
+      top: 0;
+      left: 0;
+      background: #101110;
+      margin: 0;
+      padding: 4px;
+    }
+    a {
+      color: var(--gold);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .pair + section {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+    }
+    @media (max-width: 650px) {
+      body {
+        font-size: 14px;
+      }
+      header b {
+        font-size: 20px;
+      }
+      header small {
+        display: none;
+      }
+      .grid,
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      .pair {
+        gap: 12px;
+      }
+      button {
+        font-size: 13px;
+        padding: 7px 9px;
+      }
+      header,
+      nav {
+        gap: 6px;
+      }
+      header {
+        padding: 12px 0;
+      }
+      nav {
+        margin: 12px 0;
+      }
+      .picture small {
+        margin-bottom: 4px;
+      }
+      .pair + section {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 14px;
+      }
+      .tile span {
+        font-size: 20px;
+      }
+      .row {
+        gap: 6px;
+      }
+    }
+
+    @media (min-width: 1150px) {
+      .grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+    .group {
+      margin: 28px 0 15px;
+      border-top: 1px solid var(--rule);
+      padding-top: 17px;
+      font-size: 30px;
+    }
+    select {
+      max-width: 100%;
+      background: #242423;
+      color: inherit;
+      padding: 9px;
+      border-radius: 6px;
+      border: 1px solid var(--rule);
+      font: inherit;
+    }
+    .tile div {
+      font-size: 13px;
+    }
+    .tile em {
+      letter-spacing: 0.5px;
+    }
+  </style>
+  <header>
+    <b>Open Arabic</b><small>Cover studies &nbsp; / &nbsp; VI</small
+    ><span class="push" id="count"></span><button id="save">Export picks</button>
+  </header>
+  <main></main>
+  <footer>
+    Private review only · AI-generated interpretations · No changes to live articles<span
+      class="push"
+      id="status"
+      >Choices stay in this browser</span
+    >
+  </footer>
+  <dialog>
+    <nav>
+      <button id="close">Close ×</button><button id="swap">Switch image</button
+      ><a class="push" download>Save image</a>
+    </nav>
+    <img alt="Full cover" />
+  </dialog>
+  <script>
+    const data = [
+      {
+        group: 'Finding a way',
+        id: 507,
+        name: 'The yellow line',
+        note: 'An older man leads a boy through the tangle of ramps. Follow the painted line to the small prayer hall beneath the railway.',
+        title: "Finding the Prophet's Way",
+        summary:
+          'God sent the Prophet ﷺ to uproot satanic misguidance, restore the prophetic way, and shield believers.',
+        also: [385, 572],
+      },
+      {
+        group: 'Finding a way',
+        id: 370,
+        name: 'The last few meters',
+        note: 'The man has set out to find better company. A stranger reaches out, and a reflection carries the warmth of the shelter almost to his feet.',
+        title: 'Righteous Company',
+        summary:
+          "A man who murdered a hundred people is granted God's mercy after sincere repentance, as divine measure proves his intent to reach a righteous community.",
+        also: [441, 577],
+      },
+      {
+        group: 'Finding a way',
+        id: 565,
+        name: 'Four views',
+        note: 'Four mirrors give one watchman a view down every passage. The article turns that vigilance inward.',
+        title: 'The Four Inner Guards',
+        summary:
+          "Since Adam's expulsion, humanity has been vulnerable—but God entrusted four inner faculties to guard us, and His names shield believers from Satan.",
+        also: [],
+      },
+      {
+        group: 'Finding a way',
+        id: 547,
+        name: 'Eyes off the water',
+        note: 'A little light in the wheelhouse holds the helmsman’s attention. The ship ahead has already filled his window.',
+        title: "Ignoring God's Guidance",
+        summary:
+          "Abandoning the revelation's methodology and misapplying sacred texts leads to spiritual blindness, false innovations, and ruin on the Day of Judgment.",
+        also: [],
+      },
+      {
+        group: 'Finding a way',
+        id: 371,
+        name: 'Among thousands',
+        note: 'The overhead view gives a sense of the multitude in the narration. The opening in the crowd brings us back to a family of three.',
+        title: 'Those Who Enter Without Account',
+        summary:
+          'The Prophet ﷺ describes 70,000 who will enter Paradise without judgment—people who shunned charms and omens, relying solely on God.',
+        also: [],
+      },
+      {
+        group: 'Family resemblances',
+        id: 523,
+        name: 'Behind the net',
+        note: 'A blue mosquito net makes a thin shelter around the father reciting and the child already asleep.',
+        title: 'The Verse of the Throne',
+        summary:
+          'The Prophet ﷺ taught that reciting the Verse of the Throne before sleep secures divine protection from Satan through the night.',
+        also: [511],
+      },
+      {
+        group: 'Family resemblances',
+        id: 512,
+        name: 'Into the wind',
+        note: 'The daughter has taken over a gesture her mother may have made for her a thousand times.',
+        title: 'Mothers and the Companions',
+        summary:
+          "Narrations recount companions' exemplary care for their mothers, and Hafsa's grief soothed by reciting Quranic verses.",
+        also: [504],
+      },
+      {
+        group: 'Family resemblances',
+        id: 539,
+        name: 'The family smile',
+        note: 'The question of resemblance comes down to a small gap in two sets of teeth.',
+        title: 'What Was Created First',
+        summary:
+          "A companion asks the Prophet ﷺ about the first sign of the Hour, the first food of Paradise, and how a child's resemblance is determined.",
+        also: [],
+      },
+      {
+        group: 'Family resemblances',
+        id: 372,
+        name: 'After the prayer',
+        note: 'The father goes straight from worship to catching his son. The article makes room for both halves of the afternoon.',
+        title: 'Devotion and Daily Life',
+        summary:
+          'A companion feared hypocrisy because his devotion wavered. The Prophet ﷺ reassured him: life alternates between worship and worldly affairs.',
+        also: [],
+      },
+      {
+        group: 'Family resemblances',
+        id: 430,
+        name: 'The barber’s mirror',
+        note: 'A barbershop gives familiar sayings a place to travel between generations. Watch the customer listening in the mirror.',
+        title: 'When Scripture Answers Proverbs',
+        summary:
+          'The passage pairs common proverbs with Quranic citations that either correct, affirm, or refine those sayings, demonstrating how scripture addresses everyday wisdom.',
+        also: [367, 404],
+      },
+      {
+        group: 'The living word',
+        id: 559,
+        name: 'A city of books',
+        note: 'A modern reader echoes the medieval scholar. From above, the stacks around the desk look like another city.',
+        title: 'A Life of Reading and Writing',
+        summary:
+          'A medieval Islamic scholar recounts intense reading, disciplined time management, and prolific writing, arguing that written works preserve and extend scholarly benefit.',
+        also: [],
+      },
+      {
+        group: 'The living word',
+        id: 351,
+        name: 'Across the glass',
+        note: 'The listener and the reciter occupy different rooms. A reflection brings them together.',
+        title: 'Teaching the Quran to Non-Muslims',
+        summary:
+          'While non-Muslims may listen to the Quran, they may not touch it. Teaching them the Quran is only permitted if their conversion is likely.',
+        also: [],
+      },
+      {
+        group: 'The living word',
+        id: 352,
+        name: 'Above the water',
+        note: 'The binding held overhead is the one thing the man wants to get through the flood intact.',
+        title: 'Honoring the Quran',
+        summary:
+          'Every Muslim bears a duty to revere, protect, and preserve the Divine Scripture. By consensus, denying, altering, or disrespecting any part of it constitutes disbelief.',
+        also: [571],
+      },
+      {
+        group: 'The living word',
+        id: 349,
+        name: 'Between the shelves',
+        note: 'The student watches the teacher as closely as he watches the page.',
+        title: 'How Scholars Read Scripture',
+        summary:
+          'Scholars may interpret the Quran if they master its tools, but personal opinion without evidence is invalid. Transmission-dependent matters require authoritative reports.',
+        also: [573],
+      },
+      {
+        group: 'The living word',
+        id: 404,
+        name: 'A recorded voice',
+        note: 'The light traces the sound of a human recitation, making a single breath visible.',
+        title: "God's Eternal Word",
+        summary:
+          'The Quran is the literal, uncreated speech of God, revealed to His messenger, not of human origin—a core tenet of divine revelation.',
+        also: [367, 430],
+      },
+      {
+        group: 'What the hands do',
+        id: 398,
+        name: 'A place in line',
+        note: 'The mosque is just behind the serving hatch. The volunteer is offering the next bowl to you.',
+        title: 'Prayer and Charity',
+        summary:
+          'The passage explains that true salvation depends on establishing prayer and feeding the needy, and that neglecting these two fundamentals marks one among the doomed as warned by the Quran.',
+        also: [],
+      },
+      {
+        group: 'What the hands do',
+        id: 315,
+        name: 'Without knocking',
+        note: 'A bag of groceries waits by the door. By the time it opens the giver will be gone.',
+        title: 'Deeds for God Alone',
+        summary:
+          'Good deeds must be sincere and align with Sharia. A hadith warns against acting for show, contrasting those who seek praise with those who act sincerely for God.',
+        also: [],
+      },
+      {
+        group: 'What the hands do',
+        id: 299,
+        name: 'The first batch',
+        note: 'A sheet of dough catches the light as the cook begins his day. The article finds worship in a familiar routine.',
+        title: 'Turning Daily Words into Worship',
+        summary:
+          'Learn how making your dhikr into full, meaningful phrases transforms daily actions into sincere worship that brings blessing, guidance, and humility.',
+        also: [562],
+      },
+      {
+        group: 'What the hands do',
+        id: 356,
+        name: 'Making a way',
+        note: 'From above, the crossing guard’s arm is the only thing between five children and the traffic. Protecting life is one of the five objectives.',
+        title: 'Five Objectives of Islamic Law',
+        summary:
+          'Islamic law aims to protect religion, life, intellect, lineage, and property. It evaluates actions by their outcomes, prioritizing greater benefit and preventing greater harm, while integrating text, reason, and reality.',
+        also: [397],
+      },
+      {
+        group: 'What the hands do',
+        id: 436,
+        name: 'One last check',
+        note: 'Trust and precaution meet in a harness check at an open helicopter door.',
+        title: 'Trust in God',
+        summary:
+          "True reliance on God means trusting Him inwardly while still using the permissible means He provides to preserve one's life and avoid self-harm.",
+        also: [],
+      },
+      {
+        group: 'Sky and earth',
+        id: 385,
+        name: 'Sky underfoot',
+        note: 'The two witnesses in the article meet in one shallow puddle.',
+        title: "Witnesses to God's Word",
+        summary:
+          "God's oaths by the sky and earth signify His lordship and affirm the Quran as a decisive word that distinguishes truth from falsehood.",
+        also: [507, 572],
+      },
+      {
+        group: 'Sky and earth',
+        id: 395,
+        name: 'First drops',
+        note: 'The open palm and the balcony garden are both receiving the same rain.',
+        title: 'Oaths That Seal the Truth',
+        summary:
+          'Human helplessness on Judgment Day is sealed by divine oaths: rain-giving skies and fertile earth bear witness that the Quran is decisive truth.',
+        also: [],
+      },
+      {
+        group: 'Sky and earth',
+        id: 392,
+        name: 'A small light',
+        note: 'A passing train lights the whole neighborhood. A firefly holds the boy’s attention.',
+        title: 'Proofs of Scripture',
+        summary:
+          'Reflecting on creation confirms the truth of the Divine Scripture, God’s oneness, the validity of His attributes, and the authenticity of prophethood.',
+        also: [304],
+      },
+      {
+        group: 'Sky and earth',
+        id: 405,
+        name: 'Through the lens',
+        note: 'A small reflection brings a distant moon close enough to study.',
+        title: 'Proof in All Creation',
+        summary:
+          "The Qur'an's oath encompassing all creation, seen and unseen, serves as proof that its message is the divine truth from God.",
+        also: [],
+      },
+      {
+        group: 'Sky and earth',
+        id: 461,
+        name: 'Above the clouds',
+        note: 'The traveler’s bag and the terminal floor are ordinary. The city has almost disappeared below them.',
+        title: "Signs of God's Transcendence",
+        summary:
+          "The text affirms God's transcendence, decree, and signs in creation, warns against likening God to creation or negation, and urges adherence to the predecessors' path.",
+        also: [],
+      },
+      {
+        group: 'Who is watching',
+        id: 303,
+        name: 'A fraction of a gram',
+        note: 'The shopkeeper looks for the smallest movement of the balance. The article asks what our actions weigh.',
+        title: 'When Hidden Deeds Are Shown',
+        summary:
+          'A vivid reminder that on the Day of Judgment a true scale will reveal the real weight of deeds, rewarding sincerity and exposing hollow acts.',
+        also: [],
+      },
+      {
+        group: 'Who is watching',
+        id: 439,
+        name: 'Dead weight',
+        note: 'The text compares the effort of performing devotion for praise to carrying a load of worthless stones.',
+        title: 'Empty Fasting, Empty Prayer',
+        summary:
+          'The Prophet ﷺ warns that fasting and prayer done for show earn no divine reward—only fleeting human praise, like carrying worthless stones.',
+        also: [],
+      },
+      {
+        group: 'Who is watching',
+        id: 440,
+        name: 'On air',
+        note: 'A face on a monitor is clearer than the person onstage. The camera gives the temptation of an audience a physical presence.',
+        title: 'The Hidden Idolatry',
+        summary:
+          'Showing off in worship is a form of lesser idolatry—such deeds belong to the people they were meant to impress and are disowned by God.',
+        also: [],
+      },
+      {
+        group: 'Who is watching',
+        id: 409,
+        name: 'After everyone leaves',
+        note: 'The doors are still open. One person stays in place as the last of the crowd moves on.',
+        title: 'Sincere Worship',
+        summary:
+          'Some attend religious gatherings only to be seen, obsessed with quantity over piety—yet worship demands sincerity rooted in authentic tradition.',
+        also: [],
+      },
+      {
+        group: 'Who is watching',
+        id: 410,
+        name: 'The prize',
+        note: 'The polished cup gives the winner a perfect place to look at himself.',
+        title: 'When Recitation Breeds Pride',
+        summary:
+          "Obsessive focus on perfecting recitation can distract from the Quran's meaning, breeding pride where there should be humility and devotion.",
+        also: [],
+      },
+      {
+        group: 'A pause in the day',
+        id: 309,
+        name: 'Between shifts',
+        note: 'A row of prayer garments interrupts the hard lines of the factory beyond the glass.',
+        title: 'Required Remembrance',
+        summary:
+          'Imams Malik and Ahmad lay out which praises and remembrances in prayer are obligatory—and the spiritual cost of omitting them.',
+        also: [],
+      },
+      {
+        group: 'A pause in the day',
+        id: 311,
+        name: 'At the microphone',
+        note: 'The congregation fills the background. The photograph brings us close enough to follow the words of the opening chapter on the imam’s lips.',
+        title: 'Praise and Petition in Prayer',
+        summary:
+          'Every word of Al‑Fātiḥah is shared between God and His servant—and Imams Malik and Ahmad determined which phrases in prayer are obligatory.',
+        also: [],
+      },
+      {
+        group: 'A pause in the day',
+        id: 312,
+        name: 'Before boarding',
+        note: 'A traveler makes room for supplication beside his suitcase, in the shadow of a jet engine.',
+        title: 'Praise and Supplication in Prayer',
+        summary:
+          "The Prophet's ﷺ balanced practice and the rulings of Imams Malik and Ahmad reveal which praises and invocations in prayer are required.",
+        also: [],
+      },
+      {
+        group: 'A pause in the day',
+        id: 555,
+        name: 'The turbine hall',
+        note: 'An orange uniform stands out against the machinery. The worker has left his boots and helmet at the edge of the mat.',
+        title: 'What Worship Really Means',
+        summary:
+          'True servitude under monotheism means worshiping God alone with obedience, trust, love, and fear, not merely acknowledging His lordship while practicing idolatry.',
+        also: [],
+      },
+      {
+        group: 'A pause in the day',
+        id: 556,
+        name: 'From the train',
+        note: 'The window gives a passenger a momentary glimpse of the stillness inside the mosque.',
+        title: 'Faith and Worship',
+        summary:
+          "Gabriel's encounter with the Prophet ﷺ defines Islam, faith, and spiritual excellence—revealing worship as humility, devotion, and exclusive obedience to God.",
+        also: [],
+      },
+      {
+        group: 'Room for mercy',
+        id: 347,
+        name: 'A city in the mist',
+        note: 'The apartment blocks curve around a single figure. Beyond her hands the city seems to open without end.',
+        title: "The Vastness of God's Mercy",
+        summary:
+          "God's forgiveness is vast: sincerely asking for it, even after immense sins, brings pardon, so long as one does not worship others beside Him.",
+        also: [],
+      },
+      {
+        group: 'Room for mercy',
+        id: 353,
+        name: 'Water returns',
+        note: 'The article asks what happens to dry ablution when water becomes available again. This is the moment the tap comes to life.',
+        title: 'When Earth Replaces Water',
+        summary:
+          'When does dry ablution (tayammum) become invalid? Rulings address what happens when water becomes available and its scope for obligatory and voluntary prayers.',
+        also: [442],
+      },
+      {
+        group: 'Room for mercy',
+        id: 337,
+        name: 'Morning rounds',
+        note: 'The loop of tubing frames a patient looking past the equipment toward daybreak.',
+        title: "Accepting God's Decree",
+        summary:
+          'A true servant of God expresses devotion through obedience to commands, avoidance of prohibitions, and patient acceptance of trials, all grounded in love for Him.',
+        also: [],
+      },
+      {
+        group: 'Room for mercy',
+        id: 412,
+        name: 'Red earth',
+        note: 'A cemetery worker washes the soil from his hands. The hillside behind him puts the day’s work in perspective.',
+        title: 'A Path to Mercy',
+        summary:
+          "Reflecting on humanity's humble, decaying origins and the coming judgment erases arrogance, fostering humility before God, fear of His punishment, and hope for His mercy.",
+        also: [],
+      },
+      {
+        group: 'Room for mercy',
+        id: 422,
+        name: 'The next step',
+        note: 'The rails lead straight to the effort on his face. A therapist stands far enough back to let him try.',
+        title: "Facing God's Tests",
+        summary:
+          'Believers are tasked with duties to God, self, and others, embracing this divine trial with patience and seeking guidance for ultimate success and happiness.',
+        also: [],
+      },
+      {
+        group: 'A life in the balance',
+        id: 384,
+        name: 'First glimpse',
+        note: 'Two people lean toward an ultrasound screen. The reflection places a parent and child in the same frame.',
+        title: 'Creation Points to Resurrection',
+        summary:
+          "The Quran argues that God's power to create humans from a fluid proves His ability to resurrect them, revealing their innermost secrets on Judgment Day.",
+        also: [],
+      },
+      {
+        group: 'A life in the balance',
+        id: 443,
+        name: 'One life',
+        note: 'The article gives a single life the weight of all humanity. The surgical team gathers around the one person we cannot see.',
+        title: 'The Gravity of Murder',
+        summary:
+          'The Quran condemns murder as a major sin, promising Hell for the killer and equating the taking of one innocent life to killing all of humanity.',
+        also: [],
+      },
+      {
+        group: 'A life in the balance',
+        id: 455,
+        name: 'The empty bed',
+        note: 'A white sheet hangs for a second in the air as the nurse prepares the bed for someone else.',
+        title: 'Death and Decree',
+        summary:
+          "A poetic affirmation of God's absolute power and decree, highlighting His creative control and judgment while contrasting the certainty of death with the fleeting nature of worldly life.",
+        also: [],
+      },
+      {
+        group: 'A life in the balance',
+        id: 397,
+        name: 'After the fire',
+        note: 'A boy spots a patch of new growth amid the remains of a greenhouse. The scene offers an earthly analogy for renewal.',
+        title: 'Ten Proofs of Resurrection',
+        summary:
+          "The author argues that a Quranic verse refers to God's power over bodily resurrection, not the return of bodily fluids, and provides ten proofs supporting this interpretation.",
+        also: [356],
+      },
+      {
+        group: 'A life in the balance',
+        id: 504,
+        name: 'On the plain',
+        note: 'The account takes us to Muzdalifah. A single face and a pair of open hands stand out among the other pilgrims.',
+        title: 'Silence and Supplication',
+        summary:
+          "Asceticism, guarded speech, and righteous companionship form the bedrock of the spiritual path—illustrated by a pilgrim's humble supplication at Muzdalifah.",
+        also: [512],
+      },
+      {
+        group: 'Judgment and doubt',
+        id: 367,
+        name: 'Through the static',
+        note: 'The reader holds one book close while every television around her offers a different pattern of noise.',
+        title: 'Scripture Over Speculation',
+        summary:
+          'The article contrasts early Islamic creed, based on scripture, with later rationalist approaches, warning that dogmatic fundamentalism leads to division and spiritual harm.',
+        also: [404, 430],
+      },
+      {
+        group: 'Judgment and doubt',
+        id: 365,
+        name: 'The machine room',
+        note: 'A pool of warm light separates a reader and his book from the surrounding banks of processors.',
+        title: 'Revelation Over Philosophy',
+        summary:
+          'The author warns that philosophical logic is harmful and divorced from true divine wisdom, which is found solely in the guidance brought by the messengers.',
+        also: [],
+      },
+      {
+        group: 'Judgment and doubt',
+        id: 350,
+        name: 'A raised hand',
+        note: 'Two speakers lean into the dispute. The moderator asks for a pause without raising his voice.',
+        title: 'Quran Interpretation and Debate',
+        summary:
+          'Unjust disputation over the Quran is forbidden. Qualified scholars may interpret where sound reasoning applies, but other matters demand reliance on authoritative transmission.',
+        also: [],
+      },
+      {
+        group: 'Judgment and doubt',
+        id: 304,
+        name: 'From the gallery',
+        note: 'The view between two waiting clients puts the judge alone beneath a wall of bronze latticework.',
+        title: 'Judging by Revelation',
+        summary:
+          'Judging by anything other than the Quran and Sunnah is misguidance and hypocrisy—these verses lay bare the roots and ruinous consequences of that error.',
+        also: [392],
+      },
+      {
+        group: 'Judgment and doubt',
+        id: 306,
+        name: 'At the fork',
+        note: 'Two stairways offer different directions. The books under the student’s arm have yet to settle which way to go.',
+        title: 'Misguided Methodology',
+        summary:
+          'Some students misused rhetorical devices within the principles of jurisprudence, corrupting sound reasoning and straying from the correct path.',
+        also: [],
+      },
+    ];
+    const $ = s => document.querySelector(s),
+      key = 'oa.cover.review.6',
+      main = $('main'),
+      dialog = $('dialog'),
+      labels = ['Use proposal', 'Keep current', 'Rework'];
+    const groups = [...new Set(data.map(r => r.group))];
+    let group = '',
+      filter = '',
+      original = false,
+      scrollBack = 0;
+    function matches(r) {
+      const c = votes[r.id]?.choice || 'Undecided';
+      return (!group || r.group === group) && (!filter || c === filter);
+    }
+    function step(dir) {
+      for (let j = i + dir; j >= 0 && j < data.length; j += dir) if (matches(data[j])) return j;
+      return -1;
+    }
+    function resume() {
+      filter = 'Undecided';
+      group = '';
+      go(data.findIndex(matches));
+    }
+    let votes = {},
+      i = -1,
+      side = 1;
+    function warn() {
+      $('#status').textContent = 'Storage unavailable · Export before closing';
+    }
+    try {
+      votes = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {
+      warn();
+    }
+    function update() {
+      $('#count').textContent = data.filter(r => votes[r.id]?.choice).length + ' / ' + data.length;
+      try {
+        localStorage.setItem(key, JSON.stringify(votes));
+      } catch {
+        warn();
+      }
+    }
+    function path(r, n) {
+      return n ? 'proposals/' + r.id + '.png' : 'current/' + r.id + '.webp';
+    }
+    function go(n) {
+      if (i < 0 && n >= 0) scrollBack = window.scrollY;
+      const restore = i >= 0 && n < 0;
+      i = n;
+      update();
+      window.scrollTo(0, 0);
+      if (i < 0) {
+        const pending = data.filter(r => !votes[r.id]?.choice).length;
+        main.innerHTML =
+          `<section class="intro"><small>Open Arabic &nbsp; / &nbsp; 2079 &nbsp; · &nbsp; 50 cover studies</small><h1>Between the towers</h1>
+ <p>Ten collections of five covers, from the night shift to the first light of dawn. Open a cover to compare it with the original at the Explore card ratio. Tap either image to enlarge it.</p>
+ <div class="row"><button class="gold" onclick="resume()" ${pending ? '' : 'disabled'}>${pending === data.length ? 'Start review' : pending ? 'Resume · ' + pending + ' left' : 'Review complete'} →</button>
+ <select aria-label="Collection" id="group" onchange="group=this.value;go(-1)"><option value="">All collections</option>${groups.map(g => `<option ${g === group ? 'selected' : ''}>${g}</option>`).join('')}</select>
+ <select aria-label="Decision" id="filter" onchange="filter=this.value;go(-1)"><option value="">All decisions</option>${['Undecided', ...labels].map(c => `<option ${c === filter ? 'selected' : ''}>${c}</option>`).join('')}</select>
+ <button onclick="original=!original;go(-1)">${original ? 'Show proposals' : 'Show originals'}</button></div></section>` +
+          (groups
+            .map((g, k) => {
+              const rows = data.filter(r => r.group === g && matches(r));
+              if (!rows.length) return '';
+              return (
+                `<h2 class="group"><small>${String(k + 1).padStart(2, '0')} &nbsp;</small> ${g}</h2><div class="grid">` +
+                rows
+                  .map(
+                    r =>
+                      `<button class="tile" onclick="go(${data.indexOf(r)})"><img loading="lazy" src="${path(r, !original)}" alt="${r.title}"><em>${votes[r.id]?.choice || ''}</em><span>${r.name}</span><div>${r.id} &nbsp;·&nbsp; ${r.title}</div></button>`,
+                  )
+                  .join('') +
+                '</div>'
+              );
+            })
+            .join('') || '<p>No covers match these filters.</p>');
+        if (restore) window.scrollTo(0, scrollBack);
+        return;
+      }
+      const r = data[i],
+        v = (votes[r.id] ??= {});
+      main.innerHTML = `<nav><button onclick="go(-1)">Gallery</button><small class="push">${i + 1} / ${data.length}</small><button aria-label="Previous" onclick="go(${step(-1)})">←</button><button onclick="go(${step(1)})">${step(1) < 0 ? 'Finish' : 'Next'} →</button></nav>
+ <small>${r.group} &nbsp; · &nbsp; #${r.id} &nbsp; / &nbsp; ${r.name}</small><h2>${r.title}</h2><p>${r.summary}</p>
+ <div class="pair">${[0, 1].map(n => `<button class="picture" onclick="zoom(${n})"><small>${n ? 'Proposal' : 'Current'} &nbsp; ↗</small><img alt="${n ? 'Proposed' : 'Current'} cover for ${r.title}" src="${path(r, n)}"></button>`).join('')}</div>
+ <section><div><small>Editorial note</small><p>${r.note}</p>${r.also.length ? 'Current image also on ' + r.also.map(x => '#' + x).join(', ') : ''}</div><div><div class="row">${labels.map((l, k) => `<button aria-pressed="${v.choice === l}" onclick="choose(${k})">${l}</button>`).join('')}</div><textarea rows="2" placeholder="Optional notes…" aria-label="Review notes"></textarea></div></section>`;
+      $('textarea').value = v.note || '';
+      $('textarea').oninput = e => {
+        v.note = e.target.value;
+        update();
+      };
+    }
+    function choose(k) {
+      let v = votes[data[i].id];
+      v.choice = v.choice === labels[k] ? '' : labels[k];
+      document
+        .querySelectorAll('.row button')
+        .forEach(b => b.setAttribute('aria-pressed', v.choice === b.textContent));
+      update();
+    }
+    function zoom(n) {
+      side = n;
+      let img = $('dialog img');
+      img.className = '';
+      img.src = path(data[i], n);
+      $('a').href = img.src;
+      $('#swap').textContent = n ? 'See current' : 'See proposal';
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTo(0, 0);
+    }
+    $('#close').onclick = () => dialog.close();
+    $('#swap').onclick = () => zoom(1 - side);
+    $('dialog img').onclick = e => e.target.classList.toggle('full');
+    document.onkeydown = e => {
+      if (e.target.tagName === 'TEXTAREA' || i < 0) return;
+      if (dialog.open) {
+        if (e.key.startsWith('Arrow')) zoom(1 - side);
+        return;
+      }
+      if (e.key === 'ArrowRight') go(step(1));
+      if (e.key === 'ArrowLeft') go(step(-1));
+      if (e.key === 'Escape') go(-1);
+    };
+    $('#save').onclick = () => {
+      let a = document.createElement('a');
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            data
+              .map(r =>
+                [r.id, r.title, votes[r.id]?.choice || 'Undecided', votes[r.id]?.note || ''].join(
+                  '  ·  ',
+                ),
+              )
+              .join('\n\n'),
+          ],
+          { type: 'text/plain' },
+        ),
+      );
+      a.download = 'open-arabic-review-6.txt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    go(-1);
+  </script>
+</html>

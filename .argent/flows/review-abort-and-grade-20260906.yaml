@@ -1,7 +1,7 @@
 steps:
   - echo: Reopen after no-answer abort; check initial progress and reveal.
   - tap:
-      text: Review
+      text: Start
   - tool: await-ui-element
     args:
       condition: visible

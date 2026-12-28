@@ -48,6 +48,7 @@ concurrency:
 jobs:
   # A fork has no Play service account; skip instead of failing.
   secrets:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -75,15 +76,17 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Prepare Google Service Account file
         run: echo "$GOOGLE_SERVICE_ACCOUNT_KEY" > google-service-account.json
         env:
           GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
 
+      # The inputs arrive as variables: written into the script with ${{ }}, a
+      # quote in one of them would be run as shell code next to the Play key.
       - name: Promote release
         env:
           FROM_TRACK: ${{ inputs.from_track }}
@@ -92,8 +95,8 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=(--key ./google-service-account.json --from "$FROM_TRACK" --to production --rollout "$ROLLOUT")
-          [ -n "$VERSION_CODE" ] && args+=(--version-code "$VERSION_CODE")
-          [ "$DRY_RUN" = true ] && args+=(--dry-run)
+          if [ -n "$VERSION_CODE" ]; then args+=(--version-code "$VERSION_CODE"); fi
+          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
           node scripts/promote-play-release.mjs "${args[@]}"
 
       - name: Notify on failure

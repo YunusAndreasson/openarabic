@@ -3,7 +3,7 @@
  * `local flag || server signal` derivations.
  *
  * This hook decides, once and permanently, whether an account ever sees the
- * first-run intro and checklist. It had no test coverage; the storage blob
+ * first-run text and checklist. It had no test coverage; the storage blob
  * underneath it did.
  */
 
@@ -52,8 +52,11 @@ jest.mock('@/services/analytics', () => ({
   analytics: { track: jest.fn() },
 }));
 
+import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { useOnboardingChecklist } from '@/hooks/onboarding/useOnboardingChecklist';
+import { analytics } from '@/services/analytics';
 import {
+  initializeOnboarding,
   loadOnboardingState,
   markOnboardingStep,
   setOnboardingStorageUser,
@@ -80,9 +83,75 @@ describe('useOnboardingChecklist', () => {
     mockProgressLoading = false;
   });
 
+  describe('Onboarding Checklist Shown', () => {
+    // The card reports itself once it is on screen (GetStartedChecklist).
+    it('is not sent for being eligible, and only once however often the card reports', async () => {
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
+      await waitFor(() => expect(result.current.isChecklistVisible).toBe(true));
+
+      const shownEvents = () =>
+        jest
+          .mocked(analytics.track)
+          .mock.calls.filter(([event]) => event === ANALYTICS_EVENTS.ONBOARDING_CHECKLIST_SHOWN);
+      expect(shownEvents()).toHaveLength(0);
+
+      await act(() => {
+        result.current.trackShown(1);
+        result.current.trackShown(2);
+      });
+
+      expect(shownEvents()).toEqual([
+        [ANALYTICS_EVENTS.ONBOARDING_CHECKLIST_SHOWN, { done_count: 1 }],
+      ]);
+    });
+  });
+
+  // It opened on "1 of 4", learned it was finished, and took the page up with it.
+  it('never opens on a list that turns out to be finished', async () => {
+    // An account that has done everything but listen.
+    await loadOnboardingState();
+    setOnboardingStorageUser('user-1');
+    await initializeOnboarding({ dismissed: false });
+    await markOnboardingStep(OnboardingStep.LISTEN_AUDIO);
+
+    // Listening is known at once, the rest is on its way.
+    mockFSRSLoading = true;
+    const seen: boolean[] = [];
+    const { result, rerender } = await renderHook(() => {
+      const checklist = useOnboardingChecklist(ARTICLES);
+      seen.push(checklist.isChecklistVisible);
+      return checklist;
+    });
+    expect(result.current.isEligible).toBe(true);
+
+    mockFSRSLoading = false;
+    mockProgressMap = new Map([[1, { progress: 10 }]]);
+    mockStudyWords = [{ root_id: 1, fsrs_reps: 3 } as Partial<StudyWord>];
+    await rerender({});
+
+    expect(result.current.allDone).toBe(true);
+    expect(seen).not.toContain(true);
+    await waitFor(async () => expect((await loadOnboardingState()).completedAt).toBeTruthy());
+  });
+
+  it('opens at once on a device it has been on before', async () => {
+    mockStudyWords = [{ root_id: 1, fsrs_reps: 3 } as Partial<StudyWord>];
+    const first = await renderHook(() => useOnboardingChecklist(ARTICLES));
+    await waitFor(() => expect(first.result.current.isChecklistVisible).toBe(true));
+    await waitFor(async () => expect((await loadOnboardingState()).checklistShown).toBe(true));
+    await first.unmount();
+
+    // Without the saved words, which only the server had.
+    mockFSRSLoading = true;
+    mockStudyWords = [];
+    const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
+    expect(result.current.isChecklistVisible).toBe(true);
+    expect(result.current.doneCount).toBe(2);
+  });
+
   describe('eligibility', () => {
     it('shows both surfaces to a fresh account', async () => {
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(result.current.isEligible).toBe(true));
       expect(result.current.isChecklistVisible).toBe(true);
@@ -91,10 +160,10 @@ describe('useOnboardingChecklist', () => {
 
     // The card had no way out short of finishing every step
     it('hides the checklist for good when the learner dismisses it', async () => {
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
       await waitFor(() => expect(result.current.isChecklistVisible).toBe(true));
 
-      act(() => {
+      await act(() => {
         result.current.dismiss();
       });
 
@@ -108,7 +177,7 @@ describe('useOnboardingChecklist', () => {
     it('suppresses an account older than the established-age threshold', async () => {
       mockUser = { id: 'user-1', created_at: daysAgo(30) };
 
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(mockCompleteTutorial).toHaveBeenCalled());
       expect(result.current.isEligible).toBe(false);
@@ -119,7 +188,7 @@ describe('useOnboardingChecklist', () => {
       mockStudyWords = [{ root_id: 1 } as Partial<StudyWord>];
       mockProgressMap = new Map([[1, { progress: 50 }]]);
 
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(mockCompleteTutorial).toHaveBeenCalled());
       expect(result.current.isEligible).toBe(false);
@@ -129,7 +198,7 @@ describe('useOnboardingChecklist', () => {
       mockStudyWords = [{ root_id: 1 } as Partial<StudyWord>];
       mockProgressMap = new Map();
 
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(result.current.isEligible).toBe(true));
       expect(mockCompleteTutorial).not.toHaveBeenCalled();
@@ -138,7 +207,7 @@ describe('useOnboardingChecklist', () => {
     it('writes no decision while the signals are still loading', async () => {
       mockFSRSLoading = true;
 
-      renderHook(() => useOnboardingChecklist(ARTICLES));
+      await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(loadOnboardingState()).resolves.toBeDefined());
       const state = await loadOnboardingState();
@@ -148,14 +217,14 @@ describe('useOnboardingChecklist', () => {
     it('writes no decision when the FSRS query errored — retried next launch', async () => {
       mockFSRSError = new Error('network');
 
-      renderHook(() => useOnboardingChecklist(ARTICLES));
+      await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       const state = await loadOnboardingState();
       expect(state.initializedAt).toBeUndefined();
     });
 
     it('writes no decision before the article catalog has loaded', async () => {
-      renderHook(() => useOnboardingChecklist([]));
+      await renderHook(() => useOnboardingChecklist([]));
 
       const state = await loadOnboardingState();
       expect(state.initializedAt).toBeUndefined();
@@ -169,7 +238,7 @@ describe('useOnboardingChecklist', () => {
     ): boolean | undefined => items.find(i => i.step === step)?.done;
 
     it('has four steps', async () => {
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(result.current.isEligible).toBe(true));
       expect(result.current.items).toHaveLength(4);
@@ -178,7 +247,7 @@ describe('useOnboardingChecklist', () => {
     it('derives read from server reading progress', async () => {
       mockProgressMap = new Map([[1, { progress: 10 }]]);
 
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(result.current.isEligible).toBe(true));
       expect(stepDone(result.current.items, OnboardingStep.READ_TEXT)).toBe(true);
@@ -187,7 +256,7 @@ describe('useOnboardingChecklist', () => {
     it('derives save from the presence of study words', async () => {
       mockStudyWords = [{ root_id: 1, fsrs_reps: 0 } as Partial<StudyWord>];
 
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(result.current.isEligible).toBe(true));
       expect(stepDone(result.current.items, OnboardingStep.SAVE_WORD)).toBe(true);
@@ -204,7 +273,7 @@ describe('useOnboardingChecklist', () => {
         } as Partial<StudyWord>,
       ];
 
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(result.current.isEligible).toBe(true));
       expect(stepDone(result.current.items, OnboardingStep.PRACTICE_WORD)).toBe(false);
@@ -213,7 +282,7 @@ describe('useOnboardingChecklist', () => {
     it('counts a word with fsrs_reps > 0 as practised', async () => {
       mockStudyWords = [{ root_id: 1, fsrs_reps: 1 } as Partial<StudyWord>];
 
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() =>
         expect(stepDone(result.current.items, OnboardingStep.PRACTICE_WORD)).toBe(true),
@@ -221,7 +290,7 @@ describe('useOnboardingChecklist', () => {
     });
 
     it('listening is local-only — no server signal exists for it', async () => {
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(result.current.isEligible).toBe(true));
       expect(stepDone(result.current.items, OnboardingStep.LISTEN_AUDIO)).toBe(false);
@@ -237,7 +306,7 @@ describe('useOnboardingChecklist', () => {
       mockProgressMap = new Map([[1, { progress: 10 }]]);
       mockStudyWords = [{ root_id: 1, fsrs_reps: 3 } as Partial<StudyWord>];
 
-      const { result } = renderHook(() => useOnboardingChecklist(ARTICLES));
+      const { result } = await renderHook(() => useOnboardingChecklist(ARTICLES));
 
       await waitFor(() => expect(result.current.doneCount).toBe(3));
       expect(result.current.allDone).toBe(false);

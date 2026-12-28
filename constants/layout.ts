@@ -27,19 +27,25 @@ export const SCREEN_HEIGHT = SCREEN_DIMENSIONS?.height ?? 812;
 // Base scale for systematic sizing
 const BASE_UNIT = 4;
 
+/** Smallest expanded window and the maximum line measure for bilingual reading. */
+export const EXPANDED_WINDOW_WIDTH = 600;
+export const READING_COLUMN_WIDTH = 720;
+
 /** Minimum screen width in unscaled text points for inline label/value rows. */
 export const INLINE_VALUE_MIN_WIDTH = BASE_UNIT * 80;
-/** The auth screens' content keeps a margin of the window on narrow phones. */
-export const AUTH_CONTENT_MAX_WIDTH_RATIO = 0.9;
+/** The auth screens' column on a wide window; phones use the ordinary screen gutter. */
+export const AUTH_CONTENT_MAX_WIDTH = 440;
 /** Scrollable practice detail sheets reserve a visible strip of the screen above. */
 export const SCROLLABLE_SHEET_DETENT = 0.85;
-export const TOPIC_GRID_MIN_COLUMN_WIDTH = BASE_UNIT * 36;
+/** A short sheet at large text: half the screen holds it, and the rest scrolls or drags up. */
+export const SHORT_SHEET_DETENTS = [0.5, 1];
+export const TOPIC_GRID_MIN_COLUMN_WIDTH = BASE_UNIT * 72;
 
 /** One corner treatment for both native form sheets and Gorhom bottom sheets. */
 const SHEET_CORNER_RADIUS = BASE_UNIT * 6;
 
-// Golden ratio for aesthetically pleasing proportions (φ = 1.618)
-export const GOLDEN_RATIO = 1.618;
+/** The shape every cover is made in. A frame of this shape crops nothing. */
+export const COVER_ASPECT = 3 / 2;
 
 // Systematic spacing scale based on base unit
 const SPACING_SCALE = {
@@ -50,6 +56,7 @@ const SPACING_SCALE = {
   MEDIUM: BASE_UNIT * 3, // 12
   LARGE: BASE_UNIT * 4, // 16
   XLARGE: BASE_UNIT * 6, // 24
+  SECTION: BASE_UNIT * 7, // 28 - above a section title, over twice the 12 below it
   XXLARGE: BASE_UNIT * 8, // 32
   XXXLARGE: BASE_UNIT * 12, // 48
 } as const;
@@ -59,7 +66,6 @@ const TOUCH_TARGETS = {
   SMALL: BASE_UNIT * 8, // 32 - responsive to base unit
   MEDIUM: BASE_UNIT * 11, // 44 - responsive to base unit
   LARGE: BASE_UNIT * 12, // 48 - iOS/Android minimum recommended, responsive
-  ICON_PADDING: BASE_UNIT * 3, // 12
 } as const;
 
 /**
@@ -105,17 +111,27 @@ const TYPOGRAPHY_HIERARCHY = {
    * The display values are literals, deliberately. Deriving them from the size
    * scale is how two tokens previously rounded onto the same number and broke
    * a component — see the ThemedInput focus-ring incident.
+   *
+   * One value per SIZE, largest first, each tighter in em than the one below
+   * it. They follow Inter's own optical curve (its "dynamic metrics"), which
+   * crosses zero at about 13pt. The scale used to key some of these by weight
+   * instead: `bodyBold` took −0.3 (−0.019em) while `body`, the same 16pt, took
+   * +0.1, so a semibold title was set tighter than the 18pt heading above it
+   * and visibly condensed against the regular text beside it.
    */
   LETTER_SPACING: {
-    /** heading1, 32pt → −0.020em */
-    DISPLAY: -0.64,
-    EXTRA_TIGHT: -0.5,
-    TIGHT: -0.3,
-    NORMAL: 0,
+    /** The one lead numeral on a screen, 56pt → −0.035em */
+    LEAD: -1.96,
+    /** Large display numerals, 38pt → −0.022em */
+    HERO: -0.84,
+    /** heading1, 32pt → −0.028em */
+    DISPLAY: -0.9,
+    /** body and bodyBold, 16pt → −0.011em */
+    BODY: -0.18,
+    /** caption, label and overline, 13pt: at this size Inter wants none taken off */
     SLIGHT_POSITIVE: 0.1,
+    /** 11–13pt set as a quiet aside (the brand footer) */
     WIDE: 0.2,
-    RELAXED: 0.3,
-    ULTRA_WIDE: 0.5,
   },
 
   LINE_HEIGHT_MULTIPLIERS: {
@@ -134,14 +150,23 @@ const TYPOGRAPHY_HIERARCHY = {
         letterSpacing: -0.27,
         lineHeightMultiplier: 1.2,
       },
-      /** heading2, 24pt → −0.020em */
-      SECTION_HEADER: {
-        letterSpacing: -0.48,
-        lineHeightMultiplier: 1.1,
+      /** sectionTitle, 20pt → −0.017em */
+      SECTION_TITLE: {
+        letterSpacing: -0.34,
+        lineHeightMultiplier: 1.4,
       },
-      AUTHOR_BYLINE: {
-        letterSpacing: 0.15,
-        lineHeightMultiplier: 1.25,
+      /**
+       * heading2, 24pt → −0.024em.
+       *
+       * 1.2, as the headings either side of it. It was 1.1 — tighter than the
+       * 32pt heading1, when leading should loosen as type gets smaller — and
+       * at 1.1 a second line sits closer than Inter's own ascent plus descent
+       * (1.21em), so a wrapped answer on the review card had its descenders in
+       * the next line's capitals.
+       */
+      SECTION_HEADER: {
+        letterSpacing: -0.58,
+        lineHeightMultiplier: 1.2,
       },
     },
   },
@@ -161,14 +186,14 @@ export const TEXT_STYLES = TYPOGRAPHY_HIERARCHY.MICRO_ADJUSTMENTS.CONTENT_TYPES;
 
 // Dynamic word area height based on screen proportions and touch targets
 
-// Export touch targets for external use
-export const MIN_TOUCH_TARGET = TOUCH_TARGETS;
-
-// Status indicator constants for consistent visual feedback
-export const STATUS_INDICATOR = {
-  DOT_SIZE: 6, // Small status dots used in cards and headers
-  DOT_RADIUS: 3, // Perfect circle radius for 6px dots
-} as const;
+/**
+ * Touch targets for controls. MEDIUM is each platform's own minimum: 44pt in
+ * Apple's guidelines, 48dp in Google's.
+ */
+export const MIN_TOUCH_TARGET = {
+  ...TOUCH_TARGETS,
+  MEDIUM: Platform.OS === 'android' ? TOUCH_TARGETS.LARGE : TOUCH_TARGETS.MEDIUM,
+};
 
 /**
  * Progress threshold for considering an article completed (90%)
@@ -176,9 +201,35 @@ export const STATUS_INDICATOR = {
  */
 export const COMPLETION_THRESHOLD = 90;
 
+const OPACITY = {
+  SUBTLE: 0.3, // Secondary elements
+  MEDIUM: 0.5, // Mid-level visibility
+  PRESSED: 0.6, // Button pressed state
+  HIGH: 0.7, // Primary visibility
+  ACTIVE: 0.75, // Active button state
+  HOVER: 0.8, // Hover state
+  FULL: 1.0, // Complete opacity
+};
+
+const BORDER_RADIUS = {
+  NONE: 0, // No border radius
+  MICRO: 2, // For chart dots and small elements
+  SMALL: BASE_UNIT * 2.5, // 10 - compact controls and inset highlights
+  CONTROL: BASE_UNIT * 3, // 12 - buttons, fields and options: a step inside the card they sit on
+  MEDIUM: SPACING_SCALE.LARGE, // 16 - cards
+  LARGE: BASE_UNIT * 5, // 20 - large surfaces
+  SHEET: SHEET_CORNER_RADIUS, // 24 - all sheet top corners (see createSheetOptions)
+  PILL: 9999, // Keep as is for perfect circles
+};
+
+// Keep the horizontal gutter independent of the gap below a navigation header.
+// Rails own their gutter, while padded screens can take both insets together.
+const SCREEN_HORIZONTAL_PADDING = SPACING_SCALE.LARGE;
+const SCREEN_TOP_PADDING = SPACING_SCALE.MEDIUM;
+
 export const LAYOUT = {
-  /** Left/right screen edge padding for all content (12px) */
-  SCREEN_HORIZONTAL_PADDING: SPACING_SCALE.MEDIUM,
+  SCREEN_HORIZONTAL_PADDING,
+  SCREEN_TOP_PADDING,
 
   SPACING: SPACING_SCALE,
 
@@ -186,16 +237,7 @@ export const LAYOUT = {
    * Standardized opacity values for consistent visual appearance
    * Comprehensive scale from very subtle to full opacity
    */
-  OPACITY: {
-    FAINT: 0.15, // Very subtle elements (chart cursors, hints)
-    SUBTLE: 0.3, // Secondary elements, disabled states
-    MEDIUM: 0.5, // Mid-level visibility
-    PRESSED: 0.6, // Button pressed state
-    HIGH: 0.7, // Primary visibility
-    ACTIVE: 0.75, // Active button state
-    HOVER: 0.8, // Hover state
-    FULL: 1.0, // Complete opacity
-  },
+  OPACITY,
 
   BOTTOM_BAR: {
     // Intrinsic height of the NATIVE tab bar, excluding the safe-area inset
@@ -211,35 +253,28 @@ export const LAYOUT = {
     HEIGHT: Platform.OS === 'android' ? 80 : 49,
   },
 
-  BORDER_RADIUS: {
-    NONE: 0, // No border radius
-    MICRO: 2, // For chart dots and small elements
-    SMALL: BASE_UNIT * 2.5, // 10 - compact controls
-    MEDIUM: SPACING_SCALE.LARGE, // 16 - standard controls and cards
-    LARGE: BASE_UNIT * 5, // 20 - large surfaces
-    SHEET: SHEET_CORNER_RADIUS, // 24 - all sheet top corners (see createSheetOptions)
-    PILL: 9999, // Keep as is for perfect circles
-  },
+  BORDER_RADIUS,
 
   CARD: {
+    RADIUS: BORDER_RADIUS.MEDIUM,
+    PADDING: {
+      COMPACT: SPACING_SCALE.MEDIUM,
+      COMFORTABLE: SPACING_SCALE.LARGE,
+    },
     HEIGHT: {
       // Dynamic heights based on content
       LIST_ITEM: TOUCH_TARGETS.LARGE + SPACING_SCALE.LARGE * 2, // 48 + 32 = 80
-      AUDIO_ITEM: TOUCH_TARGETS.LARGE + SPACING_SCALE.XLARGE * 2, // 48 + 48 = 96
-      MINI_PLAYER: TOUCH_TARGETS.LARGE + SPACING_SCALE.XXLARGE * 2, // 48 + 64 = 112 (taller for 2-line title)
-      VOCABULARY_ITEM: TOUCH_TARGETS.MEDIUM + SPACING_SCALE.MEDIUM, // 44 + 12 = 56 (compact hairline dictionary row)
+      ARTICLE_ROW: TOUCH_TARGETS.LARGE + SPACING_SCALE.MEDIUM * 2 + SPACING_SCALE.TINY, // 48 + 24 + 4 = 76 (a text in a list)
+      MINI_PLAYER: TOUCH_TARGETS.LARGE + SPACING_SCALE.MEDIUM * 2, // 48 + 24 = 72 (one row: artwork, two lines, controls)
     },
     IMAGE: {
-      MINI_PLAYER_ARTWORK: BASE_UNIT * 14, // 56 - MiniPlayer album artwork (modern compact thumb)
-      THUMBNAIL: {
-        WIDTH: BASE_UNIT * 20, // 80 - bookmark/list thumbnails (2025: larger for visual prominence)
-        HEIGHT: BASE_UNIT * 15, // 60 - 4:3 aspect ratio
-      },
+      MINI_PLAYER_ARTWORK: TOUCH_TARGETS.LARGE, // 48 - the height of the controls it shares a row with
+      ARTICLE_ROW: BASE_UNIT * 14, // 56 - square cover in a list row
     },
   },
 
   INPUT: {
-    HEIGHT: TOUCH_TARGETS.LARGE + BASE_UNIT, // 52 - responsive to touch targets + padding
+    HEIGHT: TOUCH_TARGETS.LARGE, // 48 - the same line as a full-width button
     MULTILINE_HEIGHT: BASE_UNIT * 50, // 200 - standard height for multiline text areas
     MULTILINE_MIN_HEIGHT: BASE_UNIT * 37.5, // 150 - resting height; grows to MULTILINE_HEIGHT
     BORDER_WIDTH: {
@@ -255,6 +290,7 @@ export const LAYOUT = {
       LARGE: TOUCH_TARGETS.LARGE, // 48 - responsive to touch targets
     },
     ICON_SIZE: {
+      INDICATOR: SPACING_SCALE.MEDIUM, // 12 - selection marker beside a label
       /**
        * The `chevron-forward` that means "this leads somewhere".
        *
@@ -270,7 +306,7 @@ export const LAYOUT = {
       MEDIUM: BASE_UNIT * 5, // 20 - responsive to base unit
       LARGE: SPACING_SCALE.XLARGE, // 24 - responsive to spacing scale
       XLARGE: BASE_UNIT * 7, // 28 - responsive to base unit
-      HERO: BASE_UNIT * 24, // 96 - large icons for empty states and illustrations
+      HERO: BASE_UNIT * 10, // 40 - empty state glyph
     },
   },
 
@@ -278,13 +314,17 @@ export const LAYOUT = {
     SCALE: {
       TINY: BASE_UNIT * 2.75, // 11 - responsive to base unit
       SMALL: BASE_UNIT * 3.25, // 13 - responsive to base unit
+      SUMMARY: BASE_UNIT * 3.5, // 14
       MEDIUM: BASE_UNIT * 4, // 16 - Material Design minimum (improved from 15px)
       LARGE: BASE_UNIT * 4.5, // 18 - clear heading3/body distinction (1.125x ratio)
+      SECTION: BASE_UNIT * 5, // 20 - section titles: one step over the 16 and 18pt titles they group
       XLARGE: BASE_UNIT * 5.5, // 22 - bolder heading (2025 trend)
       XXLARGE: BASE_UNIT * 6, // 24 - bolder heading (2025 trend)
+      SCREEN: BASE_UNIT * 7, // 28 - the name of a tab on Android, over the 24pt titles beneath it
       HUGE: BASE_UNIT * 8, // 32 - bolder heading (2025 trend); also the default Arabic size
       XXHUGE: BASE_UNIT * 9.5, // 38 - bolder heading (2025 trend)
       MASSIVE: BASE_UNIT * 11, // 44 - bolder heading (2025 trend)
+      LEAD: BASE_UNIT * 14, // 56 - the one number a screen leads with
     },
     // Line-height multipliers live in the flat `LINE_HEIGHT_MULTIPLIERS` export.
     // A `LAYOUT.TYPOGRAPHY.LINE_HEIGHT` alias for the same object used to exist
@@ -303,15 +343,6 @@ export const LAYOUT = {
     CARD: 1000, // Review flip card front/back rotateY depth
   },
 
-  CHART: {
-    Y_AXIS_WIDTH: BASE_UNIT * 8, // 32 - adjusted for "100%" label visibility
-    CURSOR_WIDTH: 1, // Chart interaction cursor width — hairline, visibility comes from opacity
-    BADGE_PADDING: SPACING_SCALE.SMALL, // 8 - Chart badge padding
-    BADGE_DOT_MARGIN: BASE_UNIT * 1.5, // 6 - Margin for badge dots
-    HEIGHT: BASE_UNIT * 15, // 60 - Standard chart height for streak visualization
-    BAR_GAP: BASE_UNIT * 0.5, // 2 - Space between bars in charts
-  },
-
   /** Brand assets standardized dimensions */
   BRAND: {
     LOGO_WIDTH: BASE_UNIT * 20, // 80 - Standard logo width
@@ -323,10 +354,14 @@ export const LAYOUT = {
     HEIGHT: BASE_UNIT, // 4 - responsive to base unit (changed from 0.75 to avoid fractional pixels)
   },
 
+  LOADING_STATE: {
+    SIZE: BASE_UNIT * 7, // 28
+    MESSAGE_GAP: SPACING_SCALE.MEDIUM,
+  },
+
   /** The centred icon, title, hint and action of an empty list or screen */
   EMPTY_STATE: {
     HINT_MAX_WIDTH: BASE_UNIT * 80, // 320 - keeps the hint to a readable measure on wide screens
-    ACTION_MIN_WIDTH: BASE_UNIT * 50, // 200 - so a short action label still reads as a button
   },
 
   /** Common sizes for bottom sheet UI elements */
@@ -335,11 +370,10 @@ export const LAYOUT = {
      * Top padding that clears the OS sheet grabber (`sheetGrabberVisible: true`).
      * iOS draws a pill a few points below the sheet's top edge; at `MEDIUM` (12)
      * it landed on the first line of the header, which read as garbled text.
-     * Android never draws one for the `presentation: 'formSheet'` path —
-     * react-native-screens only reads `sheetGrabberVisible` on its standalone
-     * `<FormSheet>` — so the same space there would be dead space.
+     * Android draws none, so `SheetGrabber` puts the app's own handle there and
+     * brings this same space with it.
      */
-    GRABBER_CLEARANCE: Platform.OS === 'android' ? SPACING_SCALE.MEDIUM : SPACING_SCALE.XLARGE,
+    GRABBER_CLEARANCE: Platform.OS === 'android' ? 0 : SPACING_SCALE.XLARGE,
     /** The error fallback a sheet shows in place of content that threw. */
     ERROR_MIN_HEIGHT: BASE_UNIT * 25, // 100
     HEADER: {
@@ -389,6 +423,7 @@ export const LAYOUT = {
       ICON_DEFAULT_SIZE: BASE_UNIT * 25, // 100 - responsive to base unit
       CONTENT_MAX_WIDTH: BASE_UNIT * 87.5, // 350 - responsive to base unit
     },
+    NOTE_MAX_WIDTH: BASE_UNIT * 130, // 520 - keeps the root note's lines readable on a tablet
   },
 
   HIT_SLOP: {
@@ -401,16 +436,22 @@ export const LAYOUT = {
     WIDTH: BORDER_WIDTHS,
   },
 
-  /**
-   * Common styles used across tab screens to reduce duplication
-   * Centralizes frequently repeated style patterns
-   */
   COMMON_STYLES: {
     CONTAINER: {
       flex: 1,
     },
     CONTENT_CONTAINER: {
-      paddingHorizontal: SPACING_SCALE.MEDIUM, // 12 - responsive to spacing scale
+      paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
+    },
+    SCREEN_CONTENT: {
+      paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
+      paddingTop: SCREEN_TOP_PADDING,
+    },
+    PRESSED: {
+      opacity: OPACITY.PRESSED,
+    },
+    DISABLED: {
+      opacity: OPACITY.MEDIUM,
     },
   },
 
@@ -425,35 +466,14 @@ export const LAYOUT = {
      */
     bottomDefault: SPACING_SCALE.SMALL, // 8px buffer above tab bar
   },
-
-  /** Text shadow settings for overlaid text (e.g., article titles on images) */
-  TEXT_SHADOW: {
-    offset: { width: 0, height: 1 },
-    radius: 2,
-  },
-
-  /** Blur effect configuration for translucent surfaces */
-  BLUR: {
-    // `as const` on the tint tables so the values stay the literals expo-blur's
-    // `BlurTint` accepts. Widened to `string` they could only reach `useBlurProps`
-    // through an assertion, which then also hid a missing theme.
-    TAB_BAR: {
-      intensity: 80,
-      tint: { light: 'light', dark: 'dark', sepia: 'light' } as const,
-    },
-    BACKDROP: {
-      intensity: 30,
-      tint: { light: 'light', dark: 'dark', sepia: 'light' } as const,
-    },
-  },
-
-  /** Android Material Design 3 touch targets */
-  ANDROID: {
-    TOUCH_TARGET: {
-      RIPPLE_RADIUS: 20, // For ripple effects
-    },
-  },
 };
+
+/** Shared by regular and medium body text and layouts measuring a body line. */
+export const BODY_TEXT_METRICS = {
+  fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
+  letterSpacing: LETTER_SPACING.BODY,
+  lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
+} as const;
 
 export const getArabicTextStyle = (
   fontSize: number,
@@ -514,10 +534,16 @@ export const getCompactArabicTextStyle = (
   fontFamily: string = FONTS.ARABIC,
 ): TextStyle => {
   const size = getCompactArabicFontSize(fontSize);
+  const { LOOSE, ARABIC } = TYPOGRAPHY_HIERARCHY.LINE_HEIGHT_MULTIPLIERS;
+  // Stacked marks run past the tight line in every face, and Nastaliq's letters do
+  // too; Android cuts what runs over. The text gets the reading line instead, and
+  // gives the extra back as margin so a row stays as tall as LOOSE makes it.
+  const inkRoom = Math.ceil((size * (ARABIC - LOOSE)) / 2);
   return {
     ...getArabicTextStyle(size, {}, fontFamily),
-    lineHeight: Math.round(size * TYPOGRAPHY_HIERARCHY.LINE_HEIGHT_MULTIPLIERS.LOOSE),
+    lineHeight: Math.round(size * LOOSE) + inkRoom * 2,
     paddingVertical: SPACING_SCALE.HALF_TINY,
+    marginVertical: -inkRoom,
   };
 };
 

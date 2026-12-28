@@ -12,7 +12,16 @@
 import { beforeEach, afterEach, describe, expect, test, jest } from '@jest/globals';
 import { Platform } from 'react-native';
 
-import { commitFeedback, lightFeedback, selectionFeedback, warningFeedback } from '@/utils/haptics';
+import {
+  commitFeedback,
+  errorFeedback,
+  lightFeedback,
+  mediumFeedback,
+  selectionFeedback,
+  successFeedback,
+  toggleFeedback,
+  warningFeedback,
+} from '@/utils/haptics';
 
 // expo-haptics is the global mock (__mocks__/expo-haptics.js): every function
 // returns Promise<void> in every test, so utils/haptics can attach the .catch()
@@ -25,6 +34,41 @@ const mockSettings: { hapticsEnabled?: boolean } = {};
 jest.mock('@/store/store', () => ({
   store: { getState: () => ({ settings: mockSettings }) },
 }));
+
+// Android at a given API level: on a device `Platform.Version` is the SDK_INT
+// integer. Both properties are restored after each test (restoreMocks).
+const onAndroid = (apiLevel: number): void => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  jest.replaceProperty(Platform, 'Version', apiLevel);
+};
+
+// The API level each constant arrived in: `addedInSdk` in expo-haptics'
+// android/.../arguments/HapticsTypes.kt. The native module rejects a constant
+// the OS predates, and the helpers swallow the rejection, so a constant passed
+// below its level is a haptic silently lost.
+const ADDED_IN_SDK: Record<string, number> = {
+  Clock_Tick: 1,
+  Context_Click: 1,
+  Keyboard_Tap: 1,
+  Long_Press: 1,
+  Virtual_Key: 1,
+  Confirm: 30,
+  Reject: 30,
+  Toggle_On: 34,
+  Toggle_Off: 34,
+};
+
+// How hard Android plays each constant, faintest first: texture tick, tick,
+// click, heavy click, double click (AOSP's HapticFeedbackVibrationProvider, and
+// PhoneWindowManager before Android 14).
+const ANDROID_STRENGTH: Record<string, number> = {
+  Clock_Tick: 0,
+  Context_Click: 1,
+  Virtual_Key: 2,
+  Confirm: 2,
+  Long_Press: 3,
+  Reject: 4,
+};
 
 describe('haptics', () => {
   beforeEach(() => {
@@ -80,13 +124,58 @@ describe('haptics', () => {
     expect(impactAsync).toHaveBeenCalledWith(ImpactFeedbackStyle.Rigid);
   });
 
-  test('commitFeedback uses the Android detent tick', () => {
-    const { performAndroidHapticsAsync, AndroidHaptics } = require('expo-haptics');
-    jest.replaceProperty(Platform, 'OS', 'android');
+  // Regression: commit was Clock_Tick, the faintest constant Android has, and
+  // light was Virtual_Key, so a recalled card was weaker than "Guessed" and
+  // weaker than the press that revealed it.
+  test.each([26, 29, 30, 34, 36])('the ladder climbs on Android %i', apiLevel => {
+    const { performAndroidHapticsAsync } = require('expo-haptics');
+    onAndroid(apiLevel);
 
+    selectionFeedback();
+    lightFeedback();
     commitFeedback();
+    errorFeedback();
 
-    expect(performAndroidHapticsAsync).toHaveBeenCalledWith(AndroidHaptics.Clock_Tick);
+    const strengths = performAndroidHapticsAsync.mock.calls.map(
+      (call: unknown[]) => ANDROID_STRENGTH[String(call[0])],
+    );
+    expect(strengths).toEqual([0, 1, 2, apiLevel < 30 ? 3 : 4]);
+  });
+
+  test('a held finger is firmer than a press on both platforms', () => {
+    const {
+      impactAsync,
+      performAndroidHapticsAsync,
+      AndroidHaptics,
+      ImpactFeedbackStyle,
+    } = require('expo-haptics');
+
+    mediumFeedback();
+    expect(impactAsync).toHaveBeenCalledWith(ImpactFeedbackStyle.Medium);
+
+    jest.advanceTimersByTime(60);
+    onAndroid(34);
+    mediumFeedback();
+    expect(performAndroidHapticsAsync).toHaveBeenCalledWith(AndroidHaptics.Long_Press);
+  });
+
+  test('a switch has its own pair on Android 14, a tick everywhere else', () => {
+    const { performAndroidHapticsAsync, selectionAsync, AndroidHaptics } = require('expo-haptics');
+
+    toggleFeedback(true);
+    expect(selectionAsync).toHaveBeenCalledTimes(1);
+
+    jest.advanceTimersByTime(60);
+    onAndroid(34);
+    toggleFeedback(true);
+    expect(performAndroidHapticsAsync).toHaveBeenLastCalledWith(AndroidHaptics.Toggle_On);
+    toggleFeedback(false);
+    expect(performAndroidHapticsAsync).toHaveBeenLastCalledWith(AndroidHaptics.Toggle_Off);
+
+    jest.advanceTimersByTime(60);
+    onAndroid(33);
+    toggleFeedback(true);
+    expect(performAndroidHapticsAsync).toHaveBeenLastCalledWith(AndroidHaptics.Clock_Tick);
   });
 
   test('warningFeedback uses the iOS warning notification', () => {
@@ -97,9 +186,9 @@ describe('haptics', () => {
     expect(notificationAsync).toHaveBeenCalledWith(NotificationFeedbackType.Warning);
   });
 
-  test('warningFeedback falls back to Reject on Android', () => {
+  test('warningFeedback uses Reject on Android 11 and later', () => {
     const { performAndroidHapticsAsync, AndroidHaptics } = require('expo-haptics');
-    jest.replaceProperty(Platform, 'OS', 'android');
+    onAndroid(30);
 
     warningFeedback();
 
@@ -132,13 +221,60 @@ describe('haptics', () => {
 
   test('routes through performAndroidHapticsAsync on Android (haptics engine, not Vibrator)', () => {
     const { selectionAsync, performAndroidHapticsAsync, AndroidHaptics } = require('expo-haptics');
-    jest.replaceProperty(Platform, 'OS', 'android');
+    onAndroid(34);
 
     selectionFeedback();
 
-    expect(performAndroidHapticsAsync).toHaveBeenCalledWith(AndroidHaptics.Segment_Tick);
+    expect(performAndroidHapticsAsync).toHaveBeenCalledWith(AndroidHaptics.Clock_Tick);
     expect(selectionAsync).not.toHaveBeenCalled();
   });
+
+  // Regression: Confirm and Reject arrived in API 30, and the app's minSdk is
+  // 26. Passed to an older OS they were rejected and the rejection swallowed, so
+  // success, warning and error were silent on Android 8–10 with nothing in any
+  // log.
+  test('falls back to a constant the OS has below each API floor', () => {
+    const { performAndroidHapticsAsync, AndroidHaptics } = require('expo-haptics');
+
+    onAndroid(29);
+    successFeedback();
+    expect(performAndroidHapticsAsync).toHaveBeenLastCalledWith(AndroidHaptics.Virtual_Key);
+    warningFeedback();
+    expect(performAndroidHapticsAsync).toHaveBeenLastCalledWith(AndroidHaptics.Long_Press);
+    errorFeedback();
+    expect(performAndroidHapticsAsync).toHaveBeenLastCalledWith(AndroidHaptics.Long_Press);
+  });
+
+  test.each([26, 27, 29, 30, 33, 34, 36])(
+    'every pattern on API %i asks for a constant that API level has',
+    apiLevel => {
+      const { performAndroidHapticsAsync } = require('expo-haptics');
+      onAndroid(apiLevel);
+
+      const patterns = [
+        selectionFeedback,
+        () => toggleFeedback(true),
+        () => toggleFeedback(false),
+        lightFeedback,
+        mediumFeedback,
+        commitFeedback,
+        successFeedback,
+        warningFeedback,
+        errorFeedback,
+      ];
+      for (const pattern of patterns) {
+        pattern();
+      }
+
+      expect(performAndroidHapticsAsync).toHaveBeenCalledTimes(patterns.length);
+      // A constant missing from ADDED_IN_SDK counts as unavailable: add its
+      // level from HapticsTypes.kt rather than loosening this.
+      const unavailable = performAndroidHapticsAsync.mock.calls
+        .map((call: unknown[]) => String(call[0]))
+        .filter((constant: string) => (ADDED_IN_SDK[constant] ?? Infinity) > apiLevel);
+      expect(unavailable).toEqual([]);
+    },
+  );
 
   // Regression: devices without a haptics engine reject the native call. These
   // helpers are fire-and-forget, so an unhandled rejection was reaching Sentry on

@@ -1,4 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { GuidedVoiceChoice } from '@/components/review/GuidedVoiceChoice';
+import { FirstReviewScreen } from '@/components/review/FirstReviewScreen';
+import { ReviewSavingState } from '@/components/review/ReviewSavingState';
+import type { RootId } from '@/types/branded.types';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import type { JSX } from 'react';
 import {
   useCallback,
@@ -9,11 +13,21 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  AppState,
+  Linking,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 
+import { ErrorState } from '@/components/common/ErrorState';
+import { TextLink } from '@/components/ui/TextLink';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import type { ReviewCardHandle } from '@/components/review/ReviewFlipCard';
 import {
@@ -30,21 +44,24 @@ import {
   voiceIndicatorState,
   VoiceResultPanel,
 } from '@/components/review';
-import { useTutorialContext, useVoiceGrading } from '@/components/providers';
+import { useVoiceGrading } from '@/components/providers';
+import { ANALYTICS_EVENTS } from '@/constants/analytics';
+import { QWEN_MODEL_ID, PARAKEET_MODEL_ID } from '@/constants/voiceModel';
+import { askForMicPermissionAgain } from '@/lib/voice/recording';
+import { analytics } from '@/services/analytics';
 import { useVoiceModel } from '@/hooks/voice/useVoiceModel';
 import { allowMeteredVoiceModelDownload } from '@/services/voiceModelStore';
 import { voiceReadiness } from '@/utils/voiceReadiness';
 import type { WordConfidence } from '@/types/review.types';
 import type { StudyWord } from '@/types/vocabulary.types';
-import { ReviewGradesTutorial } from '@/components/tutorials/ReviewGradesTutorial';
-import { PulsatingLoader } from '@/components/ui';
+import { Spinner } from '@/components/ui';
 import { TIMING_CONFIG, VERDICT } from '@/constants/animation';
 import { getElevation } from '@/constants/elevation';
 import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
-import { TutorialId } from '@/constants/tutorials';
 import { useKeepScreenAwake } from '@/hooks/common/useKeepScreenAwake';
+import { useWidgetOpenTracking } from '@/hooks/review/useWidgetOpenTracking';
 import {
   micHoldsAudioSession,
   useReview,
@@ -54,10 +71,11 @@ import {
   useVoiceReview,
 } from '@/hooks/review';
 import { useColors } from '@/hooks/theme/useColors';
-import { useTutorial } from '@/hooks/tutorials/useTutorial';
+import { useSkiaFonts } from '@/hooks/theme/useSkiaFonts';
 import { useAppSelectorShallow } from '@/store/hooks';
 import { selectVoiceDebugEnabled, selectVoiceHandsFree } from '@/store/settingsSlice';
 import { getDiagSnapshot, subscribeDiag } from '@/utils/reviewDiagnostics';
+import { showAlert } from '@/utils/showAlert';
 
 const baseStyles = StyleSheet.create({
   container: {
@@ -106,7 +124,6 @@ const baseStyles = StyleSheet.create({
   },
   loadingText: {
     marginTop: LAYOUT.SPACING.MEDIUM,
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
     textAlign: 'center',
   },
   headerPadding: {
@@ -155,7 +172,7 @@ function ReviewLoadingState() {
   return (
     <View style={[baseStyles.container, { backgroundColor: colors.background }]}>
       <View style={baseStyles.containerCentered}>
-        <PulsatingLoader size={64} />
+        <Spinner size={LAYOUT.LOADING_STATE.SIZE} />
         <ThemedText style={baseStyles.loadingText}>{STRINGS.PREPARING_PRACTICE_SESSION}</ThemedText>
       </View>
     </View>
@@ -194,29 +211,29 @@ function ReviewDebugHud({
         },
       ]}
     >
-      <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+      <ThemedText type="caption" style={voiceDebugStyles.line}>
         {`model: ${modelLabel}`}
       </ThemedText>
-      <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+      <ThemedText type="caption" style={voiceDebugStyles.line}>
         {`phase: ${phase}`}
       </ThemedText>
       {debug.recorder && (
         <>
-          <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+          <ThemedText type="caption" style={voiceDebugStyles.line}>
             {`rec: ${debug.recorder.stopReason} @${debug.recorder.stopDecidedAtMs}ms · ${debug.recorder.gateUsed} · dur ${debug.recorder.durationMs}ms · ${debug.recorder.bufferCount}buf · 1st ${debug.recorder.firstBufferMs ?? 'never'}ms`}
           </ThemedText>
-          <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+          <ThemedText type="caption" style={voiceDebugStyles.line}>
             {`peak ${debug.recorder.peakRms.toFixed(5)} · room ${debug.recorder.noiseFloorDb?.toFixed(0) ?? 'never'}dB · voice ${debug.recorder.speechMs}ms · ${debug.recorder.heardSpeech ? 'speech' : 'silent'}`}
           </ThemedText>
         </>
       )}
       {debug.transcript.length > 0 && (
-        <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+        <ThemedText type="caption" style={voiceDebugStyles.line}>
           {`heard: "${debug.transcript}"`}
         </ThemedText>
       )}
       {debug.match && (
-        <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+        <ThemedText type="caption" style={voiceDebugStyles.line}>
           {`match: ${debug.match.matched ? '✓' : '✗'} ${debug.match.method} · sim ${debug.match.similarity.toFixed(2)} · expected "${debug.match.expected}"`}
         </ThemedText>
       )}
@@ -233,16 +250,11 @@ function ReviewDebugHud({
       >
         {`net: ${diag.counters.networkDownloads} dl (${diag.counters.networkMs}ms, ${diag.counters.networkFailures} fail) · cache ${diag.counters.cacheHits}`}
       </ThemedText>
-      <ThemedText colorName="textTertiary" type="caption" style={voiceDebugStyles.line}>
+      <ThemedText type="caption" style={voiceDebugStyles.line}>
         {`mic: ${diag.counters.micArms}ok/${diag.counters.micArmFailures}fail · open ${diag.counters.lastPromptToMicMs}ms (worst ${diag.counters.worstPromptToMicMs}ms)`}
       </ThemedText>
       {diag.tail.map(entry => (
-        <ThemedText
-          key={`${entry.at}-${entry.event}`}
-          colorName="textTertiary"
-          type="caption"
-          style={voiceDebugStyles.line}
-        >
+        <ThemedText key={`${entry.at}-${entry.event}`} type="caption" style={voiceDebugStyles.line}>
           {`Δ${entry.delta} ${entry.event}`}
         </ThemedText>
       ))}
@@ -251,8 +263,18 @@ function ReviewDebugHud({
 }
 
 // Main review content component (only rendered after tutorial is dismissed)
-function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element {
+function ReviewContent({
+  fromRemember,
+  dueRoot,
+  widget,
+}: {
+  widget: boolean;
+  fromRemember: boolean;
+  dueRoot?: RootId;
+}): JSX.Element {
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  const isFocused = useIsFocused();
   const colors = useColors();
   // The voice debug HUD is a development surface. The selector returns the
   // shipped `false` outside __DEV__, so a flag persisted from an older build
@@ -272,6 +294,7 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
     isEmpty,
     progress,
     maxProgress,
+    saveStatus,
     gradeRecoveryEpoch,
     currentWordKey,
     promptAudioDoneKey,
@@ -286,6 +309,8 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
     isAudioPreloading,
     isAudioReady,
     isLoading,
+    loadError,
+    retryLoad,
     wordQueue,
     enrichmentBatches,
     sessionWords,
@@ -296,6 +321,8 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
     restudying,
     continueFromRestudy,
   } = useReview({
+    rootId: dueRoot,
+    source: widget ? 'widget' : 'practice_tab',
     fromRemember,
     setPlaybackPriority: voice.setPlaybackPriority,
     isMicStreamOpen: voice.isMicStreamOpen,
@@ -430,6 +457,9 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
   // it and picks it up when it lands, so a slow or failed lookup can never hold
   // up a session.
   const examples = useReviewExamples(enrichmentBatches);
+  // Load the Arabic face while the question is up, so the first answer doesn't
+  // open in plain text and swap.
+  useSkiaFonts();
   const currentExample = currentWord ? (examples.get(currentWord.root_id) ?? null) : null;
 
   // Root stories share the example lane's batch-level, non-blocking fetch. A
@@ -443,7 +473,7 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
   // Every English name the corpus gives each admitted word. Same bounded,
   // non-blocking batch-level prefetch as the examples above; it only widens what
   // voice grading accepts, so a session runs unchanged without it.
-  const glossAlternates = useReviewGlossAlternates(enrichmentBatches);
+  const glossAlternates = useReviewGlossAlternates(enrichmentBatches, voice.enabled);
   const currentAlternates = currentWord
     ? (glossAlternates.get(currentWord.root_id) ?? EMPTY_GLOSSES)
     : EMPTY_GLOSSES;
@@ -456,9 +486,8 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
   // heap, and a missed word waiting out its drill lag is held outside it and
   // served straight back — so the very words being drilled, the likeliest to be
   // said by mistake, were the ones missing from the veto.
-  const otherGlosses = glossesOf(
-    sessionWords.filter(word => word.root_id !== currentWord?.root_id),
-  );
+  const getOtherGlosses = () =>
+    glossesOf(sessionWords.filter(word => word.root_id !== currentWord?.root_id));
 
   // The recogniser's hotwords: every answer due this session, known once at the
   // start. Not `wordQueue` — that is a 20-word working heap that refills, and
@@ -474,7 +503,9 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
   // — which retained the engine and started the unbiased build this exists to
   // prevent. A session with no words has no card to grade either.
   const sessionGlosses =
-    isLoading || sessionWords.length === 0 ? undefined : glossesOf(sessionWords);
+    !voice.enabled || isComplete || isLoading || sessionWords.length === 0
+      ? undefined
+      : glossesOf(sessionWords);
 
   // Voice grading — the microphone opens itself once the Arabic prompt has
   // played and the learner simply answers, so the action band carries "Show
@@ -497,14 +528,16 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
     retry: voiceRetry,
     speakNow: voiceSpeakNow,
     stopSpeaking: voiceStopSpeaking,
+    abandon: voiceAbandon,
     handsFreeActive,
     micDenied,
   } = useVoiceReview({
+    active: isFocused && !isComplete,
     expected: currentWord?.root?.meaning ?? null,
     currentWordKey,
     rootId: currentWord?.root_id ?? null,
     glossAlternates: currentAlternates,
-    otherGlosses,
+    getOtherGlosses,
     sessionGlosses,
     // Stop listening once the answer is revealed — the recall test is over.
     ready: !isUpdating && !isLoading && isAudioReady && !isComplete && !revealed,
@@ -564,8 +597,8 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
   // the phase alone cannot tell a downloading model from a failed one, and those
   // two want opposite treatment. See its doc.
   //
-  // Both suppressed during an advance so a transient phase can't flash while
-  // the next card is handed over.
+  // The indicator is suppressed during an advance so a transient phase can't
+  // flash while the next card is handed over.
   const voiceActive = voiceEnabled && !isUpdating;
   const readiness = voiceReadiness({
     voiceEnabled,
@@ -594,20 +627,107 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
   // microphone" and "this card's window already heard nobody", and both are
   // states where the button is the learner's only way forward. See its doc for
   // what re-deriving it cost.
-  const voiceMode = voiceActive ? voiceButtonMode(voicePhase, readiness, handsFreeActive) : null;
+  //
+  // While a grade is landing it reads as busy instead of leaving: the card is
+  // still up for its verdict, and "Show answer" would grow into the empty half.
+  const voiceMode = voiceEnabled
+    ? voiceButtonMode(isUpdating ? 'checking' : voicePhase, readiness, handsFreeActive)
+    : null;
 
-  // The escape hatch for a learner who wants voice now and is not on Wi-Fi. The
-  // size is in the button's own label, so this is a deliberate, informed spend
-  // of their data rather than something we decided for them.
+  // Count actual recall opportunities, including silent sessions. Ignore
+  // loading screens, empty queues and models that finish after a reveal.
+  const openedAt = useRef<number | null>(null);
+  const offered = useRef(false);
+  const showingRecall =
+    isFocused &&
+    !!currentWord &&
+    !isComplete &&
+    !isUpdating &&
+    !isLoading &&
+    !revealed &&
+    !voiceShowResult;
+  const modelId =
+    voiceModel.state === 'ready' ? (voiceModel.qwen ? QWEN_MODEL_ID : PARAKEET_MODEL_ID) : null;
+  useEffect(() => {
+    if (!showingRecall) return;
+    if (openedAt.current === null) {
+      openedAt.current = Date.now();
+      void analytics.track(ANALYTICS_EVENTS.VOICE_REVIEW_OPENED, {
+        readiness: readiness.kind,
+        modelState: voiceModel.state,
+        modelId,
+        handsFree: voiceHandsFree,
+      });
+    }
+    if (
+      offered.current ||
+      readiness.kind !== 'ready' ||
+      (!handsFreeActive && voiceMode !== 'ready')
+    )
+      return;
+    offered.current = true;
+    void analytics.track(ANALYTICS_EVENTS.VOICE_ANSWER_AVAILABLE, {
+      modelId,
+      handsFree: handsFreeActive,
+      elapsedMs: Date.now() - openedAt.current,
+    });
+  }, [
+    showingRecall,
+    readiness.kind,
+    voiceModel.state,
+    modelId,
+    voiceHandsFree,
+    handsFreeActive,
+    voiceMode,
+  ]);
+
+  // The Wi-Fi status doubles as a button. Confirm the data cost before starting.
   const handleDownloadOverCellular = useCallback(() => {
-    void allowMeteredVoiceModelDownload();
+    showAlert(
+      STRINGS.VOICE_DOWNLOAD_ON_CELLULAR,
+      STRINGS.VOICE_CELLULAR_DETAIL,
+      [
+        { text: STRINGS.CANCEL, style: 'cancel' },
+        {
+          text: STRINGS.VOICE_CELLULAR_ACCEPT,
+          onPress: () => {
+            void allowMeteredVoiceModelDownload();
+          },
+        },
+      ],
+      { cancelable: true },
+    );
   }, []);
 
   // A refused microphone no longer turns the feature off, so it needs somewhere
   // to go. Same escape hatch the account screen uses for its own permissions.
+  // Android can put its own dialog up once more; only then is Settings the way.
   const handleEnableMicrophone = useCallback(() => {
-    void Linking.openSettings();
+    void askForMicPermissionAgain()
+      .catch(() => false)
+      .then(asked => (asked ? undefined : Linking.openSettings()));
   }, []);
+
+  // The microphone goes first: the answer is spoken in the same tick, and would
+  // otherwise play at call volume into a recording nobody wants any more.
+  const handleReveal = () => {
+    voiceAbandon();
+    revealAnswer();
+  };
+
+  // What the recognizer heard, under the answer. It is evidence for the three
+  // choices in the band below and a miss must never be graded without it — it
+  // just no longer needs a reserved line in the band to be shown.
+  const heardCaption = voiceShowResult
+    ? voiceResult.heard.length > 0
+      ? STRINGS.VOICE_RESULT_HEARD_TEMPLATE(voiceResult.heard)
+      : STRINGS.VOICE_RESULT_NOT_HEARD
+    : undefined;
+  // Otherwise the buttons change under a screen reader without a word. The
+  // microphone is closed by now, and the answer has its own recording.
+  useEffect(() => {
+    if (heardCaption) AccessibilityInfo.announceForAccessibility(heardCaption);
+  }, [heardCaption]);
   const indicatorState = voiceActive ? voiceIndicatorState(voicePhase) : null;
 
   // Replay is the word itself now, on both faces — offered whenever the
@@ -652,8 +772,28 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
   // the deep-linked route with Practice directly: handleClose deliberately
   // finalizes a real session, which is exactly what must not happen here.
   useEffect(() => {
-    if (!isLoading && isEmpty) router.replace(ROUTE_PATHS.PRACTICE_TAB);
+    if (!isLoading && isEmpty) router.dismissTo(ROUTE_PATHS.PRACTICE_TAB);
   }, [isEmpty, isLoading]);
+
+  if (loadError) {
+    return (
+      <View
+        style={[
+          baseStyles.containerCentered,
+          {
+            backgroundColor: colors.background,
+            paddingBottom: insets.bottom + LAYOUT.SPACING.LARGE,
+          },
+        ]}
+      >
+        <ErrorState message={loadError} onRetry={retryLoad} />
+        <TextLink
+          label={STRINGS.CANCEL}
+          onPress={() => router.dismissTo(ROUTE_PATHS.PRACTICE_TAB)}
+        />
+      </View>
+    );
+  }
 
   // Keep the route visually neutral for the brief frame before replace lands.
   if (isEmpty) {
@@ -663,9 +803,13 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
   // `isComplete` now means every word the session started with is done — the
   // queue refills itself from the backlog rather than stopping at the first
   // chunk, so reaching here is the real end and there is nothing left to offer.
+  if (showingCompletion && (saveStatus === 'saving' || saveStatus === 'failed')) {
+    return <ReviewSavingState failed={saveStatus === 'failed'} onDone={handleClose} />;
+  }
   if (showingCompletion) {
     return (
       <CompletionScreen
+        source={widget ? 'widget' : undefined}
         sessionMetrics={sessionMetrics}
         testID="completion-screen"
         fromRemember={fromRemember}
@@ -707,6 +851,7 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
           progress={progress}
           onClose={handleClose}
           wordsDone={sessionMetrics.wordsReviewed}
+          sessionSize={sessionWords.length}
         />
       </View>
 
@@ -723,7 +868,7 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
           // band either way.
           wordType={currentExample?.wordType}
           revealed={revealed}
-          onReveal={revealAnswer}
+          onReveal={handleReveal}
           onReplayAudio={() => void handleReplayAudio()}
           // While the mic holds the session the word takes the tap and does
           // nothing. It used to take no press at all, so the tap fell through to
@@ -738,25 +883,15 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
           // English goes under the Arabic on the question face. The card renders
           // its own `answer` there rather than the screen passing a second copy
           // of the same string.
-          discloseAnswer={voiceShowResult}
-          // What the recognizer heard, under that answer. It is evidence for
-          // the three choices in the band below and a miss must never be
-          // graded without it — it just no longer needs a reserved line in
-          // the band to be shown.
-          discloseCaption={
-            voiceShowResult
-              ? voiceResult.heard.length > 0
-                ? STRINGS.VOICE_RESULT_HEARD_TEMPLATE(voiceResult.heard)
-                : STRINGS.VOICE_RESULT_NOT_HEARD
-              : undefined
-          }
+          discloseAnswer={voiceShowResult && voiceResult.heard.length > 0}
+          discloseCaption={heardCaption}
           questionSlot={
             indicatorState ? (
               <VoiceListeningIndicator state={indicatorState} level={voice.micLevel} />
             ) : null
           }
           answerSlot={
-            restudying && currentRootInsight ? (
+            !revealed ? null : restudying && currentRootInsight ? (
               <ReviewRootInsight explanation={currentRootInsight} />
             ) : currentExample ? (
               <ReviewContextSentence
@@ -817,7 +952,12 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
             hanging over the incoming card for ~4-5 frames. Same cause as the
             "Tap to continue" reappearance, which the restudy branch solves by
             having no exit at all (it only ever leaves via an advance). */}
-        <View style={baseStyles.actionSlot}>
+        <View
+          style={[
+            baseStyles.actionSlot,
+            fontScale > 1 && { height: LAYOUT.REVIEW.ACTION_SLOT_HEIGHT * fontScale },
+          ]}
+        >
           {/* `remountEpoch` folded in alongside `currentWordKey` (see its own
               comment above `cardRef`): this wrapper's branch swaps run on
               Reanimated layout animations (`entering`/`exiting` below) exactly
@@ -908,7 +1048,7 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
               // With hands-free off it is a pair again: same height, same
               // shape, one line of text each, no glyphs, with fill carrying
               // the hierarchy — the voice CTA solid, "Show answer" the quieter
-              // tinted chip beside it, reading as "the exercise, and the way
+              // neutral one beside it, reading as "the exercise, and the way
               // out of it" rather than two muted buttons in different colours.
               <Animated.View
                 key="reveal"
@@ -920,18 +1060,10 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
                   <ReviewActionButton
                     label={STRINGS.SHOW_ANSWER}
                     testID="review-show-answer"
-                    // Same hue as the voice CTA, not a neutral grey: `secondaryText`
-                    // is a near-white, almost-no-chroma token, and mixed into a
-                    // tinted chip it read as a flat, lifeless grey rather than a
-                    // quieter sibling. `colors.tint` at the tinted chip's fill
-                    // (a light mix, not a solid fill) still reads clearly as the
-                    // quieter of the two — Material 3 pairs a filled and a tonal
-                    // button in the same colour for exactly this reason — while
-                    // giving "Show answer" a real colour instead of none. Weight
-                    // does the demoting, not hue: when voice is on, speaking is
-                    // the exercise and revealing is the way out of it, so the
-                    // voice CTA carries `primary` instead (see VoiceAnswerButton)
-                    // and this one stays the quieter `tinted` chip beside it.
+                    // Neutral beside the voice CTA, like every secondary button: the
+                    // fill is the only hue in the pair. Speaking is the exercise and
+                    // revealing is the way out of it, so the voice CTA carries
+                    // `primary` (see VoiceAnswerButton).
                     //
                     // Loud ONLY when voice is off, where revealing is the whole
                     // exercise and this button is the band's only occupant — so
@@ -945,10 +1077,10 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
                     // thing on the card would invite exactly the tap the
                     // exercise exists to avoid. See ReviewActionButton on where
                     // `primary` may and may not appear.
-                    color={colors.tint}
+                    color={colors.text}
                     variant={voiceMode || handsFreeActive ? 'quiet' : 'primary'}
                     disabled={isUpdating}
-                    onPress={revealAnswer}
+                    onPress={handleReveal}
                   />
                   {voiceMode ? (
                     <VoiceAnswerButton
@@ -959,6 +1091,8 @@ function ReviewContent({ fromRemember }: { fromRemember: boolean }): JSX.Element
                       onDownloadOverCellular={handleDownloadOverCellular}
                       onEnableMicrophone={handleEnableMicrophone}
                     />
+                  ) : !voiceEnabled && !isUpdating ? (
+                    <GuidedVoiceChoice />
                   ) : null}
                 </View>
               </Animated.View>
@@ -1005,71 +1139,37 @@ const voiceDebugStyles = StyleSheet.create({
 });
 
 export default function ReviewScreen(): JSX.Element {
-  const { fromRemember: fromRememberParam } = useLocalSearchParams<{ fromRemember?: string }>();
-  const fromRemember = fromRememberParam === 'true';
-
-  // Check if tutorial needs to be shown before starting session.
-  // `shouldShowTutorial` returns false for BOTH "already seen" and "store hasn't
-  // hydrated yet", so this must not be snapshotted into state before isLoaded:
-  // opening review during hydration used to latch dismissed=true, and since the
-  // tutorial then never rendered it was never marked complete either — it just
-  // silently failed to appear, every session, forever.
-  const { shouldShowTutorial, isLoaded: areTutorialsLoaded } = useTutorialContext();
-  const [tutorialDismissed, setTutorialDismissed] = useState(false);
-  const needsTutorial = areTutorialsLoaded && shouldShowTutorial(TutorialId.REVIEW_GRADES);
-
-  // Tutorial management
-  const gradesTutorial = useTutorial(TutorialId.REVIEW_GRADES);
   const {
-    dismiss: dismissGradesTutorial,
-    isVisible: isGradesTutorialVisible,
-    trigger,
-  } = gradesTutorial;
-
-  // Handle tutorial dismissal
-  const handleTutorialDismiss = () => {
-    setTutorialDismissed(true);
-    dismissGradesTutorial();
-  };
-
-  // Show tutorial immediately if needed
-  useEffect(() => {
-    if (shouldShowTutorial(TutorialId.REVIEW_GRADES)) {
-      trigger();
-    }
-  }, [shouldShowTutorial, trigger]);
-
-  // The lock for the two states ReviewContent never mounts in. It holds its own
-  // (see useKeepScreenAwake there), so this one covers only the gap: the
-  // hydration wait, and the grades tutorial.
-  //
-  // The tutorial is the state that most needs it. It is multi-step reading with
-  // no touches between steps, on a learner's very first session — the exact
-  // shape of dwell this whole change exists for — and gating the lock inside
-  // ReviewContent left it uncovered, because these two branches return before
-  // ReviewContent is ever rendered. Two separate hooks rather than one lifted
-  // to this component: only ReviewContent knows when the session has finished,
-  // and a lock held here could not be released for the completion screen.
-  const showingPreSession = !areTutorialsLoaded || (needsTutorial && !tutorialDismissed);
-  useKeepScreenAwake(showingPreSession);
-
-  // Hold until the tutorial store has hydrated, so we never start the session
-  // and then pop the tutorial over it a moment later. In practice this is
-  // already resolved at app root — at most a frame.
-  if (!areTutorialsLoaded) {
-    return <ReviewLoadingState />;
-  }
-
-  // Show tutorial with simple background if needed (before session starts)
-  if (needsTutorial && !tutorialDismissed) {
-    return (
-      <>
-        <ReviewLoadingState />
-        <ReviewGradesTutorial visible={isGradesTutorialVisible} onDismiss={handleTutorialDismiss} />
-      </>
-    );
-  }
-
-  // After tutorial is dismissed, render the actual review session
-  return <ReviewContent fromRemember={fromRemember} />;
+    fromRemember: fromRememberParam,
+    rootId,
+    dueRoot,
+    source,
+    widget,
+    v,
+  } = useLocalSearchParams<{
+    fromRemember?: string;
+    rootId?: string;
+    dueRoot?: string;
+    source?: string;
+    widget?: string;
+    v?: string;
+  }>();
+  useWidgetOpenTracking(widget, v);
+  const guidedRoot =
+    Number.isSafeInteger(Number(rootId)) && Number(rootId) > 0
+      ? (Number(rootId) as RootId)
+      : undefined;
+  if (guidedRoot) return <FirstReviewScreen key={guidedRoot} rootId={guidedRoot} />;
+  return (
+    <ReviewContent
+      key={`${dueRoot ?? 'all'}:${fromRememberParam ?? ''}:${source ?? ''}`}
+      widget={source === 'widget'}
+      fromRemember={fromRememberParam === 'true'}
+      dueRoot={
+        Number.isSafeInteger(Number(dueRoot)) && Number(dueRoot) > 0
+          ? (Number(dueRoot) as RootId)
+          : undefined
+      }
+    />
+  );
 }

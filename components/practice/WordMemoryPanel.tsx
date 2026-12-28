@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { SkiaDrawing } from '@/components/common/charts/SkiaDrawing';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { WordMemoryCurve } from '@/components/practice/WordMemoryCurve';
 import { LAYOUT } from '@/constants/layout';
@@ -34,20 +35,23 @@ export const WordMemoryPanel = memo<WordMemoryPanelProps>(({ memory, dueLabel })
 
       {curve && recallNow != null ? (
         <>
-          <WordMemoryCurve
-            curve={curve}
-            accessibilityLabel={STRINGS.WORD_MEMORY_CURVE_A11Y.replace(
-              '{percent}',
-              String(recallNow),
-            ).replace('{due}', dueLabel.toLowerCase())}
-          />
+          {/* Where Skia cannot draw, the captions below still say the reading. */}
+          <SkiaDrawing>
+            <WordMemoryCurve
+              curve={curve}
+              accessibilityLabel={STRINGS.WORD_MEMORY_CURVE_A11Y.replace(
+                '{percent}',
+                String(recallNow),
+              ).replace('{due}', dueLabel.toLowerCase())}
+            />
+          </SkiaDrawing>
           <View style={styles.captionRow}>
-            <ThemedText type="caption" colorName="captionText" style={styles.captionLead}>
+            <ThemedText type="caption" style={styles.captionLead}>
               {summaryLabel}
             </ThemedText>
             {/* Sits on the right, under the end of the curve, because it is a
                 reading of this moment rather than a property of the word. */}
-            <ThemedText type="caption" colorName="captionText">
+            <ThemedText type="caption">
               {STRINGS.WORD_RECALL_NOW.replace('{percent}', String(recallNow))}
             </ThemedText>
           </View>

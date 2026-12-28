@@ -18,7 +18,7 @@ import { LAYOUT } from '@/constants/layout';
  */
 export function SheetExplainer({ text }: { text: string }): JSX.Element {
   return (
-    <ThemedText type="caption" colorName="captionText" style={styles.explainer}>
+    <ThemedText type="caption" style={styles.explainer}>
       {text}
     </ThemedText>
   );

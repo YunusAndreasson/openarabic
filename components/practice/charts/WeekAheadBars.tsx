@@ -1,28 +1,22 @@
-import {
-  Canvas,
-  Group,
-  Path,
-  Skia,
-  usePathInterpolation,
-  vec,
-  type SkPath,
-} from 'react-native-skia';
+import { Group, Path, Skia, vec, type SkPath } from 'react-native-skia';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { I18nManager, View } from 'react-native';
+import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { TIMING_CONFIG, TIMING_CONSTANTS } from '@/constants/animation';
 // Direct paths rather than through a barrel: these are the only chart parts the
 // practice canvases share, and they are all they need.
-import { ChartBaseline } from '@/components/common/charts/ChartBaseline';
 import { useBaselineGrowth } from '@/components/common/charts/useBaselineGrowth';
-import { CHART_OPACITY, useChartColors } from '@/constants/chartColors';
+import { CHART_OPACITY, getMeterTrackColor, useChartColors } from '@/constants/chartColors';
+import { useColors } from '@/hooks/theme/useColors';
 import { appendRoundedTopBar, BAR_TOP_RADIUS, columnGeometry } from '@/utils/barChartPath';
 import { withOpacity } from '@/utils/colorUtils';
 
+import { PracticeCanvas } from './PracticeCanvas';
+
 /**
- * Seven columns, today leftmost: what is due now, then what each of the next
+ * Seven columns, starting with what is due now, then what each of the next
  * six days ADDS.
  *
  * Per-day, not cumulative. The series used to be the running backlog — every
@@ -41,11 +35,8 @@ import { withOpacity } from '@/utils/colorUtils';
  * and the labelled version the /due-words sheet draws at full width. Both pass
  * the same series, so the card and the sheet it opens cannot disagree.
  *
- * The shape MORPHS between datasets rather than snapping, via
- * `usePathInterpolation`. That hook validates `isInterpolatable` on every render
- * and THROWS rather than warning, so `buildWeekPath` is written to emit an
- * identical verb sequence for every possible input, and the call site guards
- * once more before handing the pair over.
+ * The shape morphs between datasets. Each input generates an identical path
+ * verb sequence so the shapes can interpolate.
  */
 
 const DAYS = 7;
@@ -59,6 +50,8 @@ const MIN_SCALE = 4;
 const SPARK_WIDTH = 96;
 const SPARK_HEIGHT = 28;
 const SPARK_GAP = 3;
+/** A day with nothing due. */
+const EMPTY_DAY_HEIGHT = 2;
 
 interface WeekBarGeometry {
   width: number;
@@ -109,9 +102,26 @@ const scaleFor = (counts: readonly number[]): number =>
 const todayOnly = (counts: readonly number[]): number[] =>
   counts.map((count, index) => (index === 0 ? count : 0));
 
-type PathPair = [SkPath, SkPath];
+/**
+ * A stub on every day that has nothing, so the row reads as seven days with some
+ * of them clear rather than as a few bars floating in a gap.
+ */
+function buildEmptyDaysPath(counts: readonly number[], geometry: WeekBarGeometry): SkPath {
+  const builder = Skia.PathBuilder.Make();
+  const { barWidth, pitch } = columnGeometry(geometry.width, DAYS, geometry.gap);
+  for (let index = 0; index < DAYS; index++) {
+    if ((counts[index] ?? 0) > 0) continue;
+    appendRoundedTopBar(builder, {
+      x: index * pitch,
+      width: barWidth,
+      height: EMPTY_DAY_HEIGHT,
+      baseline: geometry.height,
+    });
+  }
+  return builder.build();
+}
 
-const MORPH_RANGE = [0, 1];
+type PathPair = [SkPath, SkPath];
 
 /** The whole week and today's column alone, on one shared vertical scale. */
 function buildPaths(
@@ -125,12 +135,13 @@ function buildPaths(
   };
 }
 
-/**
- * Belt and braces. Even with a fixed verb sequence, an unexpected build must
- * degrade to "no morph" rather than throw on the app's most-visited screen.
- */
-const interpolatable = (pair: PathPair): PathPair =>
-  pair[0].isInterpolatable(pair[1]) ? pair : [pair[1], pair[1]];
+/** Skia weights the receiver, so one is the newest geometry. */
+function morphBars([previous, next]: PathPair, progress: number): SkPath {
+  'worklet';
+  if (progress >= 1 || previous === next) return next;
+  if (progress <= 0) return previous;
+  return next.interpolate(previous, progress) ?? next;
+}
 
 interface WeekAheadBarsProps {
   /** Per-day counts, today first: due now, then what each later day adds. Length 7. */
@@ -153,7 +164,11 @@ export function WeekAheadBars({
   gap = SPARK_GAP,
 }: WeekAheadBarsProps): JSX.Element {
   const chartColors = useChartColors();
+  const colors = useColors();
   const geometry: WeekBarGeometry = { width, height, gap };
+  const emptyDaysPath = buildEmptyDaysPath(counts, geometry);
+  // The memory chart's rail, so an empty place looks the same on both cards.
+  const trackColor = getMeterTrackColor(colors.card, chartColors.ui.accent, CHART_OPACITY.ZONE);
 
   // A primitive signature, because every path object is a fresh identity: an
   // effect keyed on the path itself would set state, re-render, build a new
@@ -161,13 +176,6 @@ export function WeekAheadBars({
   // canvas rebuilds rather than morphing between two sizes.
   const signature = `${counts.join(',')}|${width}x${height}+${gap}`;
 
-  // Adjusted during render rather than in an effect. `usePathInterpolation`
-  // stores `outputRange` in a `useAnimatedReaction` dependency array, so the
-  // pair has to keep a stable identity between data changes — and a fresh
-  // object each render would re-register the reaction every frame. React
-  // Compiler memoization is an optimisation, not a stability guarantee, so this
-  // is one of the few places that cannot lean on it.
-  //
   // This is React's own "adjusting state when props change" pattern: a
   // render-phase update on this component, which re-renders before anything
   // paints. Doing the same work in an effect would set state after paint and
@@ -176,41 +184,52 @@ export function WeekAheadBars({
     const paths = buildPaths(counts, geometry);
     return {
       signature,
+      revision: 0,
       week: [paths.week, paths.week] as PathPair,
       today: [paths.today, paths.today] as PathPair,
     };
   });
-  const morph = useSharedValue(1);
+  const morph = useSharedValue(0);
 
   if (pathState.signature !== signature) {
     const paths = buildPaths(counts, geometry);
     setPathState({
       signature,
+      revision: pathState.revision + 1,
       week: [pathState.week[1], paths.week],
       today: [pathState.today[1], paths.today],
     });
   }
 
-  // The count's own duration, so the numeral beside these bars and the bar that
-  // IS that numeral finish together.
+  // Each new forecast advances one step. Reconnecting a retained tab can
+  // finish an interrupted morph without replaying the previous forecast.
+  const { week, today, revision } = pathState;
   useEffect(() => {
-    morph.set(0);
-    morph.set(withTiming(1, TIMING_CONFIG.COUNT));
-  }, [signature, morph]);
+    if (revision > 0) morph.set(withTiming(revision, TIMING_CONFIG.COUNT));
+  }, [revision, morph]);
 
-  const morphedPath = usePathInterpolation(morph, MORPH_RANGE, interpolatable(pathState.week));
+  const morphedPath = useDerivedValue(() => morphBars(week, morph.get() - (revision - 1)));
   // Today's column morphs with the rest. It used to be rebuilt from the current
   // counts on every render, so the solid bar — the due count itself, drawn —
   // snapped to its new height while the week around it eased there.
-  const todayPath = usePathInterpolation(morph, MORPH_RANGE, interpolatable(pathState.today));
+  const todayPath = useDerivedValue(() => morphBars(today, morph.get() - (revision - 1)));
 
   // Entrance grows the row off the baseline as one transform, once, offset
   // from the recall chart so the two never start animating on the same frame.
   const growTransform = useBaselineGrowth(undefined, TIMING_CONSTANTS.STAGGER.BASE);
 
+  const isSettled = useDerivedValue(
+    () => growTransform.get()[0]?.scaleY === 1 && morph.get() === revision,
+  );
+
   return (
     <View>
-      <Canvas style={{ width, height }} pointerEvents="none">
+      <PracticeCanvas
+        revision={`${signature}|${revision}|${chartColors.ui.dataLine}|${trackColor}`}
+        isSettled={isSettled}
+        settleAfter={TIMING_CONFIG.COUNT.duration + TIMING_CONSTANTS.STAGGER.BASE}
+        style={{ width, height, transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}
+      >
         <Group transform={growTransform} origin={vec(0, height)}>
           {/* Today is measured; the rest is a projection. Two levels of the one
               accent, never a ramp — the same distinction the shared chart stack
@@ -222,10 +241,8 @@ export function WeekAheadBars({
           <Path path={todayPath} color={chartColors.ui.dataLine} />
         </Group>
 
-        {/* Baseline, so a fully caught-up week still reads as a chart rather
-            than as a blank rectangle. */}
-        <ChartBaseline width={width} y={height} color={chartColors.ui.grid} />
-      </Canvas>
+        <Path path={emptyDaysPath} color={trackColor} />
+      </PracticeCanvas>
     </View>
   );
 }

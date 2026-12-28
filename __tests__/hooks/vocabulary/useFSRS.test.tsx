@@ -15,9 +15,11 @@
  * - Note: No test.concurrent() - tests share mock state and need isolation
  */
 
+import { onlineManager } from '@tanstack/react-query';
+import { STRINGS } from '@/constants/strings';
 import { useEffect, useRef } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { State } from 'ts-fsrs';
 
 import { createHookTestWrapper } from '@/__tests__/helpers/hookMocks';
@@ -98,9 +100,15 @@ describe('useFSRS Hook', () => {
     studyWordsFSRSService.updateWordAndReview = jest.fn(async (..._args: unknown[]) => undefined);
   });
 
+  // A failed save is tried again a second later on the fake clock. The tests that
+  // make one fail end before that, and the retry would land on a later test's mock.
+  afterEach(() => {
+    jest.clearAllTimers();
+  });
+
   describe('Initialization & Setup', () => {
-    test('initializes with empty state when no userId provided', () => {
-      const { result } = renderHook(() => useFSRS({ userId: undefined }), { wrapper });
+    test('initializes with empty state when no userId provided', async () => {
+      const { result } = await renderHook(() => useFSRS({ userId: undefined }), { wrapper });
 
       expect(result.current.currentWord).toBeNull();
       expect(result.current.wordQueue).toEqual([]);
@@ -111,12 +119,30 @@ describe('useFSRS Hook', () => {
       expect(result.current.isLoading).toBeFalsy();
     });
 
+    test('a paused first session opens its first card after reconnection and retry', async () => {
+      onlineManager.setOnline(false);
+      try {
+        studyWordsFSRSService.getFSRSWords = jest.fn(async () => [createMockStudyWord()]);
+        const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+        expect(result.current.loadError).toBe(STRINGS.NO_INTERNET_CONNECTION);
+        expect(result.current.isEmpty).toBe(false);
+        await act(async () => {
+          onlineManager.setOnline(true);
+          result.current.retryLoad();
+        });
+        await waitFor(() => expect(result.current.currentWord?.root_id).toBe(rootId(1)));
+        expect(result.current.loadError).toBeUndefined();
+      } finally {
+        onlineManager.setOnline(true);
+      }
+    });
+
     test('initializes with loading state when fetching due words', async () => {
       studyWordsFSRSService.getFSRSWords = jest
         .fn()
         .mockImplementation(() => new Promise(() => {})); // Never resolves
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       expect(result.current.isLoading).toBeTruthy();
       expect(result.current.currentWord).toBeNull();
@@ -136,7 +162,7 @@ describe('useFSRS Hook', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => mockWords);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -157,7 +183,7 @@ describe('useFSRS Hook', () => {
       const onComplete = jest.fn();
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => []);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
         wrapper,
       });
 
@@ -179,7 +205,7 @@ describe('useFSRS Hook', () => {
       );
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => mockWords);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -196,7 +222,7 @@ describe('useFSRS Hook', () => {
       );
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => mockWords);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -221,7 +247,7 @@ describe('useFSRS Hook', () => {
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => mockWords);
       studyWordsFSRSService.updateWordAndReview = jest.fn(async (..._args: unknown[]) => undefined);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -262,7 +288,7 @@ describe('useFSRS Hook', () => {
         createMockStudyWord({ root_id: rootId(i + 1) }),
       );
       studyWordsFSRSService.getFSRSWords = jest.fn(async () => words);
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
       await waitFor(() => expect(result.current.currentWord).not.toBeNull());
 
       // Leave one word to drill after the first 20 have graduated.
@@ -276,7 +302,7 @@ describe('useFSRS Hook', () => {
       expect(result.current.isComplete).toBe(false);
       const lastWord = result.current.currentWord!;
       const beforeMiss = result.current.progress;
-      for (const confidence of ['unknown', 'known', 'unknown', 'known'] as const) {
+      for (const confidence of ['unknown', 'unknown', 'unknown'] as const) {
         await act(async () => {
           await result.current.updateWord(lastWord.root_id, confidence);
         });
@@ -302,7 +328,7 @@ describe('useFSRS Hook', () => {
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [initialWord]);
       studyWordsFSRSService.updateWordAndReview = jest.fn(async (..._args: unknown[]) => undefined);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -344,7 +370,7 @@ describe('useFSRS Hook', () => {
       );
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => mockWords);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.wordQueue).toHaveLength(20);
@@ -369,7 +395,7 @@ describe('useFSRS Hook', () => {
       // Mock last completed timestamp (1 hour ago)
       queryClient.setQueryData(fsrsQueries.lastCompletedAtKey(userId), Date.now() - 60 * 60 * 1000);
 
-      renderHook(() => useFSRS({ userId, sessionCooldownHours: cooldownHours }), { wrapper });
+      await renderHook(() => useFSRS({ userId, sessionCooldownHours: cooldownHours }), { wrapper });
 
       await waitFor(() => {
         expect(studyWordsFSRSService.getFSRSWords).toHaveBeenCalledWith(
@@ -404,7 +430,7 @@ describe('useFSRS Hook', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => mockWords);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -422,7 +448,7 @@ describe('useFSRS Hook', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => mockWords);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -454,7 +480,7 @@ describe('useFSRS Hook', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [newWord]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -471,6 +497,11 @@ describe('useFSRS Hook', () => {
             fsrs_reps: expect.any(Number),
           }),
           expect.objectContaining({ managed: true }),
+          expect.objectContaining({
+            created: newWord.created_at,
+            reps: newWord.fsrs_reps,
+            last: newWord.fsrs_last_review,
+          }),
         );
       });
     });
@@ -485,7 +516,7 @@ describe('useFSRS Hook', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -514,6 +545,11 @@ describe('useFSRS Hook', () => {
             fsrs_last_review: expect.any(String),
           }),
           expect.objectContaining({ managed: true }),
+          expect.objectContaining({
+            created: word.created_at,
+            reps: word.fsrs_reps,
+            last: word.fsrs_last_review,
+          }),
         );
       });
     });
@@ -555,7 +591,7 @@ describe('useFSRS Hook', () => {
         const word = createMockStudyWord({ root_id: 1 as RootId });
         studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
 
-        const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+        const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
         await waitFor(() => {
           expect(result.current.currentWord).not.toBeNull();
@@ -577,6 +613,11 @@ describe('useFSRS Hook', () => {
           1,
           expect.objectContaining({ fsrs_stability: expect.closeTo(expectedStability, 3) }),
           expect.objectContaining({ managed: true }),
+          expect.objectContaining({
+            created: word.created_at,
+            reps: word.fsrs_reps,
+            last: word.fsrs_last_review,
+          }),
         );
 
         if (expectComplete) {
@@ -597,7 +638,7 @@ describe('useFSRS Hook', () => {
       ];
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -617,7 +658,7 @@ describe('useFSRS Hook', () => {
       const word = createMockStudyWord({ root_id: 1 as RootId });
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -627,7 +668,9 @@ describe('useFSRS Hook', () => {
       const promise1 = result.current.updateWord(1, 'known');
       const promise2 = result.current.updateWord(1, 'known');
 
-      await Promise.all([promise1, promise2]);
+      const [first, second] = await Promise.all([promise1, promise2]);
+      expect(first.status).toBe('committed');
+      expect(second.status).toBe('rejected');
 
       // Should only call updateWordAndReview once
       expect(studyWordsFSRSService.updateWordAndReview).toHaveBeenCalledTimes(1);
@@ -640,7 +683,7 @@ describe('useFSRS Hook', () => {
       });
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -659,7 +702,7 @@ describe('useFSRS Hook', () => {
       const word = createMockStudyWord({ root_id: 1 as RootId });
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
         wrapper,
       });
 
@@ -682,7 +725,7 @@ describe('useFSRS Hook', () => {
       const word = createMockStudyWord({ root_id: 1 as RootId });
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
         wrapper,
       });
 
@@ -711,7 +754,7 @@ describe('useFSRS Hook', () => {
       ];
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -743,7 +786,7 @@ describe('useFSRS Hook', () => {
       ];
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -767,7 +810,7 @@ describe('useFSRS Hook', () => {
       ];
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -792,7 +835,7 @@ describe('useFSRS Hook', () => {
       const word = createMockStudyWord({ root_id: 1 as RootId });
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -811,11 +854,11 @@ describe('useFSRS Hook', () => {
       expect((labels.known ?? '').length).toBeGreaterThan(0);
     });
 
-    test('returns null instead of crashing for invalid scheduler data', () => {
+    test('returns null instead of crashing for invalid scheduler data', async () => {
       const word = createMockStudyWord({ root_id: rootId(1) });
       mockSchedulerFailures.preview = 1;
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       expect(result.current.previewIntervals(word)).toBeNull();
     });
@@ -829,7 +872,7 @@ describe('useFSRS Hook', () => {
         .fn()
         .mockRejectedValue(new Error('Database error'));
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -844,7 +887,7 @@ describe('useFSRS Hook', () => {
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
       mockSchedulerFailures.grade = 1;
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -866,7 +909,7 @@ describe('useFSRS Hook', () => {
         throw new Error('Network error');
       });
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       // Wait for loading to start then finish
       await waitFor(
@@ -888,7 +931,7 @@ describe('useFSRS Hook', () => {
       const words = [createMockStudyWord({ root_id: 1 as RootId })];
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -918,7 +961,7 @@ describe('useFSRS Hook', () => {
       ]);
       studyWordsFSRSService.getFSRSWords = getFSRSWords;
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord?.root_id).toBe(1);
@@ -930,7 +973,7 @@ describe('useFSRS Hook', () => {
         createMockStudyWord({ root_id: 7 as RootId }),
         createMockStudyWord({ root_id: 8 as RootId }),
       ]);
-      act(() => {
+      await act(() => {
         result.current.invalidateQueries();
       });
 
@@ -946,7 +989,7 @@ describe('useFSRS Hook', () => {
       const words = [createMockStudyWord({ root_id: 1 as RootId })];
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result, unmount } = renderHook(() => useFSRS({ userId: 'test-user' }), {
+      const { result, unmount } = await renderHook(() => useFSRS({ userId: 'test-user' }), {
         wrapper,
       });
 
@@ -955,7 +998,7 @@ describe('useFSRS Hook', () => {
       });
 
       // Should not throw on unmount
-      expect(() => unmount()).not.toThrow();
+      await expect(unmount()).resolves.not.toThrow();
     });
 
     test('a grade committed from a later unmount cleanup is still written', async () => {
@@ -966,7 +1009,7 @@ describe('useFSRS Hook', () => {
       // cleanup afterwards, so React runs that cleanup after useFSRS's — and
       // the cleanup commits a grade still waiting on the fade/restudy hold.
       let exitGrade: ReturnType<ReturnType<typeof useFSRS>['updateWord']> | undefined;
-      const { result, unmount } = renderHook(
+      const { result, unmount } = await renderHook(
         () => {
           const fsrs = useFSRS({ userId: 'test-user' });
           const updateWordRef = useRef(fsrs.updateWord);
@@ -988,7 +1031,7 @@ describe('useFSRS Hook', () => {
         expect(result.current.currentWord).not.toBeNull();
       });
 
-      unmount();
+      await unmount();
 
       await expect(exitGrade).resolves.toMatchObject({ status: 'committed' });
       await waitFor(() => {
@@ -997,6 +1040,11 @@ describe('useFSRS Hook', () => {
           1,
           expect.any(Object),
           expect.objectContaining({ managed: true }),
+          expect.objectContaining({
+            created: words[0]!.created_at,
+            reps: words[0]!.fsrs_reps,
+            last: words[0]!.fsrs_last_review,
+          }),
         );
       });
     });
@@ -1007,7 +1055,7 @@ describe('useFSRS Hook', () => {
       const onComplete = jest.fn();
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => []);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user', onComplete }), {
         wrapper,
       });
 
@@ -1019,8 +1067,8 @@ describe('useFSRS Hook', () => {
       expect(onComplete).not.toHaveBeenCalled();
     });
 
-    test('handles undefined userId', () => {
-      const { result } = renderHook(() => useFSRS({ userId: undefined }), { wrapper });
+    test('handles undefined userId', async () => {
+      const { result } = await renderHook(() => useFSRS({ userId: undefined }), { wrapper });
 
       expect(result.current.isLoading).toBeFalsy();
       expect(result.current.currentWord).toBeNull();
@@ -1031,7 +1079,7 @@ describe('useFSRS Hook', () => {
       const word = createMockStudyWord({ root_id: 1 as RootId });
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -1065,7 +1113,7 @@ describe('useFSRS Hook', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [newWord]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -1079,7 +1127,7 @@ describe('useFSRS Hook', () => {
       const words = [createMockStudyWord({ root_id: 1 as RootId })];
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
 
-      const { result, rerender } = renderHook(() => useFSRS({ userId: 'test-user' }), {
+      const { result, rerender } = await renderHook(() => useFSRS({ userId: 'test-user' }), {
         wrapper,
       });
 
@@ -1090,7 +1138,7 @@ describe('useFSRS Hook', () => {
       const firstCurrentWord = result.current.currentWord;
 
       // Force re-render
-      rerender(undefined);
+      await rerender(undefined);
 
       await waitFor(() => {
         expect(result.current.isLoading).toBeFalsy();
@@ -1112,7 +1160,7 @@ describe('useFSRS Hook', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => manyWords);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -1135,7 +1183,7 @@ describe('useFSRS Hook', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => wordsWithSameDue);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -1159,7 +1207,7 @@ describe('useFSRS Hook', () => {
 
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [oldWord]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -1173,7 +1221,7 @@ describe('useFSRS Hook', () => {
       const word = createMockStudyWord({ root_id: 1 as RootId });
       studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => [word]);
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -1194,7 +1242,7 @@ describe('useFSRS Hook', () => {
         .fn()
         .mockRejectedValue(new Error('Network error'));
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -1222,7 +1270,7 @@ describe('useFSRS Hook', () => {
         .fn()
         .mockImplementation(() => new Promise(() => {}));
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -1252,7 +1300,7 @@ describe('useFSRS Hook', () => {
           }),
       );
 
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.currentWord).not.toBeNull();
@@ -1305,7 +1353,7 @@ describe('useFSRS Hook', () => {
         createMockStudyWord({ root_id: rootId(i + 1) }),
       );
       studyWordsFSRSService.getFSRSWords = jest.fn(async () => words);
-      const { result } = renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
+      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
       await waitFor(() => expect(result.current.currentWord).not.toBeNull());
 
       const missed = result.current.currentWord!.root_id;

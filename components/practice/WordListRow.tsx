@@ -13,10 +13,12 @@ import { ListRow } from '@/components/common/ListRow';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { DisclosureChevron } from '@/components/ui';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
-import { useColors } from '@/hooks/theme/useColors';
 import type { PressableLikeProps } from '@/types/ui/base.types';
 
-interface WordListRowProps {
+interface WordListRowProps extends Pick<
+  PressableLikeProps,
+  'accessibilityActions' | 'onAccessibilityAction'
+> {
   /** The vocalised headword — `roots.letters`. */
   arabic: string;
   /** The English gloss, already capitalised by the caller. */
@@ -77,6 +79,8 @@ const WordListRowComponent = ({
   trailing,
   onPress,
   accessibilityLabel,
+  accessibilityActions,
+  onAccessibilityAction,
   divider = false,
 }: WordListRowProps) => (
   <ListRow
@@ -84,16 +88,12 @@ const WordListRowComponent = ({
     divider={divider}
     onPress={onPress}
     accessibilityLabel={accessibilityLabel}
-    PressableComponent={WordRowPressable}
+    PressableComponent={GHPressable}
+    accessibilityActions={accessibilityActions}
+    onAccessibilityAction={onAccessibilityAction}
     style={styles.row}
   >
-    <ThemedText
-      type="caption"
-      colorName="secondaryText"
-      align="left"
-      numberOfLines={1}
-      style={styles.gloss}
-    >
+    <ThemedText type="summary" colorName="text" align="left" numberOfLines={1} style={styles.gloss}>
       {gloss}
     </ThemedText>
     <ThemedText type="arabicCompact" align="right" numberOfLines={1} style={styles.arabic}>
@@ -108,23 +108,6 @@ const WordListRowComponent = ({
     </View>
   </ListRow>
 );
-
-/**
- * Gesture-handler's Pressable with this list's own ripple: the whole row, drawn
- * over its content. A flat row has no card press-scale, so the feedback comes
- * from the surface, and ListRow's default ripple is a touch-target-sized circle
- * (`createAndroidRipple`) rather than the edge-to-edge one these rows have
- * always had.
- */
-function WordRowPressable(props: PressableLikeProps) {
-  const colors = useColors();
-  return (
-    <GHPressable
-      {...props}
-      android_ripple={{ color: colors.navigationRipple, borderless: false, foreground: true }}
-    />
-  );
-}
 
 const styles = StyleSheet.create({
   row: {

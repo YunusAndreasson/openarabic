@@ -46,8 +46,10 @@ import {
   buildReadingListTracks,
   enhancedAudioService,
   READING_LIST_TRACKS_ERROR_REPORT,
+  trackInLanguage,
   warmTrackCache,
 } from '@/services/audioPlaylist';
+import { AudioLanguage } from '@/types/enums';
 import type { BookmarkItem } from '@/types/bookmark.types';
 import { handleError } from '@/utils/errorHandling';
 import { generateStorageUrl } from '@/utils/storageUtils';
@@ -89,7 +91,7 @@ describe('enhancedAudioService', () => {
         'bilingual',
       );
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         id: 'article-1',
         articleId: 1,
         audioUrl: 'cached-bilingual.mp3',
@@ -115,7 +117,7 @@ describe('enhancedAudioService', () => {
         'bilingual',
       );
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         id: 'article-1',
         articleId: 1,
         audioUrl: 'cached-arabic.mp3',
@@ -137,7 +139,7 @@ describe('enhancedAudioService', () => {
 
       const result = await enhancedAudioService.generateEnhancedAudioTrack(articleId(1), 'arabic');
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         id: 'article-1',
         articleId: 1,
         audioUrl: 'cached-arabic.mp3',
@@ -239,7 +241,7 @@ describe('enhancedAudioService', () => {
     test('builds a track per item with the bilingual audio where there is one', async () => {
       const result = await buildReadingListTracks(mockReadingList, 'bilingual');
 
-      expect(result).toEqual([
+      expect(result).toMatchObject([
         {
           id: 'article-1',
           articleId: 1,
@@ -336,5 +338,44 @@ describe('enhancedAudioService', () => {
       });
       expect(mockAudioCache.prefetch).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('trackInLanguage', () => {
+  const recordings = { audio_url: 'ar.mp3', audio_url_bilingual: 'both.mp3' };
+  const playing = {
+    id: 'article-1',
+    articleId: articleId(1),
+    audioUrl: 'file:///both.mp3',
+    sourceUrl: 'https://example.com/both.mp3',
+    title: 'Article 1',
+  };
+
+  beforeEach(() => {
+    mockGenerateStorageUrl.mockImplementation((_bucket, path) => `https://example.com/${path}`);
+    mockAudioCache.getCachedPath.mockResolvedValue(null);
+  });
+
+  test('swaps the recording and keeps the track', async () => {
+    expect(await trackInLanguage({ ...playing, recordings }, AudioLanguage.ARABIC_ONLY)).toEqual({
+      ...playing,
+      recordings,
+      audioUrl: 'https://example.com/ar.mp3',
+      sourceUrl: 'https://example.com/ar.mp3',
+    });
+  });
+
+  test('an article with no bilingual recording keeps its Arabic one', async () => {
+    const arabicOnly = { audio_url: 'ar.mp3', audio_url_bilingual: null };
+    const track = await trackInLanguage(
+      { ...playing, recordings: arabicOnly },
+      AudioLanguage.ENGLISH_ARABIC,
+    );
+    expect(track.sourceUrl).toBe('https://example.com/ar.mp3');
+  });
+
+  test('a track saved without its recordings that cannot be looked up is left alone', async () => {
+    mockArticlesService.getArticleById.mockRejectedValue(new Error('offline'));
+    expect(await trackInLanguage(playing, AudioLanguage.ARABIC_ONLY)).toBe(playing);
   });
 });

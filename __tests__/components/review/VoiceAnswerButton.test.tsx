@@ -173,25 +173,25 @@ describe('VoiceAnswerButton', () => {
     jest.clearAllMocks();
   });
 
-  test('tapping a resting card asks for the mic', () => {
-    const { getByLabelText } = renderButton('idle');
-    fireEvent.press(getByLabelText(STRINGS.VOICE_CHANNEL_LABEL));
+  test('tapping a resting card asks for the mic', async () => {
+    const { getByLabelText } = await renderButton('idle');
+    await fireEvent.press(getByLabelText(STRINGS.VOICE_CHANNEL_LABEL));
     expect(onSpeakNow).toHaveBeenCalledTimes(1);
     expect(onStopSpeaking).not.toHaveBeenCalled();
   });
 
-  test('the label never reports the pipeline — only what you can do next', () => {
-    const { getByText, queryByText } = renderButton('idle');
+  test('the label never reports the pipeline — only what you can do next', async () => {
+    const { getByText, queryByText } = await renderButton('idle');
     expect(getByText(STRINGS.VOICE_SPEAK_TO_ANSWER)).toBeTruthy();
 
-    const { getByText: getLive } = renderButton('listening');
+    const { getByText: getLive } = await renderButton('listening');
     expect(getLive(STRINGS.VOICE_DONE_SPEAKING)).toBeTruthy();
 
     // "Listening…" belongs to the card's meter, not to the button.
     expect(queryByText(STRINGS.VOICE_LISTENING)).toBeNull();
   });
 
-  test('busy keeps the resting label and refuses the tap', () => {
+  test('busy keeps the resting label and refuses the tap', async () => {
     // Grading runs about a second, so the button has to look inert — but it
     // gets there by standing down, not by acquiring a fourth thing to say.
     //
@@ -199,18 +199,18 @@ describe('VoiceAnswerButton', () => {
     // as a host string, so `disabled` blocks nothing in a test and a press
     // would fire onPress either way. This is the contract the real Pressable
     // and a screen reader both read.
-    const { getByText, getByLabelText } = renderButton('checking');
+    const { getByText, getByLabelText } = await renderButton('checking');
     expect(getByText(STRINGS.VOICE_SPEAK_TO_ANSWER)).toBeTruthy();
     const button = getByLabelText(STRINGS.VOICE_CHANNEL_LABEL);
     expect(button.props.disabled).toBe(true);
     expect(button.props.accessibilityState).toEqual({ disabled: true });
   });
 
-  test('preparing names its progress and refuses the tap', () => {
+  test('preparing names its progress and refuses the tap', async () => {
     // The state that used to render nothing at all. It is deliberately inert —
     // there is no recognizer to open yet — but it holds the slot so the row
     // does not reflow when the model lands mid-session.
-    const { getByText, getByLabelText } = renderButton('idle', {
+    const { getByText, getByLabelText } = await renderButton('idle', {
       kind: 'preparing',
       progress: 0.62,
     });
@@ -223,26 +223,26 @@ describe('VoiceAnswerButton', () => {
     expect(onSpeakNow).not.toHaveBeenCalled();
   });
 
-  test('a Wi-Fi wait offers the cellular download instead of the mic', () => {
+  test('a Wi-Fi wait offers the cellular download instead of the mic', async () => {
     // 100 MB on someone's data plan is their call, so the offer is explicit and
     // names the size — and it must NOT fall through to opening the microphone.
-    const { getByText } = renderButton('idle', { kind: 'waiting-wifi' });
-    fireEvent.press(getByText(STRINGS.VOICE_WAITING_WIFI));
+    const { getByText } = await renderButton('idle', { kind: 'waiting-wifi' });
+    await fireEvent.press(getByText(STRINGS.VOICE_WAITING_WIFI));
     expect(onDownloadOverCellular).toHaveBeenCalledTimes(1);
     expect(onSpeakNow).not.toHaveBeenCalled();
   });
 
-  test('a refused microphone offers the way to fix it', () => {
-    const { getByText } = renderButton('idle', { kind: 'mic-denied' });
+  test('a refused microphone offers the way to fix it', async () => {
+    const { getByText } = await renderButton('idle', { kind: 'mic-denied' });
     expect(getByText(STRINGS.VOICE_ENABLE_MICROPHONE)).toBeTruthy();
-    fireEvent.press(getByText(STRINGS.VOICE_ENABLE_MICROPHONE));
+    await fireEvent.press(getByText(STRINGS.VOICE_ENABLE_MICROPHONE));
     expect(onEnableMicrophone).toHaveBeenCalledTimes(1);
     expect(onSpeakNow).not.toHaveBeenCalled();
   });
 
-  test('tapping while it is listening ends the recording', () => {
-    const { getByLabelText } = renderButton('listening');
-    fireEvent.press(getByLabelText(STRINGS.VOICE_DONE_SPEAKING));
+  test('tapping while it is listening ends the recording', async () => {
+    const { getByLabelText } = await renderButton('listening');
+    await fireEvent.press(getByLabelText(STRINGS.VOICE_DONE_SPEAKING));
     expect(onStopSpeaking).toHaveBeenCalledTimes(1);
     // Re-arming here would throw away what the learner just said.
     expect(onSpeakNow).not.toHaveBeenCalled();
@@ -252,27 +252,27 @@ describe('VoiceAnswerButton', () => {
   // all. This tick acknowledges the TAP only — the "go" that says the mic is
   // actually capturing belongs to onCapturing, roughly a second later, and the
   // two are deliberately separate beats.
-  test('both meanings of the button acknowledge the tap', () => {
+  test('both meanings of the button acknowledge the tap', async () => {
     const { selectionFeedback } = require('@/utils/haptics');
 
-    const { getByLabelText } = renderButton('idle');
-    fireEvent.press(getByLabelText(STRINGS.VOICE_CHANNEL_LABEL));
+    const { getByLabelText } = await renderButton('idle');
+    await fireEvent.press(getByLabelText(STRINGS.VOICE_CHANNEL_LABEL));
     expect(selectionFeedback).toHaveBeenCalledTimes(1);
 
-    const { getByLabelText: getLive } = renderButton('listening');
-    fireEvent.press(getLive(STRINGS.VOICE_DONE_SPEAKING));
+    const { getByLabelText: getLive } = await renderButton('listening');
+    await fireEvent.press(getLive(STRINGS.VOICE_DONE_SPEAKING));
     expect(selectionFeedback).toHaveBeenCalledTimes(2);
   });
 
   // Regression: hold-to-talk shared this target with the tap, so a deliberate
   // press that ran a shade long became a hold and its release graded a
   // recording the learner thought they were still starting.
-  test('a long press is just a press — there is no hold gesture', () => {
-    const { getByLabelText } = renderButton('idle');
+  test('a long press is just a press — there is no hold gesture', async () => {
+    const { getByLabelText } = await renderButton('idle');
     const button = getByLabelText(STRINGS.VOICE_CHANNEL_LABEL);
 
-    fireEvent(button, 'longPress');
-    fireEvent(button, 'pressOut');
+    await fireEvent(button, 'longPress');
+    await fireEvent(button, 'pressOut');
 
     expect(onStopSpeaking).not.toHaveBeenCalled();
   });

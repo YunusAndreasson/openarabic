@@ -25,14 +25,14 @@ jest.mock('@/utils/haptics', () => ({ selectionFeedback: jest.fn() }));
 
 const haptics = jest.requireMock('@/utils/haptics') as { selectionFeedback: jest.Mock };
 
-const renderPanel = (missMarked = true) => {
+const renderPanel = async (missMarked = true) => {
   const handlers = { onAccept: jest.fn(), onReject: jest.fn(), onRetry: jest.fn() };
-  const view = render(<VoiceResultPanel {...handlers} missMarked={missMarked} />);
+  const view = await render(<VoiceResultPanel {...handlers} missMarked={missMarked} />);
   return { view, handlers };
 };
 
-test('fail sits left and pass sits right, matching the grade bar', () => {
-  const { view } = renderPanel();
+test('fail sits left and pass sits right, matching the grade bar', async () => {
+  const { view } = await renderPanel();
 
   // By label rather than role: the jest Pressable mock is not an accessible host
   // element, so a role query finds nothing. Tree order is screen order.
@@ -47,8 +47,8 @@ test('fail sits left and pass sits right, matching the grade bar', () => {
 
 // Amber is "Barely" in the grade bar. A retry grades nothing, so it wears the
 // neutral ink instead of a grade's hue.
-test('"Try again" is neutral, not a grade colour', () => {
-  const { view } = renderPanel();
+test('"Try again" is neutral, not a grade colour', async () => {
+  const { view } = await renderPanel();
 
   expect(view.getByText(STRINGS.VOICE_RESULT_RETRY).props.style).toEqual({ color: '#999999' });
   expect(view.getByText(STRINGS.VOICE_RESULT_REJECT_SHORT).props.style).toEqual({
@@ -59,12 +59,12 @@ test('"Try again" is neutral, not a grade colour', () => {
   });
 });
 
-test('each choice does what it says', () => {
-  const { view, handlers } = renderPanel();
+test('each choice does what it says', async () => {
+  const { view, handlers } = await renderPanel();
 
-  fireEvent.press(view.getByText(STRINGS.VOICE_RESULT_REJECT_SHORT));
-  fireEvent.press(view.getByText(STRINGS.VOICE_RESULT_RETRY));
-  fireEvent.press(view.getByText(STRINGS.VOICE_RESULT_ACCEPT_SHORT));
+  await fireEvent.press(view.getByText(STRINGS.VOICE_RESULT_REJECT_SHORT));
+  await fireEvent.press(view.getByText(STRINGS.VOICE_RESULT_RETRY));
+  await fireEvent.press(view.getByText(STRINGS.VOICE_RESULT_ACCEPT_SHORT));
 
   expect(handlers.onReject).toHaveBeenCalledTimes(1);
   expect(handlers.onRetry).toHaveBeenCalledTimes(1);
@@ -73,15 +73,15 @@ test('each choice does what it says', () => {
 
 // One decision, one haptic: on a card already marked wrong the verdict will not
 // replay, so the press ticks; on an unmarked card the verdict buzzes itself.
-test('"Missed it" ticks only when the card is already marked', () => {
-  const marked = renderPanel(true);
-  fireEvent.press(marked.view.getByText(STRINGS.VOICE_RESULT_REJECT_SHORT));
+test('"Missed it" ticks only when the card is already marked', async () => {
+  const marked = await renderPanel(true);
+  await fireEvent.press(marked.view.getByText(STRINGS.VOICE_RESULT_REJECT_SHORT));
   expect(haptics.selectionFeedback).toHaveBeenCalledTimes(1);
-  marked.view.unmount();
+  await marked.view.unmount();
 
   haptics.selectionFeedback.mockClear();
-  const unmarked = renderPanel(false);
-  fireEvent.press(unmarked.view.getByText(STRINGS.VOICE_RESULT_REJECT_SHORT));
+  const unmarked = await renderPanel(false);
+  await fireEvent.press(unmarked.view.getByText(STRINGS.VOICE_RESULT_REJECT_SHORT));
   expect(haptics.selectionFeedback).not.toHaveBeenCalled();
   expect(unmarked.handlers.onReject).toHaveBeenCalledTimes(1);
 });

@@ -1,53 +1,68 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import type { JSX } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { SectionLabel } from '@/components/common';
+import { useToast } from '@/components/providers';
 import {
   ArticleList,
-  ContinueReadingSection,
-  DiscoverySections,
+  ArticleShelf,
   FilterSection,
-  GetStartedChecklist,
+  HalfReadSection,
   HardestWordsSection,
-  HorizontalFeaturedSection,
+  NextStep,
+  OpeningPlaceholder,
+  OpeningSection,
 } from '@/components/explore';
-import { WelcomeIntro } from '@/components/tutorials/WelcomeIntro';
 import { LAYOUT } from '@/constants/layout';
 import { articleQueries, readingProgressQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
-import { TutorialId } from '@/constants/tutorials';
+import { useFocusedLocalDay } from '@/hooks/app/useFocusedLocalClock';
 import { useAuth } from '@/hooks/auth/useAuth';
-import { useExploreRails } from '@/hooks/explore/useExploreRails';
+import { useExploreCatalog } from '@/hooks/explore/useExploreCatalog';
+import { useExploreRails, type Shelf } from '@/hooks/explore/useExploreRails';
 import { useOnboardingChecklist } from '@/hooks/onboarding/useOnboardingChecklist';
-import { useOpenStarterArticle } from '@/hooks/onboarding/useOpenStarterArticle';
-import { useTutorial } from '@/hooks/tutorials/useTutorial';
+import { useOpenFirstText } from '@/hooks/onboarding/useOpenFirstText';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
+import { useStructuralSharing } from '@/hooks/ui/useStructuralSharing';
 import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
+import type { Article } from '@/types/articles.types';
 import type { CategoryId } from '@/types/branded.types';
-import { handleError } from '@/utils/errorHandling';
-import { mediumFeedback } from '@/utils/haptics';
+import { ToastType } from '@/types/enums';
+import { lightFeedback } from '@/utils/haptics';
 import { getCategoryFilterRoute } from '@/utils/routeBuilders';
 
+/** The shelves before their first turn to render. */
+const NO_SHELVES: Shelf[] = [];
+
+/** The topics the texts are filed under, by name. The texts carry them, so the index needs no request of its own. */
+function topicsOf(articles: Article[]) {
+  const topics = new Map<number, { id: number; name: string; count: number }>();
+  for (const { category } of articles) {
+    const topic = topics.get(category.id) ?? { id: category.id, name: category.name, count: 0 };
+    topic.count += 1;
+    topics.set(category.id, topic);
+  }
+  return [...topics.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /**
- * Generic helper to build entities (categories/authors) with article counts
- * All categories/authors are guaranteed to have articles
+ * Why a refresh brought nothing, or null. Invalidating settles the same way
+ * whether the refetch worked, failed or is waiting for a connection, so the
+ * catalogue itself has to say.
  */
-function buildEntitiesWithCounts<T extends { id: number; name: string }>(
-  entities: T[],
-  counts: Record<number, number>,
-): (T & { count: number })[] {
-  return entities.map(entity => ({
-    ...entity,
-    count: counts[entity.id] || 0,
-  }));
+function refreshFailure(queryClient: QueryClient): string | null {
+  const catalogue = queryClient.getQueryState(articleQueries.all().queryKey);
+  if (catalogue?.fetchStatus === 'paused') return STRINGS.NO_INTERNET_CONNECTION;
+  return catalogue?.status === 'error' ? STRINGS.FAILED_TO_LOAD_ARTICLES : null;
 }
 
 export default function ExploreScreen(): JSX.Element {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const tabBarAutoHide = useTabBarAutoHide();
   // The feed used to end on a brand footer whose dimmed ring logo read as a
   // stalled loading spinner under the last rail. It now ends on the same
@@ -59,180 +74,105 @@ export default function ExploreScreen(): JSX.Element {
   // empty states each send the learner here with their hint already read, and
   // the toast repeated that hint word for word four seconds later.
 
-  const { data: categoriesData = [] } = useQuery(articleQueries.categories());
-  // Ref for stable callback access to latest categoriesData
-  const categoriesDataRef = useRef(categoriesData);
-  useEffect(() => {
-    categoriesDataRef.current = categoriesData;
-  });
-
-  const {
-    data: articlesData = [],
-    isPending: isCatalogPending,
-    isError: isCatalogError,
-    isFetching: isCatalogFetching,
-    refetch: refetchCatalog,
-  } = useQuery(articleQueries.all());
-
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const { articlesData, isCatalogLoading, hasCatalogFailed, refetchCatalog } =
+    useExploreCatalog(isRefreshing);
 
-  // The feed is built from the catalogue, so with no catalogue there is no feed —
-  // and every section used to return null, which left a blank tab under the
-  // title with nothing to say why. A retry after a failure counts as loading
-  // again; a pull-to-refresh already has its own spinner, so it doesn't.
-  const hasCatalog = articlesData.length > 0;
-  const isCatalogLoading =
-    !hasCatalog && !isRefreshing && (isCatalogPending || (isCatalogError && isCatalogFetching));
-  const hasCatalogFailed = !hasCatalog && isCatalogError && !isCatalogLoading;
-
-  // First-run onboarding: "Get started" checklist + one-shot welcome intro
+  // A new learner starts inside a text, and finds the checklist on the way out
   const checklist = useOnboardingChecklist(articlesData);
-  const intro = useTutorial(TutorialId.WELCOME_INTRO);
-  const { trigger: triggerIntro } = intro;
-  useEffect(() => {
-    if (checklist.isEligible) {
-      triggerIntro();
-    }
-  }, [checklist.isEligible, triggerIntro]);
+  useOpenFirstText(articlesData, checklist);
 
-  // Every article rail on the tab, chosen together so no text appears twice
-  const rails = useExploreRails(articlesData, refreshKey, checklist.isChecklistVisible);
-
-  const handleOpenFirstText = useOpenStarterArticle(articlesData);
-
-  // Build category counts from articles
-  const categoryCounts = useMemo(() => {
-    const counts: Record<number, number> = {};
-    for (const article of articlesData) {
-      counts[article.category.id] = (counts[article.category.id] || 0) + 1;
-    }
-    return counts;
-  }, [articlesData]);
-
-  // Build categories list with counts (only show categories with articles, sorted alphabetically)
-  const categoriesWithArticles = useMemo(
-    () =>
-      buildEntitiesWithCounts(categoriesData, categoryCounts)
-        .filter(c => c.count > 0)
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [categoriesData, categoryCounts],
+  // Every text on the tab, chosen together so none appears twice
+  const today = useFocusedLocalDay();
+  // Worked out again on the way into a text, on the way out, and for every sentence
+  // read there. The page is some fifty covers, and next to none of them change.
+  const { halfRead, opening, words, discovery } = useStructuralSharing(
+    useExploreRails(articlesData, refreshKey, today),
   );
+  // Below the first screen, so what is on it does not wait for thirty more cards.
+  const shelves = useDeferredValue(words ? [words, ...discovery] : discovery, NO_SHELVES);
+  const [firstShelf, ...otherShelves] = shelves;
+
+  const topics = useMemo(() => topicsOf(articlesData), [articlesData]);
 
   const handleRefresh = useCallback(async () => {
     if (isRefreshing) return;
 
     setIsRefreshing(true);
-    mediumFeedback(); // Confirm the committed pull-to-refresh gesture (RN RefreshControl doesn't fire one).
-    try {
-      // Force complete cache invalidation for immediate data update using helpers
-      const baseQueries = articleQueries.invalidateAll(queryClient);
+    // The pull has taken. UIKit taps here by itself, but not dependably through
+    // RN's tinted RefreshControl (facebook/react-native#43388), and Android never.
+    lightFeedback();
+    // Nothing below rejects: each refetch reports through its own query.
+    // Force complete cache invalidation for immediate data update using helpers
+    const baseQueries = articleQueries.invalidateAll(queryClient);
 
-      // Add user-specific queries if authenticated
-      const userQueries = user?.id
-        ? readingProgressQueries.invalidateAll(queryClient, user.id)
-        : Promise.resolve();
+    // Add user-specific queries if authenticated
+    const userQueries = user?.id
+      ? readingProgressQueries.invalidateAll(queryClient, user.id)
+      : Promise.resolve();
 
-      // Execute all invalidations with error handling for individual failures
-      await Promise.allSettled([baseQueries, userQueries]);
+    await Promise.allSettled([baseQueries, userQueries]);
 
-      // Force new article selection only if refresh was successful
-      setRefreshKey(prev => prev + 1);
-    } catch (error) {
-      void handleError(error instanceof Error ? error : new Error(STRINGS.REFRESH_FAILED));
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, [isRefreshing, queryClient, user]);
+    const failure = refreshFailure(queryClient);
+    if (failure) showToast(failure, undefined, ToastType.ERROR);
+    // A new selection only once there is something new to select from.
+    else setRefreshKey(prev => prev + 1);
+    setIsRefreshing(false);
+  }, [isRefreshing, queryClient, showToast, user]);
 
   const handleRefreshRequest = useCallback(() => {
     void handleRefresh();
   }, [handleRefresh]);
 
-  const handleSelectFilter = useCallback((id: number, _name?: string, filterType?: string) => {
-    if (filterType === 'category') {
-      const category = categoriesDataRef.current.find(c => c.id === id);
-      if (category) {
-        router.push(getCategoryFilterRoute(id as CategoryId, category.name));
-      }
-    }
+  const handleSelectTopic = useCallback((id: number, name?: string) => {
+    router.push(getCategoryFilterRoute(id as CategoryId, name));
   }, []);
 
-  // Optimized header component - memoize individual sections
-  const headerSections = useMemo(() => {
-    const sections = [];
-
-    // First-run "Get started" checklist (renders null once completed/suppressed).
-    // Held back while the welcome intro is up: both resolve from the same
-    // eligibility decision, so without this the user watches the card appear and
-    // then get covered by the modal 600ms later.
-    sections.push(
-      <GetStartedChecklist
-        key="get-started"
-        articlesData={articlesData}
-        checklist={checklist}
-        isSuppressedByIntro={intro.isVisible}
-      />,
-    );
-
-    // Continue reading, or Getting started — absent while the checklist is up
-    if (rails.lead) {
-      sections.push(<ContinueReadingSection key="continue-reading" rail={rails.lead} />);
-    }
-
-    // Featured articles (intelligent selection of unread articles)
-    sections.push(
-      <HorizontalFeaturedSection key="featured" articles={rails.featured} isFirst={!rails.lead} />,
-    );
-
-    // Categories section
-    sections.push(
-      <View key="categories-wrapper">
-        <SectionLabel title={STRINGS.SECTION_CATEGORIES} />
-        <FilterSection
-          items={categoriesWithArticles}
-          onSelect={handleSelectFilter}
-          filterType="category"
-        />
-      </View>,
-    );
-
-    // The words the learner keeps forgetting. Between the topic grid and the
-    // discovery rails deliberately: the three article rails above stay
-    // contiguous, and this is the change of pace before the browse block
-    // resumes. Self-contained — it owns its own query, so it is not in the
-    // dependency list below and does not need to be.
-    sections.push(<HardestWordsSection key="hardest-words" />);
-
-    // Discovery sections (compact horizontal cards: beginner, short reads, long reads, advanced)
-    sections.push(<DiscoverySections key="discovery" rails={rails.discovery} />);
-
-    return sections;
-  }, [articlesData, rails, categoriesWithArticles, handleSelectFilter, checklist, intro.isVisible]);
-
   return (
-    <>
-      {/* No horizontal padding on the scroll container — each section owns the
-          standard screen inset so horizontal rails can bleed edge-to-edge */}
-      <ArticleList
-        // Scroll direction drives the tab bar out of the way on Android; on iOS
-        // UIKit reads this same scroll view itself. See `useTabBarAutoHide`.
-        {...tabBarAutoHide}
-        isRefreshing={isRefreshing}
-        isLoading={isCatalogLoading}
-        isError={hasCatalogFailed}
-        onRetry={() => void refetchCatalog()}
-        ListHeaderComponent={<>{headerSections}</>}
-        contentContainerStyle={{ paddingBottom: miniPlayerClearance }}
-        progressViewOffset={LAYOUT.SPACING.XLARGE}
-        onRefresh={handleRefreshRequest}
-      />
-      <WelcomeIntro
-        visible={intro.isVisible}
-        onDismiss={intro.dismiss}
-        onOpenFirstText={handleOpenFirstText}
-      />
-    </>
+    <ArticleList
+      // No horizontal padding on the scroll container — each section owns the
+      // standard screen inset so horizontal rails can bleed edge-to-edge.
+      //
+      // Scroll direction drives the tab bar out of the way on Android; on iOS
+      // UIKit reads this same scroll view itself. See `useTabBarAutoHide`.
+      {...tabBarAutoHide}
+      isRefreshing={isRefreshing}
+      isError={hasCatalogFailed}
+      onRetry={() => void refetchCatalog()}
+      ListHeaderComponent={
+        isCatalogLoading ? (
+          <OpeningPlaceholder />
+        ) : (
+          <>
+            <HalfReadSection items={halfRead} />
+            <OpeningSection leads={opening.leads} pair={opening.pair} />
+            <NextStep articlesData={articlesData} checklist={checklist} />
+            {/* The page goes on in photographs, turns to words and the index, and
+                comes back to photographs. All of it at once: ahead of the shelf over
+                them, the topics stood on the first screen and were pushed off it. */}
+            {shelves !== NO_SHELVES && (
+              <>
+                {firstShelf && <ArticleShelf shelf={firstShelf} large />}
+                <HardestWordsSection />
+                {topics.length > 0 && (
+                  <View>
+                    <SectionLabel title={STRINGS.SECTION_CATEGORIES} />
+                    <FilterSection items={topics} onSelect={handleSelectTopic} />
+                  </View>
+                )}
+                {otherShelves.map(shelf => (
+                  <ArticleShelf key={shelf.key} shelf={shelf} />
+                ))}
+              </>
+            )}
+          </>
+        )
+      }
+      contentContainerStyle={{ paddingBottom: miniPlayerClearance }}
+      progressViewOffset={LAYOUT.SPACING.XLARGE}
+      onRefresh={handleRefreshRequest}
+    />
   );
 }
 

@@ -7,18 +7,22 @@
  * - Note: jest.mocked() used for type-safe mocking where needed
  */
 
-import type { QueryClient } from '@tanstack/react-query';
+import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { createHookTestWrapper, type HookTestWrapper } from '@/__tests__/helpers/hookMocks';
 import { createTestWord } from '@/__tests__/helpers/fsrsTestHelpers';
+import { Colors } from '@/constants/colors';
+import { articleQueries } from '@/constants/queries';
 import { useArticleData } from '@/hooks/articles/useArticleData';
+import * as theme from '@/hooks/theme/useColors';
 import { articlesService } from '@/services/articles';
 import { bookmarkService } from '@/services/bookmark';
 import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
-import type { Article } from '@/types/articles.types';
+import { ArticleNotFoundError, type Article } from '@/types/articles.types';
 import type { BookmarkItem } from '@/types/bookmark.types';
 import type { StudyWord } from '@/types/vocabulary.types';
+import * as coloring from '@/utils/arabicGrammar/coloring';
 import { articleId, authorId, categoryId, rootId, userId } from '@/__tests__/helpers/ids';
 
 // Mock only the service layer (network boundary)
@@ -45,14 +49,14 @@ describe('useArticleData', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    ({ wrapper, queryClient } = createHookTestWrapper());
+    ({ wrapper, queryClient } = createHookTestWrapper({ withRedux: true }));
   });
 
   afterEach(() => {
     queryClient.clear();
   });
 
-  test('returns processed article data with real React Query caching', async () => {
+  test('reuses sorted and colored words on reopen until the sentences or palette change', async () => {
     const mockArticle: Article = {
       id: articleId(1),
       title: 'Test Article',
@@ -153,7 +157,10 @@ describe('useArticleData', () => {
     mockBookmarkService.getReadingList.mockResolvedValue([savedArticle(1)]);
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue(mockStudyWords);
 
-    const { result } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const palette = jest.spyOn(theme, 'useColors').mockReturnValue(Colors.light);
+    const { result, unmount } = await renderHook(() => useArticleData(articleId(1), 'u1'), {
+      wrapper,
+    });
 
     // Wait for queries to resolve
     await waitFor(() => {
@@ -185,6 +192,44 @@ describe('useArticleData', () => {
       { forStats: false },
       MANAGED,
     );
+
+    await unmount();
+    const colorWord = jest.spyOn(coloring, 'computeColoredSegments');
+    const reopened = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    expect(reopened.result.current.sentenceWordsMap.get(2)).toEqual(words);
+    expect(colorWord).not.toHaveBeenCalled();
+
+    palette.mockReturnValue(Colors.dark);
+    await reopened.rerender(undefined);
+    expect(colorWord).toHaveBeenCalledTimes(3);
+    expect(reopened.result.current.sentenceWordsMap.get(1)?.[0]?.coloredSegments?.[0]?.color).toBe(
+      Colors.dark.arabicText,
+    );
+
+    await act(() => {
+      queryClient.setQueryData(articleQueries.detail(mockArticle.id).queryKey, {
+        ...mockArticle,
+        article_sentences:
+          mockArticle.article_sentences?.filter(sentence => sentence.id === 2) ?? [],
+      });
+    });
+    await waitFor(() => expect(reopened.result.current.sentenceWordsMap.has(1)).toBe(false));
+    expect(reopened.result.current.sentenceWordsMap.get(2)).toHaveLength(2);
+  });
+
+  test('has the catalogue row while the text is still on its way', async () => {
+    const listed = { id: articleId(1), title: 'Patience' } as Article;
+    queryClient.setQueryData(articleQueries.all().queryKey, [listed]);
+    mockArticlesService.getArticleById.mockReturnValue(new Promise(() => {}));
+    mockBookmarkService.getReadingList.mockResolvedValue([]);
+    mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
+
+    const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+
+    expect(result.current.isLoadingArticle).toBe(true);
+    expect(result.current.article).toBeUndefined();
+    expect(result.current.listedArticle).toBe(listed);
+    expect(result.current.sortedSentences).toEqual([]);
   });
 
   test('handles missing data gracefully with real React Query', async () => {
@@ -193,7 +238,7 @@ describe('useArticleData', () => {
     mockBookmarkService.getReadingList.mockResolvedValue([]);
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
 
-    const { result } = renderHook(() => useArticleData(undefined, undefined), { wrapper });
+    const { result } = await renderHook(() => useArticleData(undefined, undefined), { wrapper });
 
     // Article query shouldn't run without articleId
     expect(result.current.article).toBeUndefined();
@@ -228,14 +273,18 @@ describe('useArticleData', () => {
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
 
     // First render
-    const { result: result1 } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result: result1 } = await renderHook(() => useArticleData(articleId(1), 'u1'), {
+      wrapper,
+    });
     await waitFor(() => expect(result1.current.isLoadingArticle).toBe(false));
 
     // Clear mock calls
     mockArticlesService.getArticleById.mockClear();
 
     // Second render - should use cache
-    const { result: result2 } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result: result2 } = await renderHook(() => useArticleData(articleId(1), 'u1'), {
+      wrapper,
+    });
 
     // Article should be immediately available from cache
     expect(result2.current.article).toEqual(mockArticle);
@@ -250,7 +299,7 @@ describe('useArticleData', () => {
     mockBookmarkService.getReadingList.mockResolvedValue([]);
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
 
-    const { result } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
 
     // Wait for query to fail (no retries in test config)
     // With retry disabled, the query should fail immediately and stop loading
@@ -276,28 +325,53 @@ describe('useArticleData', () => {
     // This means 3 total attempts: 1 initial + 2 retries
     expect(mockArticlesService.getArticleById).toHaveBeenCalledTimes(3);
 
-    // No catalogue cached, so the failure cannot be told apart from a removed
-    // article — it is offered as retryable, not announced as "not found".
+    // The failed request cannot establish whether the article was removed.
     expect(result.current.isArticleError).toBe(true);
     expect(result.current.isArticleMissing).toBe(false);
   });
 
-  test('reports an article the published catalogue does not list as missing, not as a failure', async () => {
-    mockArticlesService.getArticleById.mockRejectedValue(new Error('Article not found: 99'));
-    mockBookmarkService.getReadingList.mockResolvedValue([]);
-    mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
-    // The catalogue lists article 1 only. Kept past the test client's gcTime 0,
-    // since nothing observes it here.
-    queryClient.setQueryDefaults(['articles'], { gcTime: Infinity });
-    queryClient.setQueryData(['articles'], [{ id: articleId(1) }]);
-
-    const { result } = renderHook(() => useArticleData(articleId(99), 'u1'), { wrapper });
-
-    await waitFor(() => expect(result.current.isLoadingArticle).toBe(false), { timeout: 5000 });
-
-    expect(result.current.isArticleMissing).toBe(true);
-    expect(result.current.isArticleError).toBe(false);
+  test('an uncached offline link can be retried without declaring the article missing', async () => {
+    onlineManager.setOnline(false);
+    try {
+      const { result } = await renderHook(() => useArticleData(articleId(2), undefined), {
+        wrapper,
+      });
+      await waitFor(() => expect(result.current.isArticleError).toBe(true));
+      expect(result.current.isArticleMissing).toBe(false);
+      expect(mockArticlesService.getArticleById).not.toHaveBeenCalled();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
+
+  test('a stale catalogue cannot turn a network failure into a missing article', async () => {
+    queryClient.setQueryDefaults(['article'], { retryDelay: 0 });
+    queryClient.setQueryData(['articles'], [{ id: articleId(1) }]);
+    mockArticlesService.getArticleById.mockRejectedValue(new Error('Network request failed'));
+    const { result } = await renderHook(() => useArticleData(articleId(2), undefined), { wrapper });
+    await waitFor(() => expect(result.current.isLoadingArticle).toBe(false));
+    expect(result.current.isArticleError).toBe(true);
+    expect(result.current.isArticleMissing).toBe(false);
+  });
+
+  test.each([1, 99])(
+    'reports a confirmed missing article when the catalogue lists %i',
+    async listedId => {
+      mockArticlesService.getArticleById.mockRejectedValue(new ArticleNotFoundError(articleId(99)));
+      mockBookmarkService.getReadingList.mockResolvedValue([]);
+      mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
+      // Both an up-to-date and a stale catalogue must defer to the detail lookup.
+      queryClient.setQueryDefaults(['articles'], { gcTime: Infinity });
+      queryClient.setQueryData(['articles'], [{ id: articleId(listedId) }]);
+
+      const { result } = await renderHook(() => useArticleData(articleId(99), 'u1'), { wrapper });
+
+      await waitFor(() => expect(result.current.isLoadingArticle).toBe(false), { timeout: 5000 });
+
+      expect(result.current.isArticleMissing).toBe(true);
+      expect(result.current.isArticleError).toBe(false);
+    },
+  );
 
   test('treats a failed fetch of a listed article as retryable, and a retry as loading', async () => {
     mockArticlesService.getArticleById.mockRejectedValue(new Error('Network request failed'));
@@ -306,14 +380,14 @@ describe('useArticleData', () => {
     queryClient.setQueryDefaults(['articles'], { gcTime: Infinity });
     queryClient.setQueryData(['articles'], [{ id: articleId(1) }]);
 
-    const { result } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
 
     await waitFor(() => expect(result.current.isArticleError).toBe(true), { timeout: 5000 });
     expect(result.current.isArticleMissing).toBe(false);
 
     // The retry is in flight: loading again, not still an error
     mockArticlesService.getArticleById.mockReturnValue(new Promise(() => undefined));
-    act(() => {
+    await act(() => {
       result.current.refetchArticle();
     });
 
@@ -329,17 +403,17 @@ describe('useArticleData', () => {
     mockBookmarkService.getReadingList.mockResolvedValue([savedArticle(2)]);
     mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
 
-    const { result } = renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+    const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
 
     await waitFor(() => expect(mockBookmarkService.getReadingList).toHaveBeenCalled());
     expect(result.current.isInReadingList).toBe(false);
 
-    act(() => {
+    await act(() => {
       queryClient.setQueryData(['readingList', 'u1'], [savedArticle(2), savedArticle(1)]);
     });
     await waitFor(() => expect(result.current.isInReadingList).toBe(true));
 
-    act(() => {
+    await act(() => {
       queryClient.setQueryData(['readingList', 'u1'], [savedArticle(2)]);
     });
     await waitFor(() => expect(result.current.isInReadingList).toBe(false));

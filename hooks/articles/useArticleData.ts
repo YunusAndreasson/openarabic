@@ -1,22 +1,60 @@
 import { useQuery, useQueryClient, type QueryObserverResult } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
 import { useMemo } from 'react';
 
-import { articleQueries, fsrsQueries, gated, readingProgressQueries } from '@/constants/queries';
+import { articleQueries, fsrsQueries, gated } from '@/constants/queries';
+import { useReadingList } from '@/hooks/playlist/useReadingList';
 import { useColors } from '@/hooks/theme/useColors';
-import type { Article } from '@/types/articles.types';
+import { ArticleNotFoundError, type Article } from '@/types/articles.types';
 import type { ArticleId } from '@/types/branded.types';
+import type { ThemeColors } from '@/types/ui/theme.types';
 import type { SentenceWord, StudyWord } from '@/types/vocabulary.types';
-import { computeColoredSegments } from '@/utils/arabicWordAnalysis';
+import { computeColoredSegments } from '@/utils/arabicGrammar/coloring';
 
 const EMPTY_STUDY_WORDS: StudyWord[] = [];
 
+// Article details stay in the query cache for a day. Keep the prepared words
+// for the last reader only, and let them go if its source sentences are evicted.
+type Sentences = NonNullable<Article['article_sentences']>;
+let lastReaderWords = new WeakMap<
+  Sentences,
+  { colors: ThemeColors; words: Map<number, SentenceWord[]> }
+>();
+
+function prepareSentenceWords(
+  source: Sentences | undefined,
+  sortedSentences: Sentences,
+  colors: ThemeColors,
+) {
+  if (!source?.length) return new Map<number, SentenceWord[]>();
+  const previous = lastReaderWords.get(source);
+  if (previous?.colors === colors) return previous.words;
+
+  const words = new Map<number, SentenceWord[]>();
+  for (const sentence of sortedSentences) {
+    if (!sentence.sentence_words?.length) continue;
+    const sortedWords = sentence.sentence_words.slice().sort((a, b) => a.position - b.position);
+    words.set(
+      sentence.id,
+      sortedWords.map(word => ({
+        ...word,
+        coloredSegments: computeColoredSegments(word.word_form, word.english || '', colors),
+      })),
+    );
+  }
+  lastReaderWords = new WeakMap([[source, { colors, words }]]);
+  return words;
+}
+
 interface ArticleDataResult {
   article: Article | undefined;
+  /** Its row in the catalogue: everything but the sentences, there before the fetch answers */
+  listedArticle: Article | undefined;
   /** Fetching an article there is nothing of yet, a retry after a failure included */
   isLoadingArticle: boolean;
   /** The fetch failed, nothing is cached, and the article may well exist: retryable */
   isArticleError: boolean;
-  /** The fetch failed for an article the published catalogue does not list */
+  /** The lookup completed and there was no published article at this ID */
   isArticleMissing: boolean;
   refetchArticle: () => void;
   isInReadingList: boolean;
@@ -31,50 +69,44 @@ interface ArticleDataResult {
  * Custom hook to fetch and process article data
  * @param articleId - The ID of the article to fetch
  * @param userId - The current user ID
+ * @param isTextHeld - Leave the sentences out for now: every word in them is
+ * coloured on the way, which is not for the middle of an opening
  */
 export const useArticleData = (
   articleId: ArticleId | undefined,
   userId: string | undefined,
+  isTextHeld = false,
 ): ArticleDataResult => {
   // Get theme colors for pre-computing word color analysis
   const colors = useColors();
-
-  const queryClient = useQueryClient();
 
   // Fetch article data with optimized caching
   const {
     data: article,
     isLoading,
-    isError,
+    error,
+    isPaused,
     isFetching,
     refetch,
   } = useQuery(articleQueries.detail(articleId));
 
-  // A failed fetch only matters while there is no article to show. Reading
-  // only `isLoading` used to send every failure — a dropped connection
-  // included — to "Article not found ... It may have been removed", with no
-  // retry. A retry after a failure counts as loading again.
-  const hasFailed = isError && !article;
-  const isLoadingArticle = isLoading || (hasFailed && isFetching);
+  const queryClient = useQueryClient();
+  const listedArticle = queryClient
+    .getQueryData(articleQueries.all().queryKey)
+    ?.find(listed => listed.id === articleId);
 
-  // `getArticleById` throws for a row that does not exist as well as for a
-  // request that failed, so the error alone cannot tell them apart. The
-  // published catalogue can: an id it does not list is gone, and retrying will
-  // not bring it back. With no catalogue cached it stays a retryable failure.
-  const catalogue = hasFailed ? queryClient.getQueryData(articleQueries.all().queryKey) : undefined;
-  const isArticleMissing =
-    hasFailed && catalogue !== undefined && !catalogue.some(entry => entry.id === articleId);
-  const isArticleError = hasFailed && !isFetching && !isArticleMissing;
+  const isLoadingArticle = isLoading || (!article && isFetching);
+  const isArticleMissing = !article && error instanceof ArticleNotFoundError;
+  // An offline first read is paused before the service can return an error.
+  const isArticleError = !article && !isFetching && !isArticleMissing && (isPaused || !!error);
 
   // Whether this article is saved, read off the cached reading list — the
   // list the playlist and the audio tracks show — rather than a per-article
   // query of its own. That one went stale (it never refetched on mount) and
   // had to be patched by hand after every change; this one moves with the
   // list itself, wherever the article was saved or removed.
-  const { data: isInReadingList = false } = useQuery({
-    ...gated(readingProgressQueries.readingList, userId),
-    select: readingList => readingList.some(item => item.article_id === articleId),
-  });
+  const { data: readingList } = useReadingList(userId);
+  const isInReadingList = readingList.some(item => item.article_id === articleId);
 
   // Fetch study words with optimized caching
   // CRITICAL: Use same query as useSentenceSelectedRoots and useArticleWordInteractions for DRY consistency
@@ -83,7 +115,6 @@ export const useArticleData = (
   const studyWordsQuery = useQuery({
     ...gated(fsrsQueries.all, userId),
     refetchOnReconnect: false,
-    placeholderData: old => old,
   });
 
   // Keep the fast cached-due fallback that individual words previously used,
@@ -91,7 +122,6 @@ export const useArticleData = (
   const dueWordsQuery = useQuery({
     ...gated(fsrsQueries.due, userId),
     refetchOnReconnect: false,
-    placeholderData: old => old,
   });
 
   const studyWords = studyWordsQuery.data ?? EMPTY_STUDY_WORDS;
@@ -106,12 +136,10 @@ export const useArticleData = (
   const isLoadingStudyWords = studyWordsQuery.isLoading;
 
   // Process sentences from article data - no additional fetch needed
+  const sentences = isTextHeld ? undefined : article?.article_sentences;
   const sortedSentences = useMemo(
-    () =>
-      article?.article_sentences
-        ? [...article.article_sentences].sort((a, b) => a.position - b.position)
-        : [],
-    [article],
+    () => (sentences ? [...sentences].sort((a, b) => a.position - b.position) : []),
+    [sentences],
   );
 
   // Extract selected root IDs since study is now root-based
@@ -120,35 +148,23 @@ export const useArticleData = (
     [studyWords, dueWords],
   );
 
-  // Create sentence words map from article data - no additional fetch needed
-  // Pre-compute color analysis at load time for optimal render performance
-  const sentenceWordsMap = useMemo(() => {
-    const map = new Map<number, SentenceWord[]>();
-    // Early return if no sentences or colors not ready
-    if (!sortedSentences?.length || !colors) return map;
-
-    // Process all sentences in one pass
-    return sortedSentences.reduce((acc, sentence) => {
-      if (sentence.sentence_words?.length) {
-        const wordsWithColors = sentence.sentence_words
-          .slice() // Create a new array to avoid mutating the original
-          .sort((a, b) => a.position - b.position)
-          .map(word => ({
-            ...word,
-            coloredSegments: computeColoredSegments(word.word_form, word.english || '', colors),
-          }));
-        acc.set(sentence.id, wordsWithColors);
-      }
-      return acc;
-    }, new Map<number, SentenceWord[]>());
-  }, [sortedSentences, colors]);
+  const sentenceWordsMap = useMemo(
+    () => prepareSentenceWords(sentences, sortedSentences, colors),
+    [sentences, sortedSentences, colors],
+  );
 
   return {
     article,
+    listedArticle,
     isLoadingArticle,
     isArticleError,
     isArticleMissing,
-    refetchArticle: () => void refetch(),
+    refetchArticle: () => {
+      // A missed handover can leave a query paused on its old network state.
+      // refresh() notifies onlineManager; the retry joins any reconnect fetch.
+      if (isPaused) void NetInfo.refresh().catch(() => undefined);
+      void refetch({ cancelRefetch: false });
+    },
     isInReadingList,
     selectedWordIds,
     sortedSentences,

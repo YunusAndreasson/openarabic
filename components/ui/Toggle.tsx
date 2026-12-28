@@ -32,7 +32,9 @@ export function Toggle({ value, testID }: ToggleProps) {
       <Host colorScheme={colorScheme} matchContents>
         <NativeToggle
           isOn={value}
-          modifiers={[toggleStyle('switch'), labelsHidden(), tint(colors.tint)]}
+          // `badge`, the tint that carries white: UIKit's thumb is white whatever
+          // the track, and the dark theme's own tint is white too.
+          modifiers={[toggleStyle('switch'), labelsHidden(), tint(colors.badge)]}
         />
       </Host>
     </View>

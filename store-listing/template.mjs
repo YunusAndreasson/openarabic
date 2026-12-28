@@ -11,8 +11,7 @@ function fontFace(family, file, weight) {
     src:url(data:font/ttf;base64,${b64}) format('truetype');}`;
 }
 
-const FONTS =
-  fontFace('Inter', 'Inter-Bold.ttf', 700) + fontFace('Inter', 'Inter-SemiBold.ttf', 600);
+const FONTS = fontFace('Inter', 'Inter-SemiBold.ttf', 600);
 
 /** The capture is inlined too, so the page has zero external requests. */
 function dataUri(path) {
@@ -20,9 +19,9 @@ function dataUri(path) {
 }
 
 /**
- * One slide: caption above, the dark app UI floating frameless below with a soft
- * shadow. Corner radius and shadow match admin-dashboard/components/phone-mockup.tsx
- * so the store art and the website read as one system.
+ * One slide: a white caption, and the app's own screen below it on the same black.
+ * A hairline is the screen's only edge: a shadow cannot show on black, and a lighter
+ * ground would put a grey between the caption and the app.
  */
 export function slideHtml(slide, target, captureDir) {
   const t = target;
@@ -39,18 +38,17 @@ export function slideHtml(slide, target, captureDir) {
   ${FONTS}
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:${t.width}px;height:${t.height}px;overflow:hidden}
-  body{background:${PALETTE.sage};font-family:'Inter',sans-serif;
+  body{background:${PALETTE.page};font-family:'Inter',sans-serif;
        -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
   .caption{position:absolute;top:${t.captionTop}px;left:0;right:0;
     padding:0 ${Math.round(t.width * 0.067)}px;text-align:center;
-    font-weight:700;font-size:${t.captionSize}px;line-height:1.12;
-    letter-spacing:-0.022em;color:${PALETTE.ink}}
+    font-weight:600;font-size:${t.captionSize}px;line-height:1.12;
+    letter-spacing:-0.032em;color:${PALETTE.ink}}
   .caption span{display:block}
   .device{position:absolute;top:${t.deviceTop}px;left:50%;
     transform:translateX(-50%);width:${t.deviceWidth}px;height:${visibleH}px;
-    border-radius:${t.radius}px;overflow:hidden;background:${PALETTE.forest};
-    box-shadow:0 ${Math.round(t.radius * 0.5)}px ${Math.round(t.radius * 1.3)}px
-      ${-Math.round(t.radius * 0.32)}px rgb(4 13 7 / 0.42);}
+    border-radius:${t.radius}px ${t.radius}px 0 0;overflow:hidden;background:${PALETTE.page};
+    box-shadow:0 0 0 ${Math.round(t.width * 0.0023)}px ${PALETTE.outline};}
   .device img{display:block;position:absolute;top:0;left:0;width:100%;height:auto}
   </style>
   <div class="caption">${caption}</div>

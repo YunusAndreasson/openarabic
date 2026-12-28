@@ -1,13 +1,48 @@
 import * as Sentry from '@sentry/react-native';
 
 import { DEFAULT_TOAST_DURATION } from '@/constants/animation';
+import { STRINGS } from '@/constants/strings';
 import { analytics } from '@/services/analytics';
 import { ToastType } from '@/types/enums';
-import { toError } from '@/utils/toError';
+import { getAnalyticsErrorCode, getEmailCooldownMessage } from '@/utils/authUtils';
+import { isNetworkFailure } from '@/utils/networkErrors';
+import { containsResponseBody, safeErrorMessage, toError } from '@/utils/toError';
 
 // Re-exported so the many `import { toError } from '@/utils/errorHandling'`
 // sites keep working; leaf modules import '@/utils/toError' directly.
 export { toError };
+
+/**
+ * A request's breadcrumb without its address, which names the account and the
+ * text (`user_id=eq.…`). The JS SDK files requests under `fetch` and `xhr`, the
+ * native ones under `http`. The method and the status say what a report needs.
+ */
+const withoutRequestAddress = (crumb: Sentry.Breadcrumb): Sentry.Breadcrumb => {
+  if (crumb.category !== 'fetch' && crumb.category !== 'xhr') return crumb;
+  const { method, status_code }: Record<string, unknown> = crumb.data ?? {};
+  return { ...crumb, data: { method, status_code } };
+};
+
+/** The Android bridge can start native ANR reporting independently of the JS client. */
+export function sentryReportingOptions(dsn: string | undefined, development: boolean) {
+  const enabled = Boolean(dsn) && !development;
+  return {
+    enabled,
+    enableNative: enabled,
+    enableMemoryIntrospection: false,
+    enableNetworkBreadcrumbs: false,
+    enableCaptureFailedRequests: false,
+    tracePropagationTargets: [],
+    // Before it is stored: transactions and native crash reports carry the
+    // breadcrumbs too, and neither passes through beforeSend.
+    beforeBreadcrumb: withoutRequestAddress,
+    // A request URL can identify a lesson even when its response is redacted.
+    beforeSendTransaction(event) {
+      event.spans = event.spans?.filter(span => !span.op?.startsWith('http'));
+      return event;
+    },
+  } satisfies Sentry.ReactNativeOptions;
+}
 
 /**
  * Leave a breadcrumb on the Sentry trail.
@@ -20,7 +55,7 @@ export { toError };
  * Fire-and-forget, like the haptics helpers: a breadcrumb is diagnostic, never
  * something the user or the caller can act on.
  */
-type BreadcrumbCategory = 'auth' | 'voice' | 'preloader';
+type BreadcrumbCategory = 'auth' | 'voice' | 'preloader' | 'network';
 
 export const breadcrumb = (
   category: BreadcrumbCategory,
@@ -105,7 +140,8 @@ export type ErrorSeverityLevel = Exclude<Sentry.SeverityLevel, 'log'>;
 export interface ErrorOptions {
   // Whether to show a toast message to the user
   showToast?: boolean;
-  // Custom toast message (if not provided, will use error.message)
+  // Custom toast message. Defaults to STRINGS.ACTION_FAILED. A network
+  // failure shows STRINGS.NO_INTERNET_CONNECTION instead; see `networkFailure`.
   toastMessage?: string;
   // Toast duration in ms (default: 2500)
   toastDuration?: number;
@@ -133,6 +169,13 @@ export interface ErrorOptions {
   sentryTags?: Record<string, string>;
   // Sentry extra context
   sentryExtra?: Record<string, unknown>;
+  /**
+   * The caller knows this failure is the connection's even though the error
+   * does not say so — a stream that never became ready. Handled exactly like
+   * an error `isNetworkFailure` recognises: a breadcrumb instead of a Sentry
+   * event, and the connection toast in place of `toastMessage`.
+   */
+  networkFailure?: boolean;
 }
 
 const DEFAULT_OPTIONS: ErrorOptions = {
@@ -179,12 +222,12 @@ function applyDefaults(defaults: ErrorOptions, overrides: ErrorOptions): ErrorOp
  * Checks if an error is an expected authentication failure that shouldn't be logged to Sentry.
  * These are normal user errors (wrong password, invalid credentials) not system errors.
  *
- * We still log system errors like:
- * - Network failures
+ * We still log system errors like (a request that got no answer at all is a
+ * separate rule, `isNetworkFailure`):
  * - Server errors (500s, etc.)
  * - Configuration issues
  * - Token refresh failures
- * - Rate limiting
+ * - Rate limiting, except the one-minute wait between two emails to one address
  * - Other unexpected errors
  */
 const isExpectedAuthError = (error: Error | string): boolean => {
@@ -211,36 +254,115 @@ const isExpectedAuthError = (error: Error | string): boolean => {
     (errorMessage.includes('invalid login credentials') ||
       errorMessage.includes('invalid credentials'));
 
-  return isUserMistake || isInvalidCredentialsAuthError;
+  // Supabase refused the password itself (`weak_password`: too short, missing a
+  // kind of character, or found in a breach list), at sign-up or on a reset. A
+  // form validation result, which the form tells the learner; Auth Failed counts
+  // it by its code (OPENARABIC-TA).
+  const isWeakPassword = errorName === 'AuthWeakPasswordError';
+
+  // Asked for a second email within a minute; the form says how long to wait.
+  const isEmailCooldown = getEmailCooldownMessage(errorMessage) !== undefined;
+
+  return isUserMistake || isInvalidCredentialsAuthError || isWeakPassword || isEmailCooldown;
+};
+
+/** Longest message a breadcrumb keeps; a network failure's text is a host name and a reason. */
+const MAX_BREADCRUMB_MESSAGE_LENGTH = 200;
+
+/**
+ * The trace a network failure leaves instead of a Sentry event: it rides on
+ * the trail of whatever real error comes next, which is where "the learner was
+ * offline just before" is worth knowing.
+ */
+const networkFailureBreadcrumb = (error: unknown, context?: Record<string, unknown>): void => {
+  const errorObj = toError(error);
+  breadcrumb(
+    'network',
+    'Request failed without an answer',
+    {
+      name: errorObj.name,
+      message: errorObj.message.slice(0, MAX_BREADCRUMB_MESSAGE_LENGTH),
+      ...context,
+    },
+    'warning',
+  );
 };
 
 /**
- * Connectivity failures that say only "this user was offline".
+ * Sentry's `beforeSend` gate (app/_layout.tsx) for an event that reached
+ * Sentry around `handleError` — a direct `captureException`, an unhandled
+ * rejection: a network failure is dropped there too, leaving a breadcrumb.
  *
- * They are unactionable — no build fixes a train tunnel — and they crowd the
- * issue list, where volume is the signal we actually triage on. Suppressed for
- * Sentry ONLY: the caller's toast still fires, so the user is still told why
- * nothing loaded.
- *
- * Deliberately NOT suppressed: AbortError / FetchRequestCanceledException. Those
- * are usually OUR 20s fetch timeout firing (supabase-js ships no timeout of its
- * own), and a socket that goes dead often enough to trip it is a real report.
+ * A fatal event is always kept. An AbortError that takes the app down is a
+ * missing catch, not a train tunnel. So is a `captureMessage`, whose
+ * "exception" is its own text: a deliberate report, never a failed request.
  */
-const isExpectedNetworkError = (error: Error): boolean => {
-  // supabase-js marks these retryable and retries them itself.
-  if (error.name === 'AuthRetryableFetchError') {
-    return true;
+export const isDroppedSentryEvent = (
+  level: Sentry.SeverityLevel | undefined,
+  originalException: unknown,
+  exceptions?: Sentry.Exception[],
+): boolean => {
+  if (level === 'fatal') return false;
+  if (originalException == null && exceptions?.length) {
+    return exceptions.every(({ type, value }) => isNetworkFailure({ name: type, message: value }));
   }
-
-  const message = error.message?.toLowerCase() || '';
-  return [
-    'unable to resolve host', // Android DNS, no connection
-    'unknownhostexception',
-    'the internet connection appears to be offline', // iOS URLSession
-    'the network connection was lost',
-    'network request failed', // React Native's generic fetch failure
-  ].some(pattern => message.includes(pattern));
+  if (typeof originalException !== 'object') return false;
+  if (!isNetworkFailure(originalException)) return false;
+  networkFailureBreadcrumb(originalException, { path: 'beforeSend' });
+  return true;
 };
+
+// Only diagnostic identifiers may carry free text. In particular the SDK's
+// __serialized__ extra can be the entire value of a non-Error rejection.
+const diagnosticStringKeys = new Set([
+  'operation',
+  'location',
+  'appState',
+  'failedStep',
+  'errorType',
+  'errorCode',
+  'modelId',
+  'notificationId',
+  'userId',
+]);
+
+export function sanitizeSentryEvent(event: Sentry.Event): void {
+  delete event.request;
+  if (event.breadcrumbs) {
+    event.breadcrumbs = event.breadcrumbs
+      .filter(crumb => crumb.category !== 'http' && crumb.category !== 'console')
+      .map(withoutRequestAddress);
+  }
+  if (event.logentry) {
+    event.logentry = { message: safeErrorMessage(event.logentry.message ?? '') };
+  }
+  if (event.message) event.message = safeErrorMessage(event.message);
+  for (const exception of event.exception?.values ?? []) {
+    if (exception.value) exception.value = safeErrorMessage(exception.value);
+    if (exception.type) exception.type = safeErrorMessage(exception.type);
+    const stack = exception.stacktrace;
+    if (stack?.frames) {
+      stack.frames = stack.frames.filter(
+        frame =>
+          ![frame.filename, frame.function, frame.abs_path, frame.module].some(
+            value => value && containsResponseBody(value),
+          ),
+      );
+    }
+  }
+  if (event.extra) {
+    event.extra = Object.fromEntries(
+      Object.entries(event.extra).filter(
+        ([key, value]) =>
+          typeof value === 'number' ||
+          typeof value === 'boolean' ||
+          (typeof value === 'string' &&
+            diagnosticStringKeys.has(key) &&
+            /^[\w.-]{1,100}$/.test(value)),
+      ),
+    );
+  }
+}
 
 // Helper functions to reduce complexity
 const captureInSentry = (
@@ -271,29 +393,32 @@ const captureInSentry = (
   }
 };
 
-const showToastMessage = (
-  errorObj: Error,
-  message?: string,
-  duration?: number,
-  type?: ToastType,
-): void => {
+const showToastMessage = (message?: string, duration?: number, type?: ToastType): void => {
   if (globalToastHandler) {
-    const toastMessage = message || errorObj.message;
+    const toastMessage = message || STRINGS.ACTION_FAILED;
     globalToastHandler(toastMessage, duration, type);
   }
 };
 
+/**
+ * The name and a machine code, and never the message or the stack: those are
+ * free text, which can hold what the learner typed or studied, and Mixpanel is
+ * kept to anonymous counts. Sentry, which gets the whole error, is where a
+ * failure is read.
+ */
 const trackErrorAnalytics = async (
+  error: unknown,
   errorObj: Error,
   eventName?: string,
   additionalProperties?: Record<string, boolean | number | string>,
 ): Promise<void> => {
   try {
+    // Read off what was thrown: `toError` keeps an Error as it is, and wraps
+    // anything else in a fresh Error with no code.
+    const errorCode = getAnalyticsErrorCode(error);
     const analyticsProperties = {
-      errorMessage: errorObj.message,
       errorName: errorObj.name,
-      errorStack: errorObj.stack?.substring(0, 500), // Limit stack trace length
-      timestamp: new Date().toISOString(),
+      ...(errorCode === undefined ? {} : { errorCode }),
       ...additionalProperties,
     };
 
@@ -316,21 +441,36 @@ export const handleError = async (error: unknown, options: ErrorOptions = {}): P
   // the literal Sentry title "Error: [object Object]".
   const errorObj = toError(error);
 
+  // A request that never got an answer is unactionable — no build fixes a
+  // train tunnel, a phone with cellular data off for the app, or a socket cut
+  // off by our own deadline — and it crowded the issue list, where volume is
+  // what we triage on. It stays visible as a breadcrumb and in analytics, and
+  // the learner is told it is their connection rather than a generic failure.
+  // Read off the raw value, not `errorObj`: a supabase-js error object's
+  // status would not survive `toError`.
+  const isNetwork = opts.networkFailure === true || isNetworkFailure(error);
+
   // Skip Sentry logging for expected authentication errors (wrong password, invalid credentials, etc.)
-  const shouldSkipSentry = isExpectedAuthError(errorObj) || isExpectedNetworkError(errorObj);
+  const shouldSkipSentry = isExpectedAuthError(errorObj) || isNetwork;
   const shouldCaptureSentry = opts.captureSentry && !shouldSkipSentry;
 
   try {
     if (shouldCaptureSentry) {
       captureInSentry(errorObj, opts.sentrySeverity, opts.sentryTags, opts.sentryExtra);
+    } else if (isNetwork) {
+      networkFailureBreadcrumb(error, {
+        event: opts.analyticsEventName ?? 'Error Occurred',
+        ...(opts.sentryTags?.['location'] ? { location: opts.sentryTags['location'] } : {}),
+      });
     }
 
     if (opts.trackAnalytics) {
-      await trackErrorAnalytics(errorObj, opts.analyticsEventName, opts.analyticsProperties);
+      await trackErrorAnalytics(error, errorObj, opts.analyticsEventName, opts.analyticsProperties);
     }
 
     if (opts.showToast) {
-      showToastMessage(errorObj, opts.toastMessage, opts.toastDuration, opts.toastType);
+      const toastMessage = isNetwork ? STRINGS.NO_INTERNET_CONNECTION : opts.toastMessage;
+      showToastMessage(toastMessage, opts.toastDuration, opts.toastType);
     }
   } catch (errorHandlingError) {
     // Error handling failed - this is a critical meta-failure

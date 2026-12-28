@@ -12,7 +12,6 @@ import { createRequiredContext } from '@/utils/createRequiredContext';
 interface TutorialContextValue {
   shouldShowTutorial: (tutorialId: TutorialId) => boolean;
   completeTutorial: (tutorialId: TutorialId) => void;
-  resetAllTutorials: () => Promise<void>;
   isLoaded: boolean;
 }
 

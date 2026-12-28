@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { AudioManager } from 'react-native-audio-api';
 
 import {
@@ -30,6 +31,7 @@ jest.mock('@/lib/voice/recording', () => ({
   MicPermissionDeniedError: class extends Error {},
   VoiceCaptureSession: jest.fn(),
   ensureMicPermission: jest.fn(),
+  isMicPermissionPending: () => false,
 }));
 
 let streamOpen: boolean;
@@ -191,7 +193,7 @@ test('an interruption ending during an armed window settles the attempt before r
 });
 
 async function reviewAfterPrompt() {
-  const hook = renderHook(() => useVoiceGrading(), {
+  const hook = await renderHook(() => useVoiceGrading(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <VoiceGradingProvider>{children}</VoiceGradingProvider>
     ),
@@ -207,7 +209,7 @@ async function reviewAfterPrompt() {
 }
 
 test('watches interruptions only while a session holds the microphone', async () => {
-  const { result } = renderHook(() => useVoiceGrading(), {
+  const { result } = await renderHook(() => useVoiceGrading(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <VoiceGradingProvider>{children}</VoiceGradingProvider>
     ),
@@ -374,7 +376,7 @@ function renderProvider() {
 
 describe('holders', () => {
   test('a release that runs twice does not release another holder', async () => {
-    const { result } = renderProvider();
+    const { result } = await renderProvider();
     let first!: () => void;
     let second!: () => void;
     await act(async () => {
@@ -398,20 +400,20 @@ describe('holders', () => {
     expect(AudioManager.observeAudioInterruptions).toHaveBeenLastCalledWith(false);
   });
 
-  test('the recognizer outlives its last holder by the linger, and no longer', () => {
-    const { result } = renderProvider();
+  test('the recognizer outlives its last holder by the linger, and no longer', async () => {
+    const { result } = await renderProvider();
     const retainedNow = () => jest.mocked(useParakeetStt).mock.lastCall?.[0].retained;
     expect(retainedNow()).toBe(false);
 
     let practiceTab!: () => void;
     let review!: () => void;
-    act(() => {
+    await act(() => {
       practiceTab = result.current.acquireEngine();
       review = result.current.acquireEngine();
     });
     expect(retainedNow()).toBe(true);
 
-    act(() => {
+    await act(() => {
       review();
       review();
       jest.advanceTimersByTime(120_000);
@@ -419,10 +421,10 @@ describe('holders', () => {
     // The Practice tab still holds it.
     expect(retainedNow()).toBe(true);
 
-    act(() => practiceTab());
+    await act(() => practiceTab());
     // Practice → review → Practice must not rebuild it...
     expect(retainedNow()).toBe(true);
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(120_000);
     });
     // ...but someone who moved on to reading gets the memory back.
@@ -502,5 +504,43 @@ describe('meterLevel', () => {
     expect(after.level).toBeCloseTo(Math.sqrt(0.025 / 0.0985));
     // A silent room's noise is not amplified into a meter that claims speech.
     expect(meterLevel(0.001, 0)).toEqual({ level: Math.sqrt(0.001 / 0.02), peak: 0.02 });
+  });
+});
+
+describe('leaving the app', () => {
+  afterEach(() => {
+    Object.assign(AppState, { currentState: 'active' });
+  });
+
+  async function leave() {
+    Object.assign(AppState, { currentState: 'background' });
+    await act(async () => {
+      for (const [event, listener] of jest.mocked(AppState.addEventListener).mock.calls) {
+        if (event === 'change') listener('background');
+      }
+    });
+  }
+
+  test('closes the open stream and gives the audio session back', async () => {
+    const { result } = await reviewAfterPrompt();
+    await act(async () => result.current.setPlaybackPriority(false));
+    expect(result.current.isMicStreamOpen()).toBe(true);
+    events.length = 0;
+
+    await leave();
+
+    expect(events).toEqual(['release:start', 'release:end']);
+    expect(result.current.isMicStreamOpen()).toBe(false);
+  });
+
+  test('a prompt that ends while the learner is away does not open the microphone', async () => {
+    const { result } = await reviewAfterPrompt();
+    await leave();
+    await act(async () => result.current.setPlaybackPriority(false));
+    expect(events).toEqual([]);
+
+    Object.assign(AppState, { currentState: 'active' });
+    await act(async () => result.current.setPlaybackPriority(false));
+    expect(result.current.isMicStreamOpen()).toBe(true);
   });
 });

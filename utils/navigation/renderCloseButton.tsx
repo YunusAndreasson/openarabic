@@ -1,7 +1,7 @@
 import { CloseButton } from '@/components/ui';
+import { ROUTE_PATHS } from '@/constants/routes';
+import { dismissOrReplace } from '@/utils/sheetNavigation';
 
-/**
- * `headerRight` for a modal: the X that closes it. One module-level function
- * for every layout, so the options that carry it keep a stable identity.
- */
-export const renderCloseButton = () => <CloseButton />;
+const closeModal = () => dismissOrReplace(ROUTE_PATHS.EXPLORE_TAB);
+
+export const renderCloseButton = () => <CloseButton onPress={closeModal} />;

@@ -1,0 +1,112 @@
+path,before_bytes,after_bytes,kind,exposure,explicit_opens,claims_inclusive_lines,target
+.agents/skills/argent-android-emulator-setup/SKILL.md,3281,0,tracked,A metadata,0,1-5:R 6-11:E 12-12:R 13-16:RE 17-17:R 18-18:RE 19-22:R 23-26:RE 27-29:R 30-30:REJ,
+.agents/skills/argent-create-flow/SKILL.md,4185,0,tracked,A metadata,0,1-8:R 9-20:E 21-21:EJ 22-22:E 23-23:EJ 24-25:E 26-29:EJ 30-49:E,
+.agents/skills/argent-create-flow/references/flow-yaml.md,18718,0,tracked,menu,0,1-3:E 4-22:R 23-24:E 25-26:RE 27-28:E 29-33:R 34-35:RE 36-37:REJ 38-41:E 42-48:R 49-50:RE 51-52:E 53-67:R 68-73:RE 74-78:R 79-80:RE 81-92:R 93-96:RE 97-100:R 101-102:RE 103-107:R 108-109:E 110-115:RE 116-131:R 132-137:RE 138-141:E 142-146:R 147-148:RE 149-158:R 159-160:REJ 161-163:R 164-164:RE 165-167:R 168-171:RE 172-175:E 176-181:R 182-183:RE 184-189:R 190-191:RE 192-195:R 196-197:RE 198-199:E 200-207:RE,
+.agents/skills/argent-create-flow/references/live-authoring.md,20434,0,tracked,menu,0,1-3:E 4-22:R 23-26:E 27-27:RE 28-28:E 29-29:RE 30-30:E 31-31:RE 32-40:E 41-42:R 43-44:E 45-46:R 47-50:E 51-60:R 61-62:EJ 63-66:E 67-70:R 71-98:E 99-106:R 107-116:E 117-120:RE 121-129:E 130-137:RE 138-145:E 146-156:R 157-162:E 163-164:EJ 165-166:E 167-170:RE 171-197:R 198-201:E 202-216:R 217-234:E 235-236:R 237-244:RE,
+.agents/skills/argent-create-flow/references/reliability-and-recovery.md,13811,0,tracked,menu,0,1-4:J 5-11:R 12-27:E 28-34:RE 35-38:E 39-42:R 43-47:RE 48-54:E 55-56:EJ 57-58:RE 59-60:R 61-61:RE 62-62:R 63-63:RE 64-65:E 66-67:J 68-69:EJ 70-73:E 74-81:R 82-87:E 88-91:R 92-98:E 99-100:RE 101-116:E 117-120:E 121-121:RE 122-132:E 133-134:RE 135-146:E 147-152:E,
+.agents/skills/argent-device-interact/SKILL.md,28936,0,tracked,A metadata,0,1-15:R 16-16:E 17-18:R 19-22:E 23-24:RE 25-30:E 31-31:J 32-40:E 41-81:R 82-85:E 86-97:R 98-113:E 114-123:R 124-125:E 126-154:R 155-155:RE 156-174:R 175-175:RE 176-195:R 196-196:RE 197-198:E 199-208:R 209-209:J 210-230:R 231-231:RE 232-232:E 233-233:RE 234-237:R 238-241:E 242-245:R 246-246:RE 247-254:E 255-261:J 262-265:E 266-266:J 267-268:E 269-271:J 272-273:R 274-274:RE 275-277:E 278-297:R 298-300:E 301-305:J 306-309:E 310-313:R 314-315:E 316-377:R 378-378:RE 379-387:R 388-388:RE 389-389:R 390-390:RE 391-391:E 392-395:J,
+.agents/skills/argent-device-interact/references/gesture-examples.md,2284,0,tracked,menu,0,1-113:R 114-114:E,
+.agents/skills/argent-ios-device-interact,70,0,local-link,not tracked,0,,../../node_modules/@swmansion/argent/skills/argent-ios-device-interact
+.agents/skills/argent-ios-device-interact/SKILL.md,2396,0,local-body,not tracked,0,1-5:R 6-8:J 9-20:R,
+.agents/skills/argent-ios-device-setup,67,0,local-link,not tracked,0,,../../node_modules/@swmansion/argent/skills/argent-ios-device-setup
+.agents/skills/argent-ios-device-setup/SKILL.md,1779,0,local-body,not tracked,0,1-5:R 6-8:J 9-13:E 14-14:RJ 15-20:R 21-22:E,
+.agents/skills/argent-ios-simulator-setup/SKILL.md,777,0,tracked,A metadata,0,1-5:R 6-9:E 10-19:R,
+.agents/skills/argent-lens/SKILL.md,10687,0,tracked,A metadata,0,1-5:R 6-7:RE 8-11:R 12-13:E 14-22:R 23-24:E 25-28:R 29-32:E 33-40:R 41-42:RE 43-47:E 48-48:RE 49-49:E 50-51:RE 52-53:E 54-55:R 56-59:E 60-63:RE 64-76:E 77-101:R,
+.agents/skills/argent-metro-debugger/SKILL.md,13712,0,tracked,A metadata,0,1-4:R 5-11:RE 12-12:R 13-17:E 18-21:R 22-22:E 23-28:R 29-30:RE 31-53:R 54-70:J 71-80:E 81-81:J 82-91:R 92-94:E 95-108:R 109-116:E 117-117:R 118-119:E 120-134:R,
+.agents/skills/argent-metro-debugger/references/failure-scenarios.md,8879,0,tracked,menu,0,1-14:RE,
+.agents/skills/argent-metro-debugger/references/source-maps.md,1997,0,tracked,menu,0,1-12:R 13-14:E 15-25:R 26-27:RE,
+.agents/skills/argent-native-profiler/SKILL.md,7987,0,tracked,A metadata,0,1-15:R 16-18:E 19-21:EJ 22-29:E 30-33:EJ 34-35:J 36-39:R 40-43:E 44-48:R 49-52:E 53-57:R 58-59:E 60-67:R 68-79:E 80-81:R 82-85:E 86-89:R 90-92:E 93-103:J 104-104:E 105-105:J 106-106:E 107-107:J,
+.agents/skills/argent-qa-flows/SKILL.md,12187,0,tracked,A metadata,0,1-5:R 6-11:E 12-13:EJ 14-36:E 37-38:J 39-43:E 44-45:J 46-47:EJ 48-61:R 62-63:J 64-89:E 90-93:R 94-123:E,
+.agents/skills/argent-react-native-app-workflow/SKILL.md,20706,0,tracked,A metadata,0,1-5:R 6-15:E 16-17:J 18-31:E 32-39:R 40-49:E 50-54:R 55-71:E 72-75:R 76-78:E 79-79:RJ 80-82:R 83-87:E 88-89:R 90-93:E 94-98:R 99-113:E 114-115:R 116-117:E 118-123:J 124-127:E 128-176:R 177-186:E 187-188:R 189-189:RJ 190-191:R 192-195:J 196-199:R 200-205:E 206-207:J 208-246:R 247-247:J,
+.agents/skills/argent-react-native-optimization/SKILL.md,5119,0,tracked,A metadata,0,1-5:R 6-8:E 9-11:R 12-12:J 13-14:E 15-15:J 16-19:E 20-23:J 24-36:E 37-38:R 39-41:J 42-43:R 44-47:E 48-48:R 49-63:E 64-64:J,
+.agents/skills/argent-react-native-optimization/references/fix-reference.md,2394,0,tracked,menu,0,1-3:J 4-7:R 8-8:RE 9-10:R 11-11:RE 12-14:R,
+.agents/skills/argent-react-native-optimization/references/lint-rules.md,3443,0,tracked,menu,0,1-3:J 4-48:R 49-53:E 54-54:R 55-55:E,
+.agents/skills/argent-react-native-optimization/references/semantic-checklist.md,1609,0,tracked,menu,0,1-3:E 4-4:R 5-17:E 18-18:EJ 19-30:E 31-34:J,
+.agents/skills/argent-react-native-profiler/SKILL.md,16158,0,tracked,A metadata,0,1-5:R 6-6:J 7-15:R 16-16:RJ 17-33:R 34-40:EJ 41-45:E 46-49:J 50-55:E 56-59:R 60-63:E 64-67:EJ 68-77:E 78-81:EJ 82-96:E 97-100:R 101-104:E 105-106:R 107-110:J 111-118:E 119-125:R 126-127:E 128-135:R 136-136:E 137-138:J 139-142:E 143-144:RE 145-148:E 149-154:J 155-155:E 156-157:R 158-158:E 159-161:J 162-162:E 163-164:R,
+.agents/skills/argent-react-native-profiler/references/diagnostic-tools.md,4129,0,tracked,menu,0,1-18:R 19-20:RE 21-26:R 27-30:RE 31-34:E 35-73:R 74-75:RE 76-97:R 98-98:RE 99-101:R,
+.agents/skills/argent-screen-recording/SKILL.md,8201,0,tracked,A metadata,0,1-2:R 3-3:RJ 4-10:R 11-13:RE 14-18:RJ 19-19:E 20-22:RE 23-26:E 27-27:RE 28-28:E 29-29:EJ 30-36:RE 37-39:RJ 40-45:R 46-46:RE 47-48:R,
+.agents/skills/argent-screenshot-diff/SKILL.md,3811,0,tracked,A metadata,0,1-2:R 3-3:RJ 4-5:R 6-9:J 10-11:E 12-21:J 22-25:EJ 26-29:R 30-31:EJ 32-35:E 36-38:R 39-48:E 49-67:R,
+.agents/skills/argent-settings-permissions/SKILL.md,15236,0,tracked,A metadata,0,1-8:R 9-10:J 11-14:E 15-19:J 20-23:RJ 24-26:J 27-44:R 45-48:RE 49-49:EJ 50-50:RE 51-67:R 68-68:E 69-72:RE 73-74:R 75-77:E 78-81:RJ 82-85:R 86-86:RE 87-93:R 94-95:RE 96-131:R,
+.agents/skills/argent-test-ui-flow/SKILL.md,10895,0,tracked,A metadata,0,1-8:R 9-12:E 13-17:R 18-21:E 22-23:J 24-25:RJ 26-26:E 27-27:RE 28-28:R 29-29:EJ 30-30:E 31-31:R 32-34:E 35-35:RE 36-36:E 37-37:J 38-38:E 39-66:R 67-68:EJ 69-102:R 103-111:E 112-115:J 116-116:R 117-117:J 118-118:E 119-119:J 120-131:R,
+.agents/skills/argent-tv-interact/SKILL.md,7565,0,tracked,A metadata,0,1-5:R 6-16:E 17-17:RE 18-18:E 19-27:R 28-32:RE 33-45:R 46-46:E 47-48:R 49-52:RE 53-59:R 60-64:RE 65-70:R,
+.agents/skills/dotenv,39,0,local-link,not tracked,0,,../../node_modules/dotenv/skills/dotenv
+.agents/skills/dotenv/SKILL.md,6744,0,local-body,not tracked,0,1-2:R 3-3:E 4-27:R 28-30:E 31-36:R 37-38:E 39-53:R 54-57:E 58-69:J 70-111:R 112-113:E 114-119:R 120-123:E 124-129:R 130-132:J 133-145:E 146-152:J 153-158:E 159-159:J 160-161:E 162-179:J 180-181:E 182-184:J 185-188:R 189-190:J 191-193:E 194-200:R,
+.agents/skills/dotenvx,40,0,local-link,not tracked,0,,../../node_modules/dotenv/skills/dotenvx
+.agents/skills/dotenvx/SKILL.md,3186,0,local-body,not tracked,0,1-11:R 12-15:J 16-62:R 63-69:J 70-74:E 75-75:J 76-77:E 78-86:J 87-107:R 108-112:J 113-118:R,
+.argent/install.json,81,81,config,outside menu,0,1-5:R,
+.claude/agents/argent-environment-inspector.md,8460,0,tracked,menu,0,1-10:R 11-11:J 12-12:E 13-13:J 14-14:R 15-20:J 21-26:R 27-28:J 29-29:R 30-36:E 37-40:R 41-47:E 48-48:J 49-69:E 70-71:J 72-78:E 79-107:R,
+.claude/agents/references/quality-control-checklist.md,2540,0,tracked,menu,0,1-4:E 5-14:R 15-16:E 17-33:R 34-41:E 42-42:J 43-45:R,
+.claude/commands/format.md,355,0,tracked,menu,0,1-3:E 4-15:R 16-21:E 22-25:J,
+.claude/commands/release.md,823,0,tracked,menu,0,1-3:E 4-36:R 37-42:E 43-48:R,
+.claude/commands/test.md,715,0,tracked,menu,0,1-3:E 4-42:R 43-52:E 53-53:R 54-54:J,
+.claude/commands/validate.md,1089,0,tracked,menu,0,1-3:E 4-24:R 25-40:E 41-45:J 46-46:R 47-47:E,
+.claude/docs/arabic-grammar.md,3109,0,tracked,menu,0,1-2:R 3-5:E 6-6:J 7-8:E 9-9:J 10-51:R 52-52:E 53-56:R 57-61:RE 62-68:E 69-75:R,
+.claude/docs/bottom-sheets.md,3842,0,tracked,menu,0,1-8:J 9-10:R 11-24:J 25-34:R 35-40:J 41-52:R 53-57:E 58-81:R 82-85:E 86-87:J 88-88:E 89-110:R 111-112:J 113-131:R,
+.claude/docs/deployment.md,6792,0,tracked,menu,0,1-8:J 9-13:R 14-15:J 16-33:R 34-39:J 40-54:R 55-57:E 58-77:R 78-105:EJ 106-108:E 109-117:RE 118-119:E 120-124:RE 125-130:E 131-141:R 142-143:E 144-145:R 146-150:E 151-158:R,
+.claude/docs/patterns.md,5711,0,tracked,menu,0,1-5:J 6-20:R 21-22:J 23-30:R 31-34:J 35-51:R 52-53:E 54-57:J 58-76:R 77-80:E 81-96:R 97-107:J 108-110:E 111-124:R 125-133:J 134-139:R 140-140:E 141-150:EJ 151-153:R 154-157:RE 158-174:E,
+.claude/docs/state-management.md,7799,0,tracked,menu,0,1-29:J 30-40:R 41-44:EJ 45-50:R 51-53:E 54-63:R 64-68:RJ 69-70:R 71-77:EJ 78-86:J 87-97:R 98-101:RE 102-113:R 114-126:J 127-131:RE 132-158:R 159-170:E 171-171:J 172-179:E,
+.claude/docs/testing.md,4401,0,tracked,menu,0,1-5:J 6-49:R 50-56:J 57-85:R 86-88:E 89-91:R 92-92:E 93-99:J,
+.claude/docs/ui-guidelines.md,13935,0,tracked,menu,0,1-5:E 6-6:R 7-12:E 13-18:R 19-19:J 20-25:E 26-37:R 38-38:E 39-45:R 46-46:RJ 47-48:J 49-50:R 51-55:J 56-56:EJ 57-62:J 63-65:R 66-70:E 71-85:R 86-86:E 87-111:R 112-113:E 114-127:R 128-128:J 129-175:R 176-176:RJ 177-179:J 180-183:R 184-187:E 188-189:R 190-193:E 194-203:R 204-208:J 209-210:E 211-211:J 212-212:E 213-215:E 216-222:E 223-227:R 228-228:EJ 229-230:J 231-238:R 239-241:R 242-242:RJ 243-255:R 256-258:E 259-271:R 272-272:E 273-289:R 290-291:E 292-296:R 297-297:RJ 298-298:J 299-302:R 303-303:E 304-305:R 306-307:J 308-317:R 318-319:J 320-320:RJ 321-322:R,
+.claude/rules/argent.md,497,0,tracked,menu,0,1-5:R 6-7:E 8-8:R,
+.claude/settings.json,139,139,config,outside menu,0,1-9:R,
+.claude/skills/argent-android-emulator-setup,50,0,alias,alias,0,,../../.agents/skills/argent-android-emulator-setup
+.claude/skills/argent-create-flow,39,0,alias,alias,0,,../../.agents/skills/argent-create-flow
+.claude/skills/argent-device-interact,43,0,alias,alias,0,,../../.agents/skills/argent-device-interact
+.claude/skills/argent-ios-device-interact,70,0,local-link,not tracked,0,,../../node_modules/@swmansion/argent/skills/argent-ios-device-interact
+.claude/skills/argent-ios-device-setup,67,0,local-link,not tracked,0,,../../node_modules/@swmansion/argent/skills/argent-ios-device-setup
+.claude/skills/argent-ios-simulator-setup,47,0,alias,alias,0,,../../.agents/skills/argent-ios-simulator-setup
+.claude/skills/argent-lens,32,0,alias,alias,0,,../../.agents/skills/argent-lens
+.claude/skills/argent-metro-debugger,42,0,alias,alias,0,,../../.agents/skills/argent-metro-debugger
+.claude/skills/argent-native-profiler,43,0,alias,alias,0,,../../.agents/skills/argent-native-profiler
+.claude/skills/argent-qa-flows,36,0,alias,alias,0,,../../.agents/skills/argent-qa-flows
+.claude/skills/argent-react-native-app-workflow,53,0,alias,alias,0,,../../.agents/skills/argent-react-native-app-workflow
+.claude/skills/argent-react-native-optimization,53,0,alias,alias,0,,../../.agents/skills/argent-react-native-optimization
+.claude/skills/argent-react-native-profiler,49,0,alias,alias,0,,../../.agents/skills/argent-react-native-profiler
+.claude/skills/argent-screen-recording,44,0,alias,alias,0,,../../.agents/skills/argent-screen-recording
+.claude/skills/argent-screenshot-diff,43,0,alias,alias,0,,../../.agents/skills/argent-screenshot-diff
+.claude/skills/argent-settings-permissions,48,0,alias,alias,0,,../../.agents/skills/argent-settings-permissions
+.claude/skills/argent-test-ui-flow,40,0,alias,alias,0,,../../.agents/skills/argent-test-ui-flow
+.claude/skills/argent-tv-interact,39,0,alias,alias,0,,../../.agents/skills/argent-tv-interact
+.claude/skills/dotenv,39,0,local-link,not tracked,0,,../../node_modules/dotenv/skills/dotenv
+.claude/skills/dotenvx,40,0,local-link,not tracked,0,,../../node_modules/dotenv/skills/dotenvx
+.claude/skills/openarabic-word-picker/SKILL.md,7289,0,tracked,A metadata,0,1-13:R 14-17:J 18-18:R 19-19:RJ 20-20:J 21-25:R 26-26:E 27-41:R 42-43:J 44-44:RE 45-50:E 51-52:J 53-54:RJ 55-57:R 58-58:RJ 59-59:R 60-60:E 61-61:EJ 62-69:J 70-72:E 73-85:R 86-86:RE 87-87:RJ 88-88:J 89-90:RJ 91-93:E 94-99:J 100-102:E 103-103:J 104-104:E 105-110:J 111-114:R 115-115:E 116-125:R 126-127:RE 128-133:E 134-134:J 135-135:R 136-142:E,
+.codex/config.toml,20845,5501,embedded,A rules,0,1-3:J 4-5:R 6-15:J 16-17:R 18-30:E 31-31:R 32-37:E 38-42:R 43-56:E 57-58:J 59-59:R 60-71:E 72-73:R 74-77:E 78-80:J 81-103:E 104-104:R 105-107:E 108-108:R 109-111:E 112-112:R 113-115:E 116-116:R 117-120:E 121-121:R 122-126:E 127-127:R 128-130:E 131-131:R 132-135:E 136-136:R 137-139:E 140-140:R 141-143:E 144-144:R 145-147:E 148-148:R 149-151:E 152-152:R 153-155:E 156-156:R 157-159:E 160-160:R 161-164:E 165-165:R 166-170:E 171-171:R 172-177:E 178-178:R 179-187:E 188-188:J,
+.github/ISSUE_TEMPLATE/bug_report.yml,1160,1160,form,outside menu,0,1-47:EJ,
+.github/ISSUE_TEMPLATE/feature_request.yml,679,679,form,outside menu,0,1-21:EJ,
+.github/pull_request_template.md,473,473,tracked,outside menu,0,1-4:J 5-7:E 8-8:J 9-10:E,
+.mcp.json,634,634,config,outside menu,0,1-26:R,
+.opencode/agents/argent-environment-inspector.md,8460,0,tracked,menu,0,1-10:R 11-11:J 12-12:E 13-13:J 14-15:R 16-17:J 18-19:E 20-21:J 22-27:R 28-28:J 29-30:R 31-36:E 37-41:R 42-69:E 70-72:J 73-75:E 76-107:R,
+.opencode/agents/references/quality-control-checklist.md,2540,0,tracked,menu,0,1-4:E 5-15:R 16-17:E 18-34:R 35-45:E,
+AGENTS.md,14551,201,tracked,root each arm,2,1-16:R 17-19:E 20-23:J 24-26:EJ 27-44:R 45-46:J 47-49:R 50-54:J 55-57:E 58-62:R 63-65:E 66-66:R 67-68:J 69-81:R 82-85:J 86-97:E 98-103:J 104-109:R 110-111:E 112-114:R 115-124:E 125-127:E 128-129:J 130-131:E 132-144:R 145-149:J 150-154:EJ 155-156:E 157-162:R 163-165:E 166-179:R 180-183:J 184-211:R 212-212:J 213-216:E 217-225:J 226-233:R 234-234:E 235-239:J,
+CLAUDE.md,11,0,tracked,menu,0,1-1:R,
+CODE_OF_CONDUCT.md,5476,5476,tracked,menu,0,1-83:J,
+CONTRIBUTING.md,2208,2133,tracked,menu,0,1-5:J 6-8:E 9-10:J 11-25:E 26-33:J 34-36:EJ 37-38:E 39-39:J 40-41:E 42-52:J,
+MEMORY.md,1423,0,tracked,menu,0,1-19:R,
+NOTICE.md,2357,2357,tracked,menu,0,1-42:J,
+README.md,7244,7212,tracked,menu,0,1-6:R 7-10:J 11-29:R 30-47:J 48-55:E 56-68:R 69-74:E 75-80:R 81-91:E 92-138:R 139-143:J,
+SECURITY.md,1841,1841,tracked,menu,0,1-43:J,
+admin-dashboard/CLAUDE.md,1131,165,tracked,outside menu,0,1-9:J 10-21:R 22-29:J,
+admin-dashboard/OPENROUTER_SETUP.md,3777,3777,tracked,outside menu,0,1-4:J 5-10:E 11-13:R 14-15:E 16-124:R 125-131:E 132-141:J,
+admin-dashboard/README.md,1425,1425,tracked,outside menu,0,1-11:J 12-16:E 17-19:R 20-22:E 23-27:R 28-31:E 32-38:R 39-58:E 59-59:R 60-60:E,
+admin-dashboard/scripts/seo/README.md,3245,3245,tracked,outside menu,0,1-11:J 12-21:R 22-31:E 32-42:R 43-46:J 47-60:E 61-70:R,
+brand/DESIGN.md,19057,19057,tracked,outside menu,0,1-13:J 14-28:E 29-31:J 32-35:R 36-39:E 40-43:R 44-47:E 48-58:J 59-62:E 63-77:J 78-86:E 87-91:J 92-100:E 101-108:J 109-121:E 122-131:J 132-141:E 142-161:J 162-168:E 169-186:J 187-222:E 223-229:J 230-248:R 249-252:J 253-263:R 264-280:J 281-292:E 293-301:J 302-309:R 310-336:J,
+docs/DESIGN_SYSTEM.md,14735,0,tracked,menu,0,1-20:J 21-39:R 40-41:E 42-45:R 46-49:J 50-51:R 52-52:RE 53-54:E 55-56:J 57-57:E 58-58:R 59-79:E 80-80:R 81-82:E 83-84:R 85-85:E 86-88:J 89-89:E 90-91:R 92-99:E 100-100:EJ 101-102:E 103-106:R 107-108:J 109-110:E 111-113:J 114-120:R 121-128:E 129-130:R 131-132:J 133-134:E 135-135:R 136-137:E 138-141:R 142-144:J 145-149:R 150-156:E 157-158:J 159-166:E 167-167:J 168-168:R 169-172:J 173-173:RE 174-174:R 175-175:E 176-179:R 180-181:E 182-194:E 195-197:R 198-216:E 217-218:J 219-227:E,
+docs/argent-qa.md,3809,0,tracked,menu,0,1-3:R 4-5:E 6-9:R 10-13:E 14-20:R 21-30:E 31-32:RJ 33-34:J 35-38:E 39-45:R 46-51:E 52-59:R 60-64:E 65-65:RJ 66-69:R 70-72:E 73-74:RE 75-84:E,
+docs/practice-qa.md,5432,0,tracked,menu,0,1-5:J 6-14:E 15-18:J 19-53:E 54-63:R 64-68:E 69-70:R 71-71:J 72-80:R 81-81:EJ 82-83:R 84-84:E 85-86:R 87-89:J 90-101:R,
+docs/voice-answer-latency.md,15391,15391,tracked,menu,0,1-11:J 12-29:R 30-33:E 34-36:R 37-37:RJ 38-38:J 39-43:R 44-44:J 45-58:R 59-59:RJ 60-60:J 61-62:R 63-63:RE 64-68:R 69-70:J 71-78:R 79-80:J 81-85:E 86-86:J 87-91:R 92-98:E 99-99:J 100-102:E 103-105:R 106-117:E 118-124:J 125-132:R 133-134:E 135-136:J 137-142:R 143-143:RE 144-144:E 145-152:R 153-154:J 155-155:E 156-161:R 162-163:J 164-170:E 171-175:J 176-183:R 184-185:E 186-206:J 207-212:R 213-215:E 216-217:J 218-226:E 227-227:EJ 228-234:R 235-243:E 244-251:R 252-254:E 255-257:J,
+opencode.json,204,204,config,outside menu,0,1-12:R,
+publish/README.md,2447,2447,tracked,outside menu,0,1-3:J 4-11:R 12-12:RJ 13-28:R 29-32:E 33-71:R 72-72:J 73-86:E,
+scripts/README.md,5318,5318,tracked,outside menu,0,1-9:J 10-11:EJ 12-56:R 57-57:E 58-62:R 63-63:E 64-68:R 69-69:E 70-74:R 75-75:E 76-109:R 110-122:E 123-135:R 136-151:E,
+skills-lock.json,4895,0,config,outside menu,0,1-117:R,
+social/.claude/skills/openarabic-word-picker/SKILL.md,0,635,scoped,A metadata,0,1-4:R 5-7:E 8-13:J,
+social/README.md,3930,3946,tracked,outside menu,0,1-9:J 10-27:R 28-33:E 34-51:R 52-53:E 54-55:R 56-58:E 59-69:R 70-74:E 75-75:R,
+store-listing/README.md,3144,3144,tracked,outside menu,0,1-4:J 5-27:R 28-33:E 34-35:EJ 36-45:E 46-46:EJ 47-47:E 48-48:J 49-52:E 53-56:R,
+translate/README.md,16840,16840,tracked,outside menu,0,1-8:J 9-36:R 37-41:J 42-45:R 46-46:J 47-52:R 53-53:J 54-65:R 66-66:J 67-71:R 72-72:J 73-73:E 74-79:R 80-80:J 81-82:R 83-88:E 89-95:R 96-97:E 98-101:J 102-102:E 103-103:J 104-104:E 105-105:J 106-109:E 110-110:R 111-112:E 113-118:R 119-121:E 122-126:R 127-128:E 129-134:R 135-139:E 140-153:R 154-157:E 158-175:R 176-181:E 182-193:R 194-200:J 201-201:R 202-202:J 203-203:E 204-207:J 208-208:E 209-211:J 212-215:R 216-216:E 217-217:J 218-218:E 219-238:J 239-242:R 243-249:J 250-262:R 263-268:E 269-269:R 270-275:J 276-291:R 292-295:J 296-297:E 298-298:R 299-304:E 305-308:R 309-310:E 311-314:R 315-342:E 343-346:R 347-360:E 361-364:R 365-368:E 369-372:R 373-376:E 377-381:R 382-391:E 392-416:R 417-420:J 421-425:R 426-435:E 436-443:J 444-444:E 445-448:J 449-452:R 453-454:J 455-455:E 456-457:R 458-460:J 461-462:R 463-465:E 466-466:J 467-517:R 518-524:J,
+translate/data/fawaid/README.md,1395,1395,tracked,outside menu,0,1-3:J 4-8:R 9-9:J 10-31:R 32-38:J,
+translate/data/fawaid/fonts/Amiri-1.000/NEWS-Arabic.md,34273,34273,tracked,outside menu,0,1-524:J,
+translate/data/fawaid/fonts/Amiri-1.000/NEWS.md,25560,25560,tracked,outside menu,0,1-606:J,
+translate/data/fawaid/fonts/Amiri-1.000/README-Arabic.md,2028,2028,tracked,outside menu,0,1-28:J,
+translate/data/fawaid/fonts/Amiri-1.000/README.md,1932,1932,tracked,outside menu,0,1-55:J,
+translate/english-word-translation-guide.md,19011,19011,tracked,outside menu,0,1-14:R 15-16:J 17-22:E 23-75:R 76-83:E 84-112:R 113-116:E 117-145:R 146-162:J 163-178:R 179-182:J 183-192:R 193-198:J 199-200:E 201-201:J 202-203:E 204-204:J 205-205:E 206-206:R 207-207:J 208-209:E 210-210:J 211-246:R 247-253:J 254-257:R 258-258:E 259-277:R 278-283:J 284-314:R 315-320:E 321-332:R,
+translate/scripts/improve_prompt.md,7620,7620,tracked,outside menu,0,1-11:J 12-17:E 18-27:J 28-45:E 46-48:J 49-87:R 88-94:J 95-97:R 98-105:E 106-110:R 111-115:E,
+translate/scripts/loop_author_prompt.md,2456,2456,tracked,outside menu,0,1-4:J 5-10:E 11-18:J 19-22:E 23-29:R 30-41:E 42-42:R 43-46:E,

@@ -59,7 +59,7 @@ describe('buildWordParagraph', () => {
     buildWordParagraph({
       word: word({
         word_form: 'فَإِذَا',
-        coloredSegments: [{ text: 'فَإِذَا', color: '#8fb397', type: 'prefix' }],
+        coloredSegments: [{ text: 'فَإِذَا', color: '#8fb397' }],
       }),
       colors: COLORS,
       ...FONTS,
@@ -75,9 +75,9 @@ describe('buildWordParagraph', () => {
       word: word({
         word_form: 'وَالْكِتَابُ',
         coloredSegments: [
-          { text: 'وَ', color: '#7c3aed', type: 'prefix' },
-          { text: 'الْ', color: '#2563eb', type: 'prefix' },
-          { text: 'كِتَابُ', color: '#1a1a1a', type: 'root' },
+          { text: 'وَ', color: '#7c3aed' },
+          { text: 'الْ', color: '#2563eb' },
+          { text: 'كِتَابُ', color: '#1a1a1a' },
         ],
       }),
       colors: COLORS,
@@ -98,8 +98,8 @@ describe('buildWordParagraph', () => {
       word: word({
         word_form: 'كِتَاب',
         coloredSegments: [
-          { text: 'كِ', color: '#eeeeee', type: 'root' },
-          { text: 'تَاب', color: '#1a1a1a', type: 'root' },
+          { text: 'كِ', color: '#eeeeee' },
+          { text: 'تَاب', color: '#1a1a1a' },
         ],
       }),
       colors: COLORS,
@@ -125,7 +125,7 @@ describe('buildWordParagraph', () => {
     buildWordParagraph({
       word: word({
         word_form: 'فَإِذَا',
-        coloredSegments: [{ text: 'فَإِذَا', color: '#8fb397', type: 'prefix' }],
+        coloredSegments: [{ text: 'فَإِذَا', color: '#8fb397' }],
       }),
       colors: COLORS,
       plainColor: '#c0ffee',
@@ -133,6 +133,27 @@ describe('buildWordParagraph', () => {
     });
 
     expect(runs).toEqual([{ color: '#8fb397', text: 'فَإِذَا' }]);
+  });
+
+  test('draws the punctuation round a word in the plain colour, not in a grammar colour', () => {
+    const runs = recordRuns();
+
+    buildWordParagraph({
+      word: word({
+        word_form: 'فَإِذَا',
+        coloredSegments: [{ text: 'فَإِذَا', color: '#8fb397' }],
+      }),
+      before: '﴿',
+      after: '؟',
+      colors: COLORS,
+      ...FONTS,
+    });
+
+    expect(runs).toEqual([
+      { color: '#1a1a1a', text: '﴿' },
+      { color: '#8fb397', text: 'فَإِذَا' },
+      { color: '#1a1a1a', text: '؟' },
+    ]);
   });
 
   test('an empty word builds no paragraph rather than an invisible one', () => {

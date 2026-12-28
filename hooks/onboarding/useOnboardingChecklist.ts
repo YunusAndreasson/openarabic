@@ -16,6 +16,8 @@ import {
   initializeOnboarding,
   loadOnboardingState,
   markChecklistCompleted,
+  markChecklistShown,
+  markOnboardingStep,
   setOnboardingStorageUser,
   subscribeOnboarding,
 } from '@/utils/onboardingStorage';
@@ -43,7 +45,7 @@ const dismissChecklist = () => {
 };
 
 /**
- * Drives the "Get started" checklist on Explore and gates the welcome intro.
+ * Drives the "Get started" checklist on Explore and gates the first-run text.
  *
  * Completion per item is `local flag || server signal` so progress survives
  * reinstalls: reading progress and study words are server-derived; listening
@@ -52,7 +54,7 @@ const dismissChecklist = () => {
  * Eligibility is evaluated exactly once (when no `initializedAt` exists yet):
  * established users — account older than ESTABLISHED_ACCOUNT_AGE_DAYS, or with
  * both study words and reading history — are permanently suppressed and never
- * see the intro or the checklist. While queries are still loading or erroring,
+ * see the checklist or have a text opened for them. While queries are still loading or erroring,
  * nothing is written, so the decision is retried next launch and neither
  * surface shows to an unknown cohort.
  */
@@ -62,9 +64,14 @@ export function useOnboardingChecklist(articlesData: Article[]) {
   const { studyWords, isLoading: isFSRSLoading, error: fsrsError } = useFSRSData();
 
   const articleIds = useMemo(() => articlesData.map(a => a.id), [articlesData]);
-  const { data: progressMap, isLoading: isProgressLoading } = useBulkReadingProgress(articleIds);
+  const progressQuery = useBulkReadingProgress(articleIds);
+  const { data: progressMap } = progressQuery;
+  // The query opens on an empty placeholder, which counts as success: `isLoading`
+  // alone read it as "has never read anything".
+  const isProgressLoading = progressQuery.isLoading || progressQuery.isPlaceholderData;
 
-  const state = useSyncExternalStore(subscribeOnboarding, getCachedOnboardingState);
+  const userId = user?.id ?? null;
+  const state = useSyncExternalStore(subscribeOnboarding, () => getCachedOnboardingState(userId));
 
   useEffect(() => {
     setOnboardingStorageUser(user?.id ?? null);
@@ -98,7 +105,13 @@ export function useOnboardingChecklist(articlesData: Article[]) {
       : null;
     const isOldAccount =
       accountAgeDays !== null && accountAgeDays > ONBOARDING_CONFIG.ESTABLISHED_ACCOUNT_AGE_DAYS;
-    const isEstablished = isOldAccount || (hasWords && hasReadingHistory);
+    // Activity on an account minutes old is this person's own guest session,
+    // carried into the account they just made — not an established learner.
+    const hasEstablishedActivity =
+      hasWords &&
+      hasReadingHistory &&
+      (accountAgeDays === null || accountAgeDays > ONBOARDING_CONFIG.FRESH_ACCOUNT_AGE_DAYS);
+    const isEstablished = isOldAccount || hasEstablishedActivity;
 
     if (isEstablished) {
       void initializeOnboarding({ dismissed: true });
@@ -142,18 +155,39 @@ export function useOnboardingChecklist(articlesData: Article[]) {
   const doneCount = items.filter(item => item.done).length;
   const allDone = doneCount === items.length;
 
-  // The intro and checklist share the eligibility decision
+  // The first-run text and the checklist share the eligibility decision
   const isEligible = Boolean(state?.initializedAt && !state.dismissed);
-  const isChecklistVisible = isEligible && !state?.completedAt;
+  const isOpen = isEligible && !state?.completedAt;
+  const wasShown = Boolean(state?.checklistShown);
+  // The first time, not before the saved words and the reading history are in: the
+  // card opened on "1 of 4", then learned it was finished and took the page up with
+  // it. From then on the steps done here are on record, and it opens at once.
+  const isSettled = !isFSRSLoading && !isProgressLoading;
+  const isChecklistVisible = isOpen && (wasShown || (isSettled && !allDone));
 
-  // Track shown once per session, and item completions while visible
-  const hasTrackedShownRef = useRef(false);
   useEffect(() => {
-    if (isChecklistVisible && !hasTrackedShownRef.current) {
-      hasTrackedShownRef.current = true;
-      void analytics.track(ANALYTICS_EVENTS.ONBOARDING_CHECKLIST_SHOWN, { done_count: doneCount });
-    }
-  }, [isChecklistVisible, doneCount]);
+    if (isChecklistVisible) void markChecklistShown();
+  }, [isChecklistVisible]);
+
+  // Steps only the server knew of (another device, a reinstall) go on record here
+  // too, or the next launch would open on a lower count and correct itself.
+  useEffect(() => {
+    if (!state || !isOpen || !isSettled) return;
+    for (const { step, done } of items) if (done && !state[step]) void markOnboardingStep(step);
+  }, [isOpen, isSettled, items, state]);
+
+  // Shown once per session, reported by the card itself once it is on screen:
+  // eligibility alone is not enough, since a finished list is never shown. Item
+  // completions are tracked below while it is visible.
+  const hasTrackedShownRef = useRef(false);
+  // A callback, because the returned object is memoised on it.
+  const trackShown = useCallback((shownDoneCount: number): void => {
+    if (hasTrackedShownRef.current) return;
+    hasTrackedShownRef.current = true;
+    void analytics.track(ANALYTICS_EVENTS.ONBOARDING_CHECKLIST_SHOWN, {
+      done_count: shownDoneCount,
+    });
+  }, []);
 
   // Partial, not total: `Object.fromEntries` genuinely cannot promise a key per
   // step, and asserting one meant `previous[step]` claimed `boolean` for a step
@@ -178,11 +212,18 @@ export function useOnboardingChecklist(articlesData: Article[]) {
     void markChecklistCompleted();
   }, []);
 
+  useEffect(() => {
+    // Finished before it was ever seen: put away without showing it.
+    if (isOpen && !wasShown && isSettled && allDone) finalizeCompletion();
+  }, [isOpen, wasShown, isSettled, allDone, finalizeCompletion]);
+
   // Stable identity so consumers can use the whole object as a memo dependency
   return useMemo(
     () => ({
-      /** Eligibility resolved and not suppressed — the welcome intro may trigger */
+      /** Eligibility resolved and not suppressed — a new learner */
       isEligible,
+      /** The saved words and the reading history are in, so `items` can be believed */
+      isSettled,
       /** The checklist card should render */
       isChecklistVisible,
       items,
@@ -192,8 +233,19 @@ export function useOnboardingChecklist(articlesData: Article[]) {
       finalizeCompletion,
       /** Hide the checklist for good, at the learner's request */
       dismiss: dismissChecklist,
+      /** The card is on screen: Onboarding Checklist Shown, once per session */
+      trackShown,
     }),
-    [isEligible, isChecklistVisible, items, doneCount, allDone, finalizeCompletion],
+    [
+      isEligible,
+      isSettled,
+      isChecklistVisible,
+      items,
+      doneCount,
+      allDone,
+      finalizeCompletion,
+      trackShown,
+    ],
   );
 }
 

@@ -1,7 +1,6 @@
 import { jest } from '@jest/globals';
 
 /** Shared audio-cache module shape for the split useReview suites. */
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
 export function createReviewAudioCacheMock() {
   return {
     audioCache: {
@@ -20,7 +19,6 @@ function storageUrl(bucket: string, path: string | null | undefined): string {
 }
 
 /** Shared storage URL module shape for the split useReview suites. */
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
 export function createReviewStorageUtilsMock() {
   return {
     generateStorageUrl: jest.fn(storageUrl),
@@ -30,7 +28,6 @@ export function createReviewStorageUtilsMock() {
 }
 
 /** Shared signed-in Supabase module shape for the split useReview suites. */
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
 export function createReviewSupabaseMock() {
   return {
     ...jest.requireActual<Record<string, unknown>>('@/services/supabase'),

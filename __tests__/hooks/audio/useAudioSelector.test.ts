@@ -41,9 +41,9 @@ describe('useAudioSelector', () => {
   const mockUnsubscribe = jest.fn();
 
   /** Publish a new status the way the service does: replace, then notify. */
-  const publish = (patch: Partial<AudioStatus>): void => {
+  const publish = async (patch: Partial<AudioStatus>): Promise<void> => {
     status = { ...status, ...patch };
-    act(() => notify());
+    await act(() => notify());
   };
 
   beforeEach(() => {
@@ -59,89 +59,89 @@ describe('useAudioSelector', () => {
     });
   });
 
-  test('reads its value from the service', () => {
+  test('reads its value from the service', async () => {
     status = createAudioStatusMock({ playing: true });
 
-    const { result } = renderHook(() => useAudioSelector(isAudioPlaying));
+    const { result } = await renderHook(() => useAudioSelector(isAudioPlaying));
 
     expect(result.current).toBe(true);
   });
 
-  test('re-renders with the new value when the service publishes one', () => {
+  test('re-renders with the new value when the service publishes one', async () => {
     const track = createEnhancedAudioTrackMock();
-    const { result } = renderHook(() => useAudioSelector(isAudioLoading));
+    const { result } = await renderHook(() => useAudioSelector(isAudioLoading));
     expect(result.current).toBe(false);
 
-    publish({ currentTrack: track, isLoaded: false, isBuffering: true });
+    await publish({ currentTrack: track, isLoaded: false, isBuffering: true });
 
     expect(result.current).toBe(true);
   });
 
-  test('does not re-render when the reading it selects is unchanged', () => {
+  test('does not re-render when the reading it selects is unchanged', async () => {
     let renders = 0;
-    renderHook(() => {
+    await renderHook(() => {
       renders++;
       return useAudioSelector(isAudioPlaying);
     });
     const rendersAfterMount = renders;
 
     // A transport change the selector does not read.
-    publish({ isBuffering: true, timeControlStatus: 'waitingToPlayAtSpecifiedRate' });
+    await publish({ isBuffering: true, timeControlStatus: 'waitingToPlayAtSpecifiedRate' });
 
     expect(renders).toBe(rendersAfterMount);
   });
 
-  test('a selected reference stays the same object while the service keeps it', () => {
+  test('a selected reference stays the same object while the service keeps it', async () => {
     const track = createEnhancedAudioTrackMock();
     status = createAudioStatusMock({ currentTrack: track });
-    const { result } = renderHook(() => useAudioSelector(currentAudioTrack));
+    const { result } = await renderHook(() => useAudioSelector(currentAudioTrack));
 
-    publish({ playing: true });
+    await publish({ playing: true });
 
     expect(result.current).toBe(track);
   });
 
-  test('subscribes to transport changes only, unless asked for the clock', () => {
+  test('subscribes to transport changes only, unless asked for the clock', async () => {
     // The review lane runs its player at a 100 ms status interval so the mic
     // gate sees didJustFinish quickly. Every subscriber used to re-render on
     // each of those ticks; the transport channel is what stops that.
-    renderHook(() => useAudioSelector(isAudioPlaying));
-    renderHook(() => useAudioSelector(wholeSecondsPosition, { position: true }));
+    await renderHook(() => useAudioSelector(isAudioPlaying));
+    await renderHook(() => useAudioSelector(wholeSecondsPosition, { position: true }));
 
     expect(subscribeOptions).toEqual([undefined, { position: true }]);
   });
 
-  test('a clock in whole seconds ignores sub-second ticks', () => {
+  test('a clock in whole seconds ignores sub-second ticks', async () => {
     status = createAudioStatusMock({ currentTime: 1.1 });
     let renders = 0;
-    const { result } = renderHook(() => {
+    const { result } = await renderHook(() => {
       renders++;
       return useAudioSelector(wholeSecondsPosition, { position: true });
     });
     const rendersAfterMount = renders;
 
-    publish({ currentTime: 1.9 });
+    await publish({ currentTime: 1.9 });
     expect(renders).toBe(rendersAfterMount);
 
-    publish({ currentTime: 2.05 });
+    await publish({ currentTime: 2.05 });
     expect(result.current).toBe(2);
   });
 
-  test('unsubscribes on unmount', () => {
-    const { unmount } = renderHook(() => useAudioSelector(isAudioPlaying));
+  test('unsubscribes on unmount', async () => {
+    const { unmount } = await renderHook(() => useAudioSelector(isAudioPlaying));
 
-    unmount();
+    await unmount();
 
     expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
   });
 
-  test('never renders a status older than the one the service holds', () => {
+  test('never renders a status older than the one the service holds', async () => {
     // The old hook copied the status out of its listener into a ref, so a
     // render between a publish and its notification read the stale copy.
-    const { result, rerender } = renderHook(() => useAudioSelector(isAudioPlaying));
+    const { result, rerender } = await renderHook(() => useAudioSelector(isAudioPlaying));
 
     status = { ...status, playing: true }; // published, not yet notified
-    rerender({});
+    await rerender({});
 
     expect(result.current).toBe(true);
   });

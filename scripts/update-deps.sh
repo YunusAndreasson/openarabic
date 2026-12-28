@@ -74,37 +74,36 @@ if (fs.existsSync('patches')) {
 // `^latest`, and the bundledNativeModules re-pin below cannot restore these
 // because none of them is Expo-managed — so they have to be held out of `up`.
 const pinned = {
-  jest: '~30.4.2',
-  '@jest/globals': '30.4.1',
+  jest: '~30.5.2',
+  '@jest/globals': '30.5.2',
   '@types/jest': '30.0.0',
-  eslint: '10.9.0',
+  eslint: '10.17.0',
 };
 
 // Ranges another package dictates, derived rather than typed in so they cannot
 // go stale (each was once restored by hand after this script). Expo pins react
-// but neither of its companions, which step 4 re-aligns; executorch's blob-util
-// peer range is the only valid one.
+// but neither of its companions, which step 4 re-aligns (test-renderer's 1.x
+// minor tracks React 19's: 1.3 for 19.3); sherpa still needs the downloader's 4.x API.
 const react = pkg.dependencies.react;
-pinned['react-test-renderer'] = react;
-pinned['@types/react'] = `~${react.split('.').slice(0, 2).join('.')}.0`;
-const executorch = 'node_modules/react-native-executorch/package.json';
-const blobUtilPeer = fs.existsSync(executorch)
-  ? JSON.parse(fs.readFileSync(executorch, 'utf8')).peerDependencies?.['react-native-blob-util']
+const reactMinor = react.split('.')[1];
+pinned['test-renderer'] = `~1.${reactMinor}.0`;
+pinned['@types/react'] = `~19.${reactMinor}.0`;
+const sherpa = 'node_modules/react-native-sherpa-onnx/package.json';
+const downloader = '@kesha-antonov/react-native-background-downloader';
+const downloaderPeer = fs.existsSync(sherpa)
+  ? JSON.parse(fs.readFileSync(sherpa, 'utf8')).peerDependencies?.[downloader]
   : undefined;
-if (blobUtilPeer) pinned['react-native-blob-util'] = blobUtilPeer;
+if (downloaderPeer) pinned[downloader] = downloaderPeer;
 
 // Versions this repo holds deliberately. Each one has broken the build or the
 // test suite before; `yarn up --latest` walks straight back into them.
 const held = {
-  '@babel/runtime':
-    'babel-preset-expo peers on ^7.20.0. On 8.x Yarn cannot hoist babel-preset-expo ' +
-    'to the root, babel.config.js stops resolving it, and every jest suite fails.',
-  '@testing-library/react-native':
-    'RNTL 14 requires a `test-renderer` peer that is not installed; ~63 suites fail ' +
-    'with "Cannot find module \'test-renderer\'".',
   '@react-native/jest-preset':
-    'Must track the react-native version (jest-expo requests it exactly); letting it ' +
+    'Must satisfy jest-expo and track the React Native version; letting it ' +
     'drift ahead of RN breaks the preset.',
+  '@dr.pogodin/react-native-fs':
+    '2.42 uses RCTArrayBuffer, which React Native has from 0.89: on 0.88 the ' +
+    'iOS build fails.',
 };
 
 for (const name of Object.keys(direct).sort()) {
@@ -151,11 +150,33 @@ fi
 
 echo
 echo "▸ [4/6] Re-pinning Expo-managed packages to SDK-compatible versions…"
+# `expo install --fix` rewrites a patched Expo package (expo-notifications,
+# expo-widgets) to a plain range when the SDK expects a newer version, which
+# silently drops its patch. Put the patch: ranges back; moving one is a manual
+# job (check the patch against the new version, then rename it).
+PATCHED_RANGES="$(node -p "JSON.stringify(Object.fromEntries(Object.entries(require('./package.json').dependencies).filter(([, r]) => r.startsWith('patch:'))))")"
 npx expo install --fix --yarn
+PATCHED_RANGES="$PATCHED_RANGES" node <<'NODE'
+const fs = require('fs');
+const patched = JSON.parse(process.env.PATCHED_RANGES);
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const restored = [];
+for (const [name, range] of Object.entries(patched)) {
+  if (pkg.dependencies[name] === range) continue;
+  restored.push(
+    `  ${name}: kept the patched ${range.split('#')[0]} (SDK wants ${pkg.dependencies[name]}; move the patch by hand)`,
+  );
+  pkg.dependencies[name] = range;
+}
+if (restored.length) {
+  fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+  console.log(restored.join('\n'));
+}
+NODE
 
 # Keep React's companions aligned with it; Expo intentionally ignores both.
-REACT_VERSION="$(node -p "require('./package.json').dependencies.react")"
-yarn add --dev "react-test-renderer@$REACT_VERSION" "@types/react@~${REACT_VERSION%.*}.0"
+REACT_MINOR="$(node -p "require('./package.json').dependencies.react.split('.')[1]")"
+yarn add --dev "test-renderer@~1.$REACT_MINOR.0" "@types/react@~19.$REACT_MINOR.0"
 
 echo
 echo "▸ [5/6] Normalising Expo-managed ranges and deduplicating…"

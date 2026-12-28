@@ -133,7 +133,7 @@ describe('onboardingStorage', () => {
     await delayedMark;
 
     expect(mockMemoryStore.has(`${ONBOARDING_STORAGE_KEY}:user-b`)).toBe(false);
-    expect(module.getCachedOnboardingState()).toBeNull();
+    expect(module.getCachedOnboardingState(null)).toBeNull();
     expect((await module.loadOnboardingState()).readFirstText).toBe(false);
   });
 
@@ -145,19 +145,6 @@ describe('onboardingStorage', () => {
     expect(state.initializedAt).toEqual(expect.any(String));
     // Not persisted — a transient error is retried next launch
     expect(mockMemoryStore.has(ONBOARDING_STORAGE_KEY)).toBe(false);
-  });
-
-  test('resetOnboarding writes a fresh enabled state', async () => {
-    const module = freshModule();
-    await module.markOnboardingStep(OnboardingStep.LISTEN_AUDIO);
-    await module.markChecklistCompleted();
-    await module.resetOnboarding();
-
-    const state = await module.loadOnboardingState();
-    expect(state.dismissed).toBe(false);
-    expect(state.listenToAudio).toBe(false);
-    expect(state.completedAt).toBeUndefined();
-    expect(state.initializedAt).toEqual(expect.any(String));
   });
 
   test('markChecklistCompleted is idempotent and keeps the first timestamp', async () => {
@@ -203,6 +190,6 @@ describe('onboardingStorage', () => {
     module.subscribeOnboarding(listener);
     await module.markOnboardingStep(OnboardingStep.READ_TEXT);
     expect(listener).toHaveBeenCalled();
-    expect(module.getCachedOnboardingState()?.readFirstText).toBe(true);
+    expect(module.getCachedOnboardingState(null)?.readFirstText).toBe(true);
   });
 });

@@ -9,7 +9,8 @@ jest
   .mockImplementation(
     obj => (obj as Record<string, unknown>).android ?? (obj as Record<string, unknown>).default,
   );
-Object.defineProperty(Platform, 'OS', { get: () => 'android' });
+let platformOS: 'android' | 'ios' = 'android';
+Object.defineProperty(Platform, 'OS', { get: () => platformOS });
 
 // Mock expo-router/native-tabs before it's imported by TabLayout
 jest.mock('expo-router/native-tabs', () => {
@@ -66,7 +67,8 @@ jest.mock('expo-router/native-tabs', () => {
       const badgeChild = kids.find((c: any) => isChildOfType(c, Trigger.Badge)) as
         React.ReactElement<{ children: React.ReactNode }> | undefined;
       const iconChild = kids.find((c: any) => isChildOfType(c, Trigger.Icon)) as
-        React.ReactElement<{ sf?: { default: string }; md?: string }> | undefined;
+        | React.ReactElement<{ sf?: { default: string }; drawable?: { default: string } }>
+        | undefined;
 
       return React.createElement(
         TouchableOpacity,
@@ -81,7 +83,7 @@ jest.mock('expo-router/native-tabs', () => {
           ? React.createElement(
               Text,
               { testID: `tab-icon-${child.props.name}` },
-              `${iconChild.props.sf?.default ?? ''} ${iconChild.props.md ?? ''}`,
+              `${iconChild.props.sf?.default ?? ''} ${iconChild.props.drawable?.default ?? ''}`,
             )
           : null,
         badgeChild,
@@ -131,6 +133,7 @@ import { createHookTestWrapper } from '../helpers/hookMocks';
 
 import TabLayout from '../../app/(tabs)/_layout';
 import { PRACTICE_DUE_WORDS_LIMIT } from '../../constants/queries';
+import { TAB_SCREENS } from '@/constants/tabs';
 
 // The layout subscribes only to the primitive count its badge needs.
 const mockUseDueWordsCount = jest.fn();
@@ -298,15 +301,19 @@ jest.mock('../../services/readingProgress', () => ({
   updateReadingProgress: jest.fn(async (..._args: unknown[]) => undefined),
 }));
 
+const { TAB_ICON_PATHS } = jest.requireActual<{ TAB_ICON_PATHS: Record<string, string> }>(
+  '../../plugins/withAndroidTabIcons',
+);
+
 const createWrapper = () => createHookTestWrapper({ withRedux: true }).wrapper;
 
 // Asserted rather than read back from TAB_SCREENS: a test that looks up the same
 // table the layout does would pass even if the table itself were wrong.
 const TAB_ICONS_BY_TAB = {
-  explore: 'safari explore',
-  playlist: 'headphones headphones',
-  practice: 'graduationcap school',
-  account: 'gearshape settings',
+  explore: 'safari tab_explore',
+  playlist: 'headphones tab_playlist',
+  practice: 'graduationcap tab_practice',
+  account: 'gearshape tab_account',
 } as const;
 
 describe('Tab navigation', () => {
@@ -314,24 +321,24 @@ describe('Tab navigation', () => {
     mockUseDueWordsCount.mockReturnValue(0);
   });
 
-  test('renders default Explore tab and navigates between tabs', () => {
-    const { getByText, getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+  test('renders default Explore tab and navigates between tabs', async () => {
+    const { getByText, getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     expect(getByText('READ_MOCK')).toBeDefined();
 
-    fireEvent.press(getByTestId('tab-playlist'));
+    await fireEvent.press(getByTestId('tab-playlist'));
     expect(getByText('LISTEN_MOCK')).toBeDefined();
 
-    fireEvent.press(getByTestId('tab-practice'));
+    await fireEvent.press(getByTestId('tab-practice'));
     expect(getByText('PRACTICE_MOCK')).toBeDefined();
   });
 
-  test('gives every tab an icon expo-router will actually read', () => {
+  test('gives every tab an icon expo-router will actually read', async () => {
     // Regression: the icon was moved into a memoised <TabIcon /> wrapper. It
     // rendered correctly in isolation, but expo-router matches Trigger children
     // by element identity and never renders them, so all three icons were
     // dropped and iOS shipped a label-only tab bar.
-    const { getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     expect(getByTestId('tab-icon-explore')).toHaveTextContent(TAB_ICONS_BY_TAB.explore);
     expect(getByTestId('tab-icon-playlist')).toHaveTextContent(TAB_ICONS_BY_TAB.playlist);
@@ -339,12 +346,18 @@ describe('Tab navigation', () => {
     expect(getByTestId('tab-icon-account')).toHaveTextContent(TAB_ICONS_BY_TAB.account);
   });
 
-  test('parks Account in the rightmost slot', () => {
+  test('names only Android drawables the app is built with', () => {
+    // A misspelt name is not an error anywhere: the tab just has no icon.
+    const names = TAB_SCREENS.flatMap(({ icon }) => Object.values(icon.drawable));
+    expect(new Set(names)).toEqual(new Set(Object.keys(TAB_ICON_PATHS)));
+  });
+
+  test('parks Account in the rightmost slot', async () => {
     // Order is the whole point of the tab: settings is the destination a
     // learner needs least, so it takes the corner and Explore keeps the
     // reachable end. Read off the rendered bar rather than off TAB_SCREENS,
     // which is the table the layout itself maps over.
-    const { getAllByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getAllByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     const renderedOrder = getAllByTestId(/^tab-(explore|playlist|practice|account)$/).map(
       tab => tab.props.testID,
@@ -356,7 +369,7 @@ describe('Tab navigation', () => {
   test('shows memory capacity badge on practice tab when due words exist', async () => {
     mockUseDueWordsCount.mockReturnValue(3);
 
-    const { getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(getByTestId('tab-badge')).toBeDefined();
@@ -365,26 +378,41 @@ describe('Tab navigation', () => {
     expect(getByTestId('tab-practice').props.accessibilityLabel).toBe('Practice');
   });
 
-  test('keeps the practice label stable while the native badge supplies its due-word meaning', () => {
+  test('keeps the practice label stable while the native badge supplies its due-word meaning', async () => {
     mockUseDueWordsCount.mockReturnValue(1);
 
-    const { getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
     expect(getByTestId('tab-practice').props.accessibilityLabel).toBe('Practice');
   });
 
-  test('marks the badge as a floor once the due query clips', () => {
+  test('marks the badge as a floor on iOS once the due query clips', async () => {
     // The practice screen's lead card prints "100+" for this same count; a bare
     // "100" here would be the one place the two disagree.
     mockUseDueWordsCount.mockReturnValue(PRACTICE_DUE_WORDS_LIMIT);
+    platformOS = 'ios';
+    try {
+      const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
 
-    const { getByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+      expect(getByTestId('tab-badge').props.children).toBe(`${PRACTICE_DUE_WORDS_LIMIT}+`);
+    } finally {
+      platformOS = 'android';
+    }
+  });
 
-    expect(getByTestId('tab-badge').props.children).toBe(`${PRACTICE_DUE_WORDS_LIMIT}+`);
+  test('draws a dot on Android once the due query clips', async () => {
+    // Material pins the badge over the glyph, so "100+" covered it.
+    mockUseDueWordsCount.mockReturnValue(PRACTICE_DUE_WORDS_LIMIT);
+
+    const { getByTestId } = await render(<TabLayout />, { wrapper: createWrapper() });
+
+    expect(getByTestId('tab-badge').props.children).toEqual(['']);
   });
 
   test('does not show memory capacity badge when no words are due', async () => {
-    const { getByTestId, queryByTestId } = render(<TabLayout />, { wrapper: createWrapper() });
+    const { getByTestId, queryByTestId } = await render(<TabLayout />, {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => {
       expect(getByTestId('tab-practice')).toBeDefined();

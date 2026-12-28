@@ -162,6 +162,27 @@ describe('audioCache', () => {
     expect(result).toBe(cachedPath);
   });
 
+  test('account cleanup deletes audio only after an in-flight private word download has finished', async () => {
+    mockDigestStringAsync.mockResolvedValue(hash);
+    const entered = Promise.withResolvers<void>();
+    const transfer = Promise.withResolvers<void>();
+    mockDownloadFileAsync.mockImplementation(async () => {
+      entered.resolve();
+      await transfer.promise;
+    });
+    const cache: typeof import('@/services/audioCache').audioCache =
+      require('../../services/audioCache').audioCache;
+    mockFileConstructor.mockImplementation(makeFileMock({ cachedExists: false }));
+    const download = cache.getAudio(url, { quick: true });
+    await entered.promise;
+    const purge = cache.clearLearnerCache();
+    transfer.resolve();
+    await Promise.all([download, purge]);
+    expect(mockDirectoryDelete.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockFileMove.mock.invocationCallOrder[0]!,
+    );
+  });
+
   test('getAudio downloads file when not cached', async () => {
     // Mock crypto to return the expected hash
     mockDigestStringAsync.mockResolvedValue(hash);
@@ -193,7 +214,7 @@ describe('audioCache', () => {
 
     const result = await audioCache.getAudio(url);
 
-    // Into a temp file beside the cache entry, bounded by a timeout signal.
+    // Into a temp file beside the cache entry, bounded by an abort signal.
     expect(mockDownloadFileAsync).toHaveBeenCalledWith(
       url,
       expect.objectContaining({ uri: expect.stringContaining(`/cache/audio/${hash}.mp3.tmp-`) }),
@@ -205,6 +226,40 @@ describe('audioCache', () => {
       expect.objectContaining({ overwrite: true }),
     );
     expect(result).toBe(cachedPath);
+  });
+
+  test('a patient download lasts as long as bytes keep arriving', async () => {
+    jest.useFakeTimers();
+    try {
+      audioCache = require('../../services/audioCache').audioCache;
+      mockDigestStringAsync.mockResolvedValue(hash);
+      mockFileConstructor.mockImplementation(makeFileMock({ cachedExists: false }));
+      const { promise, resolve } = Promise.withResolvers<undefined>();
+      mockDownloadFileAsync.mockReturnValue(promise);
+
+      const download = audioCache.getAudio(url);
+      await jest.advanceTimersByTimeAsync(0);
+      const options = mockDownloadFileAsync.mock.calls[0]?.[2] as {
+        signal: AbortSignal;
+        onProgress: () => void;
+      };
+
+      // Half a minute in, but never quiet for the limit.
+      for (let i = 0; i < 3; i++) {
+        await jest.advanceTimersByTimeAsync(10_000);
+        options.onProgress();
+      }
+      expect(options.signal.aborted).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(15_000);
+      expect(options.signal.aborted).toBe(true);
+
+      resolve(undefined);
+      await download;
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test('getAudio returns original URL on failed download', async () => {
@@ -240,6 +295,21 @@ describe('audioCache', () => {
 
     expect(result).toBe(url);
     expect(handleError).toHaveBeenCalled();
+  });
+
+  test('a disk failure is reported once even when two callers share the download', async () => {
+    audioCache = require('../../services/audioCache').audioCache;
+    const { handleError } = require('../../utils/errorHandling');
+    mockDigestStringAsync.mockResolvedValue(hash);
+    mockFileConstructor.mockImplementation(makeFileMock({ cachedExists: false }));
+    mockDownloadFileAsync.mockRejectedValue(new Error('Failed to move downloaded file: disk full'));
+
+    expect(await Promise.all([audioCache.getAudio(url), audioCache.getAudio(url)])).toEqual([
+      url,
+      url,
+    ]);
+    expect(mockDownloadFileAsync).toHaveBeenCalledTimes(1);
+    expect(handleError).toHaveBeenCalledTimes(1);
   });
 
   test('clearCache removes files and recreates directory', async () => {
@@ -493,11 +563,31 @@ describe('audioCache', () => {
     audioCache = require('../../services/audioCache').audioCache;
 
     // URL with query parameters after extension
-    const urlWithQuery = 'http://example.com/audio/test.mp3?token=abc123';
+    const urlWithQuery = 'http://example.com/audio/test.mp3?token=abc.123#part.one';
     const result = await audioCache.getAudio(urlWithQuery);
 
     // Should strip query params from extension
     expect(result).toBe('/cache/audio/queryhash.mp3');
+  });
+
+  test('an upgrade can still play audio cached under a dotted query suffix offline', async () => {
+    mockDigestStringAsync.mockResolvedValue(hash);
+    const files = new Set([`/cache/audio/${hash}.123`]);
+    mockFileConstructor.mockImplementation(path => ({
+      ...makeFileMock({ cachedExists: files.has(path), cachedSize: files.has(path) ? 100 : 0 })(
+        path,
+      ),
+      rename: (name: string) => {
+        files.delete(path);
+        files.add(`/cache/audio/${name}`);
+      },
+    }));
+    audioCache = require('../../services/audioCache').audioCache;
+    const signedUrl = 'https://example.com/track.mp3?token=abc.123';
+
+    expect(await audioCache.getCachedPath(signedUrl)).toBe(cachedPath);
+    expect(files).toEqual(new Set([cachedPath]));
+    expect(mockDownloadFileAsync).not.toHaveBeenCalled();
   });
 
   test('clearCache also clears memory cache', async () => {
@@ -625,6 +715,28 @@ describe('audioCache', () => {
     expect(mockFileDelete).toHaveBeenCalled();
     expect(mockDownloadFileAsync).toHaveBeenCalled();
     expect(result).toBe(emptyCachedPath);
+  });
+
+  test('background downloads wait for connectivity without using an attempt or slot', async () => {
+    audioCache = require('../../services/audioCache').audioCache;
+    const { onlineManager } =
+      require('@tanstack/react-query') as typeof import('@tanstack/react-query');
+    mockDigestStringAsync.mockResolvedValue(hash);
+    mockFileConstructor.mockImplementation(makeFileMock({}));
+    onlineManager.setOnline(false);
+    jest.useFakeTimers();
+    try {
+      const pending = audioCache.getAudio(url);
+      await jest.advanceTimersByTimeAsync(3000);
+      expect(mockDownloadFileAsync).not.toHaveBeenCalled();
+      onlineManager.setOnline(true);
+      await expect(pending).resolves.toBe(cachedPath);
+      expect(mockDownloadFileAsync).toHaveBeenCalledTimes(1);
+      expect(onlineManager.hasListeners()).toBe(false);
+    } finally {
+      onlineManager.setOnline(true);
+      jest.useRealTimers();
+    }
   });
 
   test('quick mode does not retry a failed download', async () => {

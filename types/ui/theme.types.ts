@@ -1,5 +1,4 @@
 export interface ThemeColors {
-  secondary: string;
   background: string;
   text: string;
   secondaryText: string;
@@ -12,19 +11,14 @@ export interface ThemeColors {
   warning: string;
   englishText: string;
   arabicText: string;
-  authorText: string;
 
-  headingText: string;
-  cardOverlayHeading: string;
-  cardOverlayAuthor: string;
   subtitleText: string;
-  metadataText: string;
-  secondaryMetadataText: string;
-  captionText: string;
   subtleLabelText: string;
 
   tint: string;
   tintBackground: string;
+  /** What is happening now: playing, listening, a streak. Never a control at rest. */
+  live: string;
   onTint: string;
   onError: string;
   onWarning: string;
@@ -32,8 +26,11 @@ export interface ThemeColors {
   tabIconSelected: string;
   tabLabelSelected: string;
   icon: string;
+  /** The disclosure chevron: a graphic, quieter than every text ink. */
+  chevron: string;
+  /** The tab badge's fill. Always carries white: UIKit offers no badge ink. */
+  badge: string;
   disabled: string;
-  disabledButtonBg: string;
   transparent: string;
   borderOverlay: string;
   shadow: string;
@@ -42,16 +39,10 @@ export interface ThemeColors {
   elevation2: string;
   elevation3: string;
   white: string;
-  info: string;
-  accent: string;
-  violet: string;
 
   modalIndicator: string;
 
   backdropOverlay: string;
-  toastBorder: string;
-  gradientOverlay: string;
-  wordTooltipBorder: string;
 
   navigationRipple: string;
 
@@ -59,31 +50,31 @@ export interface ThemeColors {
   progressBackground: string;
   readingProgressIndicator: string;
   readingProgressBackground: string;
-  completionSuccess: string;
 
   // Chart UI colors
   chartGrid: string;
   chartThreshold: string;
   chartAccent: string;
 
-  // Card gradients - pre-computed for performance
-  cardGradient: readonly string[];
-
-  // Grammar color palette - dedicated educational colors for grammar concepts
-  grammar: {
-    preposition: string;
-    possessive: string;
-    particle: string;
-    interrogative: string;
-    verbConjugation: string;
-    negation: string;
-    subjectPrefix: string;
-    plural: string;
-    demonstrative: string;
-    conjunction: string;
-    futureTense: string;
-    definiteArticle: string;
-  };
+  /** One colour for each thing a part of an Arabic word can do. */
+  grammar: Record<GrammarRole, string>;
 }
 
-export type GrammarColorName = keyof ThemeColors['grammar'];
+/** What a part does in its word, whatever its place there. */
+export type GrammarRole =
+  /** ال "the" */
+  | 'article'
+  /** بِـ "with", فِي "in" */
+  | 'preposition'
+  /** وَ "and", فَـ "so" */
+  | 'conjunction'
+  /** Attached, whoever isn't doing it: ـهُ "him", "his" */
+  | 'pronoun'
+  /** Who does it: يَـ "he", ـتُ "I", هُوَ "he" */
+  | 'subject'
+  /** ـَيْنِ "two", ـُونَ and ـَات "-s" */
+  | 'number'
+  /** لَا, لَمْ "not" */
+  | 'negation'
+  /** The small words: إِنَّ "indeed", مَا "what", هَذَا "this", سَـ "will" */
+  | 'particle';

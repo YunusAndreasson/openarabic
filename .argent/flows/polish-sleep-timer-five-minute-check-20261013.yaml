@@ -40,7 +40,7 @@ steps:
       role: Button
   - await:
       visible:
-        text: Cancel
+        text: Turn off timer
         role: Button
       timeout: 10000
   - await:

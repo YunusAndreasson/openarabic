@@ -82,13 +82,13 @@ describe('useAppBadge', () => {
   test('mirrors the due-words count onto the badge', async () => {
     seedDueWords(3);
 
-    renderHook(() => useAppBadge(), { wrapper });
+    await renderHook(() => useAppBadge(), { wrapper });
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(3));
   });
 
   test('leaves the badge alone until the count is known', async () => {
-    renderHook(() => useAppBadge(), { wrapper });
+    await renderHook(() => useAppBadge(), { wrapper });
 
     // No cached due list yet (cold start / offline): blanking the icon here
     // would wipe a count a delivered reminder legitimately put there.
@@ -103,7 +103,7 @@ describe('useAppBadge', () => {
     mockIsAuthLoading = true;
     mockIsAuthenticated = false;
 
-    const { rerender } = renderHook(() => useAppBadge(), { wrapper });
+    const { rerender } = await renderHook(() => useAppBadge(), { wrapper });
 
     await act(async () => {});
     expect(mockSetAppBadgeCount).not.toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe('useAppBadge', () => {
     mockIsAuthLoading = false;
     mockIsAuthenticated = true;
     seedDueWords(5);
-    rerender({});
+    await rerender({});
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(5));
   });
@@ -120,7 +120,7 @@ describe('useAppBadge', () => {
   test('writes 0 when the learner is caught up', async () => {
     seedDueWords(0);
 
-    renderHook(() => useAppBadge(), { wrapper });
+    await renderHook(() => useAppBadge(), { wrapper });
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(0));
   });
@@ -131,7 +131,7 @@ describe('useAppBadge', () => {
     // cached "I last wrote 0" and skipped it, leaving the icon stuck at 9.
     seedDueWords(0);
 
-    renderHook(() => useAppBadge(), { wrapper });
+    await renderHook(() => useAppBadge(), { wrapper });
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(0));
     mockSetAppBadgeCount.mockClear();
@@ -146,7 +146,7 @@ describe('useAppBadge', () => {
 
   test('follows the due entry the background task and planner also use', async () => {
     seedDueWords(1);
-    renderHook(() => useAppBadge(), { wrapper });
+    await renderHook(() => useAppBadge(), { wrapper });
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(1));
 
@@ -164,7 +164,7 @@ describe('useAppBadge', () => {
     // agrees with the last one.
     seedDueWords(3);
 
-    renderHook(() => useAppBadge(), { wrapper });
+    await renderHook(() => useAppBadge(), { wrapper });
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(3));
     mockSetAppBadgeCount.mockClear();
@@ -184,25 +184,25 @@ describe('useAppBadge', () => {
     // until the count next changed.
     seedDueWords(4);
 
-    const { rerender } = renderHook(() => useAppBadge(), { wrapper });
+    const { rerender } = await renderHook(() => useAppBadge(), { wrapper });
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(4));
     mockSetAppBadgeCount.mockClear();
 
     mockRemindersEnabled = true;
-    rerender({});
+    await rerender({});
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(4));
   });
 
   test('clears the badge when the user signs out', async () => {
     seedDueWords(2);
-    const { rerender } = renderHook(() => useAppBadge(), { wrapper });
+    const { rerender } = await renderHook(() => useAppBadge(), { wrapper });
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(2));
 
     mockIsAuthenticated = false;
-    rerender({});
+    await rerender({});
 
     await waitFor(() => expect(mockSetAppBadgeCount).toHaveBeenCalledWith(0));
   });

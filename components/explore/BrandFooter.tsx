@@ -1,9 +1,9 @@
 import * as Updates from 'expo-updates';
-import { Image } from 'expo-image';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { BrandRing } from '@/components/ui/BrandRing';
 import { LAYOUT, LETTER_SPACING } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import pkg from '@/package.json';
@@ -41,23 +41,19 @@ export const BrandFooter = memo(({ showDetails = false }: BrandFooterProps) => {
   return (
     <View style={styles.container}>
       {showDetails && (
-        <ThemedText type="caption" colorName="textTertiary" style={styles.version}>
+        <ThemedText type="caption" style={styles.version}>
           {versionDisplay}
         </ThemedText>
       )}
       {otaLabel && (
-        <ThemedText type="caption" colorName="textTertiary" style={styles.version}>
+        <ThemedText type="caption" style={styles.version}>
           {otaLabel}
         </ThemedText>
       )}
-      <ThemedText type="caption" colorName="textTertiary" style={styles.copyright}>
+      <ThemedText type="caption" style={styles.copyright}>
         {fillTemplate(STRINGS.COPYRIGHT, { year: CURRENT_YEAR })}
       </ThemedText>
-      <Image
-        source={require('@/assets/images/oaLogo.png')}
-        style={styles.logo}
-        contentFit="contain"
-      />
+      <BrandRing style={styles.logo} />
     </View>
   );
 });
@@ -67,7 +63,6 @@ BrandFooter.displayName = 'BrandFooter';
 const styles = StyleSheet.create({
   container: {
     paddingTop: LAYOUT.SPACING.XXXLARGE, // 48px - clear separation from content
-    paddingBottom: LAYOUT.SPACING.XLARGE, // 24px - breathing room below logo
   },
   // No local `opacity` on either line: the textTertiary ink carries the
   // hierarchy, and 0.7 on top of it fell under AA contrast.

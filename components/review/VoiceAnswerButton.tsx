@@ -84,7 +84,7 @@ export type VoiceButtonMode =
  * `speakNow`'s own `!voice.isReady` guard is worse than no control.
  *
  * It was wrong for a download in progress. Voice now ships ON by default, so the
- * common case is a learner reaching their first session while ~103 MB is still
+ * common case is a learner reaching their first session while the model is still
  * arriving — and hiding made that indistinguishable from the feature not
  * existing. A download is temporary and explainable, which is exactly the case
  * where saying so beats hiding. `useVoiceReview`'s own `VoicePhase` doc has

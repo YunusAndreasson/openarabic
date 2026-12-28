@@ -1,7 +1,13 @@
 import { STRINGS } from '@/constants/strings';
 import { supabase } from '@/services/supabase';
-import type { Article, ArticleRow, SearchCorpusSentence } from '@/types/articles.types';
-import type { ArticleId } from '@/types/branded.types';
+import {
+  ArticleNotFoundError,
+  type Article,
+  type ArticleRow,
+  type ArticleRootIndex,
+  type SearchCorpusSentence,
+} from '@/types/articles.types';
+import type { ArticleId, RootId } from '@/types/branded.types';
 import { createServiceErrorConfig } from '@/utils/serviceErrorConfig';
 import { executeQuery, fetchAllPages, type RequestOptions } from '@/utils/supabaseHelpers';
 import { mapToArticle, mapToArticles } from '@/utils/typeMappers';
@@ -17,17 +23,13 @@ const errorConfig = {
   loadById: createServiceErrorConfig('article', 'load', {
     toastMessage: STRINGS.FAILED_TO_LOAD_ARTICLE,
   }),
-  bulkLoad: createServiceErrorConfig('articles', 'load', {
-    toastMessage: STRINGS.FAILED_TO_LOAD_ARTICLES,
-    analyticsEventName: 'Articles_Bulk_Load_Error',
-  }),
   loadSearchCorpus: createServiceErrorConfig('articles', 'load', {
     toastMessage: STRINGS.FAILED_TO_LOAD_ARTICLES,
     analyticsEventName: 'Articles_Search_Corpus_Load_Error',
   }),
 };
 
-const SEARCH_CORPUS_COLUMNS = 'article_id, position, arabic, english';
+const SEARCH_CORPUS_COLUMNS = 'article_id, position, arabic, english, articles!inner()';
 
 // Define different column sets for different use cases
 const LIST_VIEW_COLUMNS = `
@@ -93,30 +95,6 @@ const DETAIL_VIEW_COLUMNS = `
   )
 `;
 
-// Optimized query for articles with word counts (for due words analysis)
-const ARTICLES_WITH_WORD_STATS = `
-  id,
-  published,
-  title,
-  image_url,
-  created_at,
-  difficulty_level,
-  category_id,
-  author_id,
-  summary,
-  audio_url,
-  audio_url_bilingual,
-  category:categories!inner(id, name),
-  author:authors!inner(id, name),
-  article_sentences(
-    id,
-    sentence_words(
-      id,
-      root_id
-    )
-  )
-`;
-
 export const articlesService = {
   /**
    * The published library in the card-view shape, newest first.
@@ -147,38 +125,44 @@ export const articlesService = {
     return mapToArticles(rows);
   },
 
-  // Optimized method for getting articles with word statistics for due words analysis
-  //
-  // Paged for the same reason as getArticles: it was a single unbounded
-  // request, so the 1000-row cap applied to it as well.
-  async getArticlesWithWordStats(request: RequestOptions = {}): Promise<Article[]> {
+  // The catalog already has the card metadata. Only transfer IDs here, and
+  // count a repeated vocabulary root once per article.
+  async getArticleRootIndex(request: RequestOptions = {}): Promise<ArticleRootIndex> {
     const rows = await fetchAllPages(
       (from, to, signal) =>
         supabase
           .from('articles')
-          .select(ARTICLES_WITH_WORD_STATS)
+          .select('id,article_sentences(sentence_words(root_id))')
           .eq('published', true)
-          .order('created_at', { ascending: false })
           .order('id')
           .range(from, to)
-          .abortSignal(signal)
-          .overrideTypes<ArticleRow[], { merge: false }>(),
+          .abortSignal(signal),
       { errorConfig: errorConfig.loadWithStats, request },
     );
-
-    return mapToArticles(rows);
+    const index: Record<number, RootId[]> = {};
+    for (const article of rows) {
+      const roots = new Set<RootId>();
+      for (const sentence of article.article_sentences) {
+        for (const word of sentence.sentence_words) {
+          if (word.root_id) roots.add(word.root_id as RootId);
+        }
+      }
+      index[article.id] = [...roots];
+    }
+    return index;
   },
 
   async getArticleById(id: ArticleId, request: RequestOptions = {}): Promise<Article> {
     const data = await executeQuery(
-      () =>
-        supabase
+      () => {
+        const query = supabase
           .from('articles')
           .select(DETAIL_VIEW_COLUMNS)
           .eq('id', id)
-          .eq('published', true)
-          .maybeSingle()
-          .overrideTypes<ArticleRow | null, { merge: false }>(),
+          .eq('published', true);
+        if (request.signal) query.abortSignal(request.signal);
+        return query.maybeSingle().overrideTypes<ArticleRow | null, { merge: false }>();
+      },
       {
         ...errorConfig.loadById,
         analyticsProperties: { id },
@@ -187,33 +171,10 @@ export const articlesService = {
     );
 
     if (!data) {
-      throw new Error(`Article not found: ${id}`);
+      throw new ArticleNotFoundError(id);
     }
 
     return mapToArticle(data);
-  },
-
-  // Optimized bulk fetch method to prevent N+1 queries
-  async getArticlesByIds(ids: ArticleId[]): Promise<Article[]> {
-    if (ids.length === 0) {
-      return [];
-    }
-
-    const data = await executeQuery(
-      () =>
-        supabase
-          .from('articles')
-          .select(DETAIL_VIEW_COLUMNS)
-          .in('id', ids)
-          .eq('published', true)
-          .overrideTypes<ArticleRow[], { merge: false }>(),
-      {
-        ...errorConfig.bulkLoad,
-        analyticsProperties: { count: ids.length },
-      },
-    );
-
-    return mapToArticles(data);
   },
 
   /**
@@ -233,10 +194,8 @@ export const articlesService = {
    * (`utils/queryPersistence.ts`) because a payload this size threatens
    * Android's 2 MB CursorWindow.
    *
-   * Unpublished articles are not filtered out here. There is no `published`
-   * column on `article_sentences`, and adding the join would buy nothing: a hit
-   * is only ever surfaced by joining back to the published catalogue, which
-   * drops them anyway.
+   * The empty embed filters on the parent without downloading its fields.
+   * A guest search should only receive sentences from the published catalogue.
    */
   getSearchCorpus(request: RequestOptions = {}): Promise<SearchCorpusSentence[]> {
     return fetchAllPages(
@@ -244,6 +203,7 @@ export const articlesService = {
         supabase
           .from('article_sentences')
           .select(SEARCH_CORPUS_COLUMNS)
+          .eq('articles.published', true)
           .order('article_id', { ascending: true })
           .order('position', { ascending: true })
           .range(from, to)

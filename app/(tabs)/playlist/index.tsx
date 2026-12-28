@@ -1,17 +1,16 @@
-import { ListSeparator } from '@/components/common';
 import { ScreenStateHandler } from '@/components/common/ScreenStateHandler';
 import { useFocusEffect } from 'expo-router';
-import { FlashList } from '@shopify/flash-list';
 import type { JSX } from 'react';
 import { memo, useCallback, useEffect, useMemo } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import type { RenderItemParams } from 'react-native-draggable-flatlist';
 import DraggableFlatList from 'react-native-draggable-flatlist';
-import Animated, { FadeOut } from 'react-native-reanimated';
 
 import { SavedEmptyState, PlaylistItemCard } from '@/components/playlist';
+import { EditModeButton } from '@/components/playlist/EditModeButton';
+import { PlayAllButton } from '@/components/playlist/PlayAllButton';
 import { useToast } from '@/components/providers';
-import { TIMING_CONFIG, fadeInStyle } from '@/constants/animation';
+import { TIMING_CONFIG } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
@@ -22,28 +21,13 @@ import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
 import type { BookmarkItem } from '@/types/bookmark.types';
 import type { ArticleId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
+import { mediumFeedback, selectionFeedback } from '@/utils/haptics';
 import { generateStorageUrl } from '@/utils/storageUtils';
-import { getArticleMetadata } from '@/utils/stringUtils';
+import { getArticleMetadata, getArticleMetadataWithoutCategory } from '@/utils/stringUtils';
 
 const styles = StyleSheet.create({
   container: LAYOUT.COMMON_STYLES.CONTAINER,
 });
-
-// Use responsive height calculation instead of hardcoded value
-const ITEM_HEIGHT = LAYOUT.CARD.HEIGHT.AUDIO_ITEM;
-
-// FlashList recycles row views. Reanimated entering layout animations can be
-// interrupted while a recycled view is being rebound, leaving the native view
-// at an in-between opacity. A CSS keyframe returns to the explicit base opacity
-// after the animation, so every row deterministically settles fully visible.
-const ROW_FADE_IN_STYLE = {
-  ...fadeInStyle(TIMING_CONFIG.MEDIUM.duration, 'backwards'),
-  opacity: 1,
-};
-
-// Memoized separator component for both DraggableFlatList and FlashList
-const ItemSeparator = memo(() => <ListSeparator height={LAYOUT.SPACING.SMALL} />);
-ItemSeparator.displayName = 'ItemSeparator';
 
 // Memoized key extractor to prevent inline function creation
 const keyExtractor = (item: BookmarkItem) => `${item.article_id}`;
@@ -57,12 +41,18 @@ const PlaylistListItem = memo(
     onArticlePress,
     drag,
     _isBeingDragged,
+    moveTrack,
+    first,
+    last,
     isNowPlaying,
   }: {
     item: BookmarkItem;
     editMode: boolean;
     onDelete: (id: ArticleId) => void;
     onArticlePress: (articleId: ArticleId, title: string) => void;
+    moveTrack?: (articleId: number, offset: -1 | 1) => void;
+    first: boolean;
+    last: boolean;
     drag?: () => void;
     _isBeingDragged?: boolean;
     isNowPlaying: boolean;
@@ -83,34 +73,32 @@ const PlaylistListItem = memo(
       if (!drag) return undefined;
       return {
         onLongPress: drag,
+        moveEarlier: !first && moveTrack ? () => moveTrack(item.article_id, -1) : undefined,
+        moveLater: !last && moveTrack ? () => moveTrack(item.article_id, 1) : undefined,
         delayLongPress: TIMING_CONFIG.FAST.duration,
       };
-    }, [drag]);
+    }, [drag, first, last, moveTrack, item.article_id]);
 
-    const authorCategoryText = getArticleMetadata(item.articles);
+    // Reorder and Remove narrow the text column. Use the same short byline
+    // as Read later so the running time stays visible between the controls.
+    const authorCategoryText = editMode
+      ? getArticleMetadataWithoutCategory(item.articles)
+      : getArticleMetadata(item.articles);
 
     return (
-      <Animated.View exiting={FadeOut.duration(TIMING_CONFIG.FAST.duration)}>
-        {/* Keep the recyclable-row CSS fade on a child. Reanimated's exiting
-            animation also owns opacity, and putting both systems on the same
-            view lets either one overwrite the other during deletion. */}
-        <Animated.View style={ROW_FADE_IN_STYLE}>
-          <PlaylistItemCard
-            title={item.articles.title}
-            secondaryText={authorCategoryText}
-            editMode={editMode}
-            isBeingDragged={_isBeingDragged}
-            onDelete={handleDelete}
-            // Entire card triggers article navigation when not in edit mode
-            onPress={!editMode ? handlePress : undefined}
-            // Add article image for bookmarks-style appearance
-            imageUrl={generateStorageUrl('images', item.articles.image_url)}
-            articleId={item.article_id}
-            dragHandleProps={dragHandleProps}
-            isNowPlaying={isNowPlaying}
-          />
-        </Animated.View>
-      </Animated.View>
+      <PlaylistItemCard
+        title={item.articles.title}
+        secondaryText={authorCategoryText}
+        editMode={editMode}
+        isBeingDragged={_isBeingDragged}
+        onDelete={handleDelete}
+        // Entire row triggers article navigation when not in edit mode
+        onPress={!editMode ? handlePress : undefined}
+        imageUrl={generateStorageUrl('images', item.articles.image_url)}
+        articleId={item.article_id}
+        dragHandleProps={dragHandleProps}
+        isNowPlaying={isNowPlaying}
+      />
     );
   },
   (prevProps, nextProps) => {
@@ -123,6 +111,13 @@ const PlaylistListItem = memo(
     // them kept each row on the closure it mounted with: after switching the
     // audio language, a row tap still played the old language's URLs.
     if (prevProps.onArticlePress !== nextProps.onArticlePress) return false;
+    if (
+      prevProps.drag !== nextProps.drag ||
+      prevProps.moveTrack !== nextProps.moveTrack ||
+      prevProps.first !== nextProps.first ||
+      prevProps.last !== nextProps.last
+    )
+      return false;
     if (prevProps.onDelete !== nextProps.onDelete) return false;
     return prevProps.item.article_id === nextProps.item.article_id;
   },
@@ -133,18 +128,11 @@ PlaylistListItem.displayName = 'PlaylistListItem';
 export default function PlaylistScreen(): JSX.Element {
   const miniPlayerClearance = useMiniPlayerClearance();
   const tabBarAutoHide = useTabBarAutoHide();
-  const { onScrollOffset } = tabBarAutoHide;
   const { editMode, reset } = useEditMode('playlist');
   const { showToast } = useToast();
   // A row tap plays that article, so the row of the article the player is on
   // says so — otherwise nothing in the list tells you which one you hear.
   const nowPlayingArticleId = useNowPlayingArticleId();
-
-  useEffect(() => {
-    // Switching list implementations mounts at the top, which may not emit
-    // a scroll event. Restore navigation to match that resting position.
-    onScrollOffset(0);
-  }, [editMode, onScrollOffset]);
 
   // Reset edit mode when screen loses focus
   useFocusEffect(
@@ -170,7 +158,7 @@ export default function PlaylistScreen(): JSX.Element {
     enhancedTracksError,
   } = usePlaylistScreen();
 
-  const { canShowEmpty, handleDragEnd } = usePlaylistUI({
+  const { canShowEmpty, handleDragEnd, moveTrack } = usePlaylistUI({
     sortedReadingList,
     editMode,
   });
@@ -189,9 +177,8 @@ export default function PlaylistScreen(): JSX.Element {
 
   const listContainerStyle = useMemo(
     () => ({
-      ...LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
-      // 12px first-content lead-in under the header — same rhythm as Explore/Practice
-      paddingTop: LAYOUT.SPACING.MEDIUM,
+      // No side padding: the rows own the gutter, so a press runs edge to edge.
+      paddingTop: LAYOUT.SPACING.TINY,
       // Room for the floating mini player so the last row never hides behind
       // it. Derived from the player's own geometry rather than a constant: a
       // hardcoded inset left the last rows stranded behind it the moment audio
@@ -216,43 +203,51 @@ export default function PlaylistScreen(): JSX.Element {
     [handleDelete],
   );
 
-  // Optimized render function - unified for both list types
   const renderItem = useCallback(
-    (params: { item: BookmarkItem; index?: number } | RenderItemParams<BookmarkItem>) => {
-      const { item } = params;
-
-      // Extract drag props if available (only in DraggableFlatList)
-      const drag = 'drag' in params ? params.drag : undefined;
-      const isDragging = 'isActive' in params ? params.isActive : false;
-
+    ({ item, drag, isActive }: RenderItemParams<BookmarkItem>) => {
       return (
         <PlaylistListItem
           editMode={editMode}
           item={item}
           onDelete={handleDeletePress}
           onArticlePress={handleArticlePress}
-          drag={drag}
-          _isBeingDragged={isDragging}
+          drag={editMode ? drag : undefined}
+          moveTrack={editMode ? moveTrack : undefined}
+          first={item === sortedReadingList[0]}
+          last={item === sortedReadingList.at(-1)}
+          _isBeingDragged={isActive}
           isNowPlaying={item.article_id === nowPlayingArticleId}
         />
       );
     },
-    [editMode, handleDeletePress, handleArticlePress, nowPlayingArticleId],
+    [
+      editMode,
+      handleDeletePress,
+      handleArticlePress,
+      nowPlayingArticleId,
+      moveTrack,
+      sortedReadingList,
+    ],
   );
 
-  // keyExtractor is a module-level constant, already stable.
-  const memoizedKeyExtractor = keyExtractor;
-
   return (
-    <ScreenStateHandler
-      isLoading={shouldShowInitialLoading}
-      isError={readingListLoadFailed}
-      errorMessage={STRINGS.FAILED_TO_LOAD_BOOKMARKS}
-      onRetry={() => void retryReadingList()}
-      isEmpty={shouldShowEmpty}
-      empty={<SavedEmptyState />}
-    >
-      {editMode ? (
+    <>
+      {/* These draw nothing here: they add themselves to the header. */}
+      {hasArticles && Platform.OS === 'ios' && (
+        <>
+          <EditModeButton type="playlist" />
+          <PlayAllButton />
+        </>
+      )}
+      <ScreenStateHandler
+        isLoading={shouldShowInitialLoading}
+        isError={readingListLoadFailed}
+        errorMessage={STRINGS.FAILED_TO_LOAD_BOOKMARKS}
+        onRetry={() => void retryReadingList()}
+        isEmpty={shouldShowEmpty}
+        empty={<SavedEmptyState />}
+      >
+        {/* Keep one scroll view mounted across Edit and Done, including at large text sizes. */}
         <DraggableFlatList<BookmarkItem>
           // NOT `{...tabBarAutoHide}`. DraggableFlatList renders its inner list as
           // `{...props}` and then sets its own `onScroll` / `scrollEventThrottle`
@@ -263,9 +258,12 @@ export default function PlaylistScreen(): JSX.Element {
           onContainerLayout={({ layout }) => tabBarAutoHide.onViewportHeightChange(layout.height)}
           data={sortedReadingList}
           // The now-playing row is not in `data`; this is what re-renders it.
-          extraData={nowPlayingArticleId}
-          keyExtractor={memoizedKeyExtractor}
+          extraData={editMode ? undefined : nowPlayingArticleId}
+          keyExtractor={keyExtractor}
           renderItem={renderItem}
+          // The row lifting, then each row it passes. `handleDragEnd` has the drop.
+          onDragBegin={mediumFeedback}
+          onPlaceholderIndexChange={selectionFeedback}
           onDragEnd={handleDragEnd}
           // iOS best practice: Allow natural bounce behavior for tactile feedback
           bounces={true}
@@ -279,36 +277,11 @@ export default function PlaylistScreen(): JSX.Element {
           // for UIKit to collapse the large title (per RN-Stack docs).
           containerStyle={styles.container}
           contentContainerStyle={listContainerStyle}
-          ItemSeparatorComponent={ItemSeparator}
-          removeClippedSubviews
+          removeClippedSubviews={Platform.OS === 'android'}
           initialNumToRender={6}
           windowSize={7}
         />
-      ) : (
-        <FlashList<BookmarkItem>
-          // Brings `scrollEventThrottle: 16`, replacing the 64ms this list used to
-          // set: at 64ms a fast flick delivers only three or four samples, too
-          // coarse to tell a direction change from one long run — the tab bar
-          // stayed hidden after the user had already scrolled back up.
-          {...tabBarAutoHide}
-          data={sortedReadingList}
-          // The now-playing row is not in `data`; this is what re-renders it.
-          extraData={nowPlayingArticleId}
-          drawDistance={ITEM_HEIGHT * 3}
-          keyExtractor={memoizedKeyExtractor}
-          // iOS best practice: Allow natural bounce behavior for tactile feedback
-          bounces={true}
-          alwaysBounceVertical={true}
-          overScrollMode="always"
-          // `automatic` is required for the iOS large-title collapse-on-scroll
-          // animation that the parent Stack.Screen opts into.
-          contentInsetAdjustmentBehavior="automatic"
-          showsVerticalScrollIndicator={true}
-          contentContainerStyle={listContainerStyle}
-          ItemSeparatorComponent={ItemSeparator}
-          renderItem={renderItem}
-        />
-      )}
-    </ScreenStateHandler>
+      </ScreenStateHandler>
+    </>
   );
 }

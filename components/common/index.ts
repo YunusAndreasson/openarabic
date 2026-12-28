@@ -6,16 +6,14 @@
  */
 
 export { AnimatedCount } from './AnimatedCount';
-export { AppErrorFallback } from './AppErrorFallback';
 export { BaseCard } from './BaseCard';
 
 export { BottomSheetErrorBoundary } from './BottomSheetErrorBoundary';
 export { BottomSheetHeader } from './BottomSheetHeader';
 export { BottomSheetStateHandler } from './BottomSheetStateHandler';
 
-export { ColorCodedText } from './ColorCodedText';
+export { ColoredGloss } from './ColoredGloss';
 export { ComponentErrorBoundary } from './ComponentErrorBoundary';
-export { Dot } from './Dot';
 export { EmailLink } from './EmailLink';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
@@ -36,6 +34,8 @@ export { ScreenScaffold } from './ScreenScaffold';
 export { SeededContentEmptyState } from './SeededContentEmptyState';
 export { SectionLabel } from './SectionLabel';
 export { SnapRail } from './SnapRail';
+export { SheetGrabber } from './SheetGrabber';
+export { ShareWordRow } from './ShareWordRow';
 export { SheetExplainer } from './SheetExplainer';
 
 // `SkiaColoredArabic` is deliberately NOT exported here: its consumers are a

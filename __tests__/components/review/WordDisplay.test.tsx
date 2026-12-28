@@ -10,6 +10,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import React from 'react';
+import * as RN from 'react-native';
 import { Pressable, Text } from 'react-native';
 
 import { WordDisplay } from '@/components/review/WordDisplay';
@@ -73,8 +74,26 @@ describe('WordDisplay', () => {
   });
 
   describe('Rendering', () => {
-    test('renders Arabic word', () => {
-      const { getByText } = render(<WordDisplay word="كتب" />);
+    test.each([1, 2])(
+      'scrolls at text size %i, and the Arabic is the replay control',
+      async fontScale => {
+        const dimensions = jest
+          .spyOn(RN, 'useWindowDimensions')
+          .mockReturnValue({ width: 360, height: 640, scale: 2, fontScale });
+        try {
+          const { getByRole, getByTestId } = await render(
+            <WordDisplay word="كتب" onWordPress={mockOnWordPress} />,
+          );
+          expect(getByTestId('review-word-scroll')).toBeTruthy();
+          expect(getByRole('button', { name: 'كتب' }).props.accessibilityLanguage).toBe('ar');
+        } finally {
+          dimensions.mockRestore();
+        }
+      },
+    );
+
+    test('renders Arabic word', async () => {
+      const { getByText } = await render(<WordDisplay word="كتب" />);
 
       expect(getByText('كتب')).toBeTruthy();
     });
@@ -84,8 +103,8 @@ describe('WordDisplay', () => {
     // puts below it; the meaning is the answer face's content, so ReviewFlipCard
     // owns it. That split is what keeps the Arabic at an identical y on both
     // faces through the flip.
-    test('renders face-specific children below the word', () => {
-      const { getByText } = render(
+    test('renders face-specific children below the word', async () => {
+      const { getByText } = await render(
         <WordDisplay word="كتب">
           <Text>To write</Text>
         </WordDisplay>,
@@ -95,15 +114,15 @@ describe('WordDisplay', () => {
       expect(getByText('To write')).toBeTruthy();
     });
 
-    test('renders only the word when no children are given', () => {
-      const { queryByText, getByText } = render(<WordDisplay word="كتب" />);
+    test('renders only the word when no children are given', async () => {
+      const { queryByText, getByText } = await render(<WordDisplay word="كتب" />);
 
       expect(getByText('كتب')).toBeTruthy();
       expect(queryByText('To write')).toBeNull();
     });
 
-    test('renders the word class when the corpus knows one', () => {
-      const { getByText, queryByText } = render(<WordDisplay word="كتب" wordType="Verb" />);
+    test('renders the word class when the corpus knows one', async () => {
+      const { getByText, queryByText } = await render(<WordDisplay word="كتب" wordType="Verb" />);
 
       expect(getByText('Verb')).toBeTruthy();
       // Optional by design: not every root has an example sentence to join.
@@ -115,50 +134,50 @@ describe('WordDisplay', () => {
   // automatic hesitation detection (2-second threshold determines vague vs known)
 
   describe('Word Press Interaction', () => {
-    test('calls onWordPress when word is pressed', () => {
-      const { getByText } = render(<WordDisplay word="كتب" onWordPress={mockOnWordPress} />);
+    test('calls onWordPress when word is pressed', async () => {
+      const { getByText } = await render(<WordDisplay word="كتب" onWordPress={mockOnWordPress} />);
 
-      fireEvent.press(getByText('كتب'));
+      await fireEvent.press(getByText('كتب'));
 
       expect(mockOnWordPress).toHaveBeenCalledTimes(1);
     });
 
-    test('does not trigger haptic feedback when word is pressed', () => {
-      const { getByText } = render(<WordDisplay word="كتب" onWordPress={mockOnWordPress} />);
+    test('does not trigger haptic feedback when word is pressed', async () => {
+      const { getByText } = await render(<WordDisplay word="كتب" onWordPress={mockOnWordPress} />);
 
-      fireEvent.press(getByText('كتب'));
+      await fireEvent.press(getByText('كتب'));
 
       // Haptics removed for review interactions (2025 UX best practice)
       expect(mockLightFeedback).not.toHaveBeenCalled();
     });
 
-    test('does not call onWordPress when not provided', () => {
-      const { getByText } = render(<WordDisplay word="كتب" />);
+    test('does not call onWordPress when not provided', async () => {
+      const { getByText } = await render(<WordDisplay word="كتب" />);
 
       // Should not throw
-      fireEvent.press(getByText('كتب'));
+      await fireEvent.press(getByText('كتب'));
       expect(mockOnWordPress).not.toHaveBeenCalled();
     });
 
     // The review card's question face reveals the answer on a tap. While the
     // microphone holds the audio session the word cannot replay, and letting
     // the tap fall through to that face ended the recall mid-answer.
-    test('a held word swallows the tap: no replay, and nothing underneath fires', () => {
+    test('a held word swallows the tap: no replay, and nothing underneath fires', async () => {
       const mockFacePress = jest.fn();
-      const { getByText } = render(
+      const { getByText } = await render(
         <Pressable onPress={mockFacePress}>
           <WordDisplay word="كتب" onWordPress={mockOnWordPress} holdWordPress />
         </Pressable>,
       );
 
-      fireEvent.press(getByText('كتب'));
+      await fireEvent.press(getByText('كتب'));
 
       expect(mockOnWordPress).not.toHaveBeenCalled();
       expect(mockFacePress).not.toHaveBeenCalled();
     });
 
-    test('a held word drops the replay hint', () => {
-      const { getByText, queryByHintText } = render(
+    test('a held word drops the replay hint', async () => {
+      const { getByText, queryByHintText } = await render(
         <WordDisplay word="كتب" onWordPress={mockOnWordPress} holdWordPress />,
       );
 
@@ -166,16 +185,18 @@ describe('WordDisplay', () => {
       expect(queryByHintText(STRINGS.REPLAY_WORD_AUDIO)).toBeNull();
     });
 
-    test('an unheld word announces its replay', () => {
-      const { getByHintText } = render(<WordDisplay word="كتب" onWordPress={mockOnWordPress} />);
+    test('an unheld word announces its replay', async () => {
+      const { getByHintText } = await render(
+        <WordDisplay word="كتب" onWordPress={mockOnWordPress} />,
+      );
 
       expect(getByHintText(STRINGS.REPLAY_WORD_AUDIO)).toBeTruthy();
     });
   });
 
   describe('Styling', () => {
-    test('accepts custom style prop', () => {
-      const { toJSON } = render(<WordDisplay word="كتب" style={{ marginTop: 20 }} />);
+    test('accepts custom style prop', async () => {
+      const { toJSON } = await render(<WordDisplay word="كتب" style={{ marginTop: 20 }} />);
 
       const root = toJSON();
       expect(root).not.toBeNull();
@@ -185,21 +206,21 @@ describe('WordDisplay', () => {
   });
 
   describe('Edge Cases', () => {
-    test('handles empty word', () => {
-      const { getByTestId } = render(<WordDisplay word="" />);
+    test('handles empty word', async () => {
+      const { getByTestId } = await render(<WordDisplay word="" />);
 
       expect(getByTestId('text-arabic').props.children).toBe('');
     });
 
-    test('handles long Arabic word', () => {
+    test('handles long Arabic word', async () => {
       const longWord = 'استغفرالله';
-      const { getByText } = render(<WordDisplay word={longWord} />);
+      const { getByText } = await render(<WordDisplay word={longWord} />);
 
       expect(getByText(longWord)).toBeTruthy();
     });
 
-    test('handles long child content', () => {
-      const { getByText } = render(
+    test('handles long child content', async () => {
+      const { getByText } = await render(
         <WordDisplay word="كتب">
           <Text>To write, to compose, to author a book</Text>
         </WordDisplay>,

@@ -1,6 +1,14 @@
 import { Icon } from '@/components/ui';
-import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { StyleSheet } from 'react-native';
+import {
+  memo,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { type AccessibilityActionEvent, StyleSheet } from 'react-native';
 // Gesture-handler's Pressable, NOT react-native's, for the action panels — see
 // the note in WordListRow for the swipe/press negotiation this depends on.
 import { Pressable } from 'react-native-gesture-handler';
@@ -12,6 +20,8 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 import { SortMeter } from '@/components/practice/SortMeter';
 import { WordListRow } from '@/components/practice/WordListRow';
 import { STRINGS } from '@/constants/strings';
+import { LAYOUT } from '@/constants/layout';
+import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import { useColors } from '@/hooks/theme/useColors';
 import type { DictionarySortField } from '@/hooks/vocabulary/useDictionaryList';
 import type { StudyWord } from '@/types/vocabulary.types';
@@ -35,8 +45,12 @@ const SWIPE_ACTIVATION_DISTANCE = 24;
 
 /** Width of one action panel. Two of them make up the revealed area. */
 const ACTION_WIDTH = 64;
+const WORD_ACTIONS = [
+  { name: 'reset', label: STRINGS.RESET_PROGRESS_ACTION },
+  { name: 'remove', label: STRINGS.REMOVE_FROM_PRACTICE_ACTION },
+];
 const ACTIONS_WIDTH = ACTION_WIDTH * 2;
-const ACTION_ICON_SIZE = 20;
+const ACTION_ICON_SIZE = LAYOUT.BUTTON.ICON_SIZE.MEDIUM;
 
 interface RowActionsProps {
   /** Live drag offset from the swipeable — negative as the row moves left. */
@@ -58,6 +72,8 @@ interface RowActionsProps {
  */
 function RowActions({ drag, onReset, onRemove }: RowActionsProps) {
   const colors = useColors();
+  const { handlePress: handleReset } = useButtonPress({ onPress: onReset });
+  const { handlePress: handleRemove } = useButtonPress({ onPress: onRemove });
 
   const animatedStyle = useAnimatedStyle(() => ({
     // `drag` is 0 at rest and -ACTIONS_WIDTH when fully open, so this holds the
@@ -68,20 +84,28 @@ function RowActions({ drag, onReset, onRemove }: RowActionsProps) {
   return (
     <Animated.View style={[styles.actions, animatedStyle]}>
       <Pressable
-        onPress={onReset}
-        style={[styles.action, { backgroundColor: colors.warning }]}
+        onPress={() => handleReset()}
+        style={({ pressed }) => [
+          styles.action,
+          { backgroundColor: colors.warning },
+          pressed && styles.pressed,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={STRINGS.RESET_PROGRESS_ACTION}
       >
         <Icon name="refresh" size={ACTION_ICON_SIZE} color={colors.onWarning} />
       </Pressable>
       <Pressable
-        onPress={onRemove}
-        style={[styles.action, { backgroundColor: colors.error }]}
+        onPress={() => handleRemove()}
+        style={({ pressed }) => [
+          styles.action,
+          { backgroundColor: colors.error },
+          pressed && styles.pressed,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={STRINGS.REMOVE_FROM_PRACTICE_ACTION}
       >
-        <Icon name="trash" size={ACTION_ICON_SIZE} color={colors.onTint} />
+        <Icon name="trash" size={ACTION_ICON_SIZE} color={colors.onError} />
       </Pressable>
     </Animated.View>
   );
@@ -89,6 +113,8 @@ function RowActions({ drag, onReset, onRemove }: RowActionsProps) {
 
 interface DictionaryWordRowProps {
   word: StudyWord;
+  /** Shared by this list's rows. Closing a panel never invalidates the list. */
+  openRowRef?: RefObject<(() => void) | null>;
   /** Which magnitude the trailing meter draws — always the list's active sort. */
   sortField: DictionarySortField;
   /** One instant for the whole list, so every row's age meter shares a clock. */
@@ -121,27 +147,42 @@ interface DictionaryWordRowProps {
  * competing magnitudes where only one is labelled is worse than one that is.
  */
 export const DictionaryWordRow = memo<DictionaryWordRowProps>(
-  ({ word, sortField, nowMs, onPress, onRemove, onResetProgress }) => {
+  ({ word, openRowRef, sortField, nowMs, onPress, onRemove, onResetProgress }) => {
     const swipeableRef = useRef<SwipeableMethods>(null);
+    const [swipeKey, setSwipeKey] = useState(0);
     // Set the moment a drag starts revealing the actions. Belt and braces behind
     // the gesture negotiation: whatever the handlers decide between them, a row
     // the learner is swiping must not also navigate away.
     const draggingRef = useRef(false);
 
-    // FlashList recycles row instances onto new words — snap any open action
-    // panel shut instantly so it can't carry over to the recycled row.
-    useEffect(() => {
-      swipeableRef.current?.reset();
-      draggingRef.current = false;
-    }, [word.root_id]);
+    const closeRow = useCallback(() => swipeableRef.current?.close(), []);
+    const releaseRow = useCallback(() => {
+      if (openRowRef?.current === closeRow) openRowRef.current = null;
+    }, [closeRow, openRowRef]);
 
-    const handleOpenStartDrag = useCallback(() => {
+    // RNGH 3.3 reset() leaves right-action progress and the tap recognizer
+    // enabled. Replace a still-active swipeable before the recycled word paints.
+    // Ordinary scrolling keeps the native views and gestures intact.
+    useLayoutEffect(() => {
+      if (draggingRef.current) {
+        draggingRef.current = false;
+        setSwipeKey(key => key + 1);
+      }
+      return releaseRow;
+    }, [word.root_id, releaseRow]);
+
+    const handleOpenStartDrag = () => {
       draggingRef.current = true;
-    }, []);
+      if (openRowRef && openRowRef.current !== closeRow) {
+        openRowRef.current?.();
+        openRowRef.current = closeRow;
+      }
+    };
 
-    const handleClose = useCallback(() => {
+    const handleClose = () => {
       draggingRef.current = false;
-    }, []);
+      releaseRow();
+    };
 
     const handlePress = useCallback(() => {
       if (draggingRef.current) return;
@@ -191,6 +232,7 @@ export const DictionaryWordRow = memo<DictionaryWordRowProps>(
 
     return (
       <ReanimatedSwipeable
+        key={swipeKey}
         ref={swipeableRef}
         // 1:1 with the finger. At friction 2 the row moved half as far as the
         // drag, so opening the 128px panel took 256px of travel and the whole
@@ -202,6 +244,7 @@ export const DictionaryWordRow = memo<DictionaryWordRowProps>(
         // A left swipe travels in the negative direction, so Gesture Handler 3
         // takes this offset signed (its default is -10).
         dragOffsetFromRight={-SWIPE_ACTIVATION_DISTANCE}
+        dragOffsetFromLeft={SWIPE_ACTIVATION_DISTANCE}
         onSwipeableOpenStartDrag={handleOpenStartDrag}
         onSwipeableClose={handleClose}
         renderRightActions={renderRightActions}
@@ -209,6 +252,11 @@ export const DictionaryWordRow = memo<DictionaryWordRowProps>(
       >
         <WordListRow
           accessibilityLabel={accessibilityLabel}
+          accessibilityActions={WORD_ACTIONS}
+          onAccessibilityAction={({ nativeEvent }: AccessibilityActionEvent) => {
+            if (nativeEvent.actionName === 'reset') handleResetProgress();
+            if (nativeEvent.actionName === 'remove') handleRemove();
+          }}
           arabic={arabicText}
           gloss={englishText}
           trailing={
@@ -237,6 +285,7 @@ export const DictionaryWordRow = memo<DictionaryWordRowProps>(
     // meter at its previous length.
     return (
       prevProps.sortField === nextProps.sortField &&
+      prevProps.openRowRef === nextProps.openRowRef &&
       prevProps.nowMs === nextProps.nowMs &&
       prevProps.word.root_id === nextProps.word.root_id &&
       prevProps.word.fsrs_difficulty === nextProps.word.fsrs_difficulty &&
@@ -263,6 +312,7 @@ const styles = StyleSheet.create({
     // against the row, and stretch the row's full height.
     width: ACTIONS_WIDTH,
   },
+  pressed: LAYOUT.COMMON_STYLES.PRESSED,
   action: {
     width: ACTION_WIDTH,
     alignItems: 'center',

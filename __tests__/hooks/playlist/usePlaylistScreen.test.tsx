@@ -14,7 +14,7 @@
 
 import { renderHook, waitFor, act } from '@testing-library/react-native';
 import { beforeEach, afterEach, describe, expect, jest, test } from '@jest/globals';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { Provider } from 'react-redux';
 
@@ -83,18 +83,17 @@ jest.mock('@/services/analytics', () => ({
   },
 }));
 
+const mockShowToast = jest.fn();
 // The delete goes through the reading-list mutation hook, which reads the toast.
 jest.mock('@/components/providers', () => ({
-  useToast: () => ({ showToast: jest.fn() }),
+  useToast: () => ({ showToast: mockShowToast }),
 }));
 
 // Mock haptics
 jest.mock('@/utils/haptics', () => ({
-  lightFeedback: jest.fn(),
-  mediumFeedback: jest.fn(),
-  successFeedback: jest.fn(),
+  commitFeedback: jest.fn(),
   selectionFeedback: jest.fn(),
-  errorFeedback: jest.fn(),
+  warningFeedback: jest.fn(),
 }));
 
 // Mock error handling
@@ -146,6 +145,7 @@ jest.mock('@/constants/queries', () => ({
     },
   },
   audioQueries: {
+    playlist: () => ({ queryKey: ['guest-playlist'], enabled: false }),
     tracks: (userId: string, preference: AudioLanguage) => ({
       queryKey: ['enhancedAudioTracks', userId, preference],
       queryFn: async () => [],
@@ -204,7 +204,6 @@ describe('usePlaylistScreen', () => {
       },
       settings: {
         audioLanguagePreference: AudioLanguage.ARABIC_ONLY,
-        audioShuffleEnabled: false,
         reminderTime: { enabled: false, hour: 9, minute: 0 },
         arabicFontSize: 28,
         arabicFont: 'NotoSansArabic-Regular',
@@ -228,8 +227,8 @@ describe('usePlaylistScreen', () => {
   // ============================================================================
 
   describe('Initialization', () => {
-    test('returns initial state with empty data', () => {
-      const { result } = renderHook(() => usePlaylistScreen(), {
+    test('returns initial state with empty data', async () => {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -237,8 +236,8 @@ describe('usePlaylistScreen', () => {
       expect(result.current.isReadingListLoading).toBeDefined();
     });
 
-    test('provides all required handlers', () => {
-      const { result } = renderHook(() => usePlaylistScreen(), {
+    test('provides all required handlers', async () => {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -264,7 +263,7 @@ describe('usePlaylistScreen', () => {
       expect(store.getState().playlist.customOrder).toEqual([]);
       expect(store.getState().settings.audioLanguagePreference).toBe(AudioLanguage.ARABIC_ONLY);
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -287,7 +286,6 @@ describe('usePlaylistScreen', () => {
         },
         settings: {
           audioLanguagePreference: AudioLanguage.ARABIC_ONLY,
-          audioShuffleEnabled: false,
           reminderTime: { enabled: false, hour: 9, minute: 0 },
           arabicFontSize: 28,
           arabicFont: 'NotoSansArabic-Regular',
@@ -297,7 +295,7 @@ describe('usePlaylistScreen', () => {
 
       queryClient.setQueryData(['readingList', mockUser.id], readingList);
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -314,11 +312,17 @@ describe('usePlaylistScreen', () => {
   // ============================================================================
 
   describe('handleArticlePlay', () => {
-    test('does nothing when audio is busy', async () => {
+    test('ignores a second tap on the track that is still loading', async () => {
       const { isAudioBusy } = require('@/utils/audioUtils');
       jest.mocked(isAudioBusy).mockReturnValue(true);
+      jest.mocked(mockSimpleAudioService.getStatus).mockReturnValue(
+        createAudioStatusMock({
+          playing: false,
+          currentTrack: createEnhancedAudioTrackMock({ articleId: 1 as ArticleId }),
+        }),
+      );
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -329,8 +333,41 @@ describe('usePlaylistScreen', () => {
       expect(mockSimpleAudioService.playPlaylist).not.toHaveBeenCalled();
     });
 
+    test('a tap on another row plays it even while the current track reads busy', async () => {
+      // The owner's report: only the first tapped row ever played. A status left
+      // reading not-loaded or buffering must not swallow taps on other rows.
+      const tracks = [
+        createEnhancedAudioTrackMock({ articleId: 1 as ArticleId, title: 'Track 1' }),
+        createEnhancedAudioTrackMock({ articleId: 2 as ArticleId, title: 'Track 2' }),
+      ];
+      queryClient.setQueryData(
+        ['enhancedAudioTracks', mockUser.id, AudioLanguage.ARABIC_ONLY],
+        tracks,
+      );
+      const { isAudioBusy } = require('@/utils/audioUtils');
+      jest.mocked(isAudioBusy).mockReturnValue(true);
+      jest.mocked(mockSimpleAudioService.getStatus).mockReturnValue(
+        createAudioStatusMock({
+          playing: true,
+          currentTrack: createEnhancedAudioTrackMock({ articleId: 1 as ArticleId }),
+        }),
+      );
+
+      const { result } = await renderHook(() => usePlaylistScreen(), {
+        wrapper: createWrapper(),
+      });
+
+      await act(async () => {
+        await result.current.handleArticlePlay(2 as ArticleId);
+      });
+
+      const [playedTracks = []] =
+        jest.mocked(mockSimpleAudioService.playPlaylist).mock.calls[0] ?? [];
+      expect(playedTracks.map(track => track.articleId)).toEqual([2]);
+    });
+
     test('stops playback when tapping currently playing article', async () => {
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -363,7 +400,7 @@ describe('usePlaylistScreen', () => {
         tracks,
       );
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -406,7 +443,7 @@ describe('usePlaylistScreen', () => {
         .mocked(mockEnhancedAudioService.generateEnhancedAudioTrack)
         .mockResolvedValueOnce(fallbackTrack);
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -431,7 +468,7 @@ describe('usePlaylistScreen', () => {
     });
 
     test('plays nothing when the fallback track cannot be built', async () => {
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -455,7 +492,7 @@ describe('usePlaylistScreen', () => {
         .mockResolvedValueOnce(fallbackTrack);
       jest.mocked(mockSimpleAudioService.playPlaylist).mockResolvedValueOnce(false);
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -476,7 +513,7 @@ describe('usePlaylistScreen', () => {
 
   describe('handleDelete', () => {
     test('removes article from reading list', async () => {
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -491,10 +528,10 @@ describe('usePlaylistScreen', () => {
       );
     });
 
-    test('triggers haptic feedback', async () => {
-      const { selectionFeedback } = require('@/utils/haptics');
+    test('one haptic, for the row that went', async () => {
+      const { commitFeedback, selectionFeedback, warningFeedback } = require('@/utils/haptics');
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -502,13 +539,15 @@ describe('usePlaylistScreen', () => {
         await result.current.handleDelete(1 as ArticleId);
       });
 
-      expect(selectionFeedback).toHaveBeenCalled();
+      expect(commitFeedback).toHaveBeenCalledTimes(1);
+      expect(selectionFeedback).not.toHaveBeenCalled();
+      expect(warningFeedback).not.toHaveBeenCalled();
     });
 
     test('refreshes the reading list and the tracks of every audio language', async () => {
       const invalidateQueriesSpy = jest.spyOn(queryClient, 'invalidateQueries');
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -530,7 +569,7 @@ describe('usePlaylistScreen', () => {
     test('tracks the removal like the reader does', async () => {
       const { analytics } = require('@/services/analytics');
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -544,13 +583,53 @@ describe('usePlaylistScreen', () => {
       );
     });
 
+    test('takes the row out at once, and hands it back when the server refuses', async () => {
+      const item = (id: number) => ({
+        id,
+        article_id: id,
+        added_at: '2025-01-01T00:00:00Z',
+        articles: { id, title: `Article ${id}` },
+      });
+      queryClient.setQueryData(['readingList', mockUser.id], [item(1), item(2)]);
+      let refuse: (error: Error) => void = () => undefined;
+      jest.mocked(mockBookmarkService.removeFromReadingList).mockReturnValueOnce(
+        new Promise<never>((_resolve, reject) => {
+          refuse = reject;
+        }),
+      );
+      const { result } = await renderHook(() => usePlaylistScreen(), {
+        wrapper: createWrapper(),
+      });
+      const shown = () => result.current.sortedReadingList.map(row => row.article_id);
+      expect(shown()).toEqual([1, 2]);
+
+      let deleting: Promise<void> | undefined;
+      await act(async () => {
+        deleting = result.current.handleDelete(1 as ArticleId);
+      });
+      await waitFor(() => expect(shown()).toEqual([2]));
+
+      await act(async () => {
+        refuse(new Error('Delete failed'));
+        await deleting;
+      });
+      await waitFor(() => expect(shown()).toEqual([1, 2]));
+      expect(mockShowToast).toHaveBeenCalledWith(
+        expect.stringContaining("Couldn't update"),
+        undefined,
+        'error',
+      );
+      const { warningFeedback } = require('@/utils/haptics');
+      expect(warningFeedback).toHaveBeenCalledTimes(1);
+    });
+
     test('handles error gracefully', async () => {
       const { handleError } = require('@/utils/errorHandling');
       jest
         .mocked(mockBookmarkService.removeFromReadingList)
         .mockRejectedValueOnce(new Error('Delete failed'));
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -567,18 +646,34 @@ describe('usePlaylistScreen', () => {
   // ============================================================================
 
   describe('Loading States', () => {
-    test('shows initial loading when data not cached', () => {
-      const { result } = renderHook(() => usePlaylistScreen(), {
+    test('shows initial loading when data not cached', async () => {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
       expect(result.current.shouldShowInitialLoading).toBe(true);
     });
 
+    test('offers retry when the first reading list fetch is paused offline', async () => {
+      const originallyOnline = onlineManager.isOnline();
+      onlineManager.setOnline(false);
+      try {
+        const { result, unmount } = await renderHook(() => usePlaylistScreen(), {
+          wrapper: createWrapper(),
+        });
+        expect(result.current.shouldShowInitialLoading).toBe(false);
+        expect(result.current.readingListLoadFailed).toBe(true);
+        expect(mockFetchReadingList).not.toHaveBeenCalled();
+        await unmount();
+      } finally {
+        onlineManager.setOnline(originallyOnline);
+      }
+    });
+
     test('reports a failed first load instead of an empty playlist', async () => {
       mockFetchReadingList.mockRejectedValueOnce(new Error('offline'));
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -594,7 +689,7 @@ describe('usePlaylistScreen', () => {
 
       queryClient.setQueryData(['readingList', mockUser.id], readingList);
 
-      const { result } = renderHook(() => usePlaylistScreen(), {
+      const { result } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
@@ -609,14 +704,14 @@ describe('usePlaylistScreen', () => {
   // ============================================================================
 
   describe('Cleanup', () => {
-    test('stops non-playlist audio when the screen loses focus', () => {
+    test('stops non-playlist audio when the screen loses focus', async () => {
       const { stopNonPlaylistAudioSafely } = require('@/utils/audioUtils');
 
-      const { unmount } = renderHook(() => usePlaylistScreen(), {
+      const { unmount } = await renderHook(() => usePlaylistScreen(), {
         wrapper: createWrapper(),
       });
 
-      unmount();
+      await unmount();
 
       expect(stopNonPlaylistAudioSafely).toHaveBeenCalledTimes(1);
     });

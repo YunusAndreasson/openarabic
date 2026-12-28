@@ -20,22 +20,22 @@ describe('usePressLock', () => {
     jest.useRealTimers();
   });
 
-  test('fires the first call', () => {
+  test('fires the first call', async () => {
     const handler = jest.fn();
-    const { result } = renderHook(() => usePressLock(handler));
+    const { result } = await renderHook(() => usePressLock(handler));
 
-    act(() => result.current());
+    await act(() => result.current());
 
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  test('ignores a second call in the same tick, with no timer advance', () => {
+  test('ignores a second call in the same tick, with no timer advance', async () => {
     // This is the case the previous state-based debounce failed: both presses
     // read the pre-commit flag and both fired.
     const handler = jest.fn();
-    const { result } = renderHook(() => usePressLock(handler));
+    const { result } = await renderHook(() => usePressLock(handler));
 
-    act(() => {
+    await act(() => {
       result.current();
       result.current();
     });
@@ -43,40 +43,40 @@ describe('usePressLock', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  test('fires again once the window has passed', () => {
+  test('fires again once the window has passed', async () => {
     const handler = jest.fn();
-    const { result } = renderHook(() => usePressLock(handler));
+    const { result } = await renderHook(() => usePressLock(handler));
 
-    act(() => result.current());
-    act(() => {
+    await act(() => result.current());
+    await act(() => {
       jest.advanceTimersByTime(PRESS_LOCK_WINDOW_MS + 1);
     });
-    act(() => result.current());
+    await act(() => result.current());
 
     expect(handler).toHaveBeenCalledTimes(2);
   });
 
-  test('still blocks a call on the last millisecond of the window', () => {
+  test('still blocks a call on the last millisecond of the window', async () => {
     const handler = jest.fn();
-    const { result } = renderHook(() => usePressLock(handler));
+    const { result } = await renderHook(() => usePressLock(handler));
 
-    act(() => result.current());
-    act(() => {
+    await act(() => result.current());
+    await act(() => {
       jest.advanceTimersByTime(PRESS_LOCK_WINDOW_MS - 1);
     });
-    act(() => result.current());
+    await act(() => result.current());
 
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  test('does not share a lock between instances', () => {
+  test('does not share a lock between instances', async () => {
     // Tapping quickly between two different buttons must not be swallowed.
     const first = jest.fn();
     const second = jest.fn();
-    const { result: firstResult } = renderHook(() => usePressLock(first));
-    const { result: secondResult } = renderHook(() => usePressLock(second));
+    const { result: firstResult } = await renderHook(() => usePressLock(first));
+    const { result: secondResult } = await renderHook(() => usePressLock(second));
 
-    act(() => {
+    await act(() => {
       firstResult.current();
       secondResult.current();
     });
@@ -85,30 +85,30 @@ describe('usePressLock', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  test('forwards arguments to the handler', () => {
+  test('forwards arguments to the handler', async () => {
     const handler = jest.fn();
-    const { result } = renderHook(() => usePressLock(handler));
+    const { result } = await renderHook(() => usePressLock(handler));
 
-    act(() => result.current({ nativeEvent: {} }));
+    await act(() => result.current({ nativeEvent: {} }));
 
     expect(handler).toHaveBeenCalledWith({ nativeEvent: {} });
   });
 
-  test('tolerates an undefined handler', () => {
-    const { result } = renderHook(() => usePressLock(undefined));
+  test('tolerates an undefined handler', async () => {
+    const { result } = await renderHook(() => usePressLock(undefined));
 
-    expect(() => act(() => result.current())).not.toThrow();
+    await expect(act(() => result.current())).resolves.not.toThrow();
   });
 
-  test('honours a custom window', () => {
+  test('honours a custom window', async () => {
     const handler = jest.fn();
-    const { result } = renderHook(() => usePressLock(handler, 1000));
+    const { result } = await renderHook(() => usePressLock(handler, 1000));
 
-    act(() => result.current());
-    act(() => {
+    await act(() => result.current());
+    await act(() => {
       jest.advanceTimersByTime(PRESS_LOCK_WINDOW_MS + 1);
     });
-    act(() => result.current());
+    await act(() => result.current());
 
     expect(handler).toHaveBeenCalledTimes(1);
   });

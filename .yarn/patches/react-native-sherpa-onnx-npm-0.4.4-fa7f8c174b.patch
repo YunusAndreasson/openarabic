@@ -1,0 +1,84 @@
+diff --git a/android/src/main/java/com/sherpaonnx/SherpaOnnxSttHelper.kt b/android/src/main/java/com/sherpaonnx/SherpaOnnxSttHelper.kt
+--- a/android/src/main/java/com/sherpaonnx/SherpaOnnxSttHelper.kt
++++ b/android/src/main/java/com/sherpaonnx/SherpaOnnxSttHelper.kt
+@@ -184,7 +184,9 @@
+     bpeVocab: String?,
+     promise: Promise
+   ) {
+-    try {
++    // Model detection and config construction also touch disk before the recognizer is created.
++    fun initializeOnBackgroundThread() {
++      try {
+       val modelDirFile = File(modelDir)
+       if (!modelDirFile.exists()) {
+         val errorMsg = "Model directory does not exist: $modelDir"
+@@ -326,11 +328,13 @@
+           promise.reject("INIT_ERROR", errorMsg, e)
+         }
+       }
+-    } catch (e: Exception) {
+-      val errorMsg = "Exception during initialization: ${e.message ?: e.javaClass.simpleName}"
+-      Log.e(logTag, errorMsg, e)
+-      promise.reject("INIT_ERROR", errorMsg, e)
+-    }
++      } catch (e: Exception) {
++        val errorMsg = "Exception during initialization: ${e.message ?: e.javaClass.simpleName}"
++        Log.e(logTag, errorMsg, e)
++        promise.reject("INIT_ERROR", errorMsg, e)
++      }
++    }
++    initHandler.post(::initializeOnBackgroundThread)
+   }
+ 
+   fun transcribeFile(instanceId: String, filePath: String, promise: Promise) {
+diff --git a/ios/SherpaOnnx+STT.mm b/ios/SherpaOnnx+STT.mm
+--- a/ios/SherpaOnnx+STT.mm
++++ b/ios/SherpaOnnx+STT.mm
+@@ -237,7 +237,9 @@
+             modelDirStr, preferInt8Opt, modelTypeOpt, debugVal, hotwordsFileOpt, hotwordsScoreOpt,
+             numThreadsOpt, providerOpt, ruleFstsOpt, ruleFarsOpt, ditherOpt,
+             whisperOptsPtr, senseVoiceOptsPtr, canaryOptsPtr, funasrNanoOptsPtr, qwen3AsrOptsPtr,
+-            cohereTranscribeOptsPtr);
++            cohereTranscribeOptsPtr,
++            modelingUnit != nil ? std::string([modelingUnit UTF8String]) : std::string(),
++            bpeVocab != nil ? std::string([bpeVocab UTF8String]) : std::string());
+ 
+         if (result.success) {
+             RCTLogInfo(@"Sherpa-onnx initialized successfully");
+diff --git a/ios/stt/sherpa-onnx-stt-wrapper.h b/ios/stt/sherpa-onnx-stt-wrapper.h
+--- a/ios/stt/sherpa-onnx-stt-wrapper.h
++++ b/ios/stt/sherpa-onnx-stt-wrapper.h
+@@ -128,7 +128,9 @@
+         const SttCanaryOptions* canaryOpts = nullptr,
+         const SttFunAsrNanoOptions* funasrNanoOpts = nullptr,
+         const SttQwen3AsrOptions* qwen3AsrOpts = nullptr,
+-        const SttCohereTranscribeOptions* cohereTranscribeOpts = nullptr
++        const SttCohereTranscribeOptions* cohereTranscribeOpts = nullptr,
++        const std::string& modelingUnit = "",
++        const std::string& bpeVocab = ""
+     );
+ 
+     SttRecognitionResult transcribeFile(const std::string& filePath);
+diff --git a/ios/stt/sherpa-onnx-stt-wrapper.mm b/ios/stt/sherpa-onnx-stt-wrapper.mm
+--- a/ios/stt/sherpa-onnx-stt-wrapper.mm
++++ b/ios/stt/sherpa-onnx-stt-wrapper.mm
+@@ -173,7 +173,9 @@
+     const SttCanaryOptions* canaryOpts,
+     const SttFunAsrNanoOptions* funasrNanoOpts,
+     const SttQwen3AsrOptions* qwen3AsrOpts,
+-    const SttCohereTranscribeOptions* cohereTranscribeOpts
++    const SttCohereTranscribeOptions* cohereTranscribeOpts,
++    const std::string& modelingUnit,
++    const std::string& bpeVocab
+ ) {
+     SttInitializeResult result;
+     result.success = false;
+@@ -192,6 +194,8 @@
+         sherpa_onnx::cxx::OfflineRecognizerConfig config;
+         config.feat_config.sample_rate = 16000;
+         config.feat_config.feature_dim = 80;
++        if (!modelingUnit.empty()) config.model_config.modeling_unit = modelingUnit;
++        if (!bpeVocab.empty()) config.model_config.bpe_vocab = bpeVocab;
+ 
+         auto detect = DetectSttModel(modelDir, preferInt8, modelType, debug);
+         if (!detect.ok) {

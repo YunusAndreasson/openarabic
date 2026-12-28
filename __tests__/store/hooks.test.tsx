@@ -35,16 +35,16 @@ describe('Redux hooks', () => {
   };
 
   describe('useAppDispatch', () => {
-    test('returns dispatch function', () => {
+    test('returns dispatch function', async () => {
       const { Wrapper } = createWrapper();
-      const { result } = renderHook(() => useAppDispatch(), { wrapper: Wrapper });
+      const { result } = await renderHook(() => useAppDispatch(), { wrapper: Wrapper });
 
       expect(typeof result.current).toBe('function');
     });
 
-    test('dispatch function is callable', () => {
+    test('dispatch function is callable', async () => {
       const { Wrapper } = createWrapper();
-      const { result } = renderHook(() => useAppDispatch(), { wrapper: Wrapper });
+      const { result } = await renderHook(() => useAppDispatch(), { wrapper: Wrapper });
 
       // Verify dispatch can be called without throwing
       expect(() => result.current({ type: 'TEST_ACTION' })).not.toThrow();
@@ -52,9 +52,9 @@ describe('Redux hooks', () => {
   });
 
   describe('useAppSelector', () => {
-    test('returns a value from selector', () => {
+    test('returns a value from selector', async () => {
       const { Wrapper } = createWrapper();
-      const { result } = renderHook(() => useAppSelector(state => state.theme.theme), {
+      const { result } = await renderHook(() => useAppSelector(state => state.theme.theme), {
         wrapper: Wrapper,
       });
 
@@ -63,21 +63,24 @@ describe('Redux hooks', () => {
       expect(typeof result.current).toBe('string');
     });
 
-    test('can select settings values', () => {
+    test('can select settings values', async () => {
       const { Wrapper } = createWrapper();
-      const { result } = renderHook(() => useAppSelector(state => state.settings.arabicFont), {
-        wrapper: Wrapper,
-      });
+      const { result } = await renderHook(
+        () => useAppSelector(state => state.settings.arabicFont),
+        {
+          wrapper: Wrapper,
+        },
+      );
 
       expect(result.current).toBeDefined();
       expect(typeof result.current).toBe('string');
     });
 
-    test('selector function is called with state', () => {
+    test('selector function is called with state', async () => {
       const { Wrapper } = createWrapper();
       const selector = jest.fn(state => state.theme.theme);
 
-      renderHook(() => useAppSelector(selector), { wrapper: Wrapper });
+      await renderHook(() => useAppSelector(selector), { wrapper: Wrapper });
 
       expect(selector).toHaveBeenCalled();
       expect(selector.mock.calls[0][0]).toHaveProperty('theme');
@@ -85,18 +88,18 @@ describe('Redux hooks', () => {
   });
 
   describe('useAppSelectorShallow', () => {
-    test('returns a value from selector', () => {
+    test('returns a value from selector', async () => {
       const { Wrapper } = createWrapper();
-      const { result } = renderHook(() => useAppSelectorShallow(state => state.theme.theme), {
+      const { result } = await renderHook(() => useAppSelectorShallow(state => state.theme.theme), {
         wrapper: Wrapper,
       });
 
       expect(result.current).toBeDefined();
     });
 
-    test('can select multiple values as object', () => {
+    test('can select multiple values as object', async () => {
       const { Wrapper } = createWrapper();
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () =>
           useAppSelectorShallow(state => ({
             theme: state.theme.theme,
@@ -111,32 +114,32 @@ describe('Redux hooks', () => {
 
     // The point of the hook: an object selector must not hand back a new
     // object (and re-render) when the store changes somewhere else.
-    test('keeps the selected object until a selected value changes', () => {
+    test('keeps the selected object until a selected value changes', async () => {
       const { Wrapper, store } = createWrapper();
-      const { result } = renderHook(
+      const { result } = await renderHook(
         () => useAppSelectorShallow(state => ({ theme: state.theme.theme })),
         { wrapper: Wrapper },
       );
       const first = result.current;
 
-      act(() => {
+      await act(() => {
         store.dispatch(setArabicFontSize(store.getState().settings.arabicFontSize + 2));
       });
       expect(result.current).toBe(first);
 
-      act(() => {
+      await act(() => {
         store.dispatch(setTheme(Theme.Sepia));
       });
       expect(result.current).toEqual({ theme: Theme.Sepia });
     });
 
-    test('selector function is called with state', () => {
+    test('selector function is called with state', async () => {
       const { Wrapper } = createWrapper();
       const selector = jest.fn(state => ({
         theme: state.theme.theme,
       }));
 
-      renderHook(() => useAppSelectorShallow(selector), { wrapper: Wrapper });
+      await renderHook(() => useAppSelectorShallow(selector), { wrapper: Wrapper });
 
       expect(selector).toHaveBeenCalled();
       expect(selector.mock.calls[0][0]).toHaveProperty('theme');

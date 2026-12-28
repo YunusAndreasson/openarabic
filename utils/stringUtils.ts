@@ -5,6 +5,7 @@
 import { STRINGS } from '@/constants/strings';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { fillTemplate } from '@/utils/fillTemplate';
+import { isHalfRead } from '@/utils/progressUtils';
 
 /**
  * Validates if a value is a non-empty string.
@@ -54,10 +55,17 @@ const SENTENCES_PER_MINUTE = 4;
  * calculateReadingTime(60) // "15 min"
  */
 export function calculateReadingTime(sentenceCount: number): string {
-  // Rounded up (better to overestimate than underestimate), and at least one
-  // minute for readability on small cards — any positive count already is.
-  const minutes = sentenceCount <= 0 ? 1 : Math.ceil(sentenceCount / SENTENCES_PER_MINUTE);
-  return fillTemplate(STRINGS.READING_TIME_MINUTES, { minutes });
+  return fillTemplate(STRINGS.READING_TIME_MINUTES, { minutes: readingMinutes(sentenceCount) });
+}
+
+/** Rounded up (better to overestimate than underestimate), and at least one minute. */
+const readingMinutes = (sentenceCount: number) =>
+  Math.max(1, Math.ceil(sentenceCount / SENTENCES_PER_MINUTE));
+
+/** What is left of a half-read text, e.g. "2 min left". `progress` is 0-100. */
+export function formatReadingTimeLeft(sentenceCount: number, progress: number): string {
+  const left = Math.round(sentenceCount * (1 - progress / 100));
+  return fillTemplate(STRINGS.READING_TIME_LEFT, { minutes: readingMinutes(left) });
 }
 
 /**
@@ -121,6 +129,11 @@ export function getCategorySubtitle(rawName: string): string | undefined {
   return STRINGS.CATEGORIES[rawName.toLowerCase()]?.subtitle;
 }
 
+/** A category's own name in Arabic, or undefined if unknown. */
+export function getCategoryArabicName(rawName: string): string | undefined {
+  return STRINGS.CATEGORIES[rawName.toLowerCase()]?.arabic;
+}
+
 /**
  * Returns the display name for an author with proper transliteration.
  * Falls back to the raw name for unknown authors.
@@ -134,9 +147,17 @@ function joinMetadata(...parts: string[]): string {
   return parts.join(` ${METADATA_SEPARATOR} `);
 }
 
-/** An article's reading time, from its sentence count. */
-function articleReadingTime(article: { article_sentences?: unknown[] }): string {
-  return calculateReadingTime(article.article_sentences?.length ?? 0);
+/**
+ * An article's reading time, from its sentence count. Of one that was started, what is
+ * left of it, and of one that was finished, that it was. `progress` is 0-100.
+ */
+export function articleReadingTime(
+  article: { article_sentences?: unknown[] },
+  progress = 0,
+): string {
+  const sentenceCount = article.article_sentences?.length ?? 0;
+  if (isHalfRead(progress)) return formatReadingTimeLeft(sentenceCount, progress);
+  return progress > 0 ? STRINGS.COMPLETED : calculateReadingTime(sentenceCount);
 }
 
 /**
@@ -206,11 +227,28 @@ export function getArticleMetadataWithoutAuthor(article: {
  * getArticleMetadataWithoutCategory(article)
  * // Returns: 'Ibn Kathir · 4 min'
  */
-export function getArticleMetadataWithoutCategory(article: {
-  author: { name: string };
-  article_sentences?: unknown[];
-}): string {
-  return joinMetadata(getAuthorDisplayName(article.author.name), articleReadingTime(article));
+export function getArticleMetadataWithoutCategory(
+  article: { author: { name: string }; article_sentences?: unknown[] },
+  progress = 0,
+): string {
+  return joinMetadata(
+    getAuthorDisplayName(article.author.name),
+    articleReadingTime(article, progress),
+  );
+}
+
+/**
+ * The metadata line of a narrow tile: reading time first, so a long author name
+ * is what gives way.
+ */
+export function getArticleTileMetadata(
+  article: { author: { name: string }; article_sentences?: unknown[] },
+  progress = 0,
+): string {
+  return joinMetadata(
+    articleReadingTime(article, progress),
+    getAuthorDisplayName(article.author.name),
+  );
 }
 
 /**
@@ -228,4 +266,14 @@ export function cleanWordText(text: string): string {
   // Remove common punctuation (ASCII and Arabic)
   // Preserves Arabic diacritics (tashkeel) which are in Unicode range 0x064B-0x0652
   return text.replace(/[,.:;!?()[\]{}"'`\-—–/\\،؛؟«»]/g, '').trim();
+}
+
+/**
+ * A word's English as it was written, without the comma or full stop its
+ * sentence left on it. The marks inside it are part of what it says: "al-Jawzi",
+ * "the Prophet's family", "forbidden/sacred", "[18:5]".
+ */
+export function cleanGloss(gloss: string): string {
+  const text = gloss.trim();
+  return text.replace(/^[\s,;:.]+|[\s,;:.]+$/g, '') || text;
 }

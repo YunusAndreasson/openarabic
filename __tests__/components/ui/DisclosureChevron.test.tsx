@@ -17,8 +17,8 @@ jest.mock('@/components/ui/Icon', () => {
 });
 
 describe('DisclosureChevron', () => {
-  test('renders the forward chevron at the disclosure size, hidden from screen readers', () => {
-    const { getByTestId } = render(<DisclosureChevron />);
+  test('renders the forward chevron at the disclosure size, hidden from screen readers', async () => {
+    const { getByTestId } = await render(<DisclosureChevron />);
     const icon = getByTestId('disclosure-icon');
     expect(icon.props.name).toBe('chevron-forward');
     expect(icon.props.size).toBe(LAYOUT.BUTTON.ICON_SIZE.DISCLOSURE);

@@ -4,6 +4,7 @@ import type {
   Insets,
   PressableAndroidRippleConfig,
   StyleProp,
+  ViewProps,
   ViewStyle,
 } from 'react-native';
 import type { AnimatedStyle, CSSStyle } from 'react-native-reanimated';
@@ -18,7 +19,10 @@ import type { AnimatedStyle, CSSStyle } from 'react-native-reanimated';
  * point — see the `PressableComponent` prop on `BaseCard`, `GlassIconButton`
  * and `ListRow`.
  */
-export interface PressableLikeProps {
+export interface PressableLikeProps extends Pick<
+  ViewProps,
+  'accessibilityActions' | 'onAccessibilityAction'
+> {
   children?: React.ReactNode;
   onPress?: () => void;
   onPressIn?: () => void;
@@ -28,6 +32,8 @@ export interface PressableLikeProps {
   hitSlop?: number | Insets;
   disabled?: boolean;
   android_ripple?: PressableAndroidRippleConfig;
+  /** React Native's own pressable only: gesture-handler's drops the feedback of a quick tap. */
+  unstable_pressDelay?: number;
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;

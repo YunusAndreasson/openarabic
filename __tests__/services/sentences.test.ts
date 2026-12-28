@@ -4,7 +4,8 @@
  * The review card's example sentence comes from here. It is shaping logic over
  * two queries, and the shape is what the card depends on:
  *
- * - the easiest usage of each root wins (the rows arrive difficulty-ordered)
+ * - the use that shows the card's meaning wins, in the shortest whole sentence
+ * - every root gets its own share of the rows, so common words can't use them up
  * - the whole sentence comes back, in reading order, so the card can grammar-
  *   colour every word rather than just the practised one
  * - the practised word is flagged from `root_id`, which is what lets the card
@@ -36,12 +37,24 @@ function respondWith(wordRows: unknown, sentenceRows: unknown) {
   mockExecuteQuery.mockResolvedValueOnce(sentenceRows as never);
 }
 
-const wordRow = (rootId: number, sentenceId: number, form: string, type = 'Noun') => ({
-  root_id: rootId,
+const use = (sentenceId: number, form: string, english = 'book', arabic = 'أ ب ت ث') => ({
   sentence_id: sentenceId,
   word_form: form,
-  difficulty_level: 1,
-  word_type: { name: type },
+  english,
+  word_type: { name: 'Noun' },
+  sentence: { arabic },
+});
+const rootRow = (id: number, ...uses: ReturnType<typeof use>[]) => ({
+  id,
+  meaning: 'the book',
+  sentence_words: uses,
+});
+const sentence = (id: number, rootId: number) => ({
+  id,
+  arabic: 'الكتاب',
+  english: 'the book',
+  audio_url: '',
+  sentence_words: [{ position: 1, word_form: 'الكتاب', english: 'the book', root_id: rootId }],
 });
 
 describe('sentencesService.getExamplesForRoots', () => {
@@ -58,7 +71,7 @@ describe('sentencesService.getExamplesForRoots', () => {
 
   test('returns the whole sentence in reading order, with the target flagged', async () => {
     respondWith(
-      [wordRow(42, 7, 'الكتاب', 'Noun')],
+      [rootRow(42, use(7, 'الكتاب'))],
       [
         {
           id: 7,
@@ -90,7 +103,7 @@ describe('sentencesService.getExamplesForRoots', () => {
 
   test('flags every occurrence of the practised root, and nothing else', async () => {
     respondWith(
-      [wordRow(42, 7, 'الكتاب')],
+      [rootRow(42, use(7, 'الكتاب'))],
       [
         {
           id: 7,
@@ -117,51 +130,34 @@ describe('sentencesService.getExamplesForRoots', () => {
     expect(example?.words.map(w => w.isTarget)).toEqual([true, false, false]);
   });
 
-  test('keeps the easiest usage when a root appears in several sentences', async () => {
-    respondWith(
-      [
-        // The query orders by difficulty_level, so the first row per root wins.
-        wordRow(42, 7, 'الكتاب'),
-        wordRow(42, 8, 'كتابها'),
-      ],
-      [
-        {
-          id: 7,
-          arabic: 'الكتاب',
-          english: 'the book',
-          audio_url: '',
-          arabic_repeat: false,
-          english_repeat: false,
-          audio_url_bilingual: '',
-          audio_url_english: '',
-          sentence_words: [{ position: 1, word_form: 'الكتاب', english: 'the book', root_id: 42 }],
-        },
-      ],
-    );
+  test.each([
+    [
+      'the use that carries the meaning on the card, before a shorter one',
+      [use(7, 'كتب', 'he wrote'), use(8, 'كتابها', 'her Book', 'أ ب ت ث ج ح')],
+    ],
+    [
+      'the shortest whole sentence',
+      [use(7, 'الكتاب', 'the book', 'أ ب ت ث ج ح'), use(8, 'الكتاب', 'the book', 'أ ب ت ث')],
+    ],
+    [
+      'a whole sentence before a fragment',
+      [use(7, 'الكتاب', 'the book', 'الكتاب'), use(8, 'الكتاب', 'the book', 'أ ب ت ث ج ح')],
+    ],
+    [
+      'more than an article in common with the meaning',
+      [use(7, 'إلى', 'to the'), use(8, 'كتاب', 'book', 'أ ب ت ث ج ح')],
+    ],
+  ])('picks %s', async (_name, uses) => {
+    respondWith([{ id: 42, meaning: 'the book', sentence_words: uses }], [sentence(8, 42)]);
 
     const example = (await sentencesService.getExamplesForRoots(roots(42))).get(42);
 
-    expect(example?.sentenceId).toBe(7);
-    expect(example?.wordForm).toBe('الكتاب');
+    expect(example?.sentenceId).toBe(8);
+    expect(example?.wordForm).toBe(uses[1]?.word_form);
   });
 
   test('omits a root whose sentence did not come back rather than failing', async () => {
-    respondWith(
-      [wordRow(42, 7, 'الكتاب'), wordRow(9, 99, 'قرأت', 'Verb')],
-      [
-        {
-          id: 7,
-          arabic: 'الكتاب',
-          english: 'the book',
-          audio_url: '',
-          arabic_repeat: false,
-          english_repeat: false,
-          audio_url_bilingual: '',
-          audio_url_english: '',
-          sentence_words: [{ position: 1, word_form: 'الكتاب', english: 'the book', root_id: 42 }],
-        },
-      ],
-    );
+    respondWith([rootRow(42, use(7, 'الكتاب')), rootRow(9, use(99, 'قرأت'))], [sentence(7, 42)]);
 
     const examples = await sentencesService.getExamplesForRoots(roots(42, 9));
 
@@ -177,6 +173,25 @@ describe('sentencesService.getExamplesForRoots', () => {
     expect(examples.size).toBe(0);
     // The second round trip is never made — there is nothing to look up.
     expect(mockExecuteQuery).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sentencesService.getGlossAlternatesForRoots', () => {
+  test('keeps each gloss once, as stored, and at most a dozen', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ english: `gloss ${i}` }));
+    mockExecuteQuery.mockResolvedValueOnce([
+      {
+        id: 42,
+        sentence_words: [{ english: ' Said ' }, { english: 'said' }, { english: '' }, ...many],
+      },
+      { id: 9, sentence_words: [] },
+    ] as never);
+
+    const glosses = await sentencesService.getGlossAlternatesForRoots(roots(42, 9));
+
+    expect(glosses.get(42)?.slice(0, 2)).toEqual(['Said', 'gloss 0']);
+    expect(glosses.get(42)).toHaveLength(12);
+    expect(glosses.has(9)).toBe(false);
   });
 });
 

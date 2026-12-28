@@ -11,12 +11,14 @@
 
 import { fireEvent, render, type RenderResult } from '@testing-library/react-native';
 import React from 'react';
+import * as RN from 'react-native';
 import { StyleSheet } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { Canvas, Group, type SkPaint } from 'react-native-skia';
 
 import { SkiaSentenceWords } from '@/components/article/SkiaSentenceWords';
+import * as paragraphs from '@/utils/skiaParagraphBuilder';
 import { LAYOUT } from '@/constants/layout';
 import type { SentenceWord } from '@/types/vocabulary.types';
 
@@ -68,8 +70,8 @@ const WORDS = [createWord(0), createWord(1), createWord(2)];
 const NO_SELECTION: ReadonlySet<number> = new Set();
 
 /** The block reports its width the way Fabric does on the first layout pass. */
-const layOut = (screen: RenderResult, width = 360) => {
-  fireEvent(screen.getByTestId('sentence-words-block'), 'layout', {
+const layOut = async (screen: RenderResult, width = 360) => {
+  await fireEvent(screen.getByTestId('sentence-words-block'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width, height: 0 } },
   });
 };
@@ -81,20 +83,27 @@ describe('SkiaSentenceWords', () => {
   });
 
   describe('layout', () => {
-    test('draws nothing until it knows its width, rather than a provisional layout', () => {
-      const screen = render(<SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />);
+    test('draws nothing until it knows its width, rather than a provisional layout', async () => {
+      const shape = jest.spyOn(paragraphs, 'buildWordParagraph');
+      const screen = await render(
+        <SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />,
+      );
 
       expect(screen.queryByTestId('sentence-word-0')).toBeNull();
+      expect(shape).not.toHaveBeenCalled();
 
-      layOut(screen);
+      await layOut(screen);
 
+      expect(shape).toHaveBeenCalledTimes(WORDS.length);
       expect(screen.getByTestId('sentence-word-0')).toBeTruthy();
       expect(screen.getByTestId('sentence-word-2')).toBeTruthy();
     });
 
-    test('places the first word at the right edge and the next ones to its left', () => {
-      const screen = render(<SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />);
-      layOut(screen);
+    test('places the first word at the right edge and the next ones to its left', async () => {
+      const screen = await render(
+        <SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />,
+      );
+      await layOut(screen);
 
       const first = StyleSheet.flatten(screen.getByTestId('sentence-word-0').props.style);
       const second = StyleSheet.flatten(screen.getByTestId('sentence-word-1').props.style);
@@ -103,14 +112,114 @@ describe('SkiaSentenceWords', () => {
       expect(first.top).toBe(second.top);
     });
 
-    test('wraps onto a second line when the sentence is narrower than the words', () => {
-      const screen = render(<SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />);
-      layOut(screen, 80);
+    test('a larger system font grows the painted line and its matching native target', async () => {
+      const window = { width: 390, height: 850, scale: 2, fontScale: 1 };
+      const dimensions = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue(window);
+      try {
+        const view = await render(
+          <SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />,
+        );
+        await layOut(view);
+        const height = () =>
+          StyleSheet.flatten(view.getByTestId('sentence-word-0').props.style).height;
+        const initial = height();
+        dimensions.mockReturnValue({ ...window, fontScale: 2 });
+        await view.rerender(
+          <SkiaSentenceWords words={[...WORDS]} selectedRootIds={NO_SELECTION} />,
+        );
+        expect(height()).toBeGreaterThan(initial);
+      } finally {
+        dimensions.mockRestore();
+      }
+    });
+
+    test('wraps onto a second line when the sentence is narrower than the words', async () => {
+      const screen = await render(
+        <SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />,
+      );
+      await layOut(screen, 80);
 
       const first = StyleSheet.flatten(screen.getByTestId('sentence-word-0').props.style);
       const third = StyleSheet.flatten(screen.getByTestId('sentence-word-2').props.style);
 
       expect(third.top).toBeGreaterThan(first.top);
+    });
+  });
+
+  describe('the sentence as it is written', () => {
+    const text = (view: RenderResult, index: number) =>
+      view.getByTestId(`sentence-word-${index}`).props;
+
+    test('draws the punctuation with its word, and reads out the word alone', async () => {
+      const build = jest.spyOn(paragraphs, 'buildWordParagraph');
+      const view = await render(
+        <SkiaSentenceWords
+          words={WORDS}
+          arabic="كتاب جميل جدا؟"
+          onWordPress={jest.fn()}
+          selectedRootIds={NO_SELECTION}
+        />,
+      );
+      await layOut(view);
+
+      expect(build.mock.calls.at(-1)?.[0]).toMatchObject({ word: WORDS[2], after: '؟' });
+      expect(text(view, 2).accessibilityLabel).toBe('جدا');
+    });
+
+    test('shows a part that has no word, without making it a button', async () => {
+      const onWordPress = jest.fn();
+      const view = await render(
+        <SkiaSentenceWords
+          words={WORDS}
+          arabic="كتاب مفيد جميل جدا"
+          onWordPress={onWordPress}
+          selectedRootIds={NO_SELECTION}
+        />,
+      );
+      await layOut(view);
+
+      expect(text(view, 1)).toMatchObject({
+        accessibilityLabel: 'مفيد',
+        accessibilityRole: 'text',
+      });
+      expect(text(view, 2)).toMatchObject({
+        accessibilityLabel: 'جميل',
+        accessibilityRole: 'button',
+      });
+    });
+
+    test('keeps the colours of a sentence that has an empty word row', async () => {
+      const view = await render(
+        <SkiaSentenceWords
+          words={[WORDS[0]!, createWord(1, { word_form: '' }), WORDS[2]!]}
+          arabic="كتاب جدا"
+          selectedRootIds={NO_SELECTION}
+        />,
+      );
+      await layOut(view);
+
+      // Plain text is the fallback, and it has no grammar colours.
+      expect(view.queryByText('كتاب')).toBeNull();
+      expect(view.getByTestId('sentence-word-1').props.accessibilityLabel).toBe('جدا');
+      expect(view.queryByTestId('sentence-word-2')).toBeNull();
+    });
+
+    test('takes a new canvas for another sentence, and keeps it for a new text size', async () => {
+      const mounted = jest.fn();
+      jest.mocked(Canvas).mockImplementation(function MockCanvas() {
+        React.useEffect(() => mounted(), []);
+        return <></>;
+      });
+      const sentence = (arabic: string, words = WORDS) => (
+        <SkiaSentenceWords words={words} arabic={arabic} selectedRootIds={NO_SELECTION} />
+      );
+      const view = await render(sentence('كتاب جميل جدا'));
+      await layOut(view);
+      await layOut(view, 80);
+      expect(mounted).toHaveBeenCalledTimes(1);
+
+      await view.rerender(sentence('كتاب', [WORDS[0]!]));
+      expect(mounted).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -132,15 +241,15 @@ describe('SkiaSentenceWords', () => {
         .mock.calls.slice(-WORDS.length)
         .map(([props]) => (props as { layer?: SkPaint }).layer);
 
-    test('is dimmed through a layer of its own, since a paragraph ignores group opacity', () => {
-      const screen = render(
+    test('is dimmed through a layer of its own, since a paragraph ignores group opacity', async () => {
+      const screen = await render(
         <SkiaSentenceWords
           words={WORDS}
           selectedRootIds={NO_SELECTION}
           activeWordIdSV={activeWord(WORDS[1]!.id)}
         />,
       );
-      layOut(screen);
+      await layOut(screen);
 
       const [first, active, last] = latestLayers();
 
@@ -149,15 +258,15 @@ describe('SkiaSentenceWords', () => {
       expect(last).toBeUndefined();
     });
 
-    test('leaves the sentence without a layer when the tooltip is in another sentence', () => {
-      const screen = render(
+    test('leaves the sentence without a layer when the tooltip is in another sentence', async () => {
+      const screen = await render(
         <SkiaSentenceWords
           words={WORDS}
           selectedRootIds={NO_SELECTION}
           activeWordIdSV={activeWord(999)}
         />,
       );
-      layOut(screen);
+      await layOut(screen);
 
       expect(latestLayers()).toEqual([undefined, undefined, undefined]);
     });
@@ -168,7 +277,7 @@ describe('SkiaSentenceWords', () => {
     // value, and the mock plays nothing at all — so this pins where the pulse
     // starts and which way it breathes. It used to start at SUBTLE, where the
     // setting then parked the marker its comment promised would stay solid.
-    test('starts at full strength and breathes down, so Reduce Motion holds it solid', () => {
+    test('starts at full strength and breathes down, so Reduce Motion holds it solid', async () => {
       const realUseSharedValue = Reanimated.useSharedValue;
       let pulse: SharedValue<number> | undefined;
       jest.spyOn(Reanimated, 'useSharedValue').mockImplementation(((initial: number) => {
@@ -185,7 +294,9 @@ describe('SkiaSentenceWords', () => {
       }) as typeof realWithRepeat);
       const timing = jest.spyOn(Reanimated, 'withTiming');
 
-      render(<SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} highlightFirstWord />);
+      await render(
+        <SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} highlightFirstWord />,
+      );
 
       expect(startValue).toBe(LAYOUT.OPACITY.FULL);
       expect(timing).toHaveBeenCalledWith(LAYOUT.OPACITY.SUBTLE, expect.anything());
@@ -194,115 +305,117 @@ describe('SkiaSentenceWords', () => {
   });
 
   describe('selection', () => {
-    test('uses a screen-level selection without subscribing per sentence', () => {
-      render(<SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />);
+    test('uses a screen-level selection without subscribing per sentence', async () => {
+      await render(<SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />);
 
       expect(useSentenceSelectedRoots).not.toHaveBeenCalled();
     });
 
-    test('subscribes once for the whole sentence when no selection is passed', () => {
-      render(<SkiaSentenceWords words={WORDS} />);
+    test('subscribes once for the whole sentence when no selection is passed', async () => {
+      await render(<SkiaSentenceWords words={WORDS} />);
 
       expect(useSentenceSelectedRoots).toHaveBeenCalledWith(WORDS);
     });
   });
 
   describe('pressing a word', () => {
-    test('is not a control at all without a handler, rather than an inert one', () => {
-      const screen = render(<SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />);
-      layOut(screen);
+    test('is not a control at all without a handler, rather than an inert one', async () => {
+      const screen = await render(
+        <SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />,
+      );
+      await layOut(screen);
 
       const word = screen.getByTestId('sentence-word-0');
       expect(word.props.onPress).toBeUndefined();
       expect(word.props.accessibilityRole).toBe('text');
     });
 
-    test('opens the tooltip on the word it was measured at', () => {
+    test('opens the tooltip on the word it was measured at', async () => {
       const onWordPress = jest.fn();
-      const screen = render(
+      const screen = await render(
         <SkiaSentenceWords
           words={WORDS}
           onWordPress={onWordPress}
           selectedRootIds={NO_SELECTION}
         />,
-        measuring((cb: MeasureCallback) => cb(12, 34, 56, 20)),
       );
-      layOut(screen);
+      await layOut(screen);
+      measuring(screen, /^sentence-word-/, (cb: MeasureCallback) => cb(12, 34, 56, 20));
 
-      fireEvent.press(screen.getByTestId('sentence-word-1'));
+      await fireEvent.press(screen.getByTestId('sentence-word-1'));
 
       expect(onWordPress).toHaveBeenCalledWith(WORDS[1], { x: 12, y: 34, width: 56, height: 20 });
     });
 
-    test('ignores a measurement that came back with no frame', () => {
+    test('ignores a measurement that came back with no frame', async () => {
       const onWordPress = jest.fn();
-      const screen = render(
+      const screen = await render(
         <SkiaSentenceWords
           words={WORDS}
           onWordPress={onWordPress}
           selectedRootIds={NO_SELECTION}
         />,
-        // A word scrolled out of the window measures as a zero box.
-        measuring((cb: MeasureCallback) => cb(undefined, undefined, 0, 0)),
       );
-      layOut(screen);
+      await layOut(screen);
+      // A word scrolled out of the window measures as a zero box.
+      measuring(screen, /^sentence-word-/, (cb: MeasureCallback) => cb(undefined, undefined, 0, 0));
 
-      fireEvent.press(screen.getByTestId('sentence-word-0'));
+      await fireEvent.press(screen.getByTestId('sentence-word-0'));
 
       expect(onWordPress).not.toHaveBeenCalled();
     });
 
-    test('survives a measurement that throws', () => {
+    test('survives a measurement that throws', async () => {
       const onWordPress = jest.fn();
-      const screen = render(
+      const screen = await render(
         <SkiaSentenceWords
           words={WORDS}
           onWordPress={onWordPress}
           selectedRootIds={NO_SELECTION}
         />,
-        measuring(() => {
-          throw new Error('Measurement failed');
-        }),
       );
-      layOut(screen);
+      await layOut(screen);
+      measuring(screen, /^sentence-word-/, () => {
+        throw new Error('Measurement failed');
+      });
 
-      expect(() => fireEvent.press(screen.getByTestId('sentence-word-0'))).not.toThrow();
+      await expect(fireEvent.press(screen.getByTestId('sentence-word-0'))).resolves.not.toThrow();
       expect(onWordPress).not.toHaveBeenCalled();
     });
 
-    test('saves on a long-press even when the measurement fails', () => {
+    test('saves on a long-press even when the measurement fails', async () => {
       const onWordLongPress = jest.fn();
-      const screen = render(
+      const screen = await render(
         <SkiaSentenceWords
           words={WORDS}
           onWordLongPress={onWordLongPress}
           selectedRootIds={NO_SELECTION}
         />,
-        measuring(() => {
-          throw new Error('Measurement failed');
-        }),
       );
-      layOut(screen);
+      await layOut(screen);
+      measuring(screen, /^sentence-word-/, () => {
+        throw new Error('Measurement failed');
+      });
 
-      fireEvent(screen.getByTestId('sentence-word-0'), 'longPress');
+      await fireEvent(screen.getByTestId('sentence-word-0'), 'longPress');
 
       expect(onWordLongPress).toHaveBeenCalledWith(WORDS[0], undefined);
     });
   });
 
   describe('screen readers', () => {
-    test('announces an interactive word as an Arabic button with a save action', () => {
+    test('announces an interactive word as an Arabic button with a save action', async () => {
       const onWordLongPress = jest.fn();
-      const screen = render(
+      const screen = await render(
         <SkiaSentenceWords
           words={WORDS}
           onWordPress={jest.fn()}
           onWordLongPress={onWordLongPress}
           selectedRootIds={NO_SELECTION}
         />,
-        measuring((cb: MeasureCallback) => cb(12, 34, 56, 20)),
       );
-      layOut(screen);
+      await layOut(screen);
+      measuring(screen, /^sentence-word-/, (cb: MeasureCallback) => cb(12, 34, 56, 20));
 
       const element = screen.getByLabelText('كتاب');
       expect(element.props.accessibilityRole).toBe('button');
@@ -312,7 +425,7 @@ describe('SkiaSentenceWords', () => {
       ]);
 
       // The save that press-and-hold does, reachable without press-and-hold.
-      fireEvent(element, 'accessibilityAction', { nativeEvent: { actionName: 'longpress' } });
+      await fireEvent(element, 'accessibilityAction', { nativeEvent: { actionName: 'longpress' } });
       expect(onWordLongPress).toHaveBeenCalledWith(WORDS[0], {
         x: 12,
         y: 34,
@@ -322,30 +435,83 @@ describe('SkiaSentenceWords', () => {
     });
   });
 
+  test('one failed paragraph leaves the whole sentence readable and interactive', async () => {
+    const build = paragraphs.buildWordParagraph;
+    jest
+      .spyOn(paragraphs, 'buildWordParagraph')
+      .mockImplementation(options =>
+        options.word.word_form === WORDS[1]!.word_form ? null : build(options),
+      );
+    const onWordLongPress = jest.fn();
+    const screen = await render(
+      <SkiaSentenceWords
+        words={WORDS}
+        onWordLongPress={onWordLongPress}
+        selectedRootIds={NO_SELECTION}
+      />,
+    );
+
+    await layOut(screen);
+    for (const word of WORDS) {
+      expect(screen.getByText(word.word_form)).toBeOnTheScreen();
+    }
+    measuring(screen, /^sentence-word-/, (cb: MeasureCallback) => cb(1, 2, 3, 4));
+    await fireEvent(screen.getByTestId('sentence-word-1'), 'longPress');
+    expect(onWordLongPress).toHaveBeenCalledWith(WORDS[1], { x: 1, y: 2, width: 3, height: 4 });
+  });
+
   describe('without a GPU', () => {
     beforeEach(() => {
       jest.mocked(useSkiaGpuAvailable).mockReturnValue(false);
     });
 
-    test('renders the Arabic as plain Text, which needs no layout pass', () => {
-      const screen = render(<SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />);
+    test('renders the Arabic as plain Text, which needs no layout pass', async () => {
+      const screen = await render(
+        <SkiaSentenceWords words={WORDS} selectedRootIds={NO_SELECTION} />,
+      );
 
       expect(screen.getByText('كتاب')).toBeTruthy();
       expect(screen.getByText('جدا')).toBeTruthy();
     });
 
-    test('keeps the words pressable', () => {
+    test('keeps the punctuation of the sentence', async () => {
+      const view = await render(
+        <SkiaSentenceWords
+          words={WORDS}
+          arabic="﴿كتاب جميل﴾ جدا."
+          selectedRootIds={NO_SELECTION}
+        />,
+      );
+
+      for (const text of ['﴿كتاب', 'جميل﴾', 'جدا.']) expect(view.getByText(text)).toBeTruthy();
+    });
+
+    test('keeps the whole inflected form on one line at its intrinsic width', async () => {
+      const word = createWord(0, { word_form: 'وَقَعْتُ' });
+      const screen = await render(
+        <SkiaSentenceWords words={[word]} selectedRootIds={NO_SELECTION} />,
+      );
+      const label = screen.getByText(word.word_form);
+      expect(label.props.children).toBe(word.word_form);
+      expect(label.props.numberOfLines).toBe(1);
+      expect(label.props.adjustsFontSizeToFit).toBe(true);
+      expect(StyleSheet.flatten(screen.getByTestId('sentence-word-0').props.style).flexShrink).toBe(
+        0,
+      );
+    });
+
+    test('keeps the words pressable', async () => {
       const onWordPress = jest.fn();
-      const screen = render(
+      const screen = await render(
         <SkiaSentenceWords
           words={WORDS}
           onWordPress={onWordPress}
           selectedRootIds={NO_SELECTION}
         />,
-        measuring((cb: MeasureCallback) => cb(1, 2, 3, 4)),
       );
+      measuring(screen, /^sentence-word-/, (cb: MeasureCallback) => cb(1, 2, 3, 4));
 
-      fireEvent.press(screen.getByTestId('sentence-word-2'));
+      await fireEvent.press(screen.getByTestId('sentence-word-2'));
 
       expect(onWordPress).toHaveBeenCalledWith(WORDS[2], { x: 1, y: 2, width: 3, height: 4 });
     });

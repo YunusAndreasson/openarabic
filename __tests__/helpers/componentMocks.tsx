@@ -30,6 +30,8 @@ import type {
 } from 'react-native';
 import { View, Text, ScrollView, Image } from 'react-native';
 
+import { MOCK_GRAMMAR_COLORS } from '@/__tests__/setup/mockGrammarColors';
+
 // ============================================================================
 // THEME / COLORS MOCKS
 // ============================================================================
@@ -57,7 +59,6 @@ const mockColors = {
 
   // State colors
   disabled: '#cccccc',
-  disabledButtonBg: '#e5e7eb',
   error: '#F44336',
   onError: '#ffffff',
   warning: '#FF9800',
@@ -68,10 +69,8 @@ const mockColors = {
   // Grammar/category colors
   primary: '#2563eb',
   secondary: '#7c3aed',
-  accent: '#dc2626',
   tertiary: '#ea580c',
   quaternary: '#059669',
-  violet: '#8B5CF6',
 
   // Elevation colors
   elevation1: '#F5F5F5',
@@ -98,33 +97,17 @@ const mockColors = {
   textShadowDark: '#000000',
 
   // Special colors
-  cardGradient: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)'],
   completionSuccess: '#10b981',
   progressIndicator: '#3b82f6',
   wordDueUnderline: '#FF5722',
 
-  // Grammar colors (nested object for ColorCodedText)
-  grammar: {
-    preposition: '#AF8E2A',
-    possessive: '#6B9B77',
-    particle: '#A4A537',
-    interrogative: '#3BACDA',
-    verbConjugation: '#4AB088',
-    negation: '#8D9544',
-    subjectPrefix: '#6D9DCE',
-    plural: '#94A642',
-    demonstrative: '#2B9BBF',
-    conjunction: '#8996D1',
-    futureTense: '#9B8DD6',
-    definiteArticle: '#C7894A',
-  },
+  grammar: MOCK_GRAMMAR_COLORS,
 };
 
 /**
  * Creates a useColors mock with optional overrides.
  * Returns the mock factory object for jest.mock().
  */
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
 export const useColorsMockFactory = (overrides: Partial<typeof mockColors> = {}) => ({
   useColors: () => ({ ...mockColors, ...overrides }),
 });
@@ -133,7 +116,6 @@ export const useColorsMockFactory = (overrides: Partial<typeof mockColors> = {})
  * Creates a useThemeDetection mock.
  * Returns the mock factory object for jest.mock().
  */
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
 export const useThemeDetectionMockFactory = (isDarkMode = false) => ({
   useIsDarkMode: () => isDarkMode,
   useNativeColorScheme: () => (isDarkMode ? 'dark' : 'light'),
@@ -147,7 +129,6 @@ export const useThemeDetectionMockFactory = (isDarkMode = false) => ({
  * Creates a comprehensive react-native-reanimated mock.
  * Covers all commonly used exports across component tests.
  */
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
 export const createReanimatedMock = () => {
   const mockAnimation = {
     duration: () => mockAnimation,
@@ -270,7 +251,6 @@ export const createReanimatedMock = () => {
 /**
  * Creates a react-native-safe-area-context mock.
  */
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
 export const createSafeAreaContextMock = (insets = { top: 44, bottom: 34, left: 0, right: 0 }) => ({
   useSafeAreaInsets: () => insets,
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -285,7 +265,6 @@ export const createSafeAreaContextMock = (insets = { top: 44, bottom: 34, left: 
  * Creates mocks for @/hooks/animations.
  * Covers all hooks exported from hooks/animations/index.ts.
  */
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
 export const createAnimationHooksMock = () => ({
   usePressAnimation: () => ({
     animatedStyle: {},

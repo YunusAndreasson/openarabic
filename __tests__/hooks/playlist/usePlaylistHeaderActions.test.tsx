@@ -25,6 +25,8 @@ import { AudioLanguage } from '@/types/enums';
 
 let mockReduxState = setupTestStore().getState();
 jest.mock('@/store/hooks', () => ({
+  useAppSelectorShallow: (selector: (state: typeof mockReduxState) => unknown) =>
+    selector(mockReduxState),
   useAppSelector: (selector: (state: typeof mockReduxState) => unknown) => selector(mockReduxState),
 }));
 
@@ -63,10 +65,6 @@ import {
   prefetchArticleWithImage as mockPrefetchArticleWithImage,
 } from '@/utils/audioUtils';
 
-jest.mock('@/utils/haptics', () => ({
-  selectionFeedback: jest.fn(),
-}));
-
 jest.mock('@/utils/onboardingStorage', () => ({
   markOnboardingStep: jest.fn(),
 }));
@@ -94,6 +92,7 @@ jest.mock('@/constants/queries', () => ({
     }),
   },
   audioQueries: {
+    playlist: () => ({ queryKey: ['guest-playlist'], enabled: false }),
     tracks: (userId: string, preference: AudioLanguage) => ({
       queryKey: ['enhancedAudioTracks', userId, preference],
       queryFn: async () => [],
@@ -130,7 +129,6 @@ describe('usePlaylistHeaderActions', () => {
       playlist: { customOrder },
       settings: {
         audioLanguagePreference: AudioLanguage.ARABIC_ONLY,
-        audioShuffleEnabled: false,
         reminderTime: { enabled: false, hour: 9, minute: 0 },
         arabicFontSize: 28,
         arabicFont: 'NotoSansArabic-Regular',
@@ -164,7 +162,7 @@ describe('usePlaylistHeaderActions', () => {
   test('plays the order the screen shows, not the order the articles were saved', async () => {
     // Saved newest first: 3, 2, 1. Dragged into 2, 3, 1.
     seed([3, 2, 1], [2, 3, 1]);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -173,9 +171,38 @@ describe('usePlaylistHeaderActions', () => {
     expect(playedQueue().map(t => t.articleId)).toEqual([2, 3, 1]);
   });
 
+  test('Shuffle plays the same tracks in another order, and says so', async () => {
+    const saved = Array.from({ length: 12 }, (_, index) => index + 1);
+    seed(saved);
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const { result } = await renderHeader();
+
+    await act(async () => {
+      await result.current.handleShuffle();
+    });
+    jest.mocked(Math.random).mockRestore();
+
+    const played = playedQueue().map(t => Number(t.articleId));
+    expect(played).not.toEqual(saved);
+    expect(played.toSorted((a, b) => a - b)).toEqual(saved);
+    expect(mockAnalytics.track).toHaveBeenCalledWith(
+      'Audio Play All Started',
+      expect.objectContaining({ shuffle_enabled: true }),
+    );
+  });
+
+  test.each([
+    [[1], false],
+    [[1, 2], true],
+  ])('Shuffle is offered for %j: %s', async (saved, offered) => {
+    seed(saved);
+    const { result } = await renderHeader();
+    expect(result.current.canShuffle).toBe(offered);
+  });
+
   test('plays an article saved twice once, as the list shows it', async () => {
     seed([2, 1, 2]);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -186,7 +213,7 @@ describe('usePlaylistHeaderActions', () => {
 
   test('starts through the shared path: advance warming, then the first track, onboarding and analytics', async () => {
     seed([1, 2]);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -217,7 +244,7 @@ describe('usePlaylistHeaderActions', () => {
 
   test('says there is nothing to play when the list is empty', async () => {
     seed([]);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -234,7 +261,7 @@ describe('usePlaylistHeaderActions', () => {
   test('does nothing while audio is still loading', async () => {
     seed([1, 2]);
     jest.mocked(mockIsAudioBusy).mockReturnValue(true);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();
@@ -246,7 +273,7 @@ describe('usePlaylistHeaderActions', () => {
   test('a start that fails comes back down without marking anything', async () => {
     seed([1, 2]);
     jest.mocked(mockSimpleAudioService.playPlaylist).mockResolvedValueOnce(false);
-    const { result } = renderHeader();
+    const { result } = await renderHeader();
 
     await act(async () => {
       await result.current.handlePlayAll();

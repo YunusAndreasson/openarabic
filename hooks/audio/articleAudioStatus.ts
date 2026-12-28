@@ -33,15 +33,15 @@ export const wholeSecondsPosition = (status: AudioStatus): number => Math.floor(
 export const wholeSecondsDuration = (status: AudioStatus): number => Math.floor(status.duration);
 
 /**
- * A track is loaded into the player but cannot sound yet: still opening its
- * source, or buffering.
+ * A track is on its way but cannot sound yet: still opening its source, or
+ * buffering. Not once the listener has paused it, which it can be at any point.
  *
  * Gated on the track: with no current track the service is idle, not busy. The
  * default `isLoaded: false` of a freshly-mounted service must not be read as
  * "still loading" — that would block the very first play attempt.
  */
 export function isAudioLoading(status: AudioStatus): boolean {
-  return status.currentTrack !== null && (!status.isLoaded || status.isBuffering);
+  return status.currentTrack !== null && !status.held && (!status.isLoaded || status.isBuffering);
 }
 
 /**
@@ -63,7 +63,7 @@ export function isArticleAudioActive(status: AudioStatus): boolean {
  * buffering, which is a play that has not started sounding yet.
  */
 export function isArticleAudioPaused(status: AudioStatus): boolean {
-  return isArticleAudioActive(status) && !status.playing && status.isLoaded && !status.isBuffering;
+  return isArticleAudioActive(status) && !status.playing && !isAudioLoading(status);
 }
 
 /** The article the player is on — playing, buffering or paused — or null. */

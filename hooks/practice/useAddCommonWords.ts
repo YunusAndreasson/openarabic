@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useToast } from '@/components/providers';
@@ -88,14 +88,20 @@ export function useAddCommonWords(options?: UseAddCommonWordsOptions): UseAddCom
     onSuccess: async ({ addedCount }) => {
       if (!user?.id) return;
 
-      // Show toast with haptic immediately (don't wait for cache invalidation)
       successFeedback();
-      showToast(STRINGS.WORDS_ADDED_SUCCESS, undefined, ToastType.SUCCESS);
 
-      // Track analytics
+      // Track analytics. The starter deck is also a way to save words, and
+      // counts as one in the save funnel; Common Words Added keeps its history.
       void analytics.track(ANALYTICS_EVENTS.COMMON_WORDS_ADDED, {
         count: addedCount,
       });
+      if (addedCount > 0) {
+        void analytics.track(ANALYTICS_EVENTS.WORD_ADDED_TO_STUDY, {
+          method: 'common_words',
+          source: 'practice',
+          count: addedCount,
+        });
+      }
 
       // Seeded words count for the first-run checklist — the goal is a working
       // practice loop, however the words got there
@@ -108,24 +114,25 @@ export function useAddCommonWords(options?: UseAddCommonWordsOptions): UseAddCom
       // but must still reserve today's quota for what it actually added —
       // otherwise the per-word add path (article/dictionary) lets the user add
       // a full second daily allowance right on top of this quick-start.
-      // incrementDailyWordCount stops (returns false, no-ops) once the
-      // configured ceiling is reached, so this can only cap the count, never
-      // over-reserve past it.
-      for (let i = 0; i < addedCount; i += 1) {
-        await incrementDailyWordCount();
-      }
+      if (addedCount > 0) await incrementDailyWordCount({ addedCount });
 
       // Call onSuccess callback
       options?.onSuccess?.();
     },
     onError: (error: Error) => {
-      void handleError(error);
-      showToast(STRINGS.FAILED_TO_ADD_COMMON_WORDS, undefined, ToastType.ERROR);
+      void handleError(error, { toastMessage: STRINGS.FAILED_TO_ADD_COMMON_WORDS });
     },
   });
 
   return {
-    addWords: () => mutation.mutate(),
+    addWords: () => {
+      // Offline the write would wait, unseen, behind a button that only spins.
+      if (!onlineManager.isOnline()) {
+        showToast(STRINGS.NO_INTERNET_CONNECTION, undefined, ToastType.ERROR);
+        return;
+      }
+      mutation.mutate();
+    },
     isLoading: mutation.isPending,
     isSuccess: mutation.isSuccess,
     isError: mutation.isError,

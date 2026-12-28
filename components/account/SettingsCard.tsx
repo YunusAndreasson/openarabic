@@ -3,11 +3,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { BaseCard } from '@/components/common';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { Icon, type IconName, Toggle } from '@/components/ui';
+import { DisclosureChevron, Icon, type IconName, Toggle } from '@/components/ui';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
-import { selectionFeedback } from '@/utils/haptics';
+import { toggleFeedback } from '@/utils/haptics';
 
 interface BaseSettingsCardProps {
   icon: IconName;
@@ -32,6 +32,18 @@ interface TextChevronCardProps extends BaseSettingsCardProps {
   rightText: string;
 }
 
+/** The face of a `SettingsMenuCard`: the value, and the glyph of a list that opens in place. */
+interface MenuCardProps extends BaseSettingsCardProps {
+  rightType: 'menu';
+  rightText: string;
+}
+
+/** A row that does something at once: the verb at its end says what. */
+interface ActionCardProps extends BaseSettingsCardProps {
+  rightType: 'action';
+  actionLabel: string;
+}
+
 interface ToggleCardProps extends BaseSettingsCardProps {
   rightType: 'toggle';
   toggleValue: boolean;
@@ -45,8 +57,8 @@ interface CustomCardProps extends BaseSettingsCardProps {
 
 /**
  * No affordance. Also what an omitted `rightType` means: such a row is static
- * ("Signed in as") or opens an alert ("Remove voice model"), and the chevron it
- * used to get by default promised a destination neither has.
+ * ("Signed in as") or opens an alert ("Sign out"), and the chevron it used to
+ * get by default promised a destination neither has.
  */
 interface NoneCardProps extends BaseSettingsCardProps {
   rightType?: 'none';
@@ -56,6 +68,8 @@ type SettingsCardProps =
   | ChevronCardProps
   | ExternalLinkCardProps
   | TextChevronCardProps
+  | MenuCardProps
+  | ActionCardProps
   | ToggleCardProps
   | CustomCardProps
   | NoneCardProps;
@@ -67,28 +81,43 @@ type SettingsCardProps =
 export const SettingsCard = memo((props: SettingsCardProps) => {
   const colors = useColors();
   const { crowded } = useTextLayout();
-  const stackValue =
-    (props.rightType === 'text-chevron' || props.rightType === 'custom') && crowded;
+  const valueText =
+    props.rightType === 'text-chevron' || props.rightType === 'menu' ? props.rightText : undefined;
+  const stackValue = (valueText !== undefined || props.rightType === 'custom') && crowded;
   const {
     icon,
     label,
     subtitle,
-    iconColor = colors.tint,
+    // Neutral: a settings glyph names its row. The accent is left to the values
+    // and switches that can be changed.
+    iconColor = colors.secondaryText,
     textColor = 'default',
     backgroundColor,
     onPress,
   } = props;
 
   const cardStyle = backgroundColor ? [styles.card, { backgroundColor }] : styles.card;
-  // A fixed-width slot centres the glyph, so a chevron and the wider
-  // open-in-new symbol line up down the list.
+  // A fixed-width slot, so a chevron and the open-in-new symbol end on the same
+  // edge down the list.
   const navigationIndicator = (
     <View style={styles.chevron}>
-      <Icon
-        color={colors.secondaryMetadataText}
-        name={props.rightType === 'external' ? 'open-outline' : 'chevron-forward'}
-        size={LAYOUT.BUTTON.ICON_SIZE.SMALL}
-      />
+      {props.rightType === 'external' ? (
+        <Icon
+          color={colors.textTertiary}
+          name="open-outline"
+          size={LAYOUT.BUTTON.ICON_SIZE.SMALL}
+        />
+      ) : props.rightType === 'menu' ? (
+        <Icon
+          accessible={false}
+          importantForAccessibility="no"
+          color={colors.textTertiary}
+          name="chevron-expand"
+          size={LAYOUT.BUTTON.ICON_SIZE.SMALL}
+        />
+      ) : (
+        <DisclosureChevron />
+      )}
     </View>
   );
 
@@ -99,10 +128,11 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
         return <Toggle value={props.toggleValue} />;
 
       case 'text-chevron':
+      case 'menu':
         if (stackValue) return navigationIndicator;
         return (
           <View style={styles.rightValue}>
-            <ThemedText type="body" colorName="secondaryMetadataText">
+            <ThemedText type="body" colorName="textTertiary">
               {props.rightText}
             </ThemedText>
             {navigationIndicator}
@@ -111,6 +141,13 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
 
       case 'custom':
         return stackValue ? null : props.rightComponent;
+
+      case 'action':
+        return (
+          <ThemedText type="body" weight="medium" colorName="tint">
+            {props.actionLabel}
+          </ThemedText>
+        );
 
       case 'chevron':
       case 'external':
@@ -126,20 +163,30 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
   // is announced as a switch with its state. The switch at its end only draws
   // that state (see Toggle), so nothing handles the tap twice.
   const isToggleRow = props.rightType === 'toggle';
+  // On iOS a menu row's press belongs to the menu around it, so it is a plain view
+  // here and has to say what it is.
+  const isMenuRow = props.rightType === 'menu';
   const handleToggleRowPress = () => {
     if (props.rightType !== 'toggle') return;
-    selectionFeedback();
-    props.onToggleChange(!props.toggleValue);
+    const on = !props.toggleValue;
+    props.onToggleChange(on);
+    toggleFeedback(on);
   };
 
   return (
     <BaseCard
       elevation="none"
+      pressFeedback="highlight"
       style={cardStyle}
+      contentStyle={styles.cardContent}
       onPress={isToggleRow ? handleToggleRowPress : onPress}
-      accessibilityRole={isToggleRow ? 'switch' : undefined}
+      accessibilityRole={isToggleRow ? 'switch' : isMenuRow ? 'button' : undefined}
       accessibilityState={props.rightType === 'toggle' ? { checked: props.toggleValue } : undefined}
-      accessibilityLabel={isToggleRow ? label : undefined}
+      accessibilityLabel={
+        isToggleRow || isMenuRow
+          ? [label, valueText, subtitle].filter(Boolean).join('. ')
+          : undefined
+      }
     >
       <View style={styles.content}>
         <View style={styles.left}>
@@ -151,13 +198,13 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
               {label}
             </ThemedText>
             {subtitle && (
-              <ThemedText colorName="textTertiary" style={styles.subtitle} type="caption">
+              <ThemedText style={styles.subtitle} type="caption">
                 {subtitle}
               </ThemedText>
             )}
-            {stackValue && props.rightType === 'text-chevron' && (
-              <ThemedText colorName="secondaryMetadataText" style={styles.subtitle} type="body">
-                {props.rightText}
+            {stackValue && valueText !== undefined && (
+              <ThemedText colorName="textTertiary" style={styles.subtitle} type="body">
+                {valueText}
               </ThemedText>
             )}
             {stackValue && props.rightType === 'custom' && (
@@ -177,8 +224,11 @@ const styles = StyleSheet.create({
   card: {
     // SettingsSection owns the group's rounded surface and elevation.
     borderRadius: LAYOUT.BORDER_RADIUS.NONE,
-    minHeight: MIN_TOUCH_TARGET.MEDIUM,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+  },
+  cardContent: {
+    minHeight: MIN_TOUCH_TARGET.LARGE + LAYOUT.SPACING.TINY,
+    justifyContent: 'center',
+    paddingHorizontal: LAYOUT.SPACING.LARGE,
     paddingVertical: LAYOUT.SPACING.MEDIUM,
   },
   content: {
@@ -195,7 +245,7 @@ const styles = StyleSheet.create({
   iconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: LAYOUT.SPACING.SMALL,
+    width: LAYOUT.BUTTON.ICON_SIZE.MEDIUM,
   },
   textContainer: {
     marginLeft: LAYOUT.SPACING.MEDIUM,
@@ -211,7 +261,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   chevron: {
-    alignItems: 'center',
-    minWidth: LAYOUT.SPACING.XLARGE,
+    alignItems: 'flex-end',
+    minWidth: LAYOUT.BUTTON.ICON_SIZE.MEDIUM,
   },
 });

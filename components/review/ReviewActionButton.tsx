@@ -4,6 +4,7 @@ import { ThemedText } from '@/components/primitives/ThemedText';
 import { getElevation } from '@/constants/elevation';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
+import { disabledFill, pressedFill, pressedSurface } from '@/utils/colorUtils';
 
 const STATIC_STYLES = StyleSheet.create({
   button: {
@@ -60,7 +61,7 @@ interface ReviewActionButtonProps {
    */
   standalone?: boolean;
   disabled?: boolean;
-  /** Defaults to `label`; pass the long form when the label is abbreviated. */
+  /** Full spoken label, including any sublabel. Defaults to the visible text. */
   accessibilityLabel?: string;
   testID?: string;
   onPress: () => void;
@@ -137,8 +138,10 @@ export const ReviewActionButton = ({
   // the review screen's CTA is the same button the rest of the app uses.
   const cardElevation = getElevation(colors, 'CARD');
 
-  const restBg = isPrimary ? (disabled ? colors.disabledButtonBg : colors.tint) : colors.card;
-  const pressedBg = isPrimary ? colors.tint : colors.elevation2;
+  const restBg = isPrimary ? (disabled ? disabledFill(colors.text) : colors.tint) : colors.card;
+  const pressedBg = isPrimary
+    ? pressedFill(colors.tint, colors.text)
+    : pressedSurface(colors.card, colors.text);
   const labelColor = isPrimary ? (disabled ? colors.disabled : colors.onTint) : color;
 
   return (
@@ -146,7 +149,7 @@ export const ReviewActionButton = ({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityValue={sublabel ? { text: sublabel } : undefined}
+      accessibilityValue={!accessibilityLabel && sublabel ? { text: sublabel } : undefined}
       accessibilityState={{ disabled }}
       hitSlop={LAYOUT.HIT_SLOP.SMALL}
       disabled={disabled}
@@ -170,13 +173,8 @@ export const ReviewActionButton = ({
             // quiet button and a `primary` peer in the same row keep identical
             // box metrics — the band's height must not move between states, or
             // the card above it shifts.
-            borderColor: isPrimary ? (disabled ? colors.cardBorder : colors.tint) : background,
+            borderColor: isPrimary && disabled ? colors.transparent : background,
           },
-          // A filled surface has no headroom for a deeper fill on press, so the
-          // capsule dims instead — the same press idiom as the card's own
-          // controls. A quiet button keeps the fill swap, which reads better on
-          // a surface that is mostly its own background.
-          isPrimary && pressed && { opacity: LAYOUT.OPACITY.PRESSED },
         ];
       }}
     >
@@ -195,15 +193,12 @@ export const ReviewActionButton = ({
       </ThemedText>
       {sublabel ? (
         <ThemedText
-          skipDefaultColor
           type="caption"
+          colorName="secondaryText"
           numberOfLines={1}
-          // The outcome hue at full strength. It used to be the same hue at 70%
-          // opacity, which on the old near-black fill left the interval as a
-          // smudge. On the card fill the hue reads cleanly at full strength, and
-          // size and weight are tier enough on their own — 13pt regular under
-          // 16pt semibold — so it stays lit rather than dimmed.
-          style={[STATIC_STYLES.sublabel, { color }]}
+          // Neutral: the label alone carries the outcome's colour, and the
+          // interval is what that outcome buys.
+          style={STATIC_STYLES.sublabel}
         >
           {sublabel}
         </ThemedText>

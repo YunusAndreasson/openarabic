@@ -5,10 +5,14 @@ import { PRESS_ANIMATION_DEFAULT, usePressAnimation } from '@/hooks/animations';
 import type { PressAnimationOptions } from '@/hooks/animations/usePressAnimation';
 import { useColors } from '@/hooks/theme/useColors';
 import { usePressLock } from '@/hooks/ui/usePressLock';
-import { lightFeedback, selectionFeedback } from '@/utils/haptics';
+import { selectionFeedback } from '@/utils/haptics';
 import { createAndroidRipple } from '@/utils/layoutUtils';
 
-export type HapticType = 'light' | 'selection' | 'none';
+/**
+ * A press is always tier 0 of the ladder in utils/haptics, or silent. A button
+ * whose action reports its own outcome passes 'none' and lets the action speak.
+ */
+export type HapticType = 'selection' | 'none';
 
 export interface UseButtonPressOptions {
   /**
@@ -23,12 +27,7 @@ export interface UseButtonPressOptions {
    */
   disabled?: boolean;
 
-  /**
-   * Type of haptic feedback
-   * - 'light': Light haptic feedback (play buttons)
-   * - 'selection': Selection haptic feedback (delete/action buttons)
-   * - 'none': No haptic feedback
-   */
+  /** Haptic on press: 'selection' for one that does something here, 'none' otherwise. */
   hapticType?: HapticType;
 
   /**
@@ -39,7 +38,7 @@ export interface UseButtonPressOptions {
   /**
    * Android ripple size variant
    */
-  rippleSize?: 'small' | 'medium';
+  rippleSize?: 'small' | 'medium' | 'bounded';
 
   /**
    * Draw the Android ripple above the content instead of behind it. Needed by
@@ -80,7 +79,7 @@ export interface UseButtonPressResult {
  *
  * Consolidates common button patterns:
  * - Press animations with scale/opacity effects
- * - Haptic feedback (light, selection, or none)
+ * - Haptic feedback (selection or none)
  * - A repeat-press lock, always on — see `usePressLock`
  * - Android ripple configuration
  *
@@ -93,7 +92,7 @@ export interface UseButtonPressResult {
  * ```tsx
  * const { handlePress, animatedStyle, handlePressIn, handlePressOut, rippleConfig } =
  *   useButtonPress({
- *     onPress: handleDelete,
+ *     onPress: handlePlay,
  *     hapticType: 'selection',
  *   });
  *
@@ -126,12 +125,7 @@ export function useButtonPress({
 
   // Haptic then callback, behind the repeat-press lock.
   const lockedPress = usePressLock((event?: GestureResponderEvent) => {
-    if (hapticType === 'light') {
-      lightFeedback();
-    } else if (hapticType === 'selection') {
-      selectionFeedback();
-    }
-    // 'none' - no haptic feedback
+    if (hapticType === 'selection') selectionFeedback();
 
     onPress?.(event);
   });

@@ -5,7 +5,8 @@
     "components/**/*.{android,ios,native}.{ts,tsx}",
     "*.config.{js,ts,mjs}",
     "plugins/**/*.js",
-    "scripts/**/*.{ts,mjs}"
+    "scripts/**/*.{ts,mjs}",
+    "!scripts/output/**"
   ],
   "project": [
     "**/*.{js,jsx,ts,tsx}",
@@ -14,14 +15,14 @@
     "!**/docs/**",
     "!**/translate/**",
     "!**/supabase/migrations/**",
-    "!**/admin-dashboard/**"
+    "!**/admin-dashboard/**",
+    "!scripts/output/**"
   ],
   "ignore": ["types/database.types.ts"],
   "ignoreDependencies": [
     "@expo/agent-cli",
     "@expo-google-fonts/material-symbols",
     "@eslint/js",
-    "@swmansion/argent",
     "eslint-plugin-react"
   ],
   "ignoreExportsUsedInFile": {
@@ -29,7 +30,7 @@
     "type": true
   },
   "includeEntryExports": false,
-  "ignoreBinaries": ["supabase", "eas"],
+  "ignoreBinaries": ["adb", "espeak-ng", "ffmpeg", "supabase"],
   "exclude": ["duplicates"],
   "tags": ["-internal"]
 }

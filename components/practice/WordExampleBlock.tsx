@@ -3,12 +3,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ArticleSentence } from '@/components/article/ArticleSentence';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import { DisclosureChevron } from '@/components/ui';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import type { SentenceArticle, SentenceWithWords } from '@/services/sentences';
 import type { RootId } from '@/types/branded.types';
+import { pressedWash } from '@/utils/colorUtils';
 
 interface WordExampleBlockProps {
   sentence: SentenceWithWords;
@@ -49,6 +51,12 @@ const WordExampleBlockComponent = ({
   const colors = useColors();
   const { article } = sentence;
   const canOpen = !!article && !!onOpenArticle;
+  const { handlePress } = useButtonPress({
+    onPress: () => {
+      if (article) onOpenArticle?.(article, sentence.id);
+    },
+    disabled: !canOpen,
+  });
 
   const body = (
     <>
@@ -79,38 +87,48 @@ const WordExampleBlockComponent = ({
       />
 
       {sentence.english ? (
-        <ThemedText type="caption" colorName="captionText" style={styles.sentenceEnglish}>
+        <ThemedText type="caption" style={styles.sentenceEnglish}>
           {sentence.english}
         </ThemedText>
       ) : null}
     </>
   );
 
-  const blockStyle = [
-    styles.block,
-    showDivider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  ];
-
-  if (!canOpen) {
-    return <View style={blockStyle}>{body}</View>;
-  }
-
   return (
-    <Pressable
-      accessibilityLabel={STRINGS.WORD_EXAMPLE_OPEN_A11Y.replace('{title}', article.title)}
-      accessibilityRole="link"
-      android_ripple={{ color: colors.navigationRipple, borderless: false }}
-      style={blockStyle}
-      onPress={() => onOpenArticle(article, sentence.id)}
-    >
-      {body}
-    </Pressable>
+    <>
+      {showDivider ? <View style={[styles.divider, { backgroundColor: colors.border }]} /> : null}
+      {canOpen ? (
+        <Pressable
+          accessibilityLabel={STRINGS.WORD_EXAMPLE_OPEN_A11Y.replace('{title}', article.title)}
+          accessibilityValue={{
+            text: [sentence.arabic, sentence.english].filter(Boolean).join('. '),
+          }}
+          accessibilityRole="link"
+          style={({ pressed }) => [
+            styles.block,
+            pressed && { backgroundColor: pressedWash(colors.text) },
+          ]}
+          onPress={handlePress}
+        >
+          {body}
+        </Pressable>
+      ) : (
+        <View style={styles.block}>{body}</View>
+      )}
+    </>
   );
 };
 
 const styles = StyleSheet.create({
+  // Outset by the inset its own lines carry, so they start on the same column as
+  // the section title above and the pressed wash still has room around them.
   block: {
+    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    marginHorizontal: -LAYOUT.SPACING.MEDIUM,
     paddingVertical: LAYOUT.SPACING.MEDIUM,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
   },
   source: {
     flexDirection: 'row',

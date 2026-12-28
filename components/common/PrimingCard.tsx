@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { LAYOUT } from '@/constants/layout';
+import type { CardElevation } from '@/types/ui/card.types';
 
 interface PrimingCardProps {
   title: string;
@@ -17,6 +18,8 @@ interface PrimingCardProps {
    * title weight distinguishes the two cards that use this.
    */
   emphasis?: 'flagship' | 'quiet';
+  /** `floating` where the card sits over content instead of in a slot */
+  elevation?: CardElevation;
 }
 
 /**
@@ -26,7 +29,7 @@ interface PrimingCardProps {
  * The voice and notification cards were separate files with 4-key-identical
  * StyleSheets differing only in `body.marginTop`, rendered into the same slot.
  *
- * The accept action is OUTLINED, never filled, and that restraint has to
+ * The accept action is TONAL, never filled, and that restraint has to
  * survive: the completion screen anchors its own filled button ("Review N
  * more" / done) directly below this slot. Two stacked filled buttons of the
  * same colour and neither reads as the primary thing to do. The notification
@@ -40,13 +43,14 @@ export const PrimingCard = ({
   declineLabel,
   onDecline,
   emphasis = 'quiet',
+  elevation,
 }: PrimingCardProps) => (
-  <BaseCard contentStyle={styles.content}>
+  <BaseCard contentStyle={styles.content} elevation={elevation}>
     <ThemedText type={emphasis === 'flagship' ? 'heading3' : 'bodyBold'}>{title}</ThemedText>
     <ThemedText colorName="secondaryText" style={styles.body} type="body">
       {body}
     </ThemedText>
-    <ThemedButton fullWidth title={acceptLabel} variant="outlined" onPress={onAccept} />
+    <ThemedButton fullWidth title={acceptLabel} variant="tonal" onPress={onAccept} />
     <ThemedButton
       fullWidth
       hapticType="none"

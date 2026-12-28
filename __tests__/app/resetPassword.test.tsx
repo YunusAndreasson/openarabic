@@ -28,6 +28,7 @@ jest.mock('@/services/supabase', () => ({
   supabase: {
     auth: {
       verifyOtp: jest.fn(),
+      setSession: jest.fn(),
       getSession: jest.fn(),
       updateUser: jest.fn(),
     },
@@ -79,13 +80,17 @@ jest.mock('@/components/primitives/ThemedButton', () => {
 
 import { useLocalSearchParams } from 'expo-router';
 
+import { createAuthErrorMock } from '@/__tests__/helpers/serviceMocks';
 import ResetPasswordScreen from '@/app/reset-password';
 import { ROUTE_PATHS } from '@/constants/routes';
+import { STRINGS } from '@/constants/strings';
 import { supabase } from '@/services/supabase';
+import { handleError } from '@/utils/errorHandling';
 
 describe('ResetPasswordScreen', () => {
   beforeEach(() => {
     mockReplace.mockReset();
+    jest.mocked(handleError).mockReset();
     jest.mocked(supabase.auth.getSession).mockResolvedValue({
       data: { session: null },
       error: null,
@@ -95,11 +100,11 @@ describe('ResetPasswordScreen', () => {
   test('verifies a recovery link that arrives while the app is already running', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ token: 'hash-123', type: 'recovery' });
     jest.mocked(supabase.auth.verifyOtp).mockResolvedValue({
-      data: { user: null, session: null },
+      data: { user: { email: 'a@example.com' }, session: null },
       error: null,
-    });
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.verifyOtp>>);
 
-    const { findByTestId } = render(<ResetPasswordScreen />);
+    const { findByTestId } = await render(<ResetPasswordScreen />);
 
     expect(await findByTestId('new-password-input')).toBeTruthy();
     expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
@@ -112,30 +117,91 @@ describe('ResetPasswordScreen', () => {
   test('without a link or a session, sends the user back to sign in', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({});
 
-    render(<ResetPasswordScreen />);
+    await render(<ResetPasswordScreen />);
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.AUTH);
     });
     expect(supabase.auth.verifyOtp).not.toHaveBeenCalled();
+    // A link with neither a token nor a reason lost them on the way in: a
+    // fault of ours once (OPENARABIC-TS), so Sentry hears of it.
+    expect(handleError).toHaveBeenCalledWith(expect.any(Error), {
+      toastMessage: STRINGS.RESET_PASSWORD_LINK_INVALID,
+      captureSentry: true,
+    });
+  });
+
+  test.each([
+    ['in the address of the link', { error: 'access_denied', error_code: 'otp_expired' }],
+    ['when the token is checked', { token: 'hash-123', type: 'recovery' }],
+  ])('a used or old link asks for a new one and is no Sentry issue: %s', async (_label, params) => {
+    jest.mocked(useLocalSearchParams).mockReturnValue(params);
+    jest.mocked(supabase.auth.verifyOtp).mockResolvedValue({
+      data: { user: null, session: null },
+      error: Object.assign(createAuthErrorMock('Email link is invalid or has expired', 403), {
+        code: 'otp_expired',
+      }),
+    });
+
+    await render(<ResetPasswordScreen />);
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.AUTH));
+    expect(handleError).toHaveBeenCalledWith(expect.any(Error), {
+      toastMessage: STRINGS.RESET_PASSWORD_LINK_INVALID,
+      captureSentry: false,
+    });
+  });
+
+  test('accepts the session carried by the default email link', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      access_token: 'aaa',
+      refresh_token: 'rrr',
+      type: 'recovery',
+    });
+    jest.mocked(supabase.auth.setSession).mockResolvedValue({
+      data: { user: { email: 'a@example.com' }, session: null },
+      error: null,
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.setSession>>);
+
+    const { findByTestId, getByText } = await render(<ResetPasswordScreen />);
+
+    expect(await findByTestId('new-password-input')).toBeTruthy();
+    expect(getByText('a@example.com')).toBeTruthy();
+    expect(supabase.auth.setSession).toHaveBeenCalledWith({
+      access_token: 'aaa',
+      refresh_token: 'rrr',
+    });
+  });
+
+  test('a link without a token cannot change the signed-in account', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ error_code: 'otp_expired' });
+    jest.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { user: { id: 'u1' } } },
+      error: null,
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.getSession>>);
+
+    const { queryByTestId } = await render(<ResetPasswordScreen />);
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.AUTH));
+    expect(queryByTestId('new-password-input')).toBeNull();
   });
 
   test('"Done" on the confirm field submits the new password', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ token: 'hash-123', type: 'recovery' });
     jest.mocked(supabase.auth.verifyOtp).mockResolvedValue({
-      data: { user: null, session: null },
+      data: { user: { email: 'a@example.com' }, session: null },
       error: null,
-    });
+    } as unknown as Awaited<ReturnType<typeof supabase.auth.verifyOtp>>);
     jest.mocked(supabase.auth.updateUser).mockResolvedValue({
       data: { user: null },
       error: null,
     } as unknown as Awaited<ReturnType<typeof supabase.auth.updateUser>>);
 
-    const { findByTestId, getByTestId } = render(<ResetPasswordScreen />);
+    const { findByTestId, getByTestId } = await render(<ResetPasswordScreen />);
 
-    fireEvent.changeText(await findByTestId('new-password-input'), 'correct-horse-9');
-    fireEvent.changeText(getByTestId('confirm-password-input'), 'correct-horse-9');
-    fireEvent(getByTestId('confirm-password-input'), 'submitEditing');
+    await fireEvent.changeText(await findByTestId('new-password-input'), 'correct-horse-9');
+    await fireEvent.changeText(getByTestId('confirm-password-input'), 'correct-horse-9');
+    await fireEvent(getByTestId('confirm-password-input'), 'submitEditing');
 
     await waitFor(() => {
       expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'correct-horse-9' });

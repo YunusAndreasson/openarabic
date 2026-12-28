@@ -92,7 +92,6 @@ export function PracticeDepthBreakdown({ studyWords }: { studyWords: StudyWord[]
   const rows: BreakdownBand[] = bands.map(band => ({
     key: band.key,
     label: band.label,
-    hint: DEPTH_BAND_HINTS[band.key],
     count: band.count,
     // "Not yet" is kept off the axis for the same reason the memory sheet keeps
     // "Not started" off its own: those words have no practice behind them, so a
@@ -112,10 +111,7 @@ export function PracticeDepthBreakdown({ studyWords }: { studyWords: StudyWord[]
           the signifier has to distinguish them. */}
       <MetricCardGrid metrics={metrics} style={styles.metricsRow} />
 
-      <BandBreakdown
-        bands={rows}
-        explainer={totalReviews > 0 ? STRINGS.DEPTH_EXPLAINER : STRINGS.DEPTH_EMPTY}
-      />
+      <BandBreakdown bands={rows} emptyText={totalReviews > 0 ? undefined : STRINGS.DEPTH_EMPTY} />
     </>
   );
 }

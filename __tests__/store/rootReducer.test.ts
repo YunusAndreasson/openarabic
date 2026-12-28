@@ -3,9 +3,19 @@ import { describe, expect, test } from '@jest/globals';
 import { accountSwitched } from '@/store/accountActions';
 import { rootReducer } from '@/store/rootReducer';
 import { setTheme } from '@/store/themeSlice';
-import { setDailyWordLimit } from '@/store/settingsSlice';
+import { setDailyWordLimit, setVoiceEnabled, setVoiceHandsFree } from '@/store/settingsSlice';
 
 describe('rootReducer accountSwitched', () => {
+  test('signing out keeps voice downloads off and goes back to hands-free', () => {
+    const tap = rootReducer(undefined, setVoiceHandsFree(false));
+    const off = rootReducer(tap, setVoiceEnabled(false));
+    expect(rootReducer(off, accountSwitched()).settings).toMatchObject({
+      voiceEnabled: false,
+      voiceOfferDismissed: true,
+      voiceHandsFree: true,
+    });
+  });
+
   test('resets account-owned slices and keeps the device theme', () => {
     const initial = rootReducer(undefined, { type: '@@init' });
     let state = rootReducer(initial, setDailyWordLimit(3));

@@ -7,6 +7,6 @@ steps:
   - await: { visible: { text: Continue reading }, timeout: 20000 }
   - await: { idle: true }
   - run: review-practice-selector-probe.yaml
-  - tap: { text: Review }
+  - tap: { text: Start }
   - await: { visible: { text: Show answer }, timeout: 20000 }
   - await: { idle: true }

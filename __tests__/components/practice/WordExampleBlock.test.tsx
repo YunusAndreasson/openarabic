@@ -48,17 +48,17 @@ const sentence = (
   }) as unknown as SentenceWithWords;
 
 describe('WordExampleBlock', () => {
-  test('names the article the sentence came from', () => {
-    const { getByText } = render(
+  test('names the article the sentence came from', async () => {
+    const { getByText } = await render(
       <WordExampleBlock sentence={sentence()} highlightRootId={TARGET} showDivider={false} />,
     );
 
     expect(getByText('Bedouin Manners')).toBeTruthy();
   });
 
-  test('the whole block opens the article, not a link beneath it', () => {
+  test('the whole block opens the article, not a link beneath it', async () => {
     const onOpenArticle = jest.fn();
-    const { getByLabelText } = render(
+    const { getByLabelText } = await render(
       <WordExampleBlock
         sentence={sentence()}
         highlightRootId={TARGET}
@@ -68,14 +68,14 @@ describe('WordExampleBlock', () => {
     );
 
     const label = STRINGS.WORD_EXAMPLE_OPEN_A11Y.replace('{title}', 'Bedouin Manners');
-    fireEvent.press(getByLabelText(label));
+    await fireEvent.press(getByLabelText(label));
 
     expect(onOpenArticle).toHaveBeenCalledWith({ id: 3, title: 'Bedouin Manners' }, 10);
   });
 
-  test('still renders the example when there is no article to attribute it to', () => {
+  test('still renders the example when there is no article to attribute it to', async () => {
     const onOpenArticle = jest.fn();
-    const { getByText, queryByLabelText } = render(
+    const { getByText, queryByLabelText } = await render(
       <WordExampleBlock
         sentence={sentence(null)}
         highlightRootId={TARGET}
@@ -90,8 +90,8 @@ describe('WordExampleBlock', () => {
     expect(queryByLabelText(/^Read this sentence in/)).toBeNull();
   });
 
-  test('claims no destination when the screen supplies no handler', () => {
-    const { queryByLabelText, queryByTestId } = render(
+  test('claims no destination when the screen supplies no handler', async () => {
+    const { queryByLabelText, queryByTestId } = await render(
       <WordExampleBlock sentence={sentence()} highlightRootId={TARGET} showDivider={false} />,
     );
 

@@ -1,6 +1,13 @@
-import { Children, memo, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Children, memo, useState, type ReactNode } from 'react';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
+import { PictureGate } from '@/components/ui/PictureGate';
 import { LAYOUT } from '@/constants/layout';
 
 /**
@@ -9,7 +16,20 @@ import { LAYOUT } from '@/constants/layout';
  * Not exported: it used to be three constants named `CARD_SPACING`, one per
  * rail, and the point of moving it here is that no caller needs to know it.
  */
-const RAIL_ITEM_SPACING = LAYOUT.SPACING.SMALL;
+const RAIL_ITEM_SPACING = LAYOUT.SPACING.MEDIUM;
+
+/**
+ * A slot as wide as a rail of this width allows with the next one still in sight:
+ * as much of it as the page has for a margin.
+ */
+export const largestItemWidth = (railWidth: number) =>
+  railWidth - 2 * LAYOUT.SCREEN_HORIZONTAL_PADDING - RAIL_ITEM_SPACING;
+
+/** How many slots a rail has been moved, live. */
+export const slotsMoved = (scrollX: number, itemWidth: number) => {
+  'worklet';
+  return scrollX / (itemWidth + RAIL_ITEM_SPACING);
+};
 
 interface SnapRailProps {
   /**
@@ -19,16 +39,21 @@ interface SnapRailProps {
    * apart.
    */
   itemWidth: number;
-  /** Fixed slot height, for rails whose cards are not intrinsically sized. */
-  itemHeight?: number;
+  /** Told how far the rail has been moved, live. */
+  scrollX?: SharedValue<number>;
+  /** The rail is nowhere near the screen: its pictures wait. */
+  picturesHeld?: boolean;
+  /** The whole rail is on the screen: the pictures past its edge follow the first. */
+  isInSight?: boolean;
+  onLayout?: (event: LayoutChangeEvent) => void;
   children: ReactNode;
 }
 
 /**
  * The app's one horizontal snap rail.
  *
- * Explore carries three of these — featured articles, the discovery rails, and
- * the hardest words — and until this existed they were three copies of the same
+ * Explore carries four of these — the half-read texts, the large photographs, the
+ * shelves, and the hardest words — and until this existed they were three copies of the same
  * eight lines. Two of them said so in a comment: "matches how `ArticleRail`
  * snaps, so the two rails on Explore behave identically". A comment asking two
  * copies to stay in step is the argument for one component, so here it is.
@@ -38,7 +63,7 @@ interface SnapRailProps {
  * the standard screen padding — flush with the `SectionLabel` above it — while
  * the rest scroll under both screen edges. Explore's own scroll view is
  * deliberately unpadded to allow exactly this; padding the container instead
- * clips every rail 12px early.
+ * clips the sides of each rail.
  *
  * **`flexGrow: 0, flexShrink: 0` is load-bearing.** A ScrollView carries RN's
  * `baseHorizontal` (`flexGrow: 1, flexShrink: 1`), and a rail that is a direct
@@ -52,15 +77,36 @@ interface SnapRailProps {
  * rail gives each one an equal-width slot; a horizontal content container
  * stretches its children to the tallest, so cards that fill their slot come out
  * the same height without anyone measuring anything.
+ *
+ * **Pictures load when they are about to be seen.** The cards on screen and the
+ * next one load at once, the rest once the rail is in sight or moves. Waiting for
+ * it to move meant that the first flick ran into empty frames. Explore used to
+ * fetch every cover on it at launch, some fifty, to show five.
  */
-const SnapRailComponent = ({ itemWidth, itemHeight, children }: SnapRailProps) => {
-  const slotStyle = {
-    width: itemWidth,
-    ...(itemHeight === undefined ? null : { height: itemHeight }),
-  };
+const SnapRailComponent = ({
+  itemWidth,
+  scrollX,
+  picturesHeld = false,
+  isInSight = false,
+  onLayout,
+  children,
+}: SnapRailProps) => {
+  const { width } = useWindowDimensions();
+  const [hasMoved, setHasMoved] = useState(false);
+  const movedOnUI = useSharedValue(false);
+  const slotStyle = { width: itemWidth };
+  const interval = itemWidth + RAIL_ITEM_SPACING;
+  const firstPictures = Math.ceil(width / interval) + 1;
+  const handleScroll = useAnimatedScrollHandler(event => {
+    scrollX?.set(event.contentOffset.x);
+    if (!movedOnUI.get() && event.contentOffset.x !== 0) {
+      movedOnUI.set(true);
+      scheduleOnRN(setHasMoved, true);
+    }
+  });
 
   return (
-    <ScrollView
+    <Animated.ScrollView
       horizontal
       contentContainerStyle={styles.content}
       decelerationRate="fast"
@@ -68,15 +114,23 @@ const SnapRailComponent = ({ itemWidth, itemHeight, children }: SnapRailProps) =
       // Cards are uniform width, so one interval says what a per-render offsets
       // array said.
       snapToAlignment="start"
-      snapToInterval={itemWidth + RAIL_ITEM_SPACING}
+      snapToInterval={interval}
+      onLayout={onLayout}
+      onScroll={handleScroll}
       style={styles.rail}
     >
       {/* `Children.map` keeps each child's key, so callers key their cards as
           they always did and recycling stays anchored. */}
-      {Children.map(children, child =>
-        child === null || child === undefined ? null : <View style={slotStyle}>{child}</View>,
+      {Children.map(children, (child, index) =>
+        child === null || child === undefined ? null : (
+          <View style={slotStyle}>
+            <PictureGate value={!picturesHeld && (isInSight || hasMoved || index < firstPictures)}>
+              {child}
+            </PictureGate>
+          </View>
+        ),
       )}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 };
 
@@ -84,8 +138,11 @@ const styles = StyleSheet.create({
   content: {
     gap: RAIL_ITEM_SPACING,
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
+    // Leave room inside the scroll viewport for card shadows.
+    paddingVertical: LAYOUT.SPACING.SMALL,
   },
   rail: {
+    marginVertical: -LAYOUT.SPACING.SMALL,
     flexGrow: 0,
     flexShrink: 0,
   },

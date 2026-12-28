@@ -58,26 +58,26 @@ export const WordHeroText = ({
         {partOfSpeech !== undefined ? (
           <View style={styles.heroMeta}>
             {partOfSpeech ? (
-              <ThemedText colorName="tint" type="overline">
+              <ThemedText colorName="secondaryText" type="overline">
                 {partOfSpeech}
               </ThemedText>
             ) : null}
           </View>
         ) : null}
 
-        <ThemedText align="left" numberOfLines={1} style={arabicStyle} type="arabic">
+        <ThemedText selectable align="left" style={arabicStyle} type="arabic">
           {arabicText}
         </ThemedText>
 
         <View style={styles.heroReading}>
           {transliteration ? (
-            <ThemedText colorName="textTertiary" type="body">
+            <ThemedText selectable colorName="textTertiary" type="body">
               {transliteration}
             </ThemedText>
           ) : null}
         </View>
 
-        <ThemedText colorName="secondaryText" type="body">
+        <ThemedText selectable colorName="secondaryText" type="body">
           {englishText}
         </ThemedText>
       </View>
@@ -86,7 +86,6 @@ export const WordHeroText = ({
         <IconButton
           accessibilityLabel={STRINGS.PLAY_AUDIO}
           backgroundColor={colors.elevation2}
-          hapticType="light"
           icon="volume-high"
           iconColor={colors.text}
           onPress={onPlayAudio}

@@ -18,10 +18,12 @@ import { createReviewChunkMerger, getReviewChunkQueryInputs } from './useReviewC
  */
 export function useReviewGlossAlternates(
   enrichmentBatches: readonly (readonly StudyWord[])[],
+  /** Nothing but voice grading reads these, so without voice they stay unfetched. */
+  voiceEnabled: boolean,
 ): Map<number, string[]> {
   const batchInputs = useMemo(
-    () => enrichmentBatches.map(getReviewChunkQueryInputs),
-    [enrichmentBatches],
+    () => (voiceEnabled ? enrichmentBatches.map(getReviewChunkQueryInputs) : []),
+    [enrichmentBatches, voiceEnabled],
   );
   return useQueries({
     queries: batchInputs.map(reviewChunkQueries.glossAlternates),

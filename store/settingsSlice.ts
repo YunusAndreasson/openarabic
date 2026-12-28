@@ -1,6 +1,11 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
 
+import {
+  NORMAL_PLAYBACK_RATE,
+  resolveArticlePlaybackRate,
+  type ArticlePlaybackRate,
+} from '@/constants/audio';
 import { resolveArabicFont, type ArabicFontName } from '@/constants/fonts';
 import { ARABIC_FONT_SIZE, clampArabicFontSize } from '@/constants/layout';
 import { AudioLanguage } from '@/types/enums';
@@ -15,33 +20,13 @@ export interface SettingsState {
   arabicFont: ArabicFontName;
   arabicFontSize: number;
   audioLanguagePreference: AudioLanguage;
-  audioShuffleEnabled: boolean;
+  articlePlaybackRate: ArticlePlaybackRate;
   dailyWordLimit: number; // Number of words that can be added per day (0 = unlimited)
-  adaptiveNewWordPacingEnabled: boolean; // Throttle new-word adds when recent recall dips
-  // When true, tapping a word in an article shows the lightweight inline tooltip
-  // first (full word card on a second tap). Default false: tap opens the word
-  // card directly, so the feature is discoverable without the extra tap. Opt-in
-  // once the user knows the card is there.
-  wordTapShowsTooltip: boolean;
   hapticsEnabled: boolean; // Vibration for button presses and interactions
-  voiceEnabled: boolean; // Speak the English answer in Practice. Default ON — see initialState.
-  /**
-   * The learner explicitly refused the speak-the-answer offer on the practice
-   * screen. Until then the offer is shown every visit — it's a flagship
-   * feature, so it keeps asking rather than snoozing itself. Only an explicit
-   * "No thanks" retires it; Settings remains the way to turn the feature on
-   * later.
-   */
+  voiceEnabled: boolean; // Speak the English answer in Practice.
+  /** Declining the offer or turning voice off retires in-session suggestions. */
   voiceOfferDismissed: boolean;
-  /**
-   * The microphone opens itself once the Arabic prompt has finished, and the
-   * learner just answers. Default ON — see initialState.
-   *
-   * Off restores the explicit "Speak to answer" button, which is what a learner
-   * in a shared room or on a bus wants: an unattended microphone is the right
-   * default only where speaking aloud is already the plan. Nothing else about
-   * grading changes — the same detector, the same window, only who opens it.
-   */
+  /** Automatically listen after the Arabic prompt once permission is granted. */
   voiceHandsFree: boolean;
   // Advanced voice-grading knobs (Account → Advanced). Defaults mirror
   // DEFAULT_RECORDING_CONFIG; surfaced so quiet-capture issues can be tuned /
@@ -61,35 +46,45 @@ const initialState: SettingsState = {
   arabicFont: 'NotoSansArabic-Regular', // Default font
   arabicFontSize: ARABIC_FONT_SIZE.DEFAULT,
   audioLanguagePreference: AudioLanguage.ENGLISH_ARABIC, // Default to English + Arabic
-  audioShuffleEnabled: false, // Default to sequential playback
+  articlePlaybackRate: NORMAL_PLAYBACK_RATE,
   dailyWordLimit: 10, // Default to 10 words per day for getting started
-  adaptiveNewWordPacingEnabled: true, // Default on; eases new words when recall dips
-  wordTapShowsTooltip: false, // Default: tap a word to open its card directly (discoverable)
   hapticsEnabled: true, // Default to enabled for haptic feedback
-  /**
-   * ON by default for new installs — speaking the answer is the point of the
-   * product, not a power-user extra, and opt-in had produced four users in the
-   * feature's entire history.
-   *
-   * Only a genuinely new install reads this `true`. An existing install's
-   * persisted `false` wins over it on rehydrate, so that learner keeps the
-   * offer card. An install whose settings predate the field is pinned to
-   * `false` by persist migration 2 (store/persistConfig.ts): the slice now
-   * merges onto this initial state, and without the pin those learners would
-   * have had voice, and the model prefetch, switched on with no say in it.
-   *
-   * Flipping this does NOT start a download by itself: the bytes are fetched by
-   * `useVoiceModelPrefetch` on Wi-Fi only, and the recognizer is only built once
-   * something retains it (see `acquireEngine`).
-   */
-  voiceEnabled: true,
+  // Off until the learner says yes: turning it on downloads several hundred MB.
+  voiceEnabled: false,
   voiceOfferDismissed: false,
+  // How voice works once it is on. The first answer still takes a tap, which is
+  // what asks for the microphone.
   voiceHandsFree: true,
   voiceEnergyGateEnabled: true,
   voiceGainNormalizeEnabled: true,
   voiceIosRawMode: false,
   voiceDebugEnabled: false,
 };
+
+/** Reading, listening and interface choices belong to this installation. */
+export function deviceSettings(state: SettingsState = initialState): SettingsState {
+  const {
+    arabicFont,
+    arabicFontSize,
+    audioLanguagePreference,
+    articlePlaybackRate,
+    hapticsEnabled,
+    voiceEnabled,
+    voiceOfferDismissed,
+  } = state;
+  return {
+    ...initialState,
+    arabicFont,
+    arabicFontSize,
+    audioLanguagePreference,
+    articlePlaybackRate,
+    hapticsEnabled,
+    // Keep the device download choice across sign-out. How to answer goes back to
+    // hands-free, the default for every learner.
+    voiceEnabled,
+    voiceOfferDismissed,
+  };
+}
 
 const settingsSlice = createSlice({
   name: 'settings',
@@ -118,23 +113,18 @@ const settingsSlice = createSlice({
     setAudioLanguagePreference: (state, action: PayloadAction<AudioLanguage>) => {
       state.audioLanguagePreference = action.payload;
     },
-    setAudioShuffleEnabled: (state, action: PayloadAction<boolean>) => {
-      state.audioShuffleEnabled = action.payload;
+    setArticlePlaybackRate: (state, action: PayloadAction<ArticlePlaybackRate>) => {
+      state.articlePlaybackRate = action.payload;
     },
     setDailyWordLimit: (state, action: PayloadAction<number>) => {
       state.dailyWordLimit = action.payload;
-    },
-    setAdaptiveNewWordPacingEnabled: (state, action: PayloadAction<boolean>) => {
-      state.adaptiveNewWordPacingEnabled = action.payload;
-    },
-    setWordTapShowsTooltip: (state, action: PayloadAction<boolean>) => {
-      state.wordTapShowsTooltip = action.payload;
     },
     setHapticsEnabled: (state, action: PayloadAction<boolean>) => {
       state.hapticsEnabled = action.payload;
     },
     setVoiceEnabled: (state, action: PayloadAction<boolean>) => {
       state.voiceEnabled = action.payload;
+      if (!action.payload) state.voiceOfferDismissed = true;
     },
     setVoiceOfferDismissed: (state, action: PayloadAction<boolean>) => {
       state.voiceOfferDismissed = action.payload;
@@ -179,11 +169,7 @@ const settingsSlice = createSlice({
  * the store's import graph; RootState satisfies it structurally.
  */
 type DefaultTrueSetting =
-  | 'hapticsEnabled'
-  | 'adaptiveNewWordPacingEnabled'
-  | 'voiceEnergyGateEnabled'
-  | 'voiceGainNormalizeEnabled'
-  | 'voiceHandsFree';
+  'hapticsEnabled' | 'voiceEnergyGateEnabled' | 'voiceGainNormalizeEnabled' | 'voiceHandsFree';
 
 interface RehydratedSettingsState {
   settings: Partial<Pick<SettingsState, DefaultTrueSetting>>;
@@ -206,21 +192,7 @@ export const selectDailyWordLimit = (state: { settings: { dailyWordLimit?: unkno
 };
 
 /**
- * Same rehydration hazard as {@link selectHapticsEnabled}: `adaptiveNewWordPacingEnabled`
- * was added in `12f21454` (FSRS learning port), well after `settings` joined the
- * redux-persist whitelist. Until the reconciler change, every install that
- * predated that commit rehydrated this key as `undefined`, and
- * `useDailyWordLimit`'s `if (!adaptivePacingEnabled)` read that as "off", silently
- * disabling retention-gated pacing (and showing the toggle off) for every existing
- * user despite the field's documented default of `true`. Read through this selector
- * instead of the raw slice field so undefined maps back to the intended default.
- */
-export const selectAdaptiveNewWordPacingEnabled = selectDefaultTrueSetting(
-  'adaptiveNewWordPacingEnabled',
-);
-
-/**
- * Same hazard again, and this pair was still reading raw. `VoiceGradingProvider`
+ * Same hazard as {@link selectHapticsEnabled}, and this pair was still reading raw. `VoiceGradingProvider`
  * spreads these over `DEFAULT_RECORDING_CONFIG`, so on any install whose
  * persisted `settings` predated the fields, `undefined` overwrote the shipped
  * `true`: the energy gate and gain normalization ran off, and the Advanced
@@ -253,13 +225,6 @@ export const selectVoiceIosRawMode = (state: DeveloperVoiceSettingsState): boole
 export const selectVoiceDebugEnabled = (state: DeveloperVoiceSettingsState): boolean =>
   __DEV__ ? state.settings.voiceDebugEnabled === true : initialState.voiceDebugEnabled;
 
-/**
- * And once more for hands-free, which ships on. Before the reconciler change,
- * every install that predated it rehydrated the key as `undefined`; read raw,
- * that would have landed the existing user base — the people who have already
- * learned to speak their answers — on the tap-to-answer path the feature exists
- * to remove, with the toggle showing off to match.
- */
 export const selectVoiceHandsFree = selectDefaultTrueSetting('voiceHandsFree');
 
 /**
@@ -278,6 +243,9 @@ export const selectArabicFontSize = (state: {
   settings: { arabicFontSize?: number | null };
 }): number => clampArabicFontSize(state.settings.arabicFontSize);
 
+export const selectArticlePlaybackRate = (state: { settings: { articlePlaybackRate?: unknown } }) =>
+  resolveArticlePlaybackRate(state.settings.articlePlaybackRate);
+
 /** Arabic-only, or bilingual for anything else — the same rule the account row displays. */
 export const selectAudioLanguage = (state: {
   settings: { audioLanguagePreference?: unknown };
@@ -285,11 +253,6 @@ export const selectAudioLanguage = (state: {
   state.settings.audioLanguagePreference === AudioLanguage.ARABIC_ONLY
     ? AudioLanguage.ARABIC_ONLY
     : AudioLanguage.ENGLISH_ARABIC;
-
-/** Off unless the learner turned it on; a store from before the flag reads off, its default. */
-export const selectWordTapShowsTooltip = (state: {
-  settings: { wordTapShowsTooltip?: boolean };
-}): boolean => state.settings.wordTapShowsTooltip === true;
 
 /**
  * Whether voice answers are on.
@@ -307,10 +270,8 @@ export const {
   setArabicFont,
   setArabicFontSize,
   setAudioLanguagePreference,
-  setAudioShuffleEnabled,
+  setArticlePlaybackRate,
   setDailyWordLimit,
-  setAdaptiveNewWordPacingEnabled,
-  setWordTapShowsTooltip,
   setHapticsEnabled,
   setVoiceEnabled,
   setVoiceOfferDismissed,

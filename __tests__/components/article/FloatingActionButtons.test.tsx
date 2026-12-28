@@ -1,7 +1,7 @@
 /**
  * FloatingActionButtons Component Tests
  *
- * Tests article floating action buttons (close and add-to-playlist).
+ * Tests article floating action buttons (close and Read later).
  *
  * Modern Jest 29 Patterns:
  * - ✅ @jest/globals explicit imports
@@ -10,7 +10,9 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import React from 'react';
+import type { SharedValue } from 'react-native-reanimated';
 
+import { STRINGS } from '@/constants/strings';
 import { FloatingActionButtons } from '@/components/article/FloatingActionButtons';
 
 // Mock reanimated
@@ -43,13 +45,8 @@ jest.mock('@/components/ui/Icon', () => {
   };
 });
 
-// Mock layout utils
-jest.mock('@/utils/layoutUtils', () => ({
-  // Spread the real module: these buttons now reach ThemedButton through the
-  // components/ui barrel, and it needs createPadding at module-init time.
-  ...jest.requireActual<Record<string, unknown>>('@/utils/layoutUtils'),
-  createAndroidRipple: () => ({ color: 'rgba(0,0,0,0.1)' }),
-}));
+/** The reader covers the page it opened over. */
+const arrived = { get: () => 1 } as SharedValue<number>;
 
 describe('FloatingActionButtons', () => {
   const mockOnToggleReadingList = jest.fn(async (..._args: unknown[]) => undefined);
@@ -57,72 +54,122 @@ describe('FloatingActionButtons', () => {
   // `isListening`, `isListenLoading` and `onToggleListen` are required props that
   // this suite never passed, so the listen control rendered from `undefined`.
   const mockOnToggleListen = jest.fn();
+  const mockOnTextOptions = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
+  test('Aa opens the text options', async () => {
+    const { getByLabelText } = await render(
+      <FloatingActionButtons
+        arrival={arrived}
+        isInReadingList={false}
+        onToggleReadingList={mockOnToggleReadingList}
+        onClose={mockOnClose}
+        isListening={false}
+        isListenLoading={false}
+        onToggleListen={mockOnToggleListen}
+        onTextOptions={mockOnTextOptions}
+      />,
+    );
+
+    await fireEvent.press(getByLabelText(STRINGS.ARABIC_FONT));
+
+    expect(mockOnTextOptions).toHaveBeenCalledTimes(1);
+  });
+
   describe('Rendering', () => {
-    test('renders close button', () => {
-      const { getByTestId } = render(
+    test('renders close button', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
       expect(getByTestId('icon-close')).toBeTruthy();
     });
 
-    test('renders headset outline when not in reading list', () => {
-      const { getByTestId } = render(
+    test('renders bookmark outline when not in reading list', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
-      expect(getByTestId('icon-headset-outline')).toBeTruthy();
+      expect(getByTestId('icon-bookmark-outline')).toBeTruthy();
     });
 
-    test('renders filled headset when in reading list', () => {
-      const { getByTestId } = render(
+    test('renders filled bookmark when in reading list', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={true}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
-      expect(getByTestId('icon-headset')).toBeTruthy();
+      expect(getByTestId('icon-bookmark')).toBeTruthy();
     });
   });
 
+  test('offers the labelled share action only when the reader supplies a public link', async () => {
+    const props = {
+      arrival: arrived,
+      isInReadingList: false,
+      onToggleReadingList: mockOnToggleReadingList,
+      onClose: mockOnClose,
+      isListening: false,
+      isListenLoading: false,
+      onToggleListen: mockOnToggleListen,
+      onTextOptions: mockOnTextOptions,
+    };
+    const onShare = jest.fn();
+    const { queryByLabelText, getByLabelText, rerender } = await render(
+      <FloatingActionButtons {...props} />,
+    );
+    expect(queryByLabelText(STRINGS.SHARE_ARTICLE)).toBeNull();
+
+    await rerender(<FloatingActionButtons {...props} onShare={onShare} />);
+    await fireEvent.press(getByLabelText(STRINGS.SHARE_ARTICLE));
+    expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
   describe('Listen Button', () => {
-    test('starts playback from the play button while nothing is playing', () => {
-      const { getByTestId } = render(
+    test('starts playback from the play button while nothing is playing', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
-      fireEvent.press(getByTestId('icon-play').parent!.parent!);
+      await fireEvent.press(getByTestId('icon-play').parent!.parent!);
       expect(mockOnToggleListen).toHaveBeenCalledTimes(1);
     });
 
@@ -131,35 +178,39 @@ describe('FloatingActionButtons', () => {
     test.each([
       ['playing', { isListening: true, isListenLoading: false }],
       ['loading', { isListening: false, isListenLoading: true }],
-    ])('leaves no listen control in the header while this article is %s', (_state, flags) => {
-      const { queryByTestId, getByTestId } = render(
+    ])('leaves no listen control in the header while this article is %s', async (_state, flags) => {
+      const { queryByTestId, getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
           {...flags}
         />,
       );
 
       expect(queryByTestId('icon-play')).toBeNull();
       expect(queryByTestId('icon-stop')).toBeNull();
-      // The playlist toggle and the close button stay
-      expect(getByTestId('icon-headset-outline')).toBeTruthy();
+      // The bookmark toggle and the close button stay
+      expect(getByTestId('icon-bookmark-outline')).toBeTruthy();
       expect(getByTestId('icon-close')).toBeTruthy();
     });
   });
 
   describe('Close Button', () => {
-    test('calls onClose when close button is pressed', () => {
-      const { getByTestId } = render(
+    test('calls onClose when close button is pressed', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
@@ -167,62 +218,68 @@ describe('FloatingActionButtons', () => {
       const pressable = closeIcon.parent?.parent;
 
       expect(pressable).not.toBeNull();
-      fireEvent.press(pressable!);
+      await fireEvent.press(pressable!);
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe('Playlist Button', () => {
-    test('calls onToggleReadingList when playlist button is pressed', () => {
-      const { getByTestId } = render(
+  describe('Bookmark button', () => {
+    test('calls onToggleReadingList when bookmark button is pressed', async () => {
+      const { getByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
-      const playlistIcon = getByTestId('icon-headset-outline');
-      const pressable = playlistIcon.parent?.parent;
+      const bookmarkIcon = getByTestId('icon-bookmark-outline');
+      const pressable = bookmarkIcon.parent?.parent;
 
       expect(pressable).not.toBeNull();
-      fireEvent.press(pressable!);
+      await fireEvent.press(pressable!);
       expect(mockOnToggleReadingList).toHaveBeenCalledTimes(1);
     });
 
-    test('toggles playlist icon optimistically on press', () => {
-      const { getByTestId, rerender, queryByTestId } = render(
+    test('toggles bookmark icon optimistically on press', async () => {
+      const { getByTestId, rerender, queryByTestId } = await render(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={false}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
       // Initial state - outline
-      expect(getByTestId('icon-headset-outline')).toBeTruthy();
+      expect(getByTestId('icon-bookmark-outline')).toBeTruthy();
 
       // Rerender with updated prop
-      rerender(
+      await rerender(
         <FloatingActionButtons
+          arrival={arrived}
           isInReadingList={true}
           onToggleReadingList={mockOnToggleReadingList}
           onClose={mockOnClose}
           isListening={false}
           isListenLoading={false}
           onToggleListen={mockOnToggleListen}
+          onTextOptions={mockOnTextOptions}
         />,
       );
 
-      // Should now show filled headset
-      expect(getByTestId('icon-headset')).toBeTruthy();
-      expect(queryByTestId('icon-headset-outline')).toBeNull();
+      // Should now show filled bookmark
+      expect(getByTestId('icon-bookmark')).toBeTruthy();
+      expect(queryByTestId('icon-bookmark-outline')).toBeNull();
     });
   });
 });

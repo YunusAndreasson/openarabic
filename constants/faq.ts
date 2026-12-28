@@ -20,7 +20,7 @@ export const FAQ_DATA: FAQCategoryData[] = [
       {
         id: 'what-is-app',
         question: 'What is OpenArabic?',
-        answer: `OpenArabic is a free Arabic learning app built around classical Islamic texts. You read bilingual sentence pairs, tap words you don't know, and add them to spaced repetition to learn over time.\n\nDeveloped by Yunus Andréasson. Questions or feedback? yunus+openarabic@edenmind.com`,
+        answer: `OpenArabic is a free Arabic learning app built around classical Islamic texts. You read bilingual sentence pairs, tap words you don't know, and add them to spaced repetition to learn over time.\n\nDeveloped by Yunus Andréasson. Questions or feedback? contact@openarabic.io`,
         category: FAQCategoryEnum.GETTING_STARTED,
       },
       {
@@ -81,14 +81,14 @@ export const FAQ_DATA: FAQCategoryData[] = [
         id: 'why-review-before-adding',
         question: 'Why should I review before adding more words?',
         answer:
-          'Your brain can only consolidate so much at once. Adding too many new words without reviewing existing ones leads to forgetting and wasted effort.\n\nClear the words due today before adding new ones—this strengthens what you already know and saves relearning words you have forgotten. If too many reviews are waiting, the app asks you to clear some first, and Adaptive pacing (in Settings) pauses new words while your recall is low.',
+          'Your brain can only consolidate so much at once. Adding too many new words without reviewing existing ones leads to forgetting and wasted effort.\n\nClear the words due today before adding new ones—this strengthens what you already know and saves relearning words you have forgotten. If too many reviews are waiting, the app asks you to clear some first, and new words pause while your recall is low.',
         category: FAQCategoryEnum.FEATURES,
       },
       {
         id: 'words-you-would-recall',
-        question: 'What does "Words you\'d recall right now" mean?',
+        question: 'What does "Typical word holds" mean?',
         answer:
-          "It is an estimate, worked out from each word's review history, of how many of your practised words you would remember if asked right now. Words still waiting for their first review are not counted.\n\nEvery practised word also has a memory horizon: how long it holds before recall drops to 90%. Every review you get right pushes it further out, so the typical word's horizon grows from days to weeks to months.\n\nWords come up for review when their horizon runs out. Reviewing them on the day they are due keeps the estimate high.",
+          "Every practised word has a memory horizon: how long it holds before recall drops to 90%. The typical word is the one in the middle, with half of your words holding longer and half shorter. Every review you get right pushes a word further out, so the figure grows from days to weeks to months.\n\nTap the card to see how many words you'd recall right now. That is an estimate from each word's review history, and words still waiting for their first review are not counted.\n\nWords come up for review when their horizon runs out.",
         category: FAQCategoryEnum.FEATURES,
       },
       {
@@ -102,7 +102,7 @@ export const FAQ_DATA: FAQCategoryData[] = [
         id: 'arabic-text-coloring',
         question: 'Why is Arabic text coloured in the app?',
         answer:
-          'Arabic text is colour-coded so you can see how words are built from smaller parts at a glance.\n\nThe colour tells you what a part does, not where it sits in the word. ال (the) keeps its own colour whether it starts the word or follows a preposition; possessive endings like ي (my), ك (your) and ه (his) share a different one. The English translation is coloured to match, so each Arabic part lines up with the English word it becomes. The colour guide below names them.\n\nWhy only multi-word phrases? A single word like "house" doesn\'t benefit from colour-coding. But "and the house" shows how و (and) + ال (the) attach to the root word—helping you understand Arabic grammar naturally as you read.\n\nA word in [brackets] was added to the English. Arabic writes "the" in places where English leaves it out, so the brackets mark a word supplied to show you the match.\n\nSee the coloured examples below.',
+          'Each colour stands for one job. An Arabic part and the English it becomes share a colour, so you can see how the word is built. Tap a word in a text to see its parts one by one.\n\nA word in [brackets] is written in Arabic but left out in English.',
         category: FAQCategoryEnum.FEATURES,
       },
     ],

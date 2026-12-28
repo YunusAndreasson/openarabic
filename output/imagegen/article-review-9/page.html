@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Article covers, round 9</title>
+<meta name="claude:search" content="A review gallery of proposed cover photographs for Open Arabic articles, laid out like a photography book on a plain white or black ground. Each picture is shown large beside the present cover and as a small app card. The viewer chooses the new one, keeps the present one or asks for a reshoot, and can leave a note. A contact sheet at the top shows every picture and its decision.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0c);--ink:light-dark(#111,#eee);--soft:light-dark(#646464,#a0a0a0);--rule:light-dark(#d9d9d9,#333);--fill:light-dark(#f1f1f1,#1b1b1b);--red:light-dark(#c4221c,#ff6a5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,figure,ul{margin:0;padding:0}img{display:block;width:100%}
+.hero{height:min(68vh,62vw);object-fit:cover}
+main{max-width:1560px;margin:auto;padding:0 max(16px,3vw) 80px}
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px 48px;padding:32px 0 36px}
+h1{font-size:clamp(32px,4.2vw,52px);line-height:1.05;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+header div{display:grid;gap:12px;max-width:64ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0}
+#tally{margin-right:auto;font-variant-numeric:tabular-nums}
+button{font:500 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:3px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;list-style:none;margin:20px 0 72px}
+#wall a{display:block;position:relative}#wall i,.pair i{display:block;aspect-ratio:400/248}
+#wall [data-c] i{opacity:.35}#wall [data-c=new] i{opacity:1;outline:3px solid var(--ink);outline-offset:-3px}
+#wall span{position:absolute;left:0;bottom:0;background:var(--bg);font-size:13px;padding:2px 7px}
+article{display:grid;grid-template-columns:minmax(0,3.2fr) minmax(250px,1fr);gap:16px 36px;padding-bottom:88px}
+.big{all:unset;display:block;cursor:zoom-in;background:var(--fill)}
+.side{display:flex;flex-direction:column;gap:14px}
+h2{font-size:24px;line-height:1.15;font-weight:600;text-wrap:balance}
+.soft{color:var(--soft);font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair i{border-radius:6px}
+.pair figcaption{font-size:13px;color:var(--soft);padding-top:4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+textarea{font:16px/1.4 inherit;font-family:inherit;width:100%;min-height:64px;padding:8px 10px;border:1px solid var(--rule);border-radius:3px;background:none;color:inherit;resize:vertical}
+label{display:grid;gap:4px}.st{min-height:1.4em}
+dialog{border:0;padding:0;background:#000;max-width:100vw;max-height:100vh}dialog::backdrop{background:#000}dialog img{width:auto;max-width:100vw;max-height:100vh;cursor:zoom-out}
+@media(max-width:900px){article,header{grid-template-columns:minmax(0,1fr)}article{padding-bottom:64px}#wall{grid-template-columns:repeat(3,minmax(0,1fr))}#wall span{font-size:13px;padding:1px 4px}}
+</style></head><body>
+<img class="hero" src="__HERO__" alt="">
+<main><header><h1>__N__ covers for round 9</h1><div>__INTRO__</div></header>
+<div class="bar"><span id="tally" aria-live="polite"></span><button id="next">Next undecided</button><button id="copy">Copy decisions</button></div>
+<ul id="wall"></ul><div id="list"></div></main>
+<dialog id="box"><img alt=""></dialog>
+<script type="application/json" id="data">__DATA__</script>
+<script type="module">{
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const D=JSON.parse($('#data').textContent),P={},T={},L={new:'Use new',keep:'Keep current',redo:'Reshoot'};let db=null;
+const box=$('#box');box.onclick=()=>box.close();
+const A=i=>document.getElementById('a'+i);
+function paint(i){const p=P[i]||{},a=A(i);a.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===p.choice));
+ const t=a.querySelector('textarea');if(document.activeElement!==t)t.value=p.note||'';
+ const w=$('#w'+i);if(p.choice)w.dataset.c=p.choice;else delete w.dataset.c;w.querySelector('span').textContent=p.choice?L[p.choice]:'';w.querySelector('span').hidden=!p.choice;tally()}
+function tally(){const c=k=>D.filter(d=>P[d.id]?.choice===k).length;$('#tally').textContent=`${c('new')} new, ${c('keep')} kept, ${c('redo')} to reshoot, ${D.filter(d=>!P[d.id]?.choice).length} undecided`}
+const Q={},R=Math.ceil(D.length/10),cell=(k,d)=>{const n=D.indexOf(d),e=el('i');e.style.background=`url(${k}.jpg) ${(n%10)*100/9}% ${Math.floor(n/10)*100/(R-1)}%/1000% ${R*100}%`;return e};
+function save(i){const s=A(i).querySelector('.st');if(!db){s.textContent='Not saved yet: storage is not available here. Use Copy decisions.';return}
+ Q[i]=(Q[i]||Promise.resolve()).then(()=>db.doc('picks/'+i).set({choice:P[i].choice||null,note:P[i].note||''})).then(()=>{s.textContent='Saved'},()=>{s.textContent='Could not save. Try again.'})}
+for(const d of D){
+ const li=el('li'),w=el('a');w.id='w'+d.id;w.href='#a'+d.id;w.setAttribute('aria-label',d.title);const wi=cell('t',d);const sp=el('span');sp.hidden=true;w.append(wi,sp);li.append(w);$('#wall').append(li);
+ const a=el('article');a.id='a'+d.id;const b=el('button','big');b.setAttribute('aria-label','Enlarge '+d.title);const im=el('img');im.src=`p/${d.id}.jpg`;im.alt=d.caption;im.loading='lazy';im.width=d.w;im.height=d.h;im.style.height='auto';b.append(im);b.onclick=()=>{const x=box.querySelector('img');x.src=im.src;x.alt=d.caption;box.showModal()};
+ const s=el('div','side');s.append(el('h2',null,d.title),el('p',null,d.caption),el('p','soft',d.why));
+ if(d.flaw)s.append(el('p','soft','Weak point: '+d.flaw));
+ const pr=el('div','pair');for(const[src,t]of[['t','New, app crop'],['c','Live now']]){const f=el('figure'),g=cell(src,d);f.append(g,el('figcaption',null,t));pr.append(f)}
+ const ac=el('div','acts');for(const k in L){const z=el('button',null,L[k]);z.dataset.k=k;z.onclick=()=>{P[d.id]={...P[d.id],choice:P[d.id]?.choice===k?null:k};paint(d.id);save(d.id)};ac.append(z)}
+ const lb=el('label','soft','Note'),t=el('textarea');t.id='n'+d.id;t.oninput=()=>{P[d.id]={...P[d.id],note:t.value};clearTimeout(T[d.id]);T[d.id]=setTimeout(()=>save(d.id),700)};lb.append(t);
+ s.append(pr,ac,lb,el('p','soft st'));a.append(b,s);$('#list').append(a);paint(d.id)}
+$('#next').onclick=()=>{const o=D.filter(d=>!P[d.id]?.choice).map(d=>A(d.id));(o.find(a=>a.getBoundingClientRect().top>120)||o[0])?.scrollIntoView()};
+$('#copy').onclick=async e=>{const x=D.filter(d=>P[d.id]?.choice||P[d.id]?.note).map(d=>[d.id,d.title,L[P[d.id].choice]||'Undecided',P[d.id].note||''].join('\t')).join('\n');try{await navigator.clipboard.writeText(x);e.target.textContent='Copied'}catch{e.target.textContent='Copy was refused'}setTimeout(()=>e.target.textContent='Copy decisions',1800)};
+db=await window.claude?.use?.('db')??null;
+if(db)db.collection('picks').onSnapshot(q=>{for(const s of q.docs)if(A(s.id)){const v=s.data(),t=$('#n'+s.id);P[s.id]={choice:v.choice||null,note:document.activeElement===t?t.value:v.note||''};paint(s.id)}},()=>{});
+}</script></body></html>

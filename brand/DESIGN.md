@@ -11,7 +11,9 @@ in §4 and built into `dist/a/`, but is not the recommendation.
 
 ---
 
-## 1. What was wrong with the current mark
+## 1. Original mark before the brand refresh
+
+These measurements refer to the original assets. See §7 for current Expo wiring.
 
 Measured off the shipped `assets/images/oaLogo.png` (1024×1024), sampling the
 outer edge, inner edge and stroke along 720 rays from the ink centroid.
@@ -127,18 +129,30 @@ and 16.0 % in §1, which are real.
 
 ## 3. Colour
 
-No new colours. The icon is the app's own tint on the app's own background, per
-appearance — the same pairing `constants/colors.ts` already makes in the UI.
+The mark is black and white: a warm near-white ring on the app's own black, both
+from the Dark theme in `constants/colors.ts`. It has no brand hue. In the app
+colour belongs to a cover, a grammar role and a verdict, and a coloured mark would
+be a fourth.
 
-| appearance           | mark      | background  | token                                | contrast |
-| -------------------- | --------- | ----------- | ------------------------------------ | -------- |
-| Light                | `#568066` | `#F2F7F4`   | `tint.primary` on `sage.lighter`     | 4.15:1   |
-| Dark                 | `#80B88E` | `#040D07`   | `tint.primaryDark` on `sage.darkest` | 8.60:1   |
-| Tinted (iOS)         | `#FFFFFF` | `#000000`   | greyscale; iOS supplies the colour   | —        |
-| Monochrome (Android) | `#FFFFFF` | transparent | system supplies the colour           | —        |
+| Surface                         | Ring                       | Ground                                      |
+| ------------------------------- | -------------------------- | ------------------------------------------- |
+| Default, Android and Play       | `#F1F0ED`                  | `#21201F` to `#0A0909`                      |
+| iOS dark                        | `#F1F0ED`                  | `#0A0909`                                   |
+| iOS mono                        | White                      | Black, with the system supplying the finish |
+| Android themed and notification | White alpha mask           | System supplied                             |
+| Splash                          | None                       | `#0A0909`, the app's first frame            |
+| Social cards and store art      | `#F1F0ED`                  | `#0A0909`                                   |
+| On a light ground               | `#0A0909`                  | Any, at 3:1 or more                         |
+| The app's Light and Sepia       | `#568066`, as `oaLogo.png` | The theme's page                            |
 
-The dark pairing more than doubles the contrast of what ships today
-(4.07 → 8.60).
+- The tile is dark in both appearances, because Dark is the app's default theme.
+- The gradient is two of the app's surfaces, raised to page. It keeps the tile's top
+  edge visible on a black wallpaper, where a flat black tile leaves a ring floating.
+  Android draws no rim of its own; iOS 26 adds one.
+- The ring is not pure white. `#FFFFFF` is brighter than any text in the app and
+  looks blue beside it. At 60 px the two read alike.
+- Android's `colorAccent` is `#F1F0ED` by night and the Light theme's tint by day.
+  The disc behind a notification icon is `#0A0909` by day and `#F1F0ED` by night.
 
 ---
 
@@ -185,17 +199,13 @@ stem and leaves a lump.
 
 ## 5. Platform geometry
 
-| target                      | canvas | D          | relation                  |
-| --------------------------- | ------ | ---------- | ------------------------- |
-| iOS icon                    | 1024   | **632.87** | `C / φ`                   |
-| Android adaptive foreground | 1024   | **625.78** | 66 dp — the safe-zone cap |
-| Splash / web / favicon      | 1024   | 632.87     | `C / φ`                   |
+The iOS layer and fallback PNG use the canvas proportions in §2.
+The Google Play export uses the same proportions on a 512 px square.
 
-A ring has no corners, so unlike the `a` its furthest point from centre is just
-`D/2`. The binding constraint is Android's **66 dp safe zone** (`D ≤ 625.78 px`),
-which the golden `C/φ` exceeds by 0.75 dp — so the Android foreground is capped
-at 66 dp exactly, 1.1 % under golden. The difference is imperceptible and the
-mark stays visually identical across platforms.
+Android shows the central 72 dp of a 108 dp adaptive layer. The 48 dp ring
+occupies two thirds of the visible width, leaving 12 dp of space on each side
+and 9 dp of clearance inside the 66 dp safe circle. Its diameter on a 1024 px
+source canvas is 455.11 px. The themed mask uses the same geometry.
 
 ### Stroke weight at real sizes
 
@@ -220,117 +230,60 @@ mark stays visually identical across platforms.
   filled path with one colour.
 - **Never** place it on a background at less than 3:1 against it. On photography,
   use a solid plate.
-- On the sepia theme, use the dark-appearance mark. The sepia tint (`#A0662F`)
-  is an interface accent, not a brand colour.
+- In the app's Light and Sepia themes the ring keeps its green (`BrandRing`). The
+  sepia tint is an interface accent, not a brand colour.
 
 ---
 
 ## 7. Assets
 
-`python3 brand/build.py` regenerates everything. Requires `rsvg-convert`.
+Run `python3 brand/build.py --mobile` from the repository root with librsvg
+and ImageMagick 7 installed. Commit the generated mobile files under
+`assets/images/`. The standalone `python3 brand/build.py` command writes
+reference exports to `brand/dist/` for both mark variants.
 
-```
-brand/
-  src/mark-ring.svg           the ring, fill="currentColor"   ← the mark
-  src/mark-a.svg              the 'a' alternative
-  dist/ring/                  ← use these
-    icon.png                  1024  iOS light appearance
-    icon-dark.png             1024  iOS dark appearance
-    icon-tinted.png           1024  iOS tinted appearance (greyscale)
-    adaptive-foreground.png   1024  Android, transparent
-    adaptive-monochrome.png   1024  Android 13+ themed icons, transparent
-    mark-light.png            1024  transparent, light tint  (web / social)
-    mark-dark.png             1024  transparent, dark tint
-    splash.png                1024  splash screen
-    favicon.png               196
-    mark.svg                  vector source
-  dist/a/                     same set, 'a' silhouette
-```
+### Expo and store packaging
 
-### Wiring — applied
+- `ios.icon` points to `OpenArabic.icon`. Edit the material and appearance
+  settings in Icon Composer. The generator updates only `Assets/Ring.svg`.
+  Keep the default fill in sync with `launcher_background` in `build.py`.
+- `android.adaptiveIcon` uses separate background, foreground and monochrome
+  PNGs. The launcher supplies the mask. Expo generates the density variants.
+- The top-level `icon.png` is the opaque 1024 px fallback. Google Play takes
+  a separate 512 px RGBA export at `store-listing/dist/play/icon.png`.
+- `expo-splash-screen` uses the Dark theme's page colour without artwork.
+  Keep the transparent 1 px image on iOS. Without it, Expo 58 generates a
+  storyboard with the system background and constraints on a missing image.
+  Android generates its own transparent drawable.
+- `expo-notifications` uses a larger white silhouette at small sizes.
 
-`app.json` now points at the generated assets. What changed:
-
-| key                                    | was                      | now                       |
-| -------------------------------------- | ------------------------ | ------------------------- |
-| `icon`                                 | `oaIcon.png`             | `icon.png`                |
-| `backgroundColor`                      | `#111614`                | `#040D07`                 |
-| `ios.icon`                             | _(absent)_               | `{ light, dark, tinted }` |
-| `android.adaptiveIcon.backgroundColor` | `#111614`                | `#040D07`                 |
-| `android.adaptiveIcon.foregroundImage` | `oaIcon.png`             | `adaptive-foreground.png` |
-| `android.adaptiveIcon.monochromeImage` | _(absent)_               | `adaptive-monochrome.png` |
-| `expo-splash-screen` image / bg        | `oaIcon.png` / `#111614` | `splash.png` / `#040D07`  |
-| `expo-notifications.icon`              | `oaIcon.png`             | `notification-icon.png`   |
-
-Three of those are new capability rather than repair:
-
-- **`ios.icon` as an object** gives iOS 18+ its light / dark / tinted appearances.
-- **`monochromeImage`** gives Android 13+ a real themed icon. Previously the
-  `<monochrome>` layer was absent from `ic_launcher.xml` entirely.
-- **`notification-icon.png`** fixes a live bug. Android draws the notification
-  small icon from the **alpha channel alone** and tints it; `oaIcon.png` was
-  fully opaque (alpha 255 everywhere), so the notification icon rendered as a
-  solid filled square. The replacement is a white ring on transparent.
-
-`oaIcon.png` and the unreferenced `assets/icon.png` symlink were removed.
-`assets/images/oaLogo.png` and its copies in `admin-dashboard/public/` and
-`social/assets/` were replaced with `mark-light.png` — same colour (`#568066`)
-and same transparency as before, so those surfaces are unaffected apart from the
-corrected geometry.
-
-### Verified after `expo prebuild --platform android`
-
-| check                                                 | result            |
-| ----------------------------------------------------- | ----------------- |
-| `<monochrome>` layer present in `ic_launcher.xml`     | yes               |
-| `iconBackground` colour                               | `#040D07`         |
-| foreground has transparency                           | yes (alpha min 0) |
-| ring outer radius                                     | 32.997 dp         |
-| ink outside the 72 dp mask circle                     | **0 px**          |
-| ink outside the 66 dp safe zone                       | **0 px**          |
-| `notification_icon.png` alpha-based, white silhouette | yes               |
+Changing native icons requires a new binary. Follow the repository runtime
+check when changing the assets or the Expo configuration.
 
 ### Web and social surfaces
 
 The mark is also consumed outside the app, and those surfaces size the whole
 PNG canvas rather than the ring inside it — so the **framing matters as much as
 the geometry**. `logo-web.png` is therefore built at `D = 770 px`, matching the
-old `oaLogo.png`'s mean outer diameter (770.2 px), which makes it a true
-drop-in: every downstream consumer renders the ring at the same size it did
-before. Using the icon framing (`C/φ = 632.87`) instead would have shrunk it by
-19 % everywhere.
+old `oaLogo.png`'s mean outer diameter (770.2 px). Using the icon framing
+(`C/φ = 632.87`) instead would shrink the ring by 19 % everywhere.
 
-| file                                 | source                  | notes                                                                                                            |
-| ------------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `admin-dashboard/public/oaLogo.png`  | `logo-web.png`          | light tint, site is light-themed                                                                                 |
-| `admin-dashboard/app/icon.png`       | `favicon.png`           | `D = 0.88 C` — a favicon renders at 16 px, so the mark fills more of the canvas to keep the stroke above a pixel |
-| `admin-dashboard/app/apple-icon.png` | `apple-icon.png`        | **opaque** — iOS puts no background behind an apple-touch-icon, so transparency would render black               |
-| `social/assets/oaLogo.png`           | `logo-web-**dark**.png` | the cards are dark, so this takes `tint.primaryDark`                                                             |
-| `assets/images/oaLogo.png`           | `logo-web.png`          | the source copy the other two are cut from                                                                       |
+| export in `brand/dist/ring/` | what it is                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `mark.svg`                   | the vector source, in `currentColor`                                                             |
+| `logo-web.png`               | white ring, transparent, `D = 770`. Copied to `social/assets/oaLogo.png`                         |
+| `mark-on-dark.png`           | white ring, transparent, icon framing                                                            |
+| `mark-on-light.png`          | black ring, transparent, icon framing                                                            |
+| `favicon.png`                | white ring on black, `D = 0.77 C`: opaque, since a white ring is lost on a light browser tab     |
+| `apple-icon.png`             | white ring on black, **opaque**: iOS puts no background behind an apple-touch-icon               |
+| `logo-web-sage.png`          | the green ring. `assets/images/oaLogo.png` and `admin-dashboard/public/oaLogo.png` are this file |
+| `favicon-sage.png`           | the green favicon, for `admin-dashboard/app/icon.png`                                            |
+| `apple-icon-sage.png`        | the green touch icon, for `admin-dashboard/app/apple-icon.png`                                   |
 
-`social/lib/card.mjs` composes the footer lockup from that PNG. Two fixes there:
+`assets/images/oaLogo.png` stays green because only the app's Light and Sepia themes
+draw it in its own colour; Dark tints it with its ink. `admin-dashboard/` is still a
+light site and keeps the green set, including the hand-composed `og.png`.
 
-- It was given the **light** tint on a dark card — the same wrong pairing as the
-  old app icon. The ring read as dim next to the near-white wordmark text. It
-  now takes `#80B88E`.
-- `COLORS.bg` was `#111614`, commented "app dark background / icon bg", which
-  was true of neither. Now `#040D07` (`sage.darkest`), so a card and the app
-  icon side by side are the same surface.
-
-`card.mjs`'s other colours are hand-tuned for feed legibility (`sage: #7dae8d`
-for the Arabic word is deliberately brighter than the palette) and were left
-alone. Verified by running `npm run card:sample` and looking at the output.
-
-**Not regenerated:** `admin-dashboard/public/og.png` is a 1200×630 hand-composed
-graphic with the old ring baked into its wordmark. There is no generator for it
-in the repo. At the size the ring appears there the difference is not visible,
-but it will drift further if the mark changes again.
-
-### Still to do
-
-The icon is **native**, so it ships in a binary — an OTA (`yarn ota*`) will not
-change it. It needs `yarn release`. `runtimeVersion` does not need bumping: no
-native module surface changed, so existing OTA compatibility is unaffected.
-
-The iOS dark and tinted appearances are composited by iOS itself and have not
-been seen on a device — worth eyeballing on the first TestFlight build.
+`social/lib/card.mjs` composes the footer lockup from its PNG on `#0A0909`, so a card
+and the app icon side by side are the same surface. Preview a change to either with
+`npm run card:sample`.

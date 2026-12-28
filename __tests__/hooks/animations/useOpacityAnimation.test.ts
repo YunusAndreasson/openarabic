@@ -14,11 +14,11 @@ import * as Reanimated from 'react-native-reanimated';
 import { useOpacityAnimation } from '@/hooks/animations/useOpacityAnimation';
 
 describe('useOpacityAnimation', () => {
-  test('fades on ReduceMotion.Never', () => {
+  test('fades on ReduceMotion.Never', async () => {
     const timing = jest.spyOn(Reanimated, 'withTiming');
-    const { result } = renderHook(() => useOpacityAnimation({ duration: 180 }));
+    const { result } = await renderHook(() => useOpacityAnimation({ duration: 180 }));
 
-    act(() => result.current.fadeIn());
+    await act(() => result.current.fadeIn());
 
     expect(timing).toHaveBeenCalledWith(
       1,
@@ -27,11 +27,11 @@ describe('useOpacityAnimation', () => {
     );
   });
 
-  test('keeps its delay under Reduce Motion, so the verdict beat survives', () => {
+  test('keeps its delay under Reduce Motion, so the verdict beat survives', async () => {
     const delay = jest.spyOn(Reanimated, 'withDelay');
-    const { result } = renderHook(() => useOpacityAnimation({ duration: 180 }));
+    const { result } = await renderHook(() => useOpacityAnimation({ duration: 180 }));
 
-    act(() => result.current.fadeOut(undefined, 140));
+    await act(() => result.current.fadeOut(undefined, 140));
 
     expect(delay).toHaveBeenCalledWith(140, expect.anything(), Reanimated.ReduceMotion.Never);
   });

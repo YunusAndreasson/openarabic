@@ -14,7 +14,7 @@ import { useAuthForm } from '@/hooks/auth/useAuthForm';
 import { PASSWORD_REQUIREMENTS } from '@/utils/authUtils';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient, UserIdentity } from '@supabase/supabase-js';
 import {
   createAuthErrorMock,
   createNetInfoStateMock,
@@ -61,17 +61,34 @@ jest.mock('@/utils/haptics', () => ({
 // Mock analytics
 jest.mock('@/services/analytics', () => ({
   analytics: {
-    identify: jest.fn(async (..._args: unknown[]) => undefined),
     trackSignUp: jest.fn(async (..._args: unknown[]) => undefined),
     trackSignIn: jest.fn(async (..._args: unknown[]) => undefined),
+    trackAuthFailed: jest.fn(async (..._args: unknown[]) => undefined),
   },
 }));
 
-// Mock Sentry
-jest.mock('@sentry/react-native', () => ({
-  captureMessage: jest.fn(),
-  captureException: jest.fn(),
+jest.mock('@/services/metaEvents', () => ({
+  metaEvents: { logSignUp: jest.fn() },
 }));
+
+/**
+ * A real sign-up's user has an identity. Supabase answers an address that is
+ * already registered (with confirmation on) with a user that has none.
+ */
+const emailIdentity = (userId: string): UserIdentity => ({
+  id: userId,
+  identity_id: `identity-${userId}`,
+  user_id: userId,
+  identity_data: {},
+  provider: 'email',
+  created_at: '2024-01-15T12:00:00Z',
+  last_sign_in_at: '2024-01-15T12:00:00Z',
+  updated_at: '2024-01-15T12:00:00Z',
+});
+
+/** Supabase's answer to a second email within a minute, as OPENARABIC-TN has it. */
+const TOO_SOON = 'For security purposes, you can only request this after 41 seconds.';
+const WAIT_41_SECONDS = 'We just sent you an email. Check your inbox, or try again in 41 seconds.';
 
 describe('useAuthForm', () => {
   // Get references to mocked functions
@@ -81,9 +98,10 @@ describe('useAuthForm', () => {
   let mockShowSuccessToast: jest.Mock;
   let mockHandleError: jest.Mock;
   let mockSuccessFeedback: jest.Mock;
-  let mockAnalyticsIdentify: jest.Mock;
-  let mockAnalyticsTrackSignUp: jest.Mock;
-  let mockAnalyticsTrackSignIn: jest.Mock;
+  let mockAnalyticsTrackSignUp: jest.Mock<(...args: unknown[]) => Promise<void>>;
+  let mockAnalyticsTrackSignIn: jest.Mock<(...args: unknown[]) => Promise<void>>;
+  let mockAnalyticsTrackAuthFailed: jest.Mock<(...args: unknown[]) => Promise<void>>;
+  let mockLogSignUp: jest.Mock;
 
   beforeEach(() => {
     // Get references to the mocked functions
@@ -102,13 +120,20 @@ describe('useAuthForm', () => {
     mockSuccessFeedback = haptics.successFeedback as jest.Mock;
 
     const analytics = require('@/services/analytics');
-    mockAnalyticsIdentify = analytics.analytics.identify as jest.Mock;
-    mockAnalyticsTrackSignUp = analytics.analytics.trackSignUp as jest.Mock;
-    mockAnalyticsTrackSignIn = analytics.analytics.trackSignIn as jest.Mock;
+    mockAnalyticsTrackSignUp = analytics.analytics.trackSignUp;
+    mockAnalyticsTrackSignIn = analytics.analytics.trackSignIn;
+    mockAnalyticsTrackAuthFailed = analytics.analytics.trackAuthFailed;
+    mockLogSignUp = require('@/services/metaEvents').metaEvents.logSignUp as jest.Mock;
 
     // Clear all mock calls and timers before each test
     jest.clearAllMocks();
     jest.useFakeTimers();
+
+    // resetMocks empties the factory implementations; the hook chains on the
+    // promise trackSignUp returns, so a bare undefined would throw there.
+    mockAnalyticsTrackSignUp.mockResolvedValue(undefined);
+    mockAnalyticsTrackSignIn.mockResolvedValue(undefined);
+    mockAnalyticsTrackAuthFailed.mockResolvedValue(undefined);
 
     // Set default mock implementations
     const user = createUserMock({ id: '1', email: 'test@example.com' });
@@ -128,43 +153,43 @@ describe('useAuthForm', () => {
     jest.useRealTimers();
   });
 
-  test('validates email correctly', () => {
-    const { result } = renderHook(() => useAuthForm());
+  test('validates email correctly', async () => {
+    const { result } = await renderHook(() => useAuthForm());
 
-    act(() => {
+    await act(() => {
       result.current.validateEmail('');
     });
     expect(result.current.emailError).toBe('Enter your email address');
 
-    act(() => {
+    await act(() => {
       result.current.validateEmail('bad');
     });
     expect(result.current.emailError).toBe('Enter a valid email');
 
-    act(() => {
+    await act(() => {
       result.current.validateEmail('good@example.com');
     });
     expect(result.current.emailError).toBe('');
   });
 
-  test('validates password correctly', () => {
-    const { result } = renderHook(() => useAuthForm());
+  test('validates password correctly', async () => {
+    const { result } = await renderHook(() => useAuthForm());
 
-    act(() => {
+    await act(() => {
       result.current.validatePassword('short');
     });
     expect(result.current.passwordError).toContain(`${PASSWORD_REQUIREMENTS.minLength}`);
 
-    act(() => {
+    await act(() => {
       result.current.validatePassword('Password1');
     });
     expect(result.current.passwordError).toBe('');
   });
 
   test('calls supabase on sign in', async () => {
-    const { result } = renderHook(() => useAuthForm());
+    const { result } = await renderHook(() => useAuthForm());
 
-    act(() => {
+    await act(() => {
       result.current.setEmail('user@example.com');
       result.current.setPassword('Password1');
     });
@@ -185,7 +210,11 @@ describe('useAuthForm', () => {
         // Mock Supabase to return session immediately
         mockSignUp.mockResolvedValue({
           data: {
-            user: createUserMock({ id: 'user-123', email: 'newuser@example.com' }),
+            user: createUserMock({
+              id: 'user-123',
+              email: 'newuser@example.com',
+              identities: [emailIdentity('user-123')],
+            }),
             session: createSessionMock({
               access_token: 'token-abc',
               user: createUserMock({ id: 'user-123' }),
@@ -195,10 +224,10 @@ describe('useAuthForm', () => {
         });
       });
 
-      test('shows success toast with welcome message', async () => {
-        const { result } = renderHook(() => useAuthForm());
+      test('skips the welcome toast', async () => {
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -207,13 +236,13 @@ describe('useAuthForm', () => {
           await result.current.signUpWithEmail();
         });
 
-        expect(mockShowSuccessToast).toHaveBeenCalledWith(STRINGS.SIGN_UP_WELCOME, 5000);
+        expect(mockShowSuccessToast).not.toHaveBeenCalled();
       });
 
       test('triggers haptic feedback', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -225,10 +254,10 @@ describe('useAuthForm', () => {
         expect(mockSuccessFeedback).toHaveBeenCalledTimes(1);
       });
 
-      test('navigates to library after 1 second delay', async () => {
-        const { result } = renderHook(() => useAuthForm());
+      test('navigates directly to the library', async () => {
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -237,22 +266,13 @@ describe('useAuthForm', () => {
           await result.current.signUpWithEmail();
         });
 
-        // Navigation should not happen immediately
-        expect(mockRouterReplace).not.toHaveBeenCalled();
-
-        // Fast-forward time by 1000ms
-        act(() => {
-          jest.advanceTimersByTime(1000);
-        });
-
-        // Now navigation should have occurred
         expect(mockRouterReplace).toHaveBeenCalledWith(ROUTE_PATHS.EXPLORE_TAB);
       });
 
-      test('tracks analytics identify with user data', async () => {
-        const { result } = renderHook(() => useAuthForm());
+      test('tracks sign-up with the method only', async () => {
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -261,20 +281,13 @@ describe('useAuthForm', () => {
           await result.current.signUpWithEmail();
         });
 
-        // Verify analytics identify was called with user data
-        expect(mockAnalyticsIdentify).toHaveBeenCalledWith(
-          'user-123',
-          expect.objectContaining({
-            email: 'newuser@example.com',
-            created_at: expect.any(String),
-          }),
-        );
+        expect(mockAnalyticsTrackSignUp).toHaveBeenCalledWith('email');
       });
 
       test('calls supabase signUp with correct credentials', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('newuser@example.com');
           result.current.setPassword('Password123');
         });
@@ -295,17 +308,21 @@ describe('useAuthForm', () => {
         // Mock Supabase to return user but NO session
         mockSignUp.mockResolvedValue({
           data: {
-            user: createUserMock({ id: 'user-456', email: 'confirmemail@example.com' }),
+            user: createUserMock({
+              id: 'user-456',
+              email: 'confirmemail@example.com',
+              identities: [emailIdentity('user-456')],
+            }),
             session: null,
           },
           error: null,
         });
       });
 
-      test('shows email confirmation toast', async () => {
-        const { result } = renderHook(() => useAuthForm());
+      test('says where the confirmation went until the address is changed', async () => {
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('confirmemail@example.com');
           result.current.setPassword('Password123');
         });
@@ -314,13 +331,20 @@ describe('useAuthForm', () => {
           await result.current.signUpWithEmail();
         });
 
-        expect(mockShowSuccessToast).toHaveBeenCalledWith(STRINGS.CHECK_EMAIL_CONFIRMATION, 5000);
+        expect(result.current.confirmationSentTo).toBe('confirmemail@example.com');
+        // The screen that replaces the form says it; a toast would only repeat it.
+        expect(mockShowSuccessToast).not.toHaveBeenCalled();
+
+        await act(() => result.current.changeEmailAddress());
+
+        expect(result.current.confirmationSentTo).toBe('');
+        expect(result.current.email).toBe('confirmemail@example.com');
       });
 
       test('does NOT navigate to library', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('confirmemail@example.com');
           result.current.setPassword('Password123');
         });
@@ -330,7 +354,7 @@ describe('useAuthForm', () => {
         });
 
         // Fast-forward time to ensure navigation doesn't happen
-        act(() => {
+        await act(() => {
           jest.advanceTimersByTime(2000);
         });
 
@@ -338,9 +362,9 @@ describe('useAuthForm', () => {
       });
 
       test('still triggers haptic feedback', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('confirmemail@example.com');
           result.current.setPassword('Password123');
         });
@@ -352,10 +376,10 @@ describe('useAuthForm', () => {
         expect(mockSuccessFeedback).toHaveBeenCalledTimes(1);
       });
 
-      test('still tracks analytics identify', async () => {
-        const { result } = renderHook(() => useAuthForm());
+      test('still tracks sign-up', async () => {
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('confirmemail@example.com');
           result.current.setPassword('Password123');
         });
@@ -364,21 +388,47 @@ describe('useAuthForm', () => {
           await result.current.signUpWithEmail();
         });
 
-        expect(mockAnalyticsIdentify).toHaveBeenCalledWith(
-          'user-456',
-          expect.objectContaining({
-            email: 'confirmemail@example.com',
-            created_at: expect.any(String),
-          }),
-        );
+        expect(mockAnalyticsTrackSignUp).toHaveBeenCalledWith('email');
+        expect(mockLogSignUp).toHaveBeenCalledWith('email');
+      });
+    });
+
+    // Supabase's stand-in for an address that already has an account: no
+    // error, a user, no identities. Nothing was created, so nothing is a sign-up.
+    describe('an address that is already registered', () => {
+      beforeEach(() => {
+        mockSignUp.mockResolvedValue({
+          data: {
+            user: createUserMock({ id: 'fake-user', identities: [] }),
+            session: null,
+          },
+          error: null,
+        });
+      });
+
+      test('is not a Sign Up, for Mixpanel or for Meta, but an Auth Failed', async () => {
+        const { result } = await renderHook(() => useAuthForm());
+
+        await act(() => {
+          result.current.setEmail('existing@example.com');
+          result.current.setPassword('Password123');
+        });
+
+        await act(async () => {
+          await result.current.signUpWithEmail();
+        });
+
+        expect(mockAnalyticsTrackSignUp).not.toHaveBeenCalled();
+        expect(mockLogSignUp).not.toHaveBeenCalled();
+        expect(mockAnalyticsTrackAuthFailed).toHaveBeenCalledWith('email', 'user_already_exists');
       });
     });
 
     describe('error handling', () => {
       test('returns early if email is invalid', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('invalid-email');
           result.current.setPassword('Password123');
         });
@@ -393,9 +443,9 @@ describe('useAuthForm', () => {
       });
 
       test('returns early if password is too short', async () => {
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('valid@example.com');
           result.current.setPassword('short');
         });
@@ -416,9 +466,9 @@ describe('useAuthForm', () => {
           error: createAuthErrorMock(errorMessage, 400),
         });
 
-        const { result } = renderHook(() => useAuthForm());
+        const { result } = await renderHook(() => useAuthForm());
 
-        act(() => {
+        await act(() => {
           result.current.setEmail('existing@example.com');
           result.current.setPassword('Password123');
         });
@@ -430,19 +480,42 @@ describe('useAuthForm', () => {
         expect(mockHandleError).toHaveBeenCalledWith(
           expect.objectContaining({ message: errorMessage }),
           expect.objectContaining({
-            toastMessage: expect.stringContaining(STRINGS.ACCOUNT_CREATION_FAILED),
+            showToast: false,
             analyticsEventName: 'Sign_Up_Error',
             sentrySeverity: 'error',
           }),
         );
+        expect(result.current.passwordError).toBe(STRINGS.EMAIL_REGISTERED);
+        expect(mockAnalyticsTrackAuthFailed).toHaveBeenCalledWith('email', 'unknown');
+        expect(mockAnalyticsTrackSignUp).not.toHaveBeenCalled();
+      });
+
+      // The learner had just been sent the link and pressed Create account
+      // again; "Too many attempts" did not say that, or for how long.
+      test('a second try within a minute points to the email and says how long to wait', async () => {
+        mockSignUp.mockResolvedValue({
+          data: { user: null, session: null },
+          error: createAuthErrorMock(TOO_SOON, 429),
+        });
+
+        const { result } = await renderHook(() => useAuthForm());
+        await act(() => {
+          result.current.setEmail('new@example.com');
+          result.current.setPassword('Password123');
+        });
+        await act(async () => {
+          await result.current.signUpWithEmail();
+        });
+
+        expect(result.current.passwordError).toBe(WAIT_41_SECONDS);
       });
     });
   });
 
   describe('network pre-flight', () => {
     const submitSignIn = async () => {
-      const { result } = renderHook(() => useAuthForm());
-      act(() => {
+      const { result } = await renderHook(() => useAuthForm());
+      await act(() => {
         result.current.setEmail('user@example.com');
         result.current.setPassword('Password1');
       });
@@ -459,6 +532,7 @@ describe('useAuthForm', () => {
 
       expect(mockSignInWithPassword).not.toHaveBeenCalled();
       expect(result.current.passwordError).toBe(STRINGS.NO_INTERNET_CONNECTION);
+      expect(mockAnalyticsTrackAuthFailed).toHaveBeenCalledWith('email', 'offline');
     });
 
     // The pre-flight exists only to turn a guaranteed hang into a fast error.
@@ -487,6 +561,30 @@ describe('useAuthForm', () => {
   });
 
   describe('resetPassword', () => {
+    test.each([
+      ['a second email within a minute', TOO_SOON, WAIT_41_SECONDS],
+      ['any other refusal', 'email rate limit exceeded', STRINGS.RESET_PASSWORD_ERROR],
+    ])('%s is reported once, with its own message', async (_label, message, toastMessage) => {
+      const { supabase } = require('@/services/supabase');
+      const error = createAuthErrorMock(message, 429);
+      jest.mocked(supabase.auth.resetPasswordForEmail).mockResolvedValue({ data: null, error });
+
+      const { result } = await renderHook(() => useAuthForm());
+      await act(() => {
+        result.current.setEmail('user@example.com');
+      });
+      await act(async () => {
+        await result.current.resetPassword();
+      });
+
+      expect(mockHandleError).toHaveBeenCalledTimes(1);
+      expect(mockHandleError).toHaveBeenCalledWith(
+        error,
+        expect.objectContaining({ toastMessage, sentryTags: { location: 'password_reset' } }),
+      );
+      expect(mockShowSuccessToast).not.toHaveBeenCalled();
+    });
+
     test('confirms the email was sent even if the form has gone by then', async () => {
       const { supabase } = require('@/services/supabase');
       let resolveReset: ((value: { data: object; error: null }) => void) | undefined;
@@ -497,8 +595,8 @@ describe('useAuthForm', () => {
           }),
       );
 
-      const { result, unmount } = renderHook(() => useAuthForm());
-      act(() => {
+      const { result, unmount } = await renderHook(() => useAuthForm());
+      await act(() => {
         result.current.setEmail('user@example.com');
       });
 
@@ -511,7 +609,7 @@ describe('useAuthForm', () => {
         expect(resolveReset).toBeDefined();
       });
 
-      unmount();
+      await unmount();
       await act(async () => {
         resolveReset?.({ data: {}, error: null });
         await pending;
@@ -531,14 +629,14 @@ describe('useAuthForm', () => {
           }),
       );
 
-      const { result, unmount } = renderHook(() => useAuthForm());
-      act(() => {
+      const { result, unmount } = await renderHook(() => useAuthForm());
+      await act(() => {
         result.current.setEmail('new@example.com');
         result.current.setPassword('Password123');
       });
 
       let pending: Promise<void> | undefined;
-      act(() => {
+      await act(() => {
         pending = result.current.signUpWithEmail();
       });
       await waitFor(() => {
@@ -547,7 +645,7 @@ describe('useAuthForm', () => {
 
       // Creating an account, signing in and sending an email are not state
       // updates: none may go out once the learner has left the form.
-      unmount();
+      await unmount();
       await act(async () => {
         resolveProbe?.({ isConnected: true });
         await pending;
@@ -559,9 +657,9 @@ describe('useAuthForm', () => {
 
   describe('signInWithEmail', () => {
     test('navigates to library on successful sign in', async () => {
-      const { result } = renderHook(() => useAuthForm());
+      const { result } = await renderHook(() => useAuthForm());
 
-      act(() => {
+      await act(() => {
         result.current.setEmail('user@example.com');
         result.current.setPassword('Password1');
       });
@@ -574,9 +672,9 @@ describe('useAuthForm', () => {
     });
 
     test('tracks analytics on successful sign in', async () => {
-      const { result } = renderHook(() => useAuthForm());
+      const { result } = await renderHook(() => useAuthForm());
 
-      act(() => {
+      await act(() => {
         result.current.setEmail('user@example.com');
         result.current.setPassword('Password1');
       });
@@ -586,21 +684,14 @@ describe('useAuthForm', () => {
       });
 
       await waitFor(() => {
-        expect(mockAnalyticsIdentify).toHaveBeenCalledWith(
-          '1',
-          expect.objectContaining({
-            last_sign_in: expect.any(String),
-          }),
-        );
+        expect(mockAnalyticsTrackSignIn).toHaveBeenCalledWith('email');
       });
-
-      expect(mockAnalyticsTrackSignIn).toHaveBeenCalledWith('email');
     });
 
     test('triggers haptic feedback on successful sign in', async () => {
-      const { result } = renderHook(() => useAuthForm());
+      const { result } = await renderHook(() => useAuthForm());
 
-      act(() => {
+      await act(() => {
         result.current.setEmail('user@example.com');
         result.current.setPassword('Password1');
       });
@@ -610,6 +701,29 @@ describe('useAuthForm', () => {
       });
 
       expect(mockSuccessFeedback).toHaveBeenCalledTimes(1);
+    });
+
+    test("a refused sign-in is an Auth Failed with Supabase's code, not its message", async () => {
+      mockSignInWithPassword.mockResolvedValue({
+        data: { user: null, session: null },
+        error: Object.assign(createAuthErrorMock('Invalid login credentials', 400), {
+          code: 'invalid_credentials',
+        }),
+      });
+      const { result } = await renderHook(() => useAuthForm());
+
+      await act(() => {
+        result.current.setEmail('user@example.com');
+        result.current.setPassword('Password1');
+      });
+
+      await act(async () => {
+        await result.current.signInWithEmail();
+      });
+
+      expect(result.current.passwordError).toBe(STRINGS.CHECK_CREDENTIALS);
+      expect(mockAnalyticsTrackAuthFailed).toHaveBeenCalledWith('email', 'invalid_credentials');
+      expect(mockAnalyticsTrackSignIn).not.toHaveBeenCalled();
     });
   });
 });

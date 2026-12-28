@@ -16,10 +16,6 @@ import { STRINGS } from '@/constants/strings';
  */
 export default function ReviewDepthScreen(): JSX.Element {
   return (
-    <ChartSheetScreen
-      title={STRINGS.REVIEW_DEPTH_TITLE}
-      subtitle={STRINGS.REVIEW_DEPTH_SUBTITLE}
-      ChartComponent={PracticeDepthBreakdown}
-    />
+    <ChartSheetScreen title={STRINGS.REVIEW_DEPTH_TITLE} ChartComponent={PracticeDepthBreakdown} />
   );
 }

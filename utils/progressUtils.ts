@@ -1,6 +1,7 @@
 /**
  * Utility functions for calculating reading progress
  */
+import { COMPLETION_THRESHOLD } from '@/constants/layout';
 
 /**
  * Calculate progress percentage from sentence position
@@ -34,6 +35,10 @@ export function calculateProgressPercentage(
   // Example: index 99 in 100 sentences = (99 + 1) / 100 = 100%
   return Math.round(((lastSentenceRead + 1) / totalSentences) * 100);
 }
+
+/** Started and not finished: there is a place in it to go back to. `progress` is 0-100. */
+export const isHalfRead = (progress: number): boolean =>
+  progress > 0 && progress < COMPLETION_THRESHOLD;
 
 /** The two fields a percentage is computed from; every reading-progress row carries them. */
 export interface SentenceProgress {

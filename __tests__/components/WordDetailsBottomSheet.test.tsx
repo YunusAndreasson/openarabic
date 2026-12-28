@@ -18,11 +18,13 @@
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
+import { Share } from 'react-native';
 
-import { selectionFeedback } from '@/utils/haptics';
+import { commitFeedback, selectionFeedback } from '@/utils/haptics';
 
 import { WordDetailsBottomSheet } from '@/components/article/WordDetailsBottomSheet';
 import { STRINGS } from '@/constants/strings';
+import { ToastType } from '@/types/enums';
 import type { RootEnrichment } from '@/types/rootEnrichment.types';
 import type { SentenceWord, StudyWord } from '@/types/vocabulary.types';
 import { rootId } from '@/__tests__/helpers/ids';
@@ -37,7 +39,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
   return {
     ...base,
     default: React.forwardRef((props: object, ref: unknown) => {
-      React.useImperativeHandle(ref, () => ({ close: mockSheetClose, expand: jest.fn() }));
+      React.useImperativeHandle(ref, () => ({ close: mockSheetClose, snapToIndex: jest.fn() }));
       return React.createElement(View, { ...props, testID: 'native-word-sheet' });
     }),
   };
@@ -46,11 +48,8 @@ jest.mock('@gorhom/bottom-sheet', () => {
 // Mock haptics at the utility level (not expo-haptics) since selectionFeedback
 // has a shouldTriggerHaptic guard that blocks calls without a Redux store
 jest.mock('@/utils/haptics', () => ({
-  lightFeedback: jest.fn(),
-  mediumFeedback: jest.fn(),
-  successFeedback: jest.fn(),
+  commitFeedback: jest.fn(),
   selectionFeedback: jest.fn(),
-  errorFeedback: jest.fn(),
 }));
 
 // Use shared mock factory from componentMocks.tsx
@@ -98,6 +97,9 @@ jest.mock('@/hooks/vocabulary/useRootEnrichment', () => ({
   useRootEnrichment: (id: number | undefined) => mockEnrichment(id),
 }));
 
+/** The practice button names itself only while it works: its visible title gives way to a spinner. */
+const BUSY_PRACTICE_BUTTON = /^(Add to|In) practice$/;
+
 describe('WordDetailsBottomSheet - Optimistic State Management', () => {
   const mockWord: SentenceWord = {
     id: 1,
@@ -133,6 +135,26 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
     jest.clearAllMocks();
   });
 
+  test('shares the root behind the tapped form, even before it is saved to practice', async () => {
+    const root = { id: 42, letters: 'كَتَبَ', meaning: 'to write', audio_url: '', audio_url_en: '' };
+    await render(
+      <WordDetailsBottomSheet
+        isVisible
+        onClose={mockOnClose}
+        word={{ ...mockWord, root }}
+        onAddToStudy={mockOnAddToStudy}
+      />,
+    );
+
+    const shareButton = screen.getByLabelText(STRINGS.SHARE_WORD);
+    expect(shareButton).toHaveProp('accessibilityRole', 'button');
+    await fireEvent.press(shareButton);
+    expect(Share.share).toHaveBeenCalledWith({
+      title: 'كَتَبَ · to write',
+      url: 'https://openarabic.io/word/to-write-42',
+    });
+  });
+
   /**
    * The sheet used to announce "Saved to practice" BEFORE calling the mutation,
    * so a save the app then refused — by the due-backlog gate, or the daily
@@ -150,7 +172,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         }),
       );
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -160,15 +182,23 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         />,
       );
 
-      fireEvent.press(getByText('Add to practice'));
+      await fireEvent.press(getByText('Add to practice'));
 
       // Nothing is claimed while the write is still in flight.
-      expect(mockShowToast).not.toHaveBeenCalledWith(STRINGS.WORD_ADDED_TO_PRACTICE);
+      expect(mockShowToast).not.toHaveBeenCalledWith(
+        STRINGS.WORD_ADDED_TO_PRACTICE,
+        undefined,
+        ToastType.SUCCESS,
+      );
 
       resolveAdd(true);
 
       await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith(STRINGS.WORD_ADDED_TO_PRACTICE);
+        expect(mockShowToast).toHaveBeenCalledWith(
+          STRINGS.WORD_ADDED_TO_PRACTICE,
+          undefined,
+          ToastType.SUCCESS,
+        );
       });
     });
 
@@ -176,7 +206,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // What the due-backlog gate and the daily limit both return.
       mockOnAddToStudy.mockResolvedValueOnce(false);
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -187,19 +217,23 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
 
       await act(async () => {
-        fireEvent.press(getByText('Add to practice'));
+        await fireEvent.press(getByText('Add to practice'));
       });
 
       // …and the word goes back to being offerable, rather than reading as saved.
       expect(getByText('Add to practice')).toBeTruthy();
 
-      expect(mockShowToast).not.toHaveBeenCalledWith(STRINGS.WORD_ADDED_TO_PRACTICE);
+      expect(mockShowToast).not.toHaveBeenCalledWith(
+        STRINGS.WORD_ADDED_TO_PRACTICE,
+        undefined,
+        ToastType.SUCCESS,
+      );
     });
 
-    test('a removal is still confirmed immediately — it cannot be refused', async () => {
+    test('a removal is felt, and says nothing: the button shows it', async () => {
       mockOnAddToStudy.mockImplementationOnce(permitted());
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -209,15 +243,17 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         />,
       );
 
-      fireEvent.press(getByText('In practice'));
+      await fireEvent.press(getByText('In practice'));
 
-      expect(mockShowToast).toHaveBeenCalledWith(STRINGS.WORD_QUICK_REMOVED);
+      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(commitFeedback).toHaveBeenCalledTimes(1);
+      expect(selectionFeedback).not.toHaveBeenCalled();
     });
   });
 
   describe('Optimistic State Synchronization', () => {
-    test('should initialize optimistic state from isInStudyList prop', () => {
-      const { getByText } = render(
+    test('should initialize optimistic state from isInStudyList prop', async () => {
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -231,8 +267,8 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       expect(getByText('Add to practice')).toBeTruthy();
     });
 
-    test('does not offer an add/remove action before persisted study state loads', () => {
-      const { getByText } = render(
+    test('does not offer an add/remove action before persisted study state loads', async () => {
+      const { getByLabelText, getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -243,14 +279,14 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         />,
       );
 
-      const loadingButton = getByText('Loading…');
-      fireEvent.press(loadingButton);
+      const loadingButton = getByLabelText(BUSY_PRACTICE_BUTTON);
+      await fireEvent.press(loadingButton);
 
       expect(mockOnAddToStudy).not.toHaveBeenCalled();
     });
 
     test('should sync optimistic state when isInStudyList prop changes', async () => {
-      const { rerender, getByText } = render(
+      const { rerender, getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -263,7 +299,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       expect(getByText('Add to practice')).toBeTruthy();
 
       // Change prop to true
-      rerender(
+      await rerender(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -279,10 +315,10 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       });
     });
 
-    test('dispatches the add on press, with exactly one press haptic', async () => {
+    test('dispatches the add on press, with one haptic for the saved word', async () => {
       mockOnAddToStudy.mockImplementation(permitted());
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -293,7 +329,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
 
       const addButton = getByText('Add to practice');
-      fireEvent.press(addButton);
+      await fireEvent.press(addButton);
 
       // The button is held busy for the whole in-flight window now — that guard
       // is what stops a second tap inverting an add into a remove — so the
@@ -301,10 +337,10 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // settle. What the flip does is asserted through the settled state below.
 
       expect(mockOnAddToStudy).toHaveBeenCalledWith(mockWord, 'add', expect.anything());
-      // Exactly one. The press haptic belongs to ThemedButton
-      // (hapticType="selection"); the sheet firing its own on top of the
-      // button's made a single save buzz twice.
-      expect(selectionFeedback).toHaveBeenCalledTimes(1);
+      // The word going in is what is felt; the button's own tick on top of it
+      // would make a single save buzz twice.
+      expect(commitFeedback).toHaveBeenCalledTimes(1);
+      expect(selectionFeedback).not.toHaveBeenCalled();
     });
   });
 
@@ -330,7 +366,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         return true;
       });
 
-      const { getByText, rerender } = render(
+      const { getByText, rerender } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -342,10 +378,10 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
 
       // First press: Add
       const addButton = getByText('Add to practice');
-      fireEvent.press(addButton);
+      await fireEvent.press(addButton);
 
       // Immediately update prop to simulate parent state change
-      rerender(
+      await rerender(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -361,7 +397,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
 
       // Second press, immediately, while the first mutation is still pending.
       const removeButton = getByText('In practice');
-      fireEvent.press(removeButton);
+      await fireEvent.press(removeButton);
 
       // Blocked by the press lock — the word stays added.
       await waitFor(() => {
@@ -371,7 +407,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
 
       // And the parent's settled prop agrees with what the learner sees, which
       // is the desync this block is named for.
-      rerender(
+      await rerender(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -389,7 +425,11 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // success toast can arrive after the next test has cleared the mocks,
       // making the suite depend on execution order.
       await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith(STRINGS.WORD_ADDED_TO_PRACTICE);
+        expect(mockShowToast).toHaveBeenCalledWith(
+          STRINGS.WORD_ADDED_TO_PRACTICE,
+          undefined,
+          ToastType.SUCCESS,
+        );
       });
     });
 
@@ -397,7 +437,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       const mockError = new Error('Failed to add word');
       mockOnAddToStudy.mockRejectedValueOnce(mockError);
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -408,7 +448,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
 
       const addButton = getByText('Add to practice');
-      fireEvent.press(addButton);
+      await fireEvent.press(addButton);
 
       // The button is held busy for the whole in-flight window now — that guard
       // is what stops a second tap inverting an add into a remove — so the
@@ -427,7 +467,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // Mock daily limit reached (onAddToStudy returns false)
       mockOnAddToStudy.mockResolvedValueOnce(false);
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -438,7 +478,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
 
       const addButton = getByText('Add to practice');
-      fireEvent.press(addButton);
+      await fireEvent.press(addButton);
 
       // The button is held busy for the whole in-flight window now — that guard
       // is what stops a second tap inverting an add into a remove — so the
@@ -464,7 +504,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
           }),
       );
 
-      const { getByText } = render(
+      const { getByLabelText, getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -476,7 +516,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
 
       // First tap starts the remove — sheet stays open (see "stays open on
       // removal" above), so a fast second tap physically CAN land here.
-      fireEvent.press(getByText('In practice'));
+      await fireEvent.press(getByText('In practice'));
 
       await waitFor(() => {
         expect(mockOnAddToStudy).toHaveBeenCalledTimes(1);
@@ -486,7 +526,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // guard, `optimisticIsInStudyList` has already flipped to `false`, so
       // this would compute newValue=true and re-add the word the user just
       // asked to remove — a duplicate mutation that also inverts intent.
-      fireEvent.press(getByText('Loading…'));
+      await fireEvent.press(getByLabelText(BUSY_PRACTICE_BUTTON));
 
       resolveMutation?.(true);
       await waitFor(() => {
@@ -499,8 +539,8 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
   });
 
   describe('Edge Cases', () => {
-    test('should handle null word gracefully', () => {
-      const { queryByText } = render(
+    test('should handle null word gracefully', async () => {
+      const { queryByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -515,7 +555,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
     });
 
     test('should not call onAddToStudy if word is null', async () => {
-      const { rerender, queryByText } = render(
+      const { rerender, queryByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -526,7 +566,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
 
       // Update to null word
-      rerender(
+      await rerender(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -538,14 +578,14 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
 
       // Retained content keeps its measured height during close, but can no
       // longer dispatch an action once the parent clears the selection.
-      fireEvent.press(queryByText('Add to practice')!);
+      await fireEvent.press(queryByText('Add to practice')!);
       expect(mockOnAddToStudy).not.toHaveBeenCalled();
     });
 
     test('should preserve optimistic state during word changes', async () => {
       mockOnAddToStudy.mockImplementation(permitted());
 
-      const { getByText, rerender } = render(
+      const { getByText, rerender } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -556,7 +596,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
 
       // Press add button
-      fireEvent.press(getByText('Add to practice'));
+      await fireEvent.press(getByText('Add to practice'));
 
       // The button is held busy for the whole in-flight window now — that guard
       // is what stops a second tap inverting an add into a remove — so the
@@ -571,7 +611,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         english: 'I wrote',
       };
 
-      rerender(
+      await rerender(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -592,7 +632,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
     test('should reflect parent state changes after successful mutation', async () => {
       mockOnAddToStudy.mockImplementation(permitted());
 
-      const { getByText, rerender } = render(
+      const { getByText, rerender } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -604,11 +644,11 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
 
       // User clicks "Add to practice"
       await act(async () => {
-        fireEvent.press(getByText('Add to practice'));
+        await fireEvent.press(getByText('Add to practice'));
       });
 
       // Parent updates prop after mutation completes
-      rerender(
+      await rerender(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -631,7 +671,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         return true;
       });
 
-      const { getByText, rerender } = render(
+      const { getByText, rerender } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -642,7 +682,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
 
       // User clicks "Add to practice"
-      fireEvent.press(getByText('Add to practice'));
+      await fireEvent.press(getByText('Add to practice'));
 
       // The button is held busy for the whole in-flight window now — that guard
       // is what stops a second tap inverting an add into a remove — so the
@@ -650,7 +690,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // settle. What the flip does is asserted through the settled state below.
 
       // Parent hasn't updated yet (still false)
-      rerender(
+      await rerender(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -688,7 +728,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // A refusal never fires onAllowed.
       mockOnAddToStudy.mockImplementationOnce(async () => false);
 
-      const { getByText, queryByText } = render(
+      const { getByText, queryByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -699,10 +739,13 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
 
       await act(async () => {
-        fireEvent.press(getByText('Add to practice'));
+        await fireEvent.press(getByText('Add to practice'));
       });
 
       expect(mockOnClose).not.toHaveBeenCalled();
+      // The gate's own warning is the only haptic a refusal gets.
+      expect(commitFeedback).not.toHaveBeenCalled();
+      expect(selectionFeedback).not.toHaveBeenCalled();
       // The refusal and the word it is about stay on screen together.
       expect(getByText('Add to practice')).toBeTruthy();
       expect(queryByText('In practice')).toBeNull();
@@ -711,7 +754,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       // while the write was in flight — so a second tap must not be read as the
       // OPPOSITE action and fire a remove for a word that was never saved.
       await act(async () => {
-        fireEvent.press(getByText('Add to practice'));
+        await fireEvent.press(getByText('Add to practice'));
       });
       expect(mockOnAddToStudy).not.toHaveBeenCalledWith(mockWord, 'remove', expect.anything());
     });
@@ -725,7 +768,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
           }),
       );
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -736,20 +779,20 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       );
 
       await act(async () => {
-        fireEvent.press(getByText('Add to practice'));
+        await fireEvent.press(getByText('Add to practice'));
       });
 
       // Eligibility starts the native animation. Parent cleanup waits until
       // native completion, preserving content and its measured height.
       const options = mockOnAddToStudy.mock.calls[0]?.[2] as { onAllowed?: () => void } | undefined;
       expect(options?.onAllowed).toBeDefined();
-      act(() => {
+      await act(() => {
         options?.onAllowed?.();
       });
       expect(mockSheetClose).toHaveBeenCalledTimes(1);
       expect(mockOnClose).not.toHaveBeenCalled();
       expect(getByText('he wrote')).toBeTruthy();
-      fireEvent(screen.getByTestId('native-word-sheet'), 'close');
+      await fireEvent(screen.getByTestId('native-word-sheet'), 'close');
       expect(mockOnClose).toHaveBeenCalledTimes(1);
 
       await act(async () => {
@@ -774,19 +817,19 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
           onAddToStudy: mockOnAddToStudy,
           isInStudyList: false,
         };
-        const { getByText, rerender } = render(<WordDetailsBottomSheet {...props} />);
+        const { getByText, rerender } = await render(<WordDetailsBottomSheet {...props} />);
         await act(async () => {
-          fireEvent.press(getByText('Add to practice'));
+          await fireEvent.press(getByText('Add to practice'));
         });
         const options = mockOnAddToStudy.mock.calls[0]?.[2] as { onAllowed?: () => void };
         if (mode === 'same word reopened') {
-          rerender(<WordDetailsBottomSheet {...props} isVisible={false} word={null} />);
-          rerender(<WordDetailsBottomSheet {...props} />);
+          await rerender(<WordDetailsBottomSheet {...props} isVisible={false} word={null} />);
+          await rerender(<WordDetailsBottomSheet {...props} />);
         } else {
-          rerender(<WordDetailsBottomSheet {...props} word={{ ...mockWord, id: 2 }} />);
+          await rerender(<WordDetailsBottomSheet {...props} word={{ ...mockWord, id: 2 }} />);
         }
         mockSheetClose.mockClear();
-        act(() => {
+        await act(() => {
           options.onAllowed?.();
         });
         expect(mockSheetClose).not.toHaveBeenCalled();
@@ -822,22 +865,24 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
           onAddToStudy: mockOnAddToStudy,
           isInStudyList: false,
         };
-        const { getByText, rerender } = render(<WordDetailsBottomSheet {...props} />);
+        const { getByLabelText, getByText, rerender } = await render(
+          <WordDetailsBottomSheet {...props} />,
+        );
         await act(async () => {
-          fireEvent.press(getByText('Add to practice'));
+          await fireEvent.press(getByText('Add to practice'));
         });
         expect(mockSheetClose).toHaveBeenCalledTimes(1);
-        rerender(<WordDetailsBottomSheet {...props} isVisible={false} word={null} />);
+        await rerender(<WordDetailsBottomSheet {...props} isVisible={false} word={null} />);
         const nextWord =
           mode === 'same word reopened' ? mockWord : { ...mockWord, id: 2, root_id: rootId(43) };
-        rerender(<WordDetailsBottomSheet {...props} word={nextWord} />);
+        await rerender(<WordDetailsBottomSheet {...props} word={nextWord} />);
         // Let the button's independent 300 ms double-tap lock expire, while
         // the offline mutation itself remains unresolved.
-        act(() => {
+        await act(() => {
           jest.advanceTimersByTime(500);
         });
         await act(async () => {
-          fireEvent.press(getByText('Add to practice'));
+          await fireEvent.press(getByText('Add to practice'));
         });
         expect(mockOnAddToStudy).toHaveBeenCalledTimes(2);
         expect(mockOnAddToStudy.mock.calls[1]?.[1]).toBe('add');
@@ -845,7 +890,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         await act(async () => {
           finishFirst(false);
         });
-        fireEvent.press(getByText(STRINGS.LOADING_GENERIC));
+        await fireEvent.press(getByLabelText(BUSY_PRACTICE_BUTTON));
         expect(mockOnAddToStudy).toHaveBeenCalledTimes(2);
         await act(async () => {
           finishSecond(false);
@@ -854,32 +899,10 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       },
     );
 
-    test('hands no dismissal callback to a removal', async () => {
-      mockOnAddToStudy.mockImplementationOnce(permitted());
-
-      const { getByText } = render(
-        <WordDetailsBottomSheet
-          isVisible={true}
-          onClose={mockOnClose}
-          word={mockWord}
-          onAddToStudy={mockOnAddToStudy}
-          isInStudyList={true}
-        />,
-      );
-
-      await act(async () => {
-        fireEvent.press(getByText('In practice'));
-      });
-
-      const options = mockOnAddToStudy.mock.calls[0]?.[2] as { onAllowed?: () => void } | undefined;
-      expect(options?.onAllowed).toBeUndefined();
-      expect(mockOnClose).not.toHaveBeenCalled();
-    });
-
     test('requests the close animation once the word is allowed', async () => {
       mockOnAddToStudy.mockImplementation(permitted());
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -889,7 +912,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         />,
       );
 
-      fireEvent.press(getByText('Add to practice'));
+      await fireEvent.press(getByText('Add to practice'));
 
       await waitFor(() => {
         expect(mockSheetClose).toHaveBeenCalled();
@@ -899,7 +922,7 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
     test('stays open on removal, so a mistaken tap can be undone in place', async () => {
       mockOnAddToStudy.mockImplementation(permitted());
 
-      const { getByText } = render(
+      const { getByText } = await render(
         <WordDetailsBottomSheet
           isVisible={true}
           onClose={mockOnClose}
@@ -909,11 +932,12 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         />,
       );
 
-      fireEvent.press(getByText('In practice'));
+      await fireEvent.press(getByText('In practice'));
 
       await waitFor(() => {
         expect(mockOnAddToStudy).toHaveBeenCalledWith(mockWord, 'remove', expect.anything());
       });
+      expect(mockSheetClose).not.toHaveBeenCalled();
       expect(mockOnClose).not.toHaveBeenCalled();
     });
   });
@@ -955,15 +979,15 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         />,
       );
 
-    test('says nothing about a word that is not in practice', () => {
+    test('says nothing about a word that is not in practice', async () => {
       mockStudyWord.mockReturnValue(undefined);
 
-      const { queryByText } = renderSheet();
+      const { queryByText } = await renderSheet();
 
       expect(queryByText(/holds for/)).toBeNull();
     });
 
-    test('says nothing about a saved word with no review behind it', () => {
+    test('says nothing about a saved word with no review behind it', async () => {
       // The placeholder trap: this word IS saved, so the button below reads
       // "In practice" — but its stability is a default, not a measurement.
       mockStudyWord.mockReturnValue({
@@ -973,26 +997,26 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         fsrs_stability: 0.4,
       } as StudyWord);
 
-      const { queryByText } = renderSheet();
+      const { queryByText } = await renderSheet();
 
       expect(queryByText(/holds for/)).toBeNull();
     });
 
-    test('reports stage and horizon for a practised word', () => {
+    test('reports stage and horizon for a practised word', async () => {
       mockStudyWord.mockReturnValue(practised());
 
-      const { getByText } = renderSheet();
+      const { getByText } = await renderSheet();
 
       // The same phrasing the word screen's panel uses, because both now read
       // `summaryLabel` off one derivation rather than each building their own.
       expect(getByText(/holds for 3 weeks/)).toBeTruthy();
     });
 
-    test('looks the word up by its ROOT, not by the inflected form on screen', () => {
+    test('looks the word up by its ROOT, not by the inflected form on screen', async () => {
       mockStudyWord.mockClear();
       mockStudyWord.mockReturnValue(undefined);
 
-      renderSheet();
+      await renderSheet();
 
       expect(mockStudyWord).toHaveBeenCalledWith(mockWord.root_id);
     });
@@ -1037,34 +1061,76 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
         />,
       );
 
-    test('renders nothing at all for a word with no entry', () => {
+    test('keeps the same opening height when the root explanation arrives', async () => {
+      mockEnrichment.mockReturnValue(undefined);
+      const { rerender } = await renderSheet();
+      const sheet = () => screen.getByTestId('native-word-sheet');
+      const heights = sheet().props.snapPoints;
+      expect(heights.at(-1)).toBe('85%');
+      expect(sheet()).toHaveProp('enableDynamicSizing', false);
+
+      mockEnrichment.mockReturnValue(enrichment());
+      await rerender(
+        <WordDetailsBottomSheet
+          isVisible
+          word={mockWord}
+          onClose={mockOnClose}
+          onAddToStudy={mockOnAddToStudy}
+        />,
+      );
+      expect(screen.getByText('ك ت ب')).toBeTruthy();
+      expect(sheet()).toHaveProp('enableDynamicSizing', false);
+      expect(sheet()).toHaveProp('snapPoints', heights);
+    });
+
+    test('comes after the note, so a root that arrives late moves nothing', async () => {
+      mockEnrichment.mockReturnValue(enrichment());
+      await render(
+        <WordDetailsBottomSheet
+          isVisible
+          word={{ ...mockWord, grammar_note: 'The object of the verb.' }}
+          onClose={mockOnClose}
+          onAddToStudy={mockOnAddToStudy}
+        />,
+      );
+      const headings = new RegExp(
+        `^(${STRINGS.WORD_SENTENCE_NOTE_TITLE}|${STRINGS.WORD_ROOT_SECTION_TITLE})$`,
+      );
+
+      expect(screen.getAllByText(headings).map(heading => heading.props.children)).toEqual([
+        STRINGS.WORD_SENTENCE_NOTE_TITLE,
+        STRINGS.WORD_ROOT_SECTION_TITLE,
+      ]);
+    });
+
+    test('renders nothing at all for a word with no entry', async () => {
       mockEnrichment.mockReturnValue(undefined);
 
-      const { queryByText } = renderSheet();
+      const { queryByText } = await renderSheet();
 
       expect(queryByText(STRINGS.WORD_ROOT_SECTION_TITLE)).toBeNull();
       expect(queryByText(/to write, inscribe/)).toBeNull();
     });
 
-    test('shows the whole record outright — nothing behind a chevron', () => {
+    test('shows the whole record outright — nothing behind a chevron', async () => {
       mockEnrichment.mockReturnValue(enrichment());
 
-      const { getByText } = renderSheet();
+      const { getByText } = await renderSheet();
 
       expect(getByText('ك ت ب')).toBeTruthy();
-      // Both variants read the radicals the same way: transliteration + sense.
-      expect(getByText(/k-t-b .* to write, inscribe/)).toBeTruthy();
+      expect(getByText('k-t-b')).toBeTruthy();
+      expect(getByText('to write, inscribe')).toBeTruthy();
       expect(getByText(STRINGS.WORD_ROOT_SECTION_TITLE)).toBeTruthy();
       expect(getByText(/runs through every word/)).toBeTruthy();
       expect(getByText(STRINGS.WORD_ROOT_FAMILY_TITLE)).toBeTruthy();
     });
 
-    test('shows every family member, not a capped few', () => {
+    test('shows every family member, not a capped few', async () => {
       // The sheet used to stop at three to stay short. What a word is built from
       // is why this panel exists, so the height was the wrong thing to protect.
       mockEnrichment.mockReturnValue(enrichment());
 
-      const { getByText } = renderSheet();
+      const { getByText } = await renderSheet();
 
       expect(getByText('book')).toBeTruthy();
       expect(getByText('writer')).toBeTruthy();
@@ -1072,39 +1138,37 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       expect(getByText('library')).toBeTruthy();
     });
 
-    test('drops senses and attribution, which belong to the full account', () => {
+    test('drops senses and attribution, which belong to the full account', async () => {
       // Senses are empty on all but a handful of records, and the citation is one
       // more line between the learner and the sentence they were reading.
       mockEnrichment.mockReturnValue(enrichment());
 
-      const { queryByText } = renderSheet();
+      const { queryByText } = await renderSheet();
 
       expect(queryByText(STRINGS.WORD_ROOT_SENSES_TITLE)).toBeNull();
       expect(queryByText(/Lane's Arabic-English Lexicon/)).toBeNull();
     });
 
-    test('shows a stated plural, which a learner cannot derive', () => {
+    test('shows a stated plural, which a learner cannot derive', async () => {
       // Broken plurals are irregular by definition, so where Lane's gives one it
       // is the highest-value field on the row. The morphological pattern is
       // carried in the same record and deliberately not rendered.
       mockEnrichment.mockReturnValue({
         ...enrichment(),
-        wordFamily: [
-          { letters: 'كِتَاب', transliteration: 'kitāb', meaning: 'book', plural: 'كُتُب' },
-        ],
+        wordFamily: [{ letters: 'كِتَاب', transliteration: 'kitāb', meaning: 'book', plural: 'كُتُب' }],
       } as RootEnrichment);
 
-      const { getByText } = renderSheet();
+      const { getByText } = await renderSheet();
 
       expect(getByText(STRINGS.WORD_ROOT_PLURAL)).toBeTruthy();
       expect(getByText('كُتُب')).toBeTruthy();
     });
 
-    test('looks the explanation up by root id', () => {
+    test('looks the explanation up by root id', async () => {
       mockEnrichment.mockClear();
       mockEnrichment.mockReturnValue(undefined);
 
-      renderSheet();
+      await renderSheet();
 
       expect(mockEnrichment).toHaveBeenCalledWith(mockWord.root_id);
     });
@@ -1129,29 +1193,60 @@ describe('WordDetailsBottomSheet - Optimistic State Management', () => {
       mockEnrichment.mockReturnValue(undefined);
     });
 
-    test('renders nothing at all for a word with no note', () => {
-      const { queryByText } = renderWithNote(null);
+    test('renders nothing at all for a word with no note', async () => {
+      const { queryByText } = await renderWithNote(null);
 
       expect(queryByText(STRINGS.WORD_SENTENCE_NOTE_TITLE)).toBeNull();
     });
 
-    test('names the scope, so it cannot be read as a second opinion on the root', () => {
+    test('names the scope, so it cannot be read as a second opinion on the root', async () => {
       // The two blocks on this card answer different questions — this one is
       // about the form in the sentence, the root block about the dictionary
       // entry. Unlabelled, as this was, they read as two takes on one word.
-      const { getByText } = renderWithNote(NOTE);
+      const { getByText } = await renderWithNote(NOTE);
 
       expect(getByText(STRINGS.WORD_SENTENCE_NOTE_TITLE)).toBeTruthy();
     });
 
-    test('shows the note outright, in reach of a screen reader', () => {
+    test('shows the note outright, in reach of a screen reader', async () => {
       // It was briefly collapsed behind a labelled Pressable, which makes the row
       // one accessibility element and takes the note out of TalkBack's reach.
-      const { getByText } = renderWithNote(NOTE);
+      const { getByText } = await renderWithNote(NOTE);
 
-      const note = getByText(NOTE);
+      const note = getByText(NOTE, { exact: false });
       expect(note).toBeTruthy();
       expect(note.props.numberOfLines).toBeUndefined();
+    });
+  });
+
+  describe('Words that are not plain words', () => {
+    const show = (word: Partial<SentenceWord>) =>
+      render(
+        <WordDetailsBottomSheet
+          isVisible
+          word={{ ...mockWord, ...word }}
+          onClose={mockOnClose}
+          onAddToStudy={mockOnAddToStudy}
+        />,
+      );
+
+    test.each([
+      ['الْجَوْزِيِّ', 'al-Jawzi,', 'al-Jawzi'],
+      ['مُحَمَّدٍ', "Muhammad's", "Muhammad's"],
+      ['حَرَامٌ', 'inviolable/forbidden', 'inviolable/forbidden'],
+    ])('%s keeps the marks inside its English', async (word_form, english, shown) => {
+      await show({ word_form, english });
+      expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
+    });
+
+    test('a punctuation mark is shown as itself, not as an empty card', async () => {
+      await show({ word_form: '؛', english: ';' });
+      expect(screen.getAllByText('؛').length).toBeGreaterThan(0);
+    });
+
+    test('offers no sound for a word without a recording', async () => {
+      await show({ audio_url: null });
+      expect(screen.queryByLabelText(STRINGS.PLAY_AUDIO)).toBeNull();
     });
   });
 });

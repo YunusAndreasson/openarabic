@@ -1,6 +1,5 @@
 import {
   Atlas,
-  Canvas,
   Circle,
   DashPathEffect,
   Group,
@@ -8,27 +7,32 @@ import {
   Path,
   rect,
   useRSXformBuffer,
-  useTexture,
   vec,
+  type SkImage,
   type SkRect,
 } from 'react-native-skia';
 import type { JSX } from 'react';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import {
+import { I18nManager, StyleSheet, View } from 'react-native';
+import Animated, {
   Easing,
+  useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
   withDelay,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { ChartBaseline } from '@/components/common/charts/ChartBaseline';
+import { bakeRasterSprite } from '@/components/common/charts/rasterSprite';
 import { useBaselineGrowth } from '@/components/common/charts/useBaselineGrowth';
+import { useMeasuredWidth } from '@/components/common/charts/useMeasuredWidth';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { HORIZON_TRAVEL, TIMING_CONFIG } from '@/constants/animation';
 import { CHART_OPACITY, getChartColors, getMeterTrackColor } from '@/constants/chartColors';
 import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import type { RootId } from '@/types/branded.types';
@@ -49,6 +53,8 @@ import {
   TRACK_PATH,
 } from '@/utils/horizonBandPath';
 import { getHorizonFraction, HORIZON_BAND_KEYS, HORIZON_BAND_LABELS } from '@/utils/memoryHorizon';
+
+import { PracticeCanvas } from './PracticeCanvas';
 
 /**
  * The memory constellation: every practised word is one dot, placed by how long
@@ -112,11 +118,14 @@ const AXIS_TICKS = HORIZON_BAND_KEYS.map(key => {
     fraction,
     style:
       fraction >= 1
-        ? { ...AXIS_LABEL_BASE_STYLE, right: LAYOUT.SPACING.MEDIUM }
-        : { ...AXIS_LABEL_BASE_STYLE, left: fraction * BAND_WIDTH },
+        ? { ...AXIS_LABEL_BASE_STYLE, end: LAYOUT.SPACING.MEDIUM }
+        : { ...AXIS_LABEL_BASE_STYLE, start: fraction * BAND_WIDTH },
   };
 });
 
+const RTL = I18nManager.isRTL;
+/** Closest the median label comes to the card's edge: the card's own text inset. */
+const LABEL_INSET = 0;
 const GROW_ORIGIN = vec(0, PLOT_HEIGHT);
 const MEDIAN_DASH_INTERVALS = [3, 4];
 const MEDIAN_TOP = vec(0, 0);
@@ -131,11 +140,31 @@ const TRAVEL_DIM_RAMP = HORIZON_TRAVEL.DIM_RAMP;
 /** Each dot's ease across its slice of the sweep — the median rule's own curve. */
 const DOT_TRAVEL_EASING = Easing.inOut(Easing.cubic);
 
-/**
- * Hoisted: `useTexture` keys its UI-thread redraw on this object's identity, so
- * a literal in the call re-drew the dot texture on every render.
- */
 const DOT_TEXTURE_DIMENSIONS = { width: DOT_TEXTURE_SIZE, height: DOT_TEXTURE_SIZE };
+
+/**
+ * A single dot in `color`, baked once per colour into a raster image
+ * (`bakeRasterSprite`) and stamped N times by Atlas. Null until it lands, and
+ * where it could not be made: the field then draws no dots. Null too while the
+ * one in hand is another colour: after a theme change `PracticeCanvas` could
+ * otherwise keep a snapshot of the old theme's dots.
+ */
+function useDotSprite(color: string): SkImage | null {
+  const [sprite, setSprite] = useState<{ color: string; image: SkImage | null }>();
+  useEffect(() => {
+    let live = true;
+    void bakeRasterSprite(
+      <Circle c={vec(DOT_RADIUS, DOT_RADIUS)} r={DOT_RADIUS} color={color} />,
+      DOT_TEXTURE_DIMENSIONS,
+    ).then(image => {
+      if (live) setSprite({ color, image });
+    });
+    return () => {
+      live = false;
+    };
+  }, [color]);
+  return sprite?.color === color ? sprite.image : null;
+}
 
 /**
  * How far the dots that are NOT travelling step back while the others do. The
@@ -155,6 +184,7 @@ interface MemoryHorizonBandProps {
   medianFraction: number;
   /** False when nothing has been practised: draw the empty axis only. */
   hasDistribution: boolean;
+  /** The median horizon in words, set on its own rule. */
   /** Each practised word's horizon, so a change can be traced to its dots. */
   horizonByRootId: ReadonlyMap<RootId, number>;
 }
@@ -261,6 +291,7 @@ function HorizonBandCanvasComponent({
     ? AXIS_TICKS.filter(tick => tick.key === 'days' || tick.key === 'year')
     : AXIS_TICKS;
   const axisHeight = LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.LOOSE * fontScale;
+  const medianRowStyle = StyleSheet.flatten({ height: axisHeight });
   const axisStyle = StyleSheet.flatten([styles.axis, { height: axisHeight }]);
   // This component also needs the base card colour. Derive chart tokens from
   // the same palette rather than mounting a second theme subscription through
@@ -277,14 +308,9 @@ function HorizonBandCanvasComponent({
   const stayerCount = stayers.length;
   const moverCount = movers.length;
 
-  // A single dot, drawn once into a texture and stamped N times by Atlas. The
-  // colour is baked in rather than passed per-instance because every dot in this
-  // field is the same accent — one accent carries all data ink.
-  const dotTexture = useTexture(
-    <Circle c={vec(DOT_RADIUS, DOT_RADIUS)} r={DOT_RADIUS} color={chartColors.ui.dataLine} />,
-    DOT_TEXTURE_DIMENSIONS,
-    [chartColors.ui.dataLine],
-  );
+  // The colour is baked into the dot rather than passed per-instance because
+  // every dot in this field is the same accent — one accent carries all data ink.
+  const dotSprite = useDotSprite(chartColors.ui.dataLine);
 
   // The profiler showed this boundary rebuilding hundreds of dot/rect objects
   // during unrelated Practice renders. React Compiler did not optimize this
@@ -318,7 +344,8 @@ function HorizonBandCanvasComponent({
 
   useEffect(() => {
     if (travels === 0) return;
-    travel.set(travels - 1);
+    // The sweep already starts at the preceding integer. Rewinding it here
+    // would repeat the last review when the tab's effects reconnect.
     travel.set(withTiming(travels, HORIZON_TRAVEL.SWEEP));
   }, [travel, travels]);
 
@@ -370,12 +397,6 @@ function HorizonBandCanvasComponent({
   const medianX = medianFraction * BAND_WIDTH;
   const medianPosition = useSharedValue(medianX);
 
-  // The median rule annotates the shape, so it lands after the shape does.
-  useEffect(() => {
-    settle.set(0);
-    settle.set(withDelay(TIMING_CONFIG.PROGRESS.duration, withTiming(1, TIMING_CONFIG.ENTRANCE)));
-  }, [settle, redraws]);
-
   // The rule slides with the dots: the typical word moved because they did. A
   // redrawn field is the exception — its rule fades in where it belongs, having
   // come from nowhere, so it is placed rather than slid.
@@ -383,20 +404,45 @@ function HorizonBandCanvasComponent({
   useEffect(() => {
     if (placedForRedraw.current !== redraws) {
       placedForRedraw.current = redraws;
+      settle.set(0);
       medianPosition.set(medianX);
       return;
     }
     medianPosition.set(withTiming(medianX, HORIZON_TRAVEL.MEDIAN));
-  }, [medianPosition, medianX, redraws]);
+  }, [medianPosition, medianX, redraws, settle]);
+
+  // Fade after growth, keeping an already visible rule visible on tab return.
+  useEffect(() => {
+    settle.set(withDelay(TIMING_CONFIG.PROGRESS.duration, withTiming(1, TIMING_CONFIG.ENTRANCE)));
+  }, [settle, redraws]);
 
   const medianTransform = useDerivedValue(() => {
     'worklet';
     return [{ translateX: medianPosition.get() }];
   });
 
+  const isSettled = useDerivedValue(
+    () =>
+      growTransform.get()[0]?.scaleY === 1 &&
+      settle.get() === 1 &&
+      travel.get() === travels &&
+      medianPosition.get() === medianX,
+  );
+
   return (
     <View>
-      <Canvas style={styles.canvas} pointerEvents="none">
+      {/* The rule names itself, over the plot where no dot can reach it. */}
+      <View style={medianRowStyle} pointerEvents="none">
+        {hasDistribution && medianFraction > 0 && (
+          <MedianLabel position={medianPosition} settle={settle} />
+        )}
+      </View>
+      <PracticeCanvas
+        style={I18nManager.isRTL ? RTL_CANVAS_STYLE : styles.canvas}
+        revision={`${travels}|${redraws}|${medianX}|${hasDistribution}|${trackColor}|${chartColors.ui.dataLine}|${chartColors.ui.threshold}|${chartColors.ui.grid}|${!!dotSprite}`}
+        isSettled={isSettled}
+        settleAfter={HORIZON_TRAVEL.SWEEP.duration + TIMING_CONFIG.ENTRANCE.duration}
+      >
         {/* The empty axis. Present from the first frame and never animated: a
             learner with nothing practised should meet a year of labelled runway,
             not a grey empty-state box. */}
@@ -406,11 +452,11 @@ function HorizonBandCanvasComponent({
           <Group transform={growTransform} origin={GROW_ORIGIN}>
             {stayerCount > 0 && (
               <Group opacity={restingOpacity}>
-                <Atlas image={dotTexture} sprites={stayerSprites} transforms={stayerTransforms} />
+                <Atlas image={dotSprite} sprites={stayerSprites} transforms={stayerTransforms} />
               </Group>
             )}
             {moverCount > 0 && (
-              <Atlas image={dotTexture} sprites={moverSprites} transforms={moverTransforms} />
+              <Atlas image={dotSprite} sprites={moverSprites} transforms={moverTransforms} />
             )}
           </Group>
         )}
@@ -433,7 +479,7 @@ function HorizonBandCanvasComponent({
             </Line>
           </Group>
         )}
-      </Canvas>
+      </PracticeCanvas>
 
       {/* Labels are RN text over the canvas, never Skia text: only these honour
           Dynamic Type, the theme's own token, and the accessibility tree. The
@@ -464,12 +510,53 @@ export const MemoryHorizonBand = memo(MemoryHorizonBandComponent);
 
 MemoryHorizonBand.displayName = 'MemoryHorizonBand';
 
+interface MedianLabelProps {
+  /** The rule's x, which this follows. */
+  position: SharedValue<number>;
+  /** The rule's own fade. */
+  settle: SharedValue<number>;
+}
+
+/**
+ * Names the median rule, riding over it. The figure it stands at is the panel's
+ * headline, so it is not said twice. Centred on the rule until that
+ * would push it past the card's own inset.
+ */
+function MedianLabel({ position, settle }: MedianLabelProps): JSX.Element {
+  const { ref, onLayout, width: labelWidth } = useMeasuredWidth();
+  const follow = useAnimatedStyle(() => {
+    const width = labelWidth ?? 0;
+    const start = Math.min(
+      BAND_WIDTH - LABEL_INSET - width,
+      Math.max(LABEL_INSET, position.get() - width / 2),
+    );
+    return {
+      opacity: labelWidth === null ? 0 : settle.get(),
+      transform: [{ translateX: RTL ? -start : start }],
+    };
+  });
+
+  return (
+    <View ref={ref} style={styles.medianLabel} onLayout={onLayout}>
+      <Animated.View style={follow}>
+        <ThemedText type="caption" colorName="secondaryText">
+          {STRINGS.PRACTICE_TYPICAL_RULE_LABEL}
+        </ThemedText>
+      </Animated.View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  rtlCanvas: { transform: [{ scaleX: -1 }] },
   canvas: {
     height: BAND_HEIGHT,
     width: BAND_WIDTH,
   },
+  medianLabel: { position: 'absolute', start: 0, top: 0 },
   axis: {
     marginTop: LAYOUT.SPACING.TINY,
   },
 });
+
+const RTL_CANVAS_STYLE = [styles.canvas, styles.rtlCanvas];

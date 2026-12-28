@@ -33,36 +33,54 @@
  * - Type-safe interface
  */
 
-// Minimal interface for analytics properties
-import type { AnalyticsEventName } from '@/constants/analytics';
-import { ANALYTICS_EVENTS, MIXPANEL_TOKEN } from '@/constants/analytics';
+import type * as MixpanelModule from 'mixpanel-react-native';
 
+import type { AnalyticsEventName } from '@/constants/analytics';
+import {
+  ANALYTICS_EVENTS,
+  FIRST_TIME_EVENTS,
+  MIXPANEL_TOKEN,
+  SUPER_PROPERTIES,
+} from '@/constants/analytics';
+import { claimFirstTime, ensureInstallId } from '@/services/analyticsInstall';
+
+// Keep app properties narrower than the SDK's permissive property values.
 type AnalyticsProperties = Record<string, string | number | boolean | null | undefined>;
 
-// Minimal interface for Mixpanel instance
-interface MixpanelInstance {
-  init(): Promise<void>;
-  identify(userId: string): Promise<void>;
-  getPeople(): Promise<{ set: (properties: AnalyticsProperties) => void }>;
-  track(event: string, properties?: AnalyticsProperties): Promise<void>;
-  reset(): Promise<void>;
-}
-
 // Analytics instance and initialization state
-let mixpanelInstance: MixpanelInstance | null = null;
+let mixpanelInstance: MixpanelModule.Mixpanel | null = null;
+
+/**
+ * Kept here as well as on the instance because Mixpanel forgets them: `reset()`
+ * clears the super properties, and the instance may not exist yet when they
+ * arrive. Applied at init and again after every reset.
+ */
+let superProperties: AnalyticsProperties = {};
+
+const applySuperProperties = (instance: MixpanelModule.Mixpanel): void => {
+  if (Object.keys(superProperties).length > 0) instance.registerSuperProperties(superProperties);
+};
 
 // React Native global for development mode detection
 declare const __DEV__: boolean;
 
 const startMixpanel = async (token: string): Promise<void> => {
-  const { Mixpanel } = require('mixpanel-react-native');
+  const { Mixpanel } = require('mixpanel-react-native') as typeof MixpanelModule;
 
-  // Official v3.1.2 initialization pattern
+  // Publish only a successfully initialized SDK instance.
   const trackAutomaticEvents = false;
-  mixpanelInstance = new Mixpanel(token.trim(), trackAutomaticEvents);
-  if (mixpanelInstance) {
-    await mixpanelInstance.init();
-  }
+  const instance = new Mixpanel(token.trim(), trackAutomaticEvents);
+  await instance.init();
+
+  // `install_id` joins an install's events for the system that reads them
+  // (services/installAttribution), so it is in place before the instance is
+  // published and the launch's first event can go out. Mixpanel only: it must
+  // never reach Meta, Sentry or our backend.
+  const installId = await ensureInstallId();
+  if (installId) superProperties = { ...superProperties, [SUPER_PROPERTIES.INSTALL_ID]: installId };
+
+  applySuperProperties(instance);
+  mixpanelInstance = instance;
 };
 
 /**
@@ -87,6 +105,18 @@ const initializeMixpanel = (): Promise<void> => {
 };
 
 /**
+ * `first_time: true` on the first of each core action this install sends
+ * (FIRST_TIME_EVENTS). Claimed only once an instance exists to send it.
+ */
+const withFirstTime = async (
+  event: string,
+  properties?: AnalyticsProperties,
+): Promise<AnalyticsProperties | undefined> => {
+  if (!FIRST_TIME_EVENTS.has(event) || !(await claimFirstTime(event))) return properties;
+  return { ...properties, first_time: true };
+};
+
+/**
  * The one place an event reaches Mixpanel. Both public doors funnel through it
  * so the lazy-init and silent-failure contract is written once.
  */
@@ -94,8 +124,9 @@ const sendToMixpanel = async (event: string, properties?: AnalyticsProperties): 
   try {
     await initializeMixpanel();
 
-    if (mixpanelInstance?.track) {
-      await mixpanelInstance.track(event, properties);
+    const instance = mixpanelInstance;
+    if (instance) {
+      instance.track(event, await withFirstTime(event, properties));
     }
     // Silent success - no logging needed for normal operation
   } catch {
@@ -103,28 +134,14 @@ const sendToMixpanel = async (event: string, properties?: AnalyticsProperties): 
   }
 };
 
-// Simple analytics service with Mixpanel integration
+/**
+ * Simple analytics service with Mixpanel integration.
+ *
+ * Anonymous by design: events stay on the device's own Mixpanel distinct_id.
+ * There is deliberately no `identify` or people-profile door, and no event may
+ * carry a user id, email or name — the account is never linked to analytics.
+ */
 export const analytics = {
-  // Identify user with properties
-  identify: async (userId: string, properties?: AnalyticsProperties): Promise<void> => {
-    try {
-      await initializeMixpanel();
-
-      if (mixpanelInstance?.identify) {
-        await mixpanelInstance.identify(userId);
-        if (properties) {
-          const people = await mixpanelInstance.getPeople();
-          if (people) {
-            people.set(properties);
-          }
-        }
-      }
-      // Silent success - no logging needed for normal operation
-    } catch {
-      // Analytics failed silently - this is expected behavior when MIXPANEL_TOKEN is not configured
-    }
-  },
-
   /**
    * Track a product event.
    *
@@ -148,13 +165,16 @@ export const analytics = {
     await sendToMixpanel(event, properties);
   },
 
-  // Reset user (for logout)
+  // Start a fresh anonymous distinct_id (sign-out, account deletion)
   reset: async (): Promise<void> => {
     try {
       await initializeMixpanel();
 
-      if (mixpanelInstance?.reset) {
-        await mixpanelInstance.reset();
+      if (mixpanelInstance) {
+        mixpanelInstance.reset();
+        // reset() clears the super properties; install_id, install_date and the
+        // rest outlive a sign-out.
+        applySuperProperties(mixpanelInstance);
       }
       // Silent success - no logging needed for normal operation
     } catch {
@@ -162,16 +182,43 @@ export const analytics = {
     }
   },
 
-  // Convenience methods for common events
-  trackSignIn: async (method: string = 'email'): Promise<void> => {
-    await analytics.track(ANALYTICS_EVENTS.SIGN_IN, { method });
+  /**
+   * Put these properties on every event from now on (SUPER_PROPERTIES). Merged
+   * into the ones already registered, and applied again at init and after every
+   * `reset()`.
+   */
+  registerSuperProperties: async (properties: AnalyticsProperties): Promise<void> => {
+    superProperties = { ...superProperties, ...properties };
+
+    try {
+      await initializeMixpanel();
+      mixpanelInstance?.registerSuperProperties(properties);
+    } catch {
+      // Analytics failed silently
+    }
   },
 
-  trackSignUp: async (method: string = 'email'): Promise<void> => {
-    await analytics.track(ANALYTICS_EVENTS.SIGN_UP, { method });
+  // Convenience methods for common events
+  trackSignIn: async (
+    method: string = 'email',
+    properties?: AnalyticsProperties,
+  ): Promise<void> => {
+    await analytics.track(ANALYTICS_EVENTS.SIGN_IN, { ...properties, method });
+  },
+
+  trackSignUp: async (
+    method: string = 'email',
+    properties?: AnalyticsProperties,
+  ): Promise<void> => {
+    await analytics.track(ANALYTICS_EVENTS.SIGN_UP, { ...properties, method });
   },
 
   trackSignOut: async (): Promise<void> => {
     await analytics.track(ANALYTICS_EVENTS.SIGN_OUT);
+  },
+
+  /** `code` is a machine code ('cancelled', a Supabase or native code, a status), never a message. */
+  trackAuthFailed: async (method: string, code: string): Promise<void> => {
+    await analytics.track(ANALYTICS_EVENTS.AUTH_FAILED, { method, code });
   },
 };

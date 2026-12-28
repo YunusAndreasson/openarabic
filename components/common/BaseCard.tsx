@@ -1,8 +1,9 @@
-import type { ComponentType, ReactNode } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 import type { AccessibilityRole, AccessibilityState, StyleProp, ViewStyle } from 'react-native';
-import { Pressable as RNPressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable as RNPressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { LIST_PRESS_DELAY_MS } from '@/constants/animation';
 import { getElevation, type ElevationRole } from '@/constants/elevation';
 import { LAYOUT } from '@/constants/layout';
 import { PRESS_ANIMATION_CARD } from '@/hooks/animations/usePressAnimation';
@@ -11,10 +12,12 @@ import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { PressableLikeProps } from '@/types/ui/base.types';
 import type { BaseCardProps, CardElevation, CardSurface } from '@/types/ui/card.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
-import { withAlpha } from '@/utils/colorUtils';
+import { pressedWash, withAlpha } from '@/utils/colorUtils';
 
 // Static constants extracted outside component - zero per-render allocations
-const PRESSABLE_STYLE = { flex: 1 } as const;
+// Grow, not `flex: 1`: a zero basis collapsed the card to no height inside the
+// welcome intro, which left its spoken-answer switch invisible.
+const PRESSABLE_STYLE = { flexGrow: 1, flexShrink: 1 } as const;
 
 const ELEVATION_ROLE: Record<CardElevation, ElevationRole> = {
   none: 'NONE',
@@ -77,6 +80,7 @@ interface PressableCardProps {
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
+  pressFeedback: NonNullable<BaseCardProps['pressFeedback']>;
   PressableComponent: ComponentType<PressableLikeProps>;
 }
 
@@ -103,8 +107,12 @@ const PressableCard = ({
   // eleven pressable cards declared no role at all.
   accessibilityRole = 'button',
   accessibilityState,
+  pressFeedback,
   PressableComponent,
 }: PressableCardProps) => {
+  const colors = useColors();
+  const [pressed, setPressed] = useState(false);
+  const highlights = pressFeedback === 'highlight';
   // Shared press engine, same as every button. `hapticType` stays 'none' (the
   // hook's default): a card is a navigation surface, and firing a haptic on
   // every list-row tap would be a different app.
@@ -116,11 +124,17 @@ const PressableCard = ({
       // A card paints its own opaque background, which would hide a ripple
       // drawn behind it.
       rippleForeground: true,
+      rippleSize: 'bounded',
     });
 
   const startPress = () => {
     onPressIn?.();
-    handlePressIn();
+    setPressed(true);
+    if (!highlights) handlePressIn();
+  };
+  const endPress = () => {
+    setPressed(false);
+    if (!highlights) handlePressOut();
   };
 
   return (
@@ -129,15 +143,27 @@ const PressableCard = ({
         testID={testID}
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
-        accessibilityState={accessibilityState}
+        accessibilityState={{ ...accessibilityState, disabled }}
         disabled={disabled}
-        android_ripple={rippleConfig}
-        style={PRESSABLE_STYLE}
+        android_ripple={highlights ? undefined : rippleConfig}
+        {...(PressableComponent === RNPressable && { unstable_pressDelay: LIST_PRESS_DELAY_MS })}
+        style={[
+          PRESSABLE_STYLE,
+          pressed && highlights && { backgroundColor: pressedWash(colors.text) },
+        ]}
         onPress={handlePress}
         onPressIn={startPress}
-        onPressOut={handlePressOut}
+        onPressOut={endPress}
       >
         <View style={contentStyle}>{children}</View>
+        {/* Over the content, so it shows on a cover too. Android has its ripple;
+            on iOS the 1% scale was the whole answer, and nobody saw it. */}
+        {pressed && !highlights && Platform.OS !== 'android' && (
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: pressedWash(colors.text) }]}
+          />
+        )}
       </PressableComponent>
     </Animated.View>
   );
@@ -154,6 +180,7 @@ export const BaseCard = ({
   surface = 'card',
   bordered = false,
   contentStyle,
+  pressFeedback = 'scale',
   disabled = false,
   testID,
   accessibilityLabel,
@@ -182,6 +209,7 @@ export const BaseCard = ({
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
         accessibilityState={accessibilityState}
+        pressFeedback={pressFeedback}
         PressableComponent={PressableComponent}
       >
         {children}
@@ -215,12 +243,10 @@ export const BaseCard = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: LAYOUT.BORDER_RADIUS.MEDIUM,
+    borderRadius: LAYOUT.CARD.RADIUS,
     overflow: 'hidden', // Clip absolute children (progress bars) to border radius
   },
-  disabled: {
-    opacity: LAYOUT.OPACITY.MEDIUM,
-  },
+  disabled: LAYOUT.COMMON_STYLES.DISABLED,
 });
 
 BaseCard.displayName = 'BaseCard';

@@ -12,21 +12,6 @@ const ANDROID_NAME_ATTR = 'android:name';
 const TOOLS_NODE_ATTR = 'tools:node';
 const TOOLS_NS = 'http://schemas.android.com/tools';
 
-function removeUsesPermission(manifest, permissionName) {
-  const keysToCheck = ['uses-permission', 'uses-permission-sdk-23'];
-
-  keysToCheck.forEach(key => {
-    if (!manifest[key] || !Array.isArray(manifest[key])) {
-      return;
-    }
-
-    manifest[key] = manifest[key].filter(perm => {
-      const name = perm?.$?.[ANDROID_NAME_ATTR];
-      return name !== permissionName;
-    });
-  });
-}
-
 function ensureToolsNamespace(manifest) {
   if (!manifest.$) {
     manifest.$ = {};
@@ -34,23 +19,6 @@ function ensureToolsNamespace(manifest) {
   if (!manifest.$['xmlns:tools']) {
     manifest.$['xmlns:tools'] = TOOLS_NS;
   }
-}
-
-function addUsesPermissionRemove(manifest, permissionName) {
-  ensureToolsNamespace(manifest);
-
-  if (!manifest['uses-permission']) {
-    manifest['uses-permission'] = [];
-  }
-
-  // Add a tools:node="remove" marker so the Gradle manifest merger also removes
-  // the permission if it's contributed by a library manifest (e.g. expo-notifications).
-  manifest['uses-permission'].push({
-    $: {
-      [ANDROID_NAME_ATTR]: permissionName,
-      [TOOLS_NODE_ATTR]: 'remove',
-    },
-  });
 }
 
 function stripBootActionsFromIntentFilters(component) {
@@ -78,8 +46,8 @@ function addReceiverBootActionRemovals(application, receiverName, actionNames) {
     application.receiver = [];
   }
 
-  // We can't safely delete expo-notifications/task-manager receivers entirely because they
-  // also handle non-boot actions. Instead we add an overlay receiver definition that tells
+  // We can't safely delete these receivers entirely because they also handle non-boot
+  // actions. Instead we add an overlay receiver definition that tells
   // the manifest merger to remove only the boot actions.
   application.receiver.push({
     $: {
@@ -103,12 +71,15 @@ function addReceiverBootActionRemovals(application, receiverName, actionNames) {
 }
 
 /**
- * Expo config plugin to remove expo-audio's BOOT_COMPLETED receivers
- * that violate Android 15 restrictions on starting foreground services from boot receivers.
+ * Expo config plugin that keeps boot receivers which could start work off the final manifest.
  *
- * Android 15+ restricts starting certain foreground service types (mediaPlayback, microphone)
- * from BOOT_COMPLETED receivers. expo-audio registers these receivers internally,
- * so we need to remove them to prevent app crashes on Android 15+.
+ * Android 15+ forbids starting some foreground service types (mediaPlayback, microphone)
+ * from a BOOT_COMPLETED receiver, and Play warns about any app that has both. This app has the
+ * mediaPlayback service, so the receivers it can do without lose their boot actions.
+ *
+ * expo-notifications keeps its own. Android drops every alarm at shutdown, and that receiver
+ * is what sets the study reminders again: it only calls AlarmManager and starts no service.
+ * Without it, reminders stopped after a restart until the app was next opened.
  */
 const withRemoveExpoAudioBootReceiver = config => {
   return withAndroidManifest(config, config => {
@@ -118,14 +89,12 @@ const withRemoveExpoAudioBootReceiver = config => {
       return config;
     }
 
-    // Ensure the final merged manifest does not request boot delivery.
-    // Libraries like expo-notifications can contribute this permission.
-    removeUsesPermission(manifest, 'android.permission.RECEIVE_BOOT_COMPLETED');
-    addUsesPermissionRemove(manifest, 'android.permission.RECEIVE_BOOT_COMPLETED');
+    // The overlays below carry tools: attributes.
+    ensureToolsNamespace(manifest);
 
     const application = manifest.application[0];
 
-    // Strip boot-related actions from ALL receivers (not just expo-audio).
+    // Strip boot-related actions from every receiver this app declares itself.
     // This avoids any possible boot → restricted-foreground-service path on Android 15+.
     if (application.receiver && Array.isArray(application.receiver)) {
       application.receiver = application.receiver.filter(receiver => {
@@ -145,18 +114,6 @@ const withRemoveExpoAudioBootReceiver = config => {
 
     // Ensure Gradle's manifest merger also removes boot actions contributed by library manifests.
     // These receivers are known to include BOOT_COMPLETED in their own AndroidManifest.xml.
-    addReceiverBootActionRemovals(
-      application,
-      'expo.modules.notifications.service.NotificationsService',
-      [
-        'android.intent.action.BOOT_COMPLETED',
-        'android.intent.action.LOCKED_BOOT_COMPLETED',
-        'android.intent.action.REBOOT',
-        'android.intent.action.QUICKBOOT_POWERON',
-        'com.htc.intent.action.QUICKBOOT_POWERON',
-      ],
-    );
-
     // `taskmanager`, all lower case, since SDK 58 (it was `taskManager`). The name
     // has to match the library's receiver exactly: a stale one makes this overlay
     // declare a NEW receiver with an intent-filter and no android:exported, which

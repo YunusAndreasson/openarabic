@@ -1,0 +1,54 @@
+version: 2
+requires:
+  platform: android
+steps:
+  - echo: Check the default dark Explore preview and capture the bundled cover and
+      playlist rows.
+  - await: { visible: { id: preview-Explore-dark } }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.25 }
+  - echo: Select Reader and verify preview-Reader-dark.
+  - tap: { text: Reader }
+  - await: { visible: { id: preview-Reader-dark } }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.25 }
+  - echo: Select Sepia and verify preview-Reader-sepia.
+  - tap: { text: Sepia }
+  - await: { visible: { id: preview-Reader-sepia } }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.25 }
+  - echo: Select Practice and verify preview-Practice-sepia.
+  - tap: { text: Practice }
+  - await: { visible: { id: preview-Practice-sepia } }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.25 }
+  - echo: Select Light and verify preview-Practice-light.
+  - tap: { text: Light }
+  - await: { visible: { id: preview-Practice-light } }
+  - await: { idle: true }
+  - echo: Select Controls and verify preview-Controls-light.
+  - tap: { text: Controls }
+  - await: { visible: { id: preview-Controls-light } }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.25 }
+  - echo: Select States and verify preview-States-light.
+  - tap: { text: States }
+  - await: { visible: { id: preview-States-light } }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.25 }
+  - echo: Select Dark and verify preview-States-dark.
+  - tap: { text: Dark }
+  - await: { visible: { id: preview-States-dark } }
+  - await: { idle: true }
+  - echo: Select Explore and verify preview-Explore-dark.
+  - tap: { text: Explore }
+  - await: { visible: { id: preview-Explore-dark } }
+  - await: { idle: true }
+executionPrerequisite: Open Arabic Android development build connected to Metro
+  with Design preview open at Explore in Dark. No sign-in required.

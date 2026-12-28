@@ -7,7 +7,7 @@ steps:
 
   - echo: From Playlist, switch to Practice without rebuilding the tab navigator.
   - tap: { text: Practice }
-  - await: { visible: { text: "Words you'd recall right now" }, timeout: 20000 }
+  - await: { visible: { text: 'Typical word holds' }, timeout: 20000 }
   - await: { idle: true }
 
   - echo: Return from Practice to the existing Explore tab.
@@ -27,7 +27,7 @@ steps:
 
   - echo: Switch to Practice, then verify Android back returns to the home tab root.
   - tap: { text: Practice }
-  - await: { visible: { text: "Words you'd recall right now" }, timeout: 20000 }
+  - await: { visible: { text: 'Typical word holds' }, timeout: 20000 }
   - await: { idle: true }
   - tool: button
     args: { button: back }

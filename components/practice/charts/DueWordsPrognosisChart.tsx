@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { SkiaDrawing } from '@/components/common/charts/SkiaDrawing';
 import { useMeasuredWidth } from '@/components/common/charts/useMeasuredWidth';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { DAYS_7 } from '@/constants/chartConstants';
@@ -20,6 +21,7 @@ const COLUMN_GAP = LAYOUT.SPACING.SMALL;
 
 interface DueWordsPrognosisChartProps {
   studyWords: StudyWord[];
+  nowMs?: number;
 }
 
 /**
@@ -42,10 +44,17 @@ interface DueWordsPrognosisChartProps {
  * rather than the window's less an assumed inset; the label rows stretch to the
  * same width on their own, so a column and its labels share one edge.
  */
-export function DueWordsPrognosisChart({ studyWords }: DueWordsPrognosisChartProps): JSX.Element {
+export function DueWordsPrognosisChart({
+  studyWords,
+  nowMs,
+}: DueWordsPrognosisChartProps): JSX.Element {
   const { ref, onLayout, width } = useMeasuredWidth();
 
-  const days = calculateDueWordsForecast(studyWords, DAYS_7).map((day, index) => ({
+  const days = calculateDueWordsForecast(
+    studyWords,
+    DAYS_7,
+    nowMs === undefined ? undefined : new Date(nowMs),
+  ).map((day, index) => ({
     key: day.date.toISOString(),
     label: index === 0 ? STRINGS.DUE_WORDS_NOW_COLUMN : formatWeekday(day.date),
     count: day.newlyDue,
@@ -74,17 +83,20 @@ export function DueWordsPrognosisChart({ studyWords }: DueWordsPrognosisChartPro
       accessibilityLabel={accessibilityLabel}
     >
       {/* Nothing to draw until the width is known — at the height the bars
-          will have, so the sheet fitted to this does not change height. */}
-      {width === null ? (
-        <View style={styles.barsPlaceholder} />
-      ) : (
-        <WeekAheadBars
-          counts={days.map(day => day.count)}
-          width={width}
-          height={BAR_HEIGHT}
-          gap={COLUMN_GAP}
-        />
-      )}
+          will have, so the sheet fitted to this does not change height. The
+          count and day rows below stand as a table where Skia cannot draw. */}
+      <SkiaDrawing>
+        {width === null ? (
+          <View style={styles.barsPlaceholder} />
+        ) : (
+          <WeekAheadBars
+            counts={days.map(day => day.count)}
+            width={width}
+            height={BAR_HEIGHT}
+            gap={COLUMN_GAP}
+          />
+        )}
+      </SkiaDrawing>
 
       <View style={[styles.labelRow, styles.countRow]}>
         {days.map((day, index) => (

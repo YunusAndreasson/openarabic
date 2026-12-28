@@ -13,7 +13,6 @@ interface UseFAQSearchResult {
   /** Set the search query */
   setSearchQuery: (query: string) => void;
   /** Clear the search query */
-  clearSearch: () => void;
   /** Set of expanded item IDs */
   expandedItems: Set<string>;
   /** Toggle an item's expanded state */
@@ -42,7 +41,6 @@ interface UseFAQSearchResult {
  * const {
  *   searchQuery,
  *   setSearchQuery,
- *   clearSearch,
  *   expandedItems,
  *   handleToggleItem,
  *   filteredFAQData,
@@ -89,10 +87,6 @@ export function useFAQSearch({
     });
   }, []);
 
-  const clearSearch = useCallback(() => {
-    setSearchQuery('');
-  }, []);
-
   // Filter FAQ based on deferred search query for performance
   const filteredFAQData = useMemo(() => {
     if (!deferredSearchQuery.trim()) return FAQ_DATA;
@@ -117,7 +111,6 @@ export function useFAQSearch({
   return {
     searchQuery,
     setSearchQuery,
-    clearSearch,
     expandedItems,
     handleToggleItem,
     filteredFAQData,

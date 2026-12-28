@@ -26,16 +26,16 @@ afterEach(() => {
 });
 
 describe('useAndroidBackHandler', () => {
-  test('on Android, consumes the press and calls the latest handler', () => {
+  test('on Android, consumes the press and calls the latest handler', async () => {
     Platform.OS = 'android';
     const first = jest.fn();
     const second = jest.fn();
-    const { rerender } = renderHook(
+    const { rerender } = await renderHook(
       ({ onBack }: { onBack: () => void }) => useAndroidBackHandler(true, onBack),
       { initialProps: { onBack: first } },
     );
 
-    rerender({ onBack: second });
+    await rerender({ onBack: second });
 
     expect(pressBack?.(BACK_PRESS)).toBe(true);
     expect(first).not.toHaveBeenCalled();
@@ -44,25 +44,25 @@ describe('useAndroidBackHandler', () => {
     expect(BackHandler.addEventListener).toHaveBeenCalledTimes(1);
   });
 
-  test('lets the platform handle back while disabled, and unsubscribes on disable', () => {
+  test('lets the platform handle back while disabled, and unsubscribes on disable', async () => {
     Platform.OS = 'android';
-    const { rerender } = renderHook(
+    const { rerender } = await renderHook(
       ({ enabled }: { enabled: boolean }) => useAndroidBackHandler(enabled, jest.fn()),
       { initialProps: { enabled: false } },
     );
 
     expect(BackHandler.addEventListener).not.toHaveBeenCalled();
 
-    rerender({ enabled: true });
+    await rerender({ enabled: true });
     expect(BackHandler.addEventListener).toHaveBeenCalledTimes(1);
 
-    rerender({ enabled: false });
+    await rerender({ enabled: false });
     expect(mockRemove).toHaveBeenCalledTimes(1);
   });
 
-  test('does nothing on iOS', () => {
+  test('does nothing on iOS', async () => {
     Platform.OS = 'ios';
-    renderHook(() => useAndroidBackHandler(true, jest.fn()));
+    await renderHook(() => useAndroidBackHandler(true, jest.fn()));
 
     expect(BackHandler.addEventListener).not.toHaveBeenCalled();
   });

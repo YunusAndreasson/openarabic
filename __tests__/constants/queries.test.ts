@@ -11,12 +11,12 @@ import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
 import {
   audioQueries,
   estimateDueWordsFromCache,
-  featuredQueries,
   fsrsQueries,
   readingProgressQueries,
   skipUnless,
   studyStreakQueries,
 } from '@/constants/queries';
+import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
 import { bookmarkService } from '@/services/bookmark';
 import { StudySessionStreakService } from '@/services/studyStreak';
 import type { BookmarkItem } from '@/types/bookmark.types';
@@ -60,6 +60,25 @@ describe('query factories', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  });
+
+  test('recovery rechecks the tapped root and falls back to a different eligible word', async () => {
+    const moved = createTestWord({
+      root_id: rootId(1),
+      fsrs_due: new Date(Date.now() + 86400000).toISOString(),
+    });
+    const due = createTestWord({ root_id: rootId(2), fsrs_state: 0 });
+    const read = jest
+      .spyOn(studyWordsFSRSService, 'getFSRSWords')
+      .mockImplementation(async (_owner, options) => (options?.onlyDue ? [due] : [moved]));
+    try {
+      const words = await client.query(
+        fsrsQueries.due(USER, DEFAULT_SESSION_COOLDOWN_HOURS, undefined, moved.root_id),
+      );
+      expect(words).toEqual([due]);
+    } finally {
+      read.mockRestore();
+    }
   });
 
   afterEach(() => {
@@ -111,6 +130,19 @@ describe('query factories', () => {
       );
     });
 
+    test('the same day keys expire at local midnight without a refetch', async () => {
+      jest
+        .mocked(StudySessionStreakService.fetchStudyDayKeys)
+        .mockResolvedValue(new Set(['2026-01-01']));
+      const before = new Date(2026, 0, 2, 23, 59).getTime();
+      const after = new Date(2026, 0, 3).getTime();
+      expect((await client.query(studyStreakQueries.streak(USER, before))).currentStreak).toBe(1);
+      expect((await client.query(studyStreakQueries.streak(USER, after))).currentStreak).toBe(0);
+      const history = await client.query(studyStreakQueries.history(USER, 40, after));
+      expect(history.dailyActivity[0]?.date).toBe('2025-11-25');
+      expect(history.dailyActivity.at(-1)?.date).toBe('2026-01-03');
+    });
+
     test('one invalidation refreshes both', async () => {
       jest.mocked(StudySessionStreakService.fetchStudyDayKeys).mockResolvedValue(new Set());
       const observer = new QueryObserver(client, studyStreakQueries.streak(USER));
@@ -158,13 +190,6 @@ describe('query factories', () => {
   describe('client-only keys', () => {
     test('the session-completion stamp lives under the user’s fsrs-words prefix', () => {
       expect(fsrsQueries.lastCompletedAtKey(USER)).toEqual(['fsrs-words', USER, 'lastCompletedAt']);
-    });
-
-    test('a featured pick is keyed by scope, refresh and app session', () => {
-      const [name, scope, refreshKey, session] = featuredQueries.selection('global', 0).queryKey;
-
-      expect([name, scope, refreshKey]).toEqual(['featured-articles', 'global', 0]);
-      expect(typeof session).toBe('number');
     });
   });
 

@@ -19,15 +19,15 @@ const load = (isAvailable: boolean) => {
   let skia!: typeof import('react-native-skia');
   let sentry!: typeof import('@sentry/react-native');
   let React!: typeof import('react');
-  let renderer!: typeof import('react-test-renderer');
+  let renderer!: typeof import('test-renderer');
   jest.isolateModules(() => {
     React = require('react');
-    renderer = require('react-test-renderer');
+    renderer = require('test-renderer');
     skia = require('react-native-skia');
     sentry = require('@sentry/react-native');
     hook = require('@/hooks/theme/useSkiaGpuAvailable');
   });
-  const gpu = skia.Skia.gpu as { isAvailable: boolean };
+  const gpu = skia.Skia.gpu as { isAvailable: boolean; backend: string };
   gpu.isAvailable = isAvailable;
 
   /** Mounts a reader of the hook; `current()` is its latest value. */
@@ -37,24 +37,25 @@ const load = (isAvailable: boolean) => {
       value = hook.useSkiaGpuAvailable();
       return null;
     };
-    let root!: ReturnType<typeof renderer.create>;
-    renderer.act(() => {
-      root = renderer.create(React.createElement(Reader));
+    const root = renderer.createRoot();
+    void React.act(() => {
+      root.render(React.createElement(Reader));
     });
     return {
       current: () => value,
-      unmount: () => renderer.act(() => root.unmount()),
+      unmount: () => void React.act(() => root.unmount()),
     };
   };
 
   return {
     hook,
     sentry,
+    gpu,
     mount,
     setAvailable: (next: boolean) => {
       gpu.isAvailable = next;
     },
-    foreground: () => renderer.act(() => changeListener?.('active')),
+    foreground: () => void React.act(() => changeListener?.('active')),
     remove,
   };
 };
@@ -88,6 +89,21 @@ describe('useSkiaGpuAvailable', () => {
 
     second.unmount();
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  test('tells a device with no GPU adapter from a lost device', () => {
+    const { hook, gpu } = load(false);
+
+    // OPENARABIC-T7's device: Dawn found only its Null adapter, so no backend.
+    gpu.backend = '';
+    expect(hook.isSkiaGpuMissing()).toBe(true);
+
+    // A lost device keeps its backend while react-native-skia replaces it.
+    gpu.backend = 'Vulkan';
+    expect(hook.isSkiaGpuMissing()).toBe(false);
+
+    gpu.isAvailable = true;
+    expect(hook.isSkiaGpuMissing()).toBe(false);
   });
 
   test('names the adapter for Sentry', () => {

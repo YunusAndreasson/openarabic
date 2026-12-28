@@ -1,16 +1,31 @@
 import { Icon } from '@/components/ui/Icon';
-import { useEffect, useEffectEvent, useRef } from 'react';
-import { AccessibilityInfo, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useEffectEvent } from 'react';
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, { FadeInDown, FadeInUp, FadeOutDown, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { DEFAULT_TOAST_DURATION, TIMING_CONFIG } from '@/constants/animation';
-import { FONTS } from '@/constants/fonts';
 import { getElevation } from '@/constants/elevation';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { ToastType } from '@/types/enums';
+import { isInkTint, tonalSurface } from '@/utils/colorUtils';
+import { selectionFeedback } from '@/utils/haptics';
+
+/** The one thing to do about what the toast says. */
+export interface ToastAction {
+  /** One word: it sits beside the message. */
+  label: string;
+  onPress: () => void;
+}
 
 interface ToastProps {
   visible: boolean;
@@ -19,6 +34,8 @@ interface ToastProps {
   onClose: () => void;
   type?: ToastType;
   position?: 'top' | 'bottom';
+  bottomOffset?: number;
+  action?: ToastAction;
 }
 
 const DEFAULT_DURATION = DEFAULT_TOAST_DURATION;
@@ -43,13 +60,32 @@ const TOAST_CONFIG = {
 } as const;
 
 const styles = StyleSheet.create({
+  // The label's own padding is the touch target: 44pt and 48dp tall with the
+  // slop, and it takes back the capsule's padding so the row keeps its height.
+  action: {
+    justifyContent: 'center',
+    marginEnd: -LAYOUT.SPACING.SMALL,
+    marginVertical: -LAYOUT.SPACING.SMALL,
+    minHeight: MIN_TOUCH_TARGET.MEDIUM,
+    paddingHorizontal: LAYOUT.SPACING.SMALL,
+    marginStart: LAYOUT.SPACING.SMALL,
+  },
+  // As far from the capsule's end as from its top and bottom.
+  actionPlate: {
+    borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
+    marginEnd: -LAYOUT.SPACING.SMALL,
+    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    paddingVertical: LAYOUT.SPACING.TINY,
+  },
+  actionPressed: LAYOUT.COMMON_STYLES.PRESSED,
   icon: {
     marginRight: LAYOUT.SPACING.SMALL,
   },
   toast: {
     alignItems: 'center',
     alignSelf: 'center',
-    borderRadius: LAYOUT.BORDER_RADIUS.PILL,
+    // A capsule on one line, still a tidy card when the message takes two.
+    borderRadius: LAYOUT.BORDER_RADIUS.LARGE,
     flexDirection: 'row',
     minWidth: LAYOUT.BUTTON.HEIGHT.LARGE * 3 - LAYOUT.SPACING.SMALL, // ~140px
     overflow: 'hidden',
@@ -65,9 +101,6 @@ const styles = StyleSheet.create({
   },
   toastText: {
     flexShrink: 1,
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.SMALL, // 13px — lightweight toast text
-    fontFamily: FONTS.ENGLISH,
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.SMALL * LINE_HEIGHT_MULTIPLIERS.NORMAL,
   },
 });
 
@@ -78,12 +111,13 @@ export function Toast({
   onClose,
   type = ToastType.INFO,
   position = 'top',
+  bottomOffset = 0,
+  action,
 }: ToastProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeToast = useEffectEvent(onClose);
 
   // A toast is visual only — it takes no focus and disappears on its own — so
@@ -96,30 +130,34 @@ export function Toast({
   }, [visible, message]);
 
   useEffect(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-
-    if (visible) {
-      // No auto-haptic here: toasts almost always follow a user action that
-      // already fired its own haptic. Callers that need a haptic for unsolicited
-      // toasts (e.g. background errors) should trigger it explicitly.
-      timerRef.current = setTimeout(() => {
-        closeToast();
-      }, duration);
-    }
-
-    return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
+    if (!visible) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const scheduleClose = (timeout: number) => {
+      if (!cancelled) timer = setTimeout(() => closeToast(), Math.max(duration, timeout));
     };
-  }, [visible, duration, type]);
+    if (Platform.OS === 'android') {
+      // Android's "Time to take action" preference also covers transient text.
+      void AccessibilityInfo.getRecommendedTimeoutMillis(duration).then(scheduleClose, () =>
+        scheduleClose(duration),
+      );
+    } else {
+      scheduleClose(duration);
+    }
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [visible, duration, message, type]);
 
   const config = TOAST_CONFIG[type];
   const iconColor = config.colorKey ? colors[config.colorKey] : colors.text;
+
+  // Where the tint is the ink, a tinted "Undo" is one more word of the message.
+  const actionPlate = isInkTint(colors) && [
+    styles.actionPlate,
+    { backgroundColor: tonalSurface(colors.elevation3, colors.tint).backgroundColor },
+  ];
 
   const maxToastWidth = windowWidth * MAX_TOAST_WIDTH_RATIO;
 
@@ -127,16 +165,18 @@ export function Toast({
   const containerStyle = {
     ...styles.toastContainer,
     ...(position === 'bottom'
-      ? { bottom: insets.bottom + LAYOUT.SPACING.LARGE }
+      ? { bottom: insets.bottom + bottomOffset + LAYOUT.SPACING.LARGE }
       : { top: insets.top + LAYOUT.SPACING.SMALL }),
   };
 
   if (!visible) return null;
 
+  // Reanimated names these for where the view starts: `FadeInDown` rises into
+  // place. A toast arrives from the edge it is docked to, and leaves by it.
   const enterAnimation =
     position === 'bottom'
-      ? FadeInUp.duration(TOAST_ANIMATION_DURATION)
-      : FadeInDown.duration(TOAST_ANIMATION_DURATION);
+      ? FadeInDown.duration(TOAST_ANIMATION_DURATION)
+      : FadeInUp.duration(TOAST_ANIMATION_DURATION);
   const exitAnimation =
     position === 'bottom'
       ? FadeOutDown.duration(TOAST_ANIMATION_DURATION)
@@ -144,7 +184,8 @@ export function Toast({
 
   return (
     <Animated.View
-      pointerEvents="none"
+      // Only a toast with a button takes touches, and then only on its capsule.
+      pointerEvents={action ? 'box-none' : 'none'}
       entering={enterAnimation}
       exiting={exitAnimation}
       style={containerStyle}
@@ -155,22 +196,39 @@ export function Toast({
           getElevation(colors, 'MODAL'),
           {
             maxWidth: maxToastWidth,
-            // Elevated so the toast never blends into the screen behind it.
-            backgroundColor: colors.elevation2,
-            borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
-            borderColor: colors.toastBorder,
+            // The topmost surface: a step above sheets and the MiniPlayer, so it
+            // stands off them by lightness and needs no stroke.
+            backgroundColor: colors.elevation3,
           },
         ]}
       >
         <Icon name={config.icon} size={ICON_SIZE} color={iconColor} style={styles.icon} />
         <ThemedText
           colorName="text"
+          type="summary"
           ellipsizeMode="tail"
-          numberOfLines={2}
+          numberOfLines={fontScale > 1 ? undefined : 2}
           style={styles.toastText}
         >
           {message}
         </ThemedText>
+        {action && (
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+            onPress={() => {
+              selectionFeedback();
+              onClose();
+              action.onPress();
+            }}
+          >
+            <View style={actionPlate}>
+              <ThemedText colorName="tint" numberOfLines={1} skipDefaultColor type="bodyBold">
+                {action.label}
+              </ThemedText>
+            </View>
+          </Pressable>
+        )}
       </View>
     </Animated.View>
   );

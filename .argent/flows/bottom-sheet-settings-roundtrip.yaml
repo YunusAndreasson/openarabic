@@ -1,9 +1,9 @@
-executionPrerequisite: Android Open Arabic Account tab visible, no sheet open, authenticated QA account.
+executionPrerequisite: Android Open Arabic Account tab visible, no menu open.
 steps:
   - tap: { text: New words per day, role: Button }
-  - await: { visible: { text: 10 words. Recommended } }
+  - await: { visible: { text: Unlimited } }
   - await: { idle: true }
   - tool: button
     args: { button: back }
-  - await: { hidden: { text: 10 words. Recommended } }
+  - await: { hidden: { text: Unlimited } }
   - await: { idle: true }

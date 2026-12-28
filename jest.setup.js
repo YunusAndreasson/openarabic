@@ -122,6 +122,19 @@ jest.mock('expo-router', () => {
     // parent Stack's header options. Without it, any test rendering a screen
     // with a search bar throws on an undefined JSX type.
     SearchBar: () => null,
+    // The real one draws its items in the native bar. Here they render in place,
+    // so a test can find and press them.
+    Toolbar: Object.assign(({ children }) => children, {
+      Button: ({ accessibilityLabel, children, onPress }) => {
+        const { Pressable, Text } = require('react-native');
+        return React.createElement(
+          Pressable,
+          { accessibilityLabel, accessibilityRole: 'button', onPress },
+          React.createElement(Text, null, children),
+        );
+      },
+      View: ({ children }) => children,
+    }),
   });
   return {
     router,
@@ -130,6 +143,7 @@ jest.mock('expo-router', () => {
     useIsFocused: () => true,
     useNavigation: () => ({
       navigate: jest.fn(),
+      isFocused: () => true,
       goBack: jest.fn(),
       setOptions: jest.fn(),
       addListener: jest.fn(() => () => {}),
@@ -234,6 +248,7 @@ jest.mock('@/services/audioCache', () => {
     prefetch: mockStable(() => Promise.resolve(undefined)),
     cacheAudio: mockStable(() => Promise.resolve(undefined)),
     invalidate: mockStable(() => Promise.resolve(undefined)),
+    clearLearnerCache: mockStable(() => Promise.resolve(undefined)),
     clearCache: mockStable(() => Promise.resolve(undefined)),
     getCacheSize: mockStable(() => Promise.resolve(0)),
   });
@@ -295,6 +310,15 @@ jest.mock('react-native-reanimated', () => {
     // Cancellation
     cancelAnimation: jest.fn(),
     // Core animation values
+    makeMutable: initialValue => ({
+      value: initialValue,
+      get() {
+        return this.value;
+      },
+      set(next) {
+        this.value = typeof next === 'function' ? next(this.value) : next;
+      },
+    }),
     useSharedValue: (initialValue = 0) => {
       // Use React's useRef to maintain a stable reference across re-renders
       const React = require('react');
@@ -321,7 +345,12 @@ jest.mock('react-native-reanimated', () => {
         return {};
       }
     },
-    useDerivedValue: callback => ({ value: callback() }),
+    useDerivedValue: callback => ({
+      value: callback(),
+      get() {
+        return this.value;
+      },
+    }),
     // The device setting, not an animation value. `false` is the honest default
     // for a test environment: components branch on it to swap a looping
     // animation for a still frame, and reporting "reduced" would render every
@@ -330,6 +359,7 @@ jest.mock('react-native-reanimated', () => {
     // it — the failure is "useReducedMotion is not a function", one layer below
     // whatever component pulled the loader in.
     useReducedMotion: () => false,
+    useAnimatedScrollHandler: () => () => {},
     useAnimatedProps: callback => callback(),
     useAnimatedReaction: (prepare, react) => {
       // Runs after every commit. Reanimated starts its mapper from an effect, so
@@ -461,6 +491,7 @@ jest.mock('react-native', () => {
   };
 
   return {
+    I18nManager: { isRTL: false },
     // App state management
     AppState: {
       addEventListener: mockStable(mockSubscription),
@@ -470,11 +501,13 @@ jest.mock('react-native', () => {
 
     // Accessibility settings
     AccessibilityInfo: {
+      isBoldTextEnabled: mockStable(() => Promise.resolve(false)),
       isReduceTransparencyEnabled: mockStable(() => Promise.resolve(false)),
       isReduceMotionEnabled: mockStable(() => Promise.resolve(false)),
       isScreenReaderEnabled: mockStable(() => Promise.resolve(false)),
       addEventListener: mockStable(mockSubscription),
       announceForAccessibility: jest.fn(),
+      getRecommendedTimeoutMillis: mockStable(duration => Promise.resolve(duration)),
     },
 
     // Device information
@@ -492,6 +525,7 @@ jest.mock('react-native', () => {
 
     // Theme detection
     useColorScheme: mockStable(() => 'light'),
+    Appearance: { setColorScheme: jest.fn() },
     useWindowDimensions: mockStable(() => ({
       width: 375,
       height: 812,
@@ -586,6 +620,7 @@ jest.mock('react-native', () => {
       removeListener: jest.fn(),
       removeAllListeners: jest.fn(),
       dismiss: jest.fn(),
+      isVisible: () => false,
     },
 
     // Layout measurement
@@ -719,6 +754,9 @@ jest.mock('@supabase/supabase-js', () => {
           download: jest.fn(() => Promise.resolve(mockResult(null))),
           remove: jest.fn(() => Promise.resolve(mockResult(null))),
           list: jest.fn(() => Promise.resolve(mockResult([]))),
+          createSignedUrl: jest.fn(() =>
+            Promise.resolve(mockResult({ signedUrl: 'https://example.com/signed.jpg' })),
+          ),
           getPublicUrl: jest.fn(() => ({
             data: { publicUrl: 'https://example.com/file.jpg' },
           })),
@@ -810,6 +848,11 @@ global.fetch = mockStable(async (url, _options = {}) => {
 // No Intl stand-in: the real one is there, and `toLocaleDateString` and
 // friends never read the global binding anyway.
 
+// The native screens entry point loads Fabric components unavailable in Jest.
+jest.mock('react-native-screens/experimental', () => ({
+  SafeAreaView: 'SafeAreaView',
+}));
+
 // Enhanced safe area context mock
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: 'SafeAreaView',
@@ -864,3 +907,7 @@ process.on('unhandledRejection', reason => {
   // Handle unhandled promise rejections silently in tests
   throw new Error(`Unhandled promise rejection: ${reason}`);
 });
+
+// The Expo widget bridge exists only in the store/development binary. Suites
+// exercising pinning or configuration observations install their own bridge.
+jest.mock('@/services/widgets/native', () => ({ widgetBridge: null }));

@@ -20,6 +20,7 @@ import { STRINGS } from '@/constants/strings';
 import { useReadingListMutations } from '@/hooks/articles/useReadingListMutations';
 import type { ArticleId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
+import { warningFeedback } from '@/utils/haptics';
 
 // Mock modules at top level
 const mockRouterReplace = jest.fn();
@@ -44,6 +45,8 @@ jest.mock('@/components/providers', () => ({
   useToast: () => ({ showToast: (...args: unknown[]) => mockShowToast(...args) }),
 }));
 
+jest.mock('@/hooks/auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'test-user-id' } }) }));
+
 jest.mock('@/services/supabase', () => ({
   checkAuthentication: () => mockCheckAuthentication(),
 }));
@@ -58,6 +61,7 @@ jest.mock('@/services/bookmark', () => ({
 jest.mock('@/utils/errorHandling', () => ({
   handleError: jest.fn(),
 }));
+jest.mock('@/utils/haptics', () => ({ warningFeedback: jest.fn() }));
 
 /** The service is called as a managed request: the mutation cache reports a failure once. */
 const MANAGED = expect.objectContaining({ managed: true });
@@ -84,8 +88,8 @@ describe('useReadingListMutations', () => {
   );
 
   describe('Initialization', () => {
-    test('returns expected interface', () => {
-      const { result } = renderHook(() => useReadingListMutations(), {
+    test('returns expected interface', async () => {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -97,7 +101,7 @@ describe('useReadingListMutations', () => {
 
   describe('handleToggleReadingList', () => {
     test('returns early for undefined articleId', async () => {
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -110,7 +114,7 @@ describe('useReadingListMutations', () => {
     });
 
     test('checks authentication before toggling', async () => {
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -124,7 +128,7 @@ describe('useReadingListMutations', () => {
     test('keeps the reader in place and asks to sign in when the session check fails', async () => {
       mockCheckAuthentication.mockRejectedValue(new Error('Not authenticated'));
 
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -145,7 +149,7 @@ describe('useReadingListMutations', () => {
     });
 
     test('calls addToReadingList when not in reading list', async () => {
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -159,7 +163,7 @@ describe('useReadingListMutations', () => {
     });
 
     test('calls removeFromReadingList when in reading list', async () => {
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -178,7 +182,7 @@ describe('useReadingListMutations', () => {
         () => new Promise<void>(resolve => (resolveMutation = resolve)) as never,
       );
 
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -200,7 +204,7 @@ describe('useReadingListMutations', () => {
     test('returns false without redirecting when the mutation fails', async () => {
       mockAddToReadingList.mockRejectedValue(new Error('Network error'));
 
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -211,12 +215,13 @@ describe('useReadingListMutations', () => {
 
       expect(succeeded).toBe(false);
       expect(mockRouterReplace).not.toHaveBeenCalled();
+      expect(warningFeedback).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('addToReadingListMutation', () => {
     test('calls bookmark service with correct params', async () => {
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -234,7 +239,7 @@ describe('useReadingListMutations', () => {
 
     test('refreshes the reading list and the tracks of every audio language on success', async () => {
       const invalidateQueriesSpy = jest.spyOn(queryClient, 'invalidateQueries');
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -258,7 +263,7 @@ describe('useReadingListMutations', () => {
     test('settles only once the reading list has refetched', async () => {
       let resolveList: ((list: never[]) => void) | undefined;
       const listFetch = jest.fn(() => new Promise<never[]>(resolve => (resolveList = resolve)));
-      const observer = renderHook(
+      const observer = await renderHook(
         () =>
           useQuery({
             queryKey: ['readingList', 'test-user-id'],
@@ -268,7 +273,7 @@ describe('useReadingListMutations', () => {
           }),
         { wrapper },
       );
-      const { result } = renderHook(() => useReadingListMutations(), { wrapper });
+      const { result } = await renderHook(() => useReadingListMutations(), { wrapper });
 
       let settled = false;
       let mutation: Promise<void> | undefined;
@@ -288,14 +293,14 @@ describe('useReadingListMutations', () => {
         await mutation;
       });
       expect(settled).toBe(true);
-      observer.unmount();
+      await observer.unmount();
     });
 
     test('handles duplicate key errors silently', async () => {
       const { handleError } = require('@/utils/errorHandling');
       mockAddToReadingList.mockRejectedValue(new Error('duplicate key value violates constraint'));
 
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -317,7 +322,7 @@ describe('useReadingListMutations', () => {
 
   describe('removeFromReadingListMutation', () => {
     test('calls bookmark service with correct params', async () => {
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -335,7 +340,7 @@ describe('useReadingListMutations', () => {
 
     test('refreshes the reading list on success', async () => {
       const invalidateQueriesSpy = jest.spyOn(queryClient, 'invalidateQueries');
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -355,7 +360,7 @@ describe('useReadingListMutations', () => {
       const { handleError } = require('@/utils/errorHandling');
       mockRemoveFromReadingList.mockRejectedValue(new Error('Network error'));
 
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -382,7 +387,7 @@ describe('useReadingListMutations', () => {
     test('invalidates queries on successful add', async () => {
       const invalidateQueriesSpy = jest.spyOn(queryClient, 'invalidateQueries');
 
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
@@ -399,7 +404,7 @@ describe('useReadingListMutations', () => {
     test('invalidates queries on successful remove', async () => {
       const invalidateQueriesSpy = jest.spyOn(queryClient, 'invalidateQueries');
 
-      const { result } = renderHook(() => useReadingListMutations(), {
+      const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 

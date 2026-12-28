@@ -30,14 +30,15 @@ jest.mock('@/hooks/auth/useOAuthProvider', () => ({
 
 import { captureException } from '@sentry/react-native';
 
+import { STRINGS } from '@/constants/strings';
 import { useGoogleAuth } from '@/hooks/auth/useGoogleAuth';
 import { useOAuthProvider, type OAuthProviderConfig } from '@/hooks/auth/useOAuthProvider';
 import { authBreadcrumb } from '@/utils/errorHandling';
 import { isKnownOffline } from '@/utils/network';
 
 /** The provider config useGoogleAuth registered on its last render. */
-function renderGoogleProvider(): OAuthProviderConfig {
-  renderHook(() => useGoogleAuth());
+async function renderGoogleProvider(): Promise<OAuthProviderConfig> {
+  await renderHook(() => useGoogleAuth());
   const config = jest.mocked(useOAuthProvider).mock.lastCall?.[0];
   if (!config) throw new Error('useGoogleAuth did not register a provider');
   return config;
@@ -52,6 +53,7 @@ function googleLibrary(signIn: () => Promise<unknown>) {
     GoogleSignin: {
       hasPlayServices: jest.fn(async () => true),
       signIn: jest.fn(signIn),
+      signOut: jest.fn(async () => null),
     },
     isCancelledResponse: (response: { type: string }) => response.type === 'cancelled',
   };
@@ -69,7 +71,7 @@ describe('useGoogleAuth executeSignIn', () => {
   });
 
   it('turns a cancelled account picker into a null result, not an error', async () => {
-    const { executeSignIn } = renderGoogleProvider();
+    const { executeSignIn } = await renderGoogleProvider();
 
     await expect(
       executeSignIn(resolvesWith({ type: 'cancelled', data: null })),
@@ -78,7 +80,7 @@ describe('useGoogleAuth executeSignIn', () => {
   });
 
   it('returns the ID token from a successful sign-in', async () => {
-    const { executeSignIn } = renderGoogleProvider();
+    const { executeSignIn } = await renderGoogleProvider();
 
     const result = await executeSignIn(
       resolvesWith({
@@ -91,7 +93,7 @@ describe('useGoogleAuth executeSignIn', () => {
   });
 
   it('fails a success that carries no ID token, leaving the email off the trail', async () => {
-    const { executeSignIn } = renderGoogleProvider();
+    const { executeSignIn } = await renderGoogleProvider();
 
     await expect(
       executeSignIn(
@@ -105,7 +107,7 @@ describe('useGoogleAuth executeSignIn', () => {
   });
 
   it('retries INTERNAL_ERROR once, which the native module rejects as the string "8"', async () => {
-    const { executeSignIn } = renderGoogleProvider();
+    const { executeSignIn } = await renderGoogleProvider();
     const signIn = jest
       .fn<() => Promise<unknown>>()
       .mockRejectedValueOnce(Object.assign(new Error('internal'), { code: '8' }))
@@ -122,7 +124,7 @@ describe('useGoogleAuth executeSignIn', () => {
   });
 
   it('does not retry while the device is known to be offline', async () => {
-    const { executeSignIn } = renderGoogleProvider();
+    const { executeSignIn } = await renderGoogleProvider();
     jest.mocked(isKnownOffline).mockResolvedValue(true);
     const signIn = jest
       .fn<() => Promise<unknown>>()
@@ -135,11 +137,38 @@ describe('useGoogleAuth executeSignIn', () => {
   });
 
   it('does not retry any other failure', async () => {
-    const { executeSignIn } = renderGoogleProvider();
+    const { executeSignIn } = await renderGoogleProvider();
     const failure = Object.assign(new Error('developer error'), { code: '10' });
     const signIn = jest.fn<() => Promise<unknown>>().mockRejectedValue(failure);
 
     await expect(executeSignIn(googleLibrary(signIn))).rejects.toBe(failure);
     expect(signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives a retry instruction when Google cannot present Safari', async () => {
+    const { expectedFailureMessage } = await renderGoogleProvider();
+    expect(expectedFailureMessage?.(new Error('Unable to open Safari'))).toMatch(/try again/i);
+  });
+
+  it('recognizes the bridged Safari presentation failure without suppressing other GID -1 errors', async () => {
+    const { expectedFailureMessage } = await renderGoogleProvider();
+    const error = {
+      code: '-1',
+      message: 'RNGoogleSignIn: Unknown error in google sign in., Unable to open Safari',
+    };
+    expect(expectedFailureMessage?.(error)).toMatch(/Safari.*try again/i);
+    expect(
+      expectedFailureMessage?.({ ...error, message: 'Unknown error in google sign in.' }),
+    ).toBeUndefined();
+  });
+
+  // OPENARABIC-TD: Play Services' NETWORK_ERROR, from the sign-in activity.
+  it("names Play Services' network error the connection, and nothing else", async () => {
+    const { expectedFailureMessage } = await renderGoogleProvider();
+    const withCode = (code: string) => Object.assign(new Error('NETWORK_ERROR'), { code });
+
+    expect(expectedFailureMessage?.(withCode('7'))).toBe(STRINGS.NO_INTERNET_CONNECTION);
+    expect(expectedFailureMessage?.(withCode('10'))).toBeUndefined();
+    expect(expectedFailureMessage?.(new Error('Google Sign-In failed'))).toBeUndefined();
   });
 });

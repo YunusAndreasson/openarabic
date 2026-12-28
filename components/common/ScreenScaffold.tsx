@@ -47,8 +47,7 @@ export const ScreenScaffold = ({
 
   const scrollContentStyle = useMemo(
     () => [
-      styles.lead,
-      padded && styles.padded,
+      padded ? styles.padded : styles.lead,
       // The header owns the top inset; only the bottom needs clearing by hand.
       { paddingBottom: LAYOUT.SPACING.XLARGE + insets.bottom },
       contentContainerStyle,
@@ -61,7 +60,7 @@ export const ScreenScaffold = ({
       <ThemedView
         includeBottomInset={false}
         safeAreaEdges={EDGES}
-        style={[styles.container, styles.lead, padded && styles.padded]}
+        style={[styles.container, padded ? styles.padded : styles.lead]}
       >
         {children}
       </ThemedView>
@@ -93,16 +92,12 @@ export const ScreenScaffold = ({
 const EDGES: Edge[] = ['left', 'right'];
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: LAYOUT.COMMON_STYLES.CONTAINER,
   /** The 12px lead-in every screen sits below its header by. */
   lead: {
-    paddingTop: LAYOUT.SPACING.MEDIUM,
+    paddingTop: LAYOUT.SCREEN_TOP_PADDING,
   },
-  padded: {
-    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-  },
+  padded: LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
 });
 
 ScreenScaffold.displayName = 'ScreenScaffold';

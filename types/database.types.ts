@@ -21,6 +21,7 @@ export type Database = {
           id: number;
           position: number;
         };
+        ComputedFields: never;
         Insert: {
           arabic: string;
           arabic_repeat?: boolean | null;
@@ -71,6 +72,7 @@ export type Database = {
           summary: string;
           title: string;
         };
+        ComputedFields: never;
         Insert: {
           audio_url: string;
           audio_url_bilingual?: string | null;
@@ -123,6 +125,7 @@ export type Database = {
           id: number;
           name: string;
         };
+        ComputedFields: never;
         Insert: {
           id?: number;
           name: string;
@@ -138,6 +141,7 @@ export type Database = {
           id: number;
           name: string;
         };
+        ComputedFields: never;
         Insert: {
           id?: number;
           name: string;
@@ -148,12 +152,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      first_review_attempts: {
+        Row: {
+          attempt_id: string;
+          receipt: NonNullable<Json>;
+          root_id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_id: string;
+          receipt: NonNullable<Json>;
+          root_id: number;
+          user_id: string;
+        };
+        Update: {
+          attempt_id?: string;
+          receipt?: NonNullable<Json>;
+          root_id?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      reader_save_receipts: {
+        Row: {
+          added: boolean;
+          intent_id: string;
+          root_id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added: boolean;
+          intent_id: string;
+          root_id: number;
+          user_id: string;
+        };
+        Update: {
+          added?: boolean;
+          intent_id?: string;
+          root_id?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       reading_list: {
         Row: {
           added_at: string;
           article_id: number;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           added_at?: string;
           article_id: number;
@@ -183,6 +232,7 @@ export type Database = {
           updated_at: string | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           article_id: number;
           created_at?: string | null;
@@ -212,51 +262,52 @@ export type Database = {
       root_enrichment: {
         Row: {
           created_at: string;
-          faq: Json;
+          faq: NonNullable<Json>;
           headword_transliteration: string;
           part_of_speech: string;
           root_id: number;
           root_meaning: string;
           root_transliteration: string;
-          senses: Json;
+          senses: NonNullable<Json>;
           source: string;
           source_url: string;
           triliteral_root: string;
           updated_at: string;
           usage_note: string | null;
-          word_family: Json;
+          word_family: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
-          faq?: Json;
+          faq?: NonNullable<Json>;
           headword_transliteration: string;
           part_of_speech: string;
           root_id: number;
           root_meaning: string;
           root_transliteration: string;
-          senses?: Json;
+          senses?: NonNullable<Json>;
           source: string;
           source_url: string;
           triliteral_root: string;
           updated_at?: string;
           usage_note?: string | null;
-          word_family?: Json;
+          word_family?: NonNullable<Json>;
         };
         Update: {
           created_at?: string;
-          faq?: Json;
+          faq?: NonNullable<Json>;
           headword_transliteration?: string;
           part_of_speech?: string;
           root_id?: number;
           root_meaning?: string;
           root_transliteration?: string;
-          senses?: Json;
+          senses?: NonNullable<Json>;
           source?: string;
           source_url?: string;
           triliteral_root?: string;
           updated_at?: string;
           usage_note?: string | null;
-          word_family?: Json;
+          word_family?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -279,6 +330,7 @@ export type Database = {
           suggested_tashkeel: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: number;
@@ -317,6 +369,7 @@ export type Database = {
           letters: string;
           meaning: string;
         };
+        ComputedFields: never;
         Insert: {
           audio_url: string;
           audio_url_en: string;
@@ -346,6 +399,7 @@ export type Database = {
           word_form: string;
           word_type_id: number;
         };
+        ComputedFields: never;
         Insert: {
           audio_url?: string | null;
           difficulty_level?: number;
@@ -409,9 +463,11 @@ export type Database = {
           fsrs_stability: number | null;
           fsrs_stability_fast: number | null;
           fsrs_state: number | null;
+          review_revision: string | null;
           root_id: number;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           fsrs_difficulty?: number | null;
@@ -426,6 +482,7 @@ export type Database = {
           fsrs_stability?: number | null;
           fsrs_stability_fast?: number | null;
           fsrs_state?: number | null;
+          review_revision?: string | null;
           root_id: number;
           user_id: string;
         };
@@ -443,6 +500,7 @@ export type Database = {
           fsrs_stability?: number | null;
           fsrs_stability_fast?: number | null;
           fsrs_state?: number | null;
+          review_revision?: string | null;
           root_id?: number;
           user_id?: string;
         };
@@ -467,6 +525,7 @@ export type Database = {
           suggested_grammar_note: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: number;
@@ -510,7 +569,7 @@ export type Database = {
           id: number;
           match_method: string | null;
           matched: boolean;
-          meta: Json;
+          meta: NonNullable<Json>;
           model_id: string | null;
           normalized_spoken: string | null;
           peak_rms: number | null;
@@ -524,6 +583,7 @@ export type Database = {
           transcript: string | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           app_version?: string | null;
           attempt_index?: number;
@@ -536,7 +596,7 @@ export type Database = {
           id?: number;
           match_method?: string | null;
           matched: boolean;
-          meta?: Json;
+          meta?: NonNullable<Json>;
           model_id?: string | null;
           normalized_spoken?: string | null;
           peak_rms?: number | null;
@@ -562,7 +622,7 @@ export type Database = {
           id?: number;
           match_method?: string | null;
           matched?: boolean;
-          meta?: Json;
+          meta?: NonNullable<Json>;
           model_id?: string | null;
           normalized_spoken?: string | null;
           peak_rms?: number | null;
@@ -591,6 +651,7 @@ export type Database = {
           id: number;
           name: string;
         };
+        ComputedFields: never;
         Insert: {
           id?: number;
           name: string;
@@ -612,6 +673,7 @@ export type Database = {
           user_id: string | null;
           words_reviewed: number | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
       daily_mastery_stats: {
@@ -623,6 +685,7 @@ export type Database = {
           date: string | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
       difficulty_distribution: {
@@ -636,6 +699,7 @@ export type Database = {
           total_words: number | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
       retrievability_forecast: {
@@ -647,6 +711,7 @@ export type Database = {
           user_id: string | null;
           word_count: number | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
       user_study_stats: {
@@ -659,11 +724,37 @@ export type Database = {
           total_words: number | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
     };
     Functions: {
       delete_user_account: { Args: { user_id: string }; Returns: undefined };
+      grade_first_review: {
+        Args: {
+          p_attempt: string;
+          p_expected?: Json;
+          p_grade?: string;
+          p_previous?: string;
+          p_root: number;
+          p_update?: Json;
+        };
+        Returns: Json;
+      };
+      save_reader_word:
+        | {
+            Args: { p_insert?: boolean; p_intent: string; p_root: number };
+            Returns: Json;
+          }
+        | {
+            Args: {
+              p_expected_owner: string;
+              p_insert: boolean;
+              p_intent: string;
+              p_root: number;
+            };
+            Returns: Json;
+          };
       update_reading_progress_monotonic: {
         Args: {
           p_article_id: number;

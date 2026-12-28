@@ -15,11 +15,19 @@ import {
   allowMeteredVoiceModelDownload,
   deleteVoiceModel,
   getVoiceModelSnapshot,
+  holdVoiceModel,
+  fallbackToParakeet,
+  pauseVoicePrefetch,
   probeVoiceModel,
   requestVoiceModel,
   retryVoiceModel,
   subscribeVoiceModel,
 } from '@/services/voiceModelStore';
+import * as qwen from '@/services/qwenVoice';
+import { ANALYTICS_EVENTS } from '@/constants/analytics';
+import { PARAKEET_ARTIFACTS } from '@/constants/voiceModel';
+import { analytics } from '@/services/analytics';
+import { hash } from '@dr.pogodin/react-native-fs';
 
 jest.mock('@/services/analytics', () => ({
   analytics: { track: jest.fn().mockResolvedValue(undefined) },
@@ -34,17 +42,159 @@ describe('voiceModelStore', () => {
     // the manual mocks set at module scope.
     sherpa = installSherpaMocks();
     net = installNetInfoMock(createNetInfoStateMock(true));
+    jest
+      .mocked(hash)
+      .mockImplementation(
+        async path =>
+          Object.entries(PARAKEET_ARTIFACTS).find(([file]) => path.endsWith(`/${file}`))?.[1] ?? '',
+      );
     __resetVoiceModelStoreForTests();
+  });
+
+  describe('Qwen upgrade', () => {
+    const local: qwen.LocalQwen = {
+      name: 'qwen3-asr',
+      modelPath: '/qwen.pte',
+      tokenizerPath: '/tokens.json',
+      vadModel: {
+        modelPath: '/fsmn.pte',
+        defaultOptions: {
+          speechThreshold: 0.6,
+          minSpeechDurationMs: 250,
+          minSilenceDurationMs: 100,
+          speechPadMs: 30,
+          mergeGapMs: 0,
+        },
+      },
+    };
+    beforeEach(() => {
+      jest.spyOn(qwen, 'qwenSource').mockReturnValue({
+        local,
+        remote: local,
+        api: jest.requireMock<typeof import('react-native-executorch')>('react-native-executorch'),
+      });
+      jest.spyOn(qwen, 'canLoadQwen').mockResolvedValue(true);
+      jest.spyOn(qwen, 'cachedQwen').mockResolvedValue(null);
+      jest.spyOn(qwen, 'downloadQwen').mockResolvedValue(local);
+      jest.spyOn(qwen, 'removeQwen').mockResolvedValue(undefined);
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('prefetches Qwen once without also fetching Parakeet', async () => {
+      await Promise.all([
+        requestVoiceModel({ reason: 'prefetch' }),
+        requestVoiceModel({ reason: 'session' }),
+      ]);
+      expect(getVoiceModelSnapshot().qwen).toBe(local);
+      expect(qwen.downloadQwen).toHaveBeenCalledTimes(1);
+      expect(analytics.track).toHaveBeenCalledWith(
+        ANALYTICS_EVENTS.VOICE_DOWNLOAD_STARTED,
+        expect.objectContaining({ upgrading: false, trigger: 'prefetch' }),
+      );
+      expect(analytics.track).toHaveBeenCalledWith(
+        ANALYTICS_EVENTS.VOICE_DOWNLOAD_FINISHED,
+        expect.objectContaining({ outcome: 'completed', durationMs: expect.any(Number) }),
+      );
+      expect(sherpa.download.ensureModel).not.toHaveBeenCalled();
+    });
+
+    it('retains the installed recognizer through an open review and restores it on load failure', async () => {
+      sherpa.download.getModelPath.mockResolvedValue('/old');
+      holdVoiceModel(true);
+      await requestVoiceModel({ reason: 'prefetch' });
+      expect(getVoiceModelSnapshot()).toMatchObject({ state: 'ready', localPath: '/old' });
+      holdVoiceModel(false);
+      expect(getVoiceModelSnapshot().qwen).toBe(local);
+      await fallbackToParakeet(local);
+      expect(getVoiceModelSnapshot()).toMatchObject({
+        state: 'ready',
+        localPath: '/old',
+        qwen: null,
+      });
+      expect(sherpa.download.ensureModel).not.toHaveBeenCalled();
+      expect(sherpa.download.deleteModel).not.toHaveBeenCalled();
+    });
+
+    it('keeps offline Parakeet ready and waits for unmetered Wi-Fi to upgrade', async () => {
+      net = installNetInfoMock(createNetInfoStateMock(false));
+      sherpa.download.getModelPath.mockResolvedValue('/old');
+      await requestVoiceModel({ reason: 'prefetch' });
+      expect(getVoiceModelSnapshot()).toMatchObject({ state: 'ready', localPath: '/old' });
+      expect(qwen.downloadQwen).not.toHaveBeenCalled();
+      net.transitionTo(createNetInfoStateMock(true));
+      await requestVoiceModel({ reason: 'prefetch' });
+      expect(getVoiceModelSnapshot().qwen).toBe(local);
+    });
+
+    it('keeps the previous engine if the new download fails', async () => {
+      sherpa.download.getModelPath.mockResolvedValue('/old');
+      jest.mocked(qwen.downloadQwen).mockRejectedValue(new Error('Insufficient disk space'));
+      await requestVoiceModel({ reason: 'prefetch' });
+      expect(getVoiceModelSnapshot()).toMatchObject({ state: 'ready', localPath: '/old' });
+    });
+
+    it('never retries a native load interrupted by process death', async () => {
+      jest.mocked(qwen.canLoadQwen).mockResolvedValue(false);
+      await requestVoiceModel({ reason: 'prefetch' });
+      expect(qwen.downloadQwen).not.toHaveBeenCalled();
+      expect(sherpa.download.ensureModel).toHaveBeenCalledTimes(1);
+    });
+
+    it('uses the verified cached Qwen model offline', async () => {
+      net = installNetInfoMock(createNetInfoStateMock(false));
+      jest.mocked(qwen.cachedQwen).mockResolvedValue(local);
+      await requestVoiceModel({ reason: 'prefetch' });
+      expect(getVoiceModelSnapshot().qwen).toBe(local);
+      expect(qwen.downloadQwen).not.toHaveBeenCalled();
+    });
+
+    it('cancels the Wi-Fi wait on sign out or opt-out', async () => {
+      net = installNetInfoMock(createNetInfoStateMock(false));
+      await requestVoiceModel({ reason: 'prefetch' });
+      pauseVoicePrefetch();
+      expect(net.listenerCount()).toBe(0);
+    });
+
+    it('prevents a staged model from returning after explicit removal', async () => {
+      sherpa.download.getModelPath.mockResolvedValue('/old');
+      holdVoiceModel(true);
+      await requestVoiceModel({ reason: 'prefetch' });
+      await deleteVoiceModel();
+      holdVoiceModel(false);
+      expect(getVoiceModelSnapshot().state).toBe('absent');
+      expect(qwen.removeQwen).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('removes a damaged cache even when the library reports it ready', async () => {
+    sherpa.download.getModelPath.mockResolvedValue('/mock/model/path');
+    jest.mocked(hash).mockResolvedValueOnce('changed-encoder');
+
+    const snapshot = await probeVoiceModel();
+
+    expect(snapshot).toMatchObject({ state: 'absent', localPath: null });
+    expect(sherpa.download.deleteModel).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a damaged download as ready', async () => {
+    jest.mocked(hash).mockRejectedValueOnce(new Error('Missing encoder'));
+
+    const snapshot = await requestVoiceModel({ reason: 'user' });
+
+    expect(snapshot).toMatchObject({ state: 'failed', localPath: null });
+    expect(sherpa.download.deleteModel).toHaveBeenCalledTimes(1);
   });
 
   describe('deduping concurrent requests', () => {
     it('runs one fetch for two concurrent callers', async () => {
-      // The library does NOT dedupe: two ensureModelByCategory calls for the
+      // The library does NOT dedupe: two ensureModel calls for the
       // same id both write the same state file and both create a download task
       // with the same id, where the second silently overwrites the first.
       // Prefetch and session-start race easily, so the service has to.
       let release: (value: { localPath: string }) => void = () => {};
-      sherpa.download.ensureModelByCategory.mockReturnValue(
+      sherpa.download.ensureModel.mockReturnValue(
         new Promise<{ localPath: string }>(resolve => {
           release = resolve;
         }),
@@ -57,18 +207,18 @@ describe('voiceModelStore', () => {
       release({ localPath: '/mock/model/path' });
       const [a, b] = await Promise.all([first, second]);
 
-      expect(sherpa.download.ensureModelByCategory).toHaveBeenCalledTimes(1);
+      expect(sherpa.download.ensureModel).toHaveBeenCalledTimes(1);
       expect(a.state).toBe('ready');
       expect(b.state).toBe('ready');
     });
 
     it('short-circuits once the model is ready', async () => {
-      sherpa.download.isModelDownloadedByCategory.mockResolvedValue(true);
+      sherpa.download.getModelPath.mockResolvedValue('/mock/model/path');
       await requestVoiceModel({ reason: 'prefetch' });
-      sherpa.download.ensureModelByCategory.mockClear();
+      sherpa.download.ensureModel.mockClear();
 
       await requestVoiceModel({ reason: 'session' });
-      expect(sherpa.download.ensureModelByCategory).not.toHaveBeenCalled();
+      expect(sherpa.download.ensureModel).not.toHaveBeenCalled();
     });
   });
 
@@ -81,7 +231,7 @@ describe('voiceModelStore', () => {
       // someone reintroducing it.
       await requestVoiceModel({ reason: 'prefetch' });
 
-      const options = sherpa.download.ensureModelByCategory.mock.calls[0]?.[2] as
+      const options = sherpa.download.ensureModel.mock.calls[0]?.[2] as
         Record<string, unknown> | undefined;
       expect(options).toBeDefined();
       expect(options).not.toHaveProperty('signal');
@@ -95,7 +245,7 @@ describe('voiceModelStore', () => {
       const snapshot = await requestVoiceModel({ reason: 'prefetch' });
 
       expect(snapshot.state).toBe('waiting-wifi');
-      expect(sherpa.download.ensureModelByCategory).not.toHaveBeenCalled();
+      expect(sherpa.download.ensureModel).not.toHaveBeenCalled();
     });
 
     it('treats a metered Wi-Fi hotspot as cellular', async () => {
@@ -106,7 +256,7 @@ describe('voiceModelStore', () => {
       const snapshot = await requestVoiceModel({ reason: 'prefetch' });
 
       expect(snapshot.state).toBe('waiting-wifi');
-      expect(sherpa.download.ensureModelByCategory).not.toHaveBeenCalled();
+      expect(sherpa.download.ensureModel).not.toHaveBeenCalled();
     });
 
     it('defers when offline', async () => {
@@ -120,12 +270,12 @@ describe('voiceModelStore', () => {
     it('starts as soon as Wi-Fi appears, without waiting for a relaunch', async () => {
       net = installNetInfoMock(createNetInfoStateMock(true, { type: 'cellular' }));
       await requestVoiceModel({ reason: 'prefetch' });
-      expect(sherpa.download.ensureModelByCategory).not.toHaveBeenCalled();
+      expect(sherpa.download.ensureModel).not.toHaveBeenCalled();
 
       net.transitionTo(createNetInfoStateMock(true));
       await new Promise(process.nextTick);
 
-      expect(sherpa.download.ensureModelByCategory).toHaveBeenCalledTimes(1);
+      expect(sherpa.download.ensureModel).toHaveBeenCalledTimes(1);
       expect(getVoiceModelSnapshot().state).toBe('ready');
     });
 
@@ -135,7 +285,7 @@ describe('voiceModelStore', () => {
 
       const snapshot = await allowMeteredVoiceModelDownload();
 
-      expect(sherpa.download.ensureModelByCategory).toHaveBeenCalledTimes(1);
+      expect(sherpa.download.ensureModel).toHaveBeenCalledTimes(1);
       expect(snapshot.state).toBe('ready');
     });
   });
@@ -145,7 +295,7 @@ describe('voiceModelStore', () => {
       // "Try again later" was the old message, and it is advice that can never
       // work: waiting frees nothing. Retrying on every connection change would
       // also burn battery against a failure that cannot succeed.
-      sherpa.download.ensureModelByCategory.mockRejectedValue(
+      sherpa.download.ensureModel.mockRejectedValue(
         new Error('Insufficient disk space. Available: 0.05GB, Required: 0.12GB'),
       );
 
@@ -153,22 +303,20 @@ describe('voiceModelStore', () => {
       expect(snapshot.state).toBe('failed');
       expect(snapshot.errorKind).toBe('disk-space');
 
-      sherpa.download.ensureModelByCategory.mockClear();
+      sherpa.download.ensureModel.mockClear();
       net.emit(createNetInfoStateMock(true));
       await new Promise(process.nextTick);
-      expect(sherpa.download.ensureModelByCategory).not.toHaveBeenCalled();
+      expect(sherpa.download.ensureModel).not.toHaveBeenCalled();
     });
 
     it('classifies a transport failure as network and retries when Wi-Fi returns', async () => {
-      sherpa.download.ensureModelByCategory.mockRejectedValueOnce(
-        new Error('Network request failed'),
-      );
+      sherpa.download.ensureModel.mockRejectedValueOnce(new Error('Network request failed'));
 
       const snapshot = await requestVoiceModel({ reason: 'prefetch' });
       expect(snapshot.state).toBe('failed');
       expect(snapshot.errorKind).toBe('network');
 
-      sherpa.download.ensureModelByCategory.mockResolvedValue({ localPath: '/mock/model/path' });
+      sherpa.download.ensureModel.mockResolvedValue({ localPath: '/mock/model/path' });
       net.emit(createNetInfoStateMock(true));
       await new Promise(process.nextTick);
 
@@ -176,12 +324,12 @@ describe('voiceModelStore', () => {
     });
 
     it('retries after an explicit retry even when a full disk blocked it', async () => {
-      sherpa.download.ensureModelByCategory.mockRejectedValueOnce(
+      sherpa.download.ensureModel.mockRejectedValueOnce(
         new Error('Insufficient disk space. Available: 0.05GB, Required: 0.12GB'),
       );
       await requestVoiceModel({ reason: 'prefetch' });
 
-      sherpa.download.ensureModelByCategory.mockResolvedValue({ localPath: '/mock/model/path' });
+      sherpa.download.ensureModel.mockResolvedValue({ localPath: '/mock/model/path' });
       const snapshot = await retryVoiceModel();
 
       expect(snapshot.state).toBe('ready');
@@ -192,23 +340,23 @@ describe('voiceModelStore', () => {
     it('refreshes the registry and retries once on "Unknown model id"', async () => {
       // The registry is read from an on-disk cache that a fresh install has
       // never populated, so the FIRST fetch always reads a valid id as unknown.
-      sherpa.download.ensureModelByCategory
+      sherpa.download.ensureModel
         .mockRejectedValueOnce(new Error('Unknown model id: sherpa-onnx-nemo-parakeet'))
         .mockResolvedValueOnce({ localPath: '/mock/model/path' });
 
       const snapshot = await requestVoiceModel({ reason: 'prefetch' });
 
-      expect(sherpa.download.refreshModelsByCategory).toHaveBeenCalledTimes(1);
-      expect(sherpa.download.ensureModelByCategory).toHaveBeenCalledTimes(2);
+      expect(sherpa.download.refreshModels).toHaveBeenCalledTimes(1);
+      expect(sherpa.download.ensureModel).toHaveBeenCalledTimes(2);
       expect(snapshot.state).toBe('ready');
     });
 
     it('does not refresh the registry for an unrelated failure', async () => {
-      sherpa.download.ensureModelByCategory.mockRejectedValue(new Error('Network request failed'));
+      sherpa.download.ensureModel.mockRejectedValue(new Error('Network request failed'));
 
       await requestVoiceModel({ reason: 'prefetch' });
 
-      expect(sherpa.download.refreshModelsByCategory).not.toHaveBeenCalled();
+      expect(sherpa.download.refreshModels).not.toHaveBeenCalled();
     });
   });
 
@@ -217,7 +365,7 @@ describe('voiceModelStore', () => {
       const listener = jest.fn();
       subscribeVoiceModel(listener);
 
-      sherpa.download.ensureModelByCategory.mockImplementation(
+      sherpa.download.ensureModel.mockImplementation(
         async (
           _category: string,
           _id: string,
@@ -246,7 +394,7 @@ describe('voiceModelStore', () => {
         seen.push(getVoiceModelSnapshot().progress);
       });
 
-      sherpa.download.ensureModelByCategory.mockImplementation(
+      sherpa.download.ensureModel.mockImplementation(
         async (
           _category: string,
           _id: string,
@@ -268,7 +416,7 @@ describe('voiceModelStore', () => {
     });
 
     it('puts the extract phase above the download phase', async () => {
-      sherpa.download.ensureModelByCategory.mockImplementation(
+      sherpa.download.ensureModel.mockImplementation(
         async (
           _category: string,
           _id: string,
@@ -276,6 +424,8 @@ describe('voiceModelStore', () => {
         ) => {
           options.onProgress?.({ percent: 100, phase: 'downloading' });
           const afterDownload = getVoiceModelSnapshot().progress;
+          options.onProgress?.({ percent: 1, phase: 'extracting_resume_skipping' });
+          expect(getVoiceModelSnapshot().state).toBe('extracting');
           options.onProgress?.({ percent: 1, phase: 'extracting' });
           expect(getVoiceModelSnapshot().progress).toBeGreaterThanOrEqual(afterDownload);
           return { localPath: '/mock/model/path' };
@@ -301,19 +451,41 @@ describe('voiceModelStore', () => {
 
   describe('probe and delete', () => {
     it('reports ready from disk without downloading anything', async () => {
-      sherpa.download.isModelDownloadedByCategory.mockResolvedValue(true);
+      sherpa.download.getModelPath.mockResolvedValue('/mock/model/path');
 
       const snapshot = await probeVoiceModel();
 
       expect(snapshot.state).toBe('ready');
       expect(snapshot.localPath).toBe('/mock/model/path');
-      expect(sherpa.download.ensureModelByCategory).not.toHaveBeenCalled();
+      expect(sherpa.download.ensureModel).not.toHaveBeenCalled();
+    });
+
+    it('recovers when the ready marker disappears between foreground probes', async () => {
+      sherpa.download.getModelPath.mockResolvedValueOnce('/mock/model/path');
+      await probeVoiceModel();
+      expect(await probeVoiceModel()).toMatchObject({
+        state: 'absent',
+        progress: 0,
+        localPath: null,
+      });
+
+      await requestVoiceModel({ reason: 'session' });
+      expect(sherpa.download.ensureModel).toHaveBeenCalledTimes(1);
+    });
+
+    it('a probe started before deletion cannot resurrect the removed model', async () => {
+      const pending = Promise.withResolvers<string | null>();
+      sherpa.download.getModelPath.mockReturnValueOnce(pending.promise);
+      const probe = probeVoiceModel();
+      await deleteVoiceModel();
+      pending.resolve('/mock/model/path');
+      expect(await probe).toMatchObject({ state: 'absent', localPath: null });
     });
 
     it('leaves the state unknown when the probe itself throws', async () => {
       // A failed probe means "still unknown", not "failed" — only the fetch path
       // may declare a failure, because only it has a reason worth showing.
-      sherpa.download.isModelDownloadedByCategory.mockRejectedValue(new Error('fs exploded'));
+      sherpa.download.getModelPath.mockRejectedValue(new Error('fs exploded'));
 
       const snapshot = await probeVoiceModel();
 
@@ -321,14 +493,47 @@ describe('voiceModelStore', () => {
     });
 
     it('drops back to absent after a delete', async () => {
-      sherpa.download.isModelDownloadedByCategory.mockResolvedValue(true);
+      sherpa.download.getModelPath.mockResolvedValue('/mock/model/path');
       await probeVoiceModel();
       expect(getVoiceModelSnapshot().state).toBe('ready');
 
       await deleteVoiceModel();
 
-      expect(sherpa.download.deleteModelByCategory).toHaveBeenCalledTimes(1);
+      expect(sherpa.download.deleteModel).toHaveBeenCalledTimes(1);
       expect(getVoiceModelSnapshot()).toMatchObject({ state: 'absent', localPath: null });
+    });
+  });
+
+  describe('analytics', () => {
+    it('distinguishes a metered deferral from a later successful download', async () => {
+      net = installNetInfoMock(createNetInfoStateMock(true, { type: 'cellular' }));
+      await requestVoiceModel({ reason: 'prefetch' });
+      net = installNetInfoMock(createNetInfoStateMock(true));
+      await retryVoiceModel();
+
+      expect(getVoiceModelSnapshot().state).toBe('ready');
+      expect(analytics.track).toHaveBeenCalledWith(
+        ANALYTICS_EVENTS.VOICE_DOWNLOAD_DEFERRED,
+        expect.objectContaining({ reason: 'metered' }),
+      );
+      expect(analytics.track).toHaveBeenCalledWith(
+        ANALYTICS_EVENTS.VOICE_DOWNLOAD_FINISHED,
+        expect.objectContaining({ outcome: 'completed' }),
+      );
+    });
+
+    it('a failure is Voice Model Failed with its kind, never the message', async () => {
+      sherpa.download.ensureModel.mockRejectedValue(
+        new Error('Insufficient disk space. Available: 0.05GB, Required: 0.12GB'),
+      );
+
+      await requestVoiceModel({ reason: 'prefetch' });
+
+      expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.VOICE_MODEL_FAILED, {
+        modelId: expect.any(String),
+        errorKind: 'disk-space',
+        trigger: 'prefetch',
+      });
     });
   });
 });

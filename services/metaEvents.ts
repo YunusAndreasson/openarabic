@@ -35,6 +35,8 @@
  * observe. The same trap applies to Mixpanel. `NSPrivacyTracking` is false for the
  * matching reason: with no ATT there is no IDFA, so nothing tracks across apps.
  */
+import type { AppEventsLogger, Settings } from 'react-native-fbsdk-next';
+
 import { LogBox, NativeModules, Platform } from 'react-native';
 
 import { META_EVENTS } from '@/constants/analytics';
@@ -52,98 +54,92 @@ LogBox.ignoreLogs(["Exception in HostObject::get for prop 'FBAppEventsLogger'"])
 // Meta app event parameters are limited to primitives on the wire.
 type MetaEventParams = Record<string, string | number>;
 
-// Minimal surface of react-native-fbsdk-next that this module touches.
-interface MetaAppEventsLogger {
-  logEvent(eventName: string, parameters?: MetaEventParams): void;
-}
-
-interface MetaSettings {
-  initializeSDK(): void;
-  setAdvertiserTrackingEnabled(enabled: boolean): Promise<boolean>;
-}
-
-let appEventsLogger: MetaAppEventsLogger | null = null;
+let appEventsLogger: typeof AppEventsLogger | null = null;
 let isSdkInitialized = false;
-let loggerResolveAttempts = 0;
+const RETRY_DELAYS_MS = [250, 1000, 3000];
+const MAX_PENDING_EVENTS = 10;
+const pending: { eventName: string; params?: MetaEventParams }[] = [];
 
-/**
- * Reaching AppEventsLogger before native initialization has landed throws out
- * of the JSI proxy ("Exception in HostObject::get for prop 'FBAppEventsLogger'").
- * The throw is caught below, but on Android it is also reported to LogBox, so
- * each attempt costs a red box in development.
- *
- * Two attempts: one immediate, one on a later event, which covers a native init
- * that had not settled in the first tick. Bounded tightly on purpose — a build
- * whose native project carries no Facebook app id never initializes at all, and
- * retrying that forever would just multiply the noise.
- */
-const MAX_LOGGER_RESOLVE_ATTEMPTS = 2;
-
-/**
- * Resolve the SDK on first use.
- *
- * The require is lazy and guarded because the Facebook SDK is not linked in Expo
- * Go or under Jest — the same reason services/analytics.ts defers Mixpanel. A
- * miss here leaves appEventsLogger null and every call below becomes a no-op.
- */
-const configureMeta = (): void => {
-  if (isSdkInitialized) {
-    return;
-  }
-
-  // Latch before the work: a throw must not leave this retrying on every event.
-  isSdkInitialized = true;
+// A failed native initialization must leave a later attempt free to retry.
+const configureMeta = (): boolean => {
+  if (isSdkInitialized) return true;
 
   try {
     // `react-native-fbsdk-next` eagerly evaluates every barrel export, including
     // AccessTokenTracker. Loading only the two modules used here prevents an
     // unrelated login tracker from crashing first-run analytics on Android.
-    NativeModules['FBSettings']?.initializeSDK?.();
+    const nativeSettings = NativeModules['FBSettings'] as
+      Partial<Pick<typeof Settings, 'initializeSDK'>> | null | undefined;
+    nativeSettings?.initializeSDK?.();
 
-    const Settings = require('react-native-fbsdk-next/lib/commonjs/FBSettings')
-      .default as MetaSettings;
+    const settings = (
+      require('react-native-fbsdk-next/lib/commonjs/FBSettings') as {
+        default: typeof Settings;
+      }
+    ).default;
 
     // A checked-in native project can lag behind app.json plugin settings. Make
     // initialization explicit before the first event so Android never reaches
     // AppEventsLogger with an uninitialized FacebookSdk.
-    Settings.initializeSDK();
+    settings.initializeSDK();
 
     // Explicit on iOS even though the SDK already derives `false` from an
     // undetermined ATT status. Stating it makes AEM-only mode deliberate rather
     // than incidental, so a future ATT change has to be a conscious edit.
     // iOS-only API — the Android native module does not implement it.
     if (Platform.OS === 'ios') {
-      Settings.setAdvertiserTrackingEnabled(false).catch(() => {
+      settings.setAdvertiserTrackingEnabled(false).catch(() => {
         // Already the effective default without ATT — nothing to recover.
       });
     }
+    isSdkInitialized = true;
+    return true;
   } catch {
-    // SDK unavailable (Expo Go / Jest / unlinked build) — stay a no-op.
+    return false;
   }
 };
 
-/**
- * Resolve the event logger, separately from initialization and only once the
- * SDK has been asked to initialize. Kept apart from `configureMeta` so a native
- * init that has not settled yet costs one skipped event rather than latching
- * attribution off for the whole process.
- */
-const resolveAppEventsLogger = (): MetaAppEventsLogger | null => {
-  if (appEventsLogger || loggerResolveAttempts >= MAX_LOGGER_RESOLVE_ATTEMPTS) {
-    return appEventsLogger;
-  }
-
-  loggerResolveAttempts += 1;
+const resolveAppEventsLogger = (): typeof AppEventsLogger | null => {
+  if (appEventsLogger) return appEventsLogger;
+  if (!configureMeta()) return null;
 
   try {
-    appEventsLogger = require('react-native-fbsdk-next/lib/commonjs/FBAppEventsLogger')
-      .default as MetaAppEventsLogger;
+    // Metro caches failed module evaluation. Probe the native getter first so a
+    // transient startup error cannot poison the JS wrapper for the whole launch.
+    const nativeLogger = NativeModules['FBAppEventsLogger'] as
+      { getConstants: () => unknown } | undefined;
+    if (!nativeLogger) return null;
+    nativeLogger.getConstants();
+    appEventsLogger = (
+      require('react-native-fbsdk-next/lib/commonjs/FBAppEventsLogger') as {
+        default: typeof AppEventsLogger;
+      }
+    ).default;
+    return appEventsLogger;
   } catch {
-    // Not ready (or not linked) — a later event tries again, up to the cap.
-    appEventsLogger = null;
+    return null;
+  }
+};
+
+// The first event starts one bounded retry sequence. If it expires, the next
+// event can try again. Never retry a call already handed to the native SDK.
+const flushPending = (attempt: number): void => {
+  const logger = resolveAppEventsLogger();
+  if (!logger) {
+    const delay = RETRY_DELAYS_MS[attempt];
+    if (delay === undefined) pending.length = 0;
+    else setTimeout(() => flushPending(attempt + 1), delay);
+    return;
   }
 
-  return appEventsLogger;
+  for (const { eventName, params } of pending.splice(0)) {
+    try {
+      if (params) logger.logEvent(eventName, params);
+      else logger.logEvent(eventName);
+    } catch {
+      // A failure for one event must not block later events.
+    }
+  }
 };
 
 export const metaEvents = {
@@ -153,12 +149,9 @@ export const metaEvents = {
    * in constants/analytics.ts.
    */
   log: (eventName: string, params?: MetaEventParams): void => {
-    try {
-      configureMeta();
-      resolveAppEventsLogger()?.logEvent(eventName, params);
-    } catch {
-      // Ad attribution is non-critical — never surface this.
-    }
+    if (pending.length >= MAX_PENDING_EVENTS) return;
+    pending.push({ eventName, params });
+    if (pending.length === 1) flushPending(0);
   },
 
   /** Account created. The conversion an install campaign is really buying. */
@@ -166,7 +159,7 @@ export const metaEvents = {
     metaEvents.log(META_EVENTS.COMPLETED_REGISTRATION, { fb_registration_method: method });
   },
 
-  /** Welcome intro finished — separates engaged installs from bounces. */
+  /** A new learner's first text opened. */
   logTutorialComplete: (): void => {
     metaEvents.log(META_EVENTS.COMPLETED_TUTORIAL, { fb_success: '1' });
   },

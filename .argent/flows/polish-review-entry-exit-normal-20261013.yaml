@@ -6,11 +6,11 @@ steps:
     args:
       condition: visible
       selector:
-        text: Review
+        text: Start
         role: Button
       timeoutMs: 10000
   - tap:
-      text: Review
+      text: Start
       role: Button
   - tool: await-ui-element
     args:
@@ -38,7 +38,7 @@ steps:
         role: Button
       timeoutMs: 10000
   - tap:
-      text: Review
+      text: Start
       role: Button
   - tool: await-ui-element
     args:

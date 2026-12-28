@@ -5,7 +5,7 @@ import { Platform, Pressable, StyleSheet } from 'react-native';
 import { TIMING_CONSTANTS } from '@/constants/animation';
 import {
   ICON_BUTTON_SIZES,
-  IOS_HEADER_CONTROL_SIZE,
+  IOS_HEADER_CONTAINER,
   type IconButtonSize,
 } from '@/constants/iconButton';
 import { LAYOUT } from '@/constants/layout';
@@ -29,6 +29,8 @@ export interface HeaderIconButtonProps {
   onLongPress?: () => void;
   /** Button size - determines width, height, and icon size */
   size?: IconButtonSize;
+  /** Which side of the bar it sits on; the glyph lines up with that gutter. */
+  edge?: 'leading' | 'trailing';
   /** Icon color - defaults to theme text color */
   iconColor?: string;
   /** Background color - defaults to theme elevation1 */
@@ -62,6 +64,7 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
     onPress,
     onLongPress,
     size = 'medium',
+    edge = 'trailing',
     iconColor,
     backgroundColor,
     disabled = false,
@@ -86,22 +89,24 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
     const isTransparent = finalBackgroundColor === colors.transparent;
     // iOS 26 header buttons: use 36pt to match native UIBarButton for circular glass
     const isIOSHeaderButton = Platform.OS === 'ios' && isTransparent;
-    const buttonDimension = isIOSHeaderButton ? IOS_HEADER_CONTROL_SIZE : config.dimension;
-    const buttonRadius = buttonDimension / 2;
+    const container = isIOSHeaderButton ? IOS_HEADER_CONTAINER : config.container;
+    // A bare glyph lines up by its own edge, not its touch target's: the bar cuts
+    // off touches outside its slot, so on Android the full-size target stays in
+    // the slot and the glyph sits against the screen side of it. iOS centres it
+    // in its own glass.
+    const isBareOnAndroid = Platform.OS === 'android' && isTransparent;
 
     const buttonStyle = useMemo(
       () => [
-        styles.button,
+        container,
         {
-          width: buttonDimension,
-          height: buttonDimension,
-          borderRadius: buttonRadius,
           backgroundColor: finalBackgroundColor,
           // Use full opacity for transparent buttons (native header icons), otherwise apply hover opacity
           opacity: isTransparent ? LAYOUT.OPACITY.FULL : LAYOUT.OPACITY.HOVER,
         },
+        isBareOnAndroid && (edge === 'leading' ? styles.leading : styles.trailing),
       ],
-      [buttonDimension, buttonRadius, finalBackgroundColor, isTransparent],
+      [container, edge, finalBackgroundColor, isBareOnAndroid, isTransparent],
     );
 
     const finalIconColor = iconColor ?? colors.text;
@@ -113,14 +118,16 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
         accessibilityState={{ disabled }}
-        android_ripple={rippleConfig}
+        // Centred on the target, a ripple would miss a glyph at its edge. The bare
+        // glyph dims instead, as the text actions beside it do.
+        android_ripple={isBareOnAndroid ? undefined : rippleConfig}
         delayLongPress={TIMING_CONSTANTS.LONG_PRESS_DELAY}
         disabled={disabled}
         hitSlop={config.hitSlop}
         style={({ pressed }) => [
           buttonStyle,
-          pressed && styles.pressed,
-          disabled && styles.disabled,
+          pressed && LAYOUT.COMMON_STYLES.PRESSED,
+          disabled && LAYOUT.COMMON_STYLES.DISABLED,
         ]}
         testID={testID}
         onLongPress={onLongPress}
@@ -132,17 +139,9 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
   },
 );
 
-const styles = StyleSheet.create({
-  button: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: {
-    opacity: LAYOUT.OPACITY.MEDIUM,
-  },
-  pressed: {
-    opacity: LAYOUT.OPACITY.PRESSED,
-  },
-});
-
 HeaderIconButton.displayName = 'HeaderIconButton';
+
+const styles = StyleSheet.create({
+  leading: { alignItems: 'flex-start' },
+  trailing: { alignItems: 'flex-end' },
+});

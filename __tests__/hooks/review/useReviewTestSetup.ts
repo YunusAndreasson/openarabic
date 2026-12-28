@@ -100,6 +100,7 @@ export function fsrsState(
     isComplete: false,
     progress: 0,
     updateWord: mocks.mockUpdateWord,
+    flushPendingWrites: jest.fn(async () => undefined),
     previewIntervals: jest.fn(() => ({ unknown: '1m', vague: '10m', known: '4d' })),
     invalidateQueries: mocks.mockInvalidateQueries,
     ...overrides,
@@ -158,6 +159,8 @@ export function setupUseReviewMocks(): UseReviewMockRefs {
   const mockUpdateWord = jest.fn(async (..._args: unknown[]) => ({
     status: 'committed' as const,
     horizonDays: 7.5,
+    confirmed: Promise.resolve(true),
+    scheduled: createMockWord({ fsrs_stability: 7.5 }),
   }));
   const mockInvalidateQueries = jest.fn();
   useFSRS.mockReturnValue(

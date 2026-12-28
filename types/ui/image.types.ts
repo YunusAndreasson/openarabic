@@ -22,4 +22,13 @@ export interface EnhancedImageProps extends BaseStyleProps {
 
   /** Loading priority */
   priority?: 'high' | 'low' | 'normal';
+
+  /** Blur, for a picture that is only there as light */
+  blurRadius?: number;
+
+  /** The colour of its box until the picture is there; clear over something else */
+  placeholderColor?: string;
+
+  /** The picture is on screen, not merely decoded */
+  onDisplay?: () => void;
 }

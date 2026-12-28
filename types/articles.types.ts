@@ -1,6 +1,18 @@
-import type { ArticleId, AuthorId, CategoryId } from '@/types/branded.types';
+import type { ArticleId, AuthorId, CategoryId, RootId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
 import type { SentenceWord } from '@/types/vocabulary.types';
+
+// Public only. User-specific due and difficult roots are matched on device.
+export type ArticleRootIndex = Readonly<Partial<Record<number, readonly RootId[]>>>;
+
+/** A successful lookup found no published row for this ID. */
+export class ArticleNotFoundError extends Error {
+  readonly status = 404;
+
+  constructor(id: ArticleId) {
+    super(`Article not found: ${id}`);
+  }
+}
 
 /**
  * Category type used across multiple components

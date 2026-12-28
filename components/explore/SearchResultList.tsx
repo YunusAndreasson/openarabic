@@ -10,33 +10,31 @@ import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import type { ArticleSearchResult } from '@/hooks/articles/useArticleSearch';
 import type { Article } from '@/types/articles.types';
+import { DictionaryShortcut } from './DictionaryShortcut';
 import { formatTextCount } from '@/utils/wordCountText';
 
-import {
-  ARTICLE_LIST_DRAW_DISTANCE,
-  ArticleRow,
-  ArticleRowSeparator,
-  useArticleListContentStyle,
-} from './ArticleRow';
+import { ARTICLE_LIST_DRAW_DISTANCE, ArticleRow, useArticleListContentStyle } from './ArticleRow';
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  // The list's contentContainer already carries the screen inset, so the
-  // header's own horizontal padding is zero and it stays flush with the cards.
+  // The rows carry the screen gutter themselves, so the header brings its own.
   listHeader: {
     gap: LAYOUT.SPACING.TINY,
-    paddingBottom: LAYOUT.SPACING.MEDIUM,
+    paddingBottom: LAYOUT.SPACING.SMALL,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
   emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    paddingTop: LAYOUT.SPACING.XXLARGE,
   },
 });
 
 // Stable at module scope: FlashList v2 re-renders every visible cell when a
 // list callback's identity changes.
+// Refining a query re-ranks the rows. Holding the old first row in place would
+// scroll the new best matches out of view above it.
+const DISABLED_SCROLL_ANCHORING = { disabled: true };
 const keyExtractor = (item: ArticleSearchResult) => `search-${item.article.id}`;
 
 interface SearchResultListProps {
@@ -45,8 +43,10 @@ interface SearchResultListProps {
   hasQuery: boolean;
   isBodyLoading: boolean;
   isBodyError: boolean;
+  loadError?: string;
   onRetryBody: () => void;
   onArticlePress: (article: Article) => void;
+  onDictionaryPress: () => void;
 }
 
 /**
@@ -70,10 +70,12 @@ export const SearchResultList = ({
   hasQuery,
   isBodyLoading,
   isBodyError,
+  loadError,
   onRetryBody,
   onArticlePress,
+  onDictionaryPress,
 }: SearchResultListProps) => {
-  const listContentStyle = useArticleListContentStyle();
+  const listContentStyle = useArticleListContentStyle({ automaticInset: true });
 
   // A body hit says why it is in the list; everything else keeps the
   // catalogue's own subtitle, as the rest of the app shows it.
@@ -89,54 +91,47 @@ export const SearchResultList = ({
   );
 
   const ListHeaderComponent = useMemo(() => {
-    if (!hasQuery || results.length === 0) return null;
-
     return (
       <View style={styles.listHeader}>
-        <ThemedText type="caption" colorName="secondaryText">
-          {formatTextCount(results.length)}
-        </ThemedText>
-        {isBodyError ? (
-          <TextLink label={STRINGS.SEARCH_TEXTS_BODY_FAILED} onPress={onRetryBody} />
-        ) : (
-          isBodyLoading && (
-            <ThemedText type="caption" colorName="secondaryText">
-              {STRINGS.SEARCH_TEXTS_BODY_LOADING}
-            </ThemedText>
-          )
+        <DictionaryShortcut onPress={onDictionaryPress} />
+        {hasQuery && results.length > 0 && (
+          <ThemedText type="caption" colorName="secondaryText">
+            {formatTextCount(results.length)}
+          </ThemedText>
         )}
+        {hasQuery &&
+          results.length > 0 &&
+          (isBodyError ? (
+            <TextLink label={STRINGS.SEARCH_TEXTS_BODY_FAILED} onPress={onRetryBody} />
+          ) : (
+            isBodyLoading && (
+              <ThemedText type="caption" colorName="secondaryText">
+                {STRINGS.SEARCH_TEXTS_BODY_LOADING}
+              </ThemedText>
+            )
+          ))}
       </View>
     );
-  }, [hasQuery, results.length, isBodyLoading, isBodyError, onRetryBody]);
+  }, [hasQuery, results.length, isBodyLoading, isBodyError, onRetryBody, onDictionaryPress]);
 
   const ListEmptyComponent = useMemo(
     () => (
       <View style={styles.emptyContainer}>
-        {!hasQuery ? (
-          <EmptyState
-            icon="library-outline"
-            title={STRINGS.SEARCH_TEXTS_IDLE_TITLE}
-            hint={STRINGS.SEARCH_TEXTS_IDLE_HINT}
-          />
-        ) : isBodyLoading ? (
-          <LoadingState message={STRINGS.SEARCH_TEXTS_BODY_LOADING} />
-        ) : isBodyError ? (
+        {!hasQuery ? null : loadError ? (
           <EmptyState
             icon="cloud-offline-outline"
             title={STRINGS.SEARCH_TEXTS_INCOMPLETE_TITLE}
-            hint={STRINGS.SEARCH_TEXTS_INCOMPLETE_HINT}
+            hint={loadError}
             action={{ label: STRINGS.RETRY, onPress: onRetryBody }}
           />
+        ) : isBodyLoading ? (
+          <LoadingState message={STRINGS.SEARCH_TEXTS_BODY_LOADING} />
         ) : (
-          <EmptyState
-            icon="search-outline"
-            title={STRINGS.SEARCH_TEXTS_NO_RESULTS_TITLE}
-            hint={STRINGS.SEARCH_TEXTS_NO_RESULTS_HINT}
-          />
+          <EmptyState icon="search-outline" title={STRINGS.SEARCH_TEXTS_NO_RESULTS_TITLE} />
         )}
       </View>
     ),
-    [hasQuery, isBodyLoading, isBodyError, onRetryBody],
+    [hasQuery, isBodyLoading, loadError, onRetryBody],
   );
 
   return (
@@ -145,9 +140,9 @@ export const SearchResultList = ({
         data={results}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
+        maintainVisibleContentPosition={DISABLED_SCROLL_ANCHORING}
         ListHeaderComponent={ListHeaderComponent}
         ListEmptyComponent={ListEmptyComponent}
-        ItemSeparatorComponent={ArticleRowSeparator}
         contentContainerStyle={listContentStyle}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag"

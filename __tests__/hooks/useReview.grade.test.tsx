@@ -97,13 +97,13 @@ describe('useReview Hook - Grading', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => {
+      await act(() => {
         result.current.revealAnswer();
       });
 
-      act(() => {
+      await act(() => {
         result.current.grade(confidence);
       });
 
@@ -115,7 +115,7 @@ describe('useReview Hook - Grading', () => {
         expect(result.current.restudying).toBe(true);
         expect(mocks.mockUpdateWord).not.toHaveBeenCalled();
 
-        act(() => {
+        await act(() => {
           result.current.continueFromRestudy();
         });
 
@@ -135,6 +135,8 @@ describe('useReview Hook - Grading', () => {
           rootId: 101,
           oldStability: expectedStability,
           newStability: 7.5,
+          wasMastered: true,
+          isMastered: true,
         });
       });
     });
@@ -144,30 +146,58 @@ describe('useReview Hook - Grading', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => {
+      await act(() => {
         result.current.revealAnswer();
       });
-      act(() => {
+      await act(() => {
         result.current.grade('unknown');
       });
       // A second "Forgot" while already holding must not stack another hold or
       // double-write — grade() re-entering is exactly what the ref guards.
-      act(() => {
+      await act(() => {
         result.current.grade('unknown');
       });
-      act(() => {
+      await act(() => {
         result.current.continueFromRestudy();
       });
       // And a stray continue after the hold is over is a no-op.
-      act(() => {
+      await act(() => {
         result.current.continueFromRestudy();
       });
 
       await waitFor(() => {
         expect(mocks.mockUpdateWord).toHaveBeenCalledTimes(1);
       });
+    });
+
+    test('the card fades back in a frame after the next word commits, never with it', async () => {
+      // The watchdog stays pending: only the next word's arrival may release the fade.
+      mocks.mockSetTimer.mockImplementation((name, callback) => {
+        if (name !== 'fadeInWatchdog') callback();
+      });
+      const frames: ((time: number) => void)[] = [];
+      const raf = jest.spyOn(global, 'requestAnimationFrame').mockImplementation(callback => {
+        frames.push(callback);
+        return frames.length;
+      });
+      const word = createMockWord({ fsrs_reps: 1 });
+      useFSRS.mockReturnValue(fsrsState(mocks, word));
+      const { result, rerender } = await renderHook(() => useReview(), {
+        wrapper: createWrapper(),
+      });
+      await act(() => result.current.revealAnswer());
+      await act(() => result.current.grade('known'));
+      frames.length = 0;
+
+      useFSRS.mockReturnValue(fsrsState(mocks, { ...word, fsrs_reps: 2 }));
+      await rerender(undefined);
+      expect(mocks.mockFadeIn).not.toHaveBeenCalled();
+
+      await act(() => frames.forEach(frame => frame(0)));
+      expect(mocks.mockFadeIn).toHaveBeenCalledTimes(1);
+      raf.mockRestore();
     });
 
     test('a repeated root starts a fresh restudy hold under its new card key', async () => {
@@ -178,11 +208,11 @@ describe('useReview Hook - Grading', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, first));
 
       const wrapper = createWrapper();
-      const { result, rerender } = renderHook(() => useReview(), { wrapper });
+      const { result, rerender } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => result.current.revealAnswer());
-      act(() => result.current.grade('unknown'));
-      act(() => result.current.continueFromRestudy());
+      await act(() => result.current.revealAnswer());
+      await act(() => result.current.grade('unknown'));
+      await act(() => result.current.continueFromRestudy());
       await waitFor(() => expect(result.current.isUpdating).toBe(false));
 
       const repeated = createMockWord({
@@ -190,27 +220,69 @@ describe('useReview Hook - Grading', () => {
         fsrs_reps: 3,
       });
       useFSRS.mockReturnValue(fsrsState(mocks, repeated));
-      rerender(undefined);
+      await rerender(undefined);
 
-      act(() => result.current.revealAnswer());
-      act(() => result.current.grade('unknown'));
+      await act(() => result.current.revealAnswer());
+      await act(() => result.current.grade('unknown'));
 
       expect(result.current.currentWordKey).not.toContain('2026-08-01');
       expect(result.current.restudying).toBe(true);
+    });
+
+    test('a late grade from an earlier repetition cannot advance the current card', async () => {
+      const word = createMockWord({ fsrs_reps: 1 });
+      useFSRS.mockReturnValue(fsrsState(mocks, word));
+      const { result, rerender } = await renderHook(() => useReview(), {
+        wrapper: createWrapper(),
+      });
+      await act(() => result.current.revealAnswer());
+      const previousGrade = result.current.grade;
+
+      useFSRS.mockReturnValue(fsrsState(mocks, { ...word, fsrs_reps: 2 }));
+      await rerender(undefined);
+      await act(() => {
+        expect(previousGrade('known')).toBe(false);
+      });
+      expect(mocks.mockUpdateWord).not.toHaveBeenCalled();
+      expect(result.current.revealed).toBe(false);
+    });
+
+    test('a failed write cannot contribute to completion or recall', async () => {
+      const word = createMockWord();
+      const confirmation = Promise.withResolvers<boolean>();
+      mocks.mockUpdateWord.mockResolvedValueOnce({
+        status: 'committed',
+        scheduled: word,
+        confirmed: confirmation.promise,
+      });
+      useFSRS.mockReturnValue(fsrsState(mocks, word));
+      const { result } = await renderHook(() => useReview(), { wrapper: createWrapper() });
+      await act(() => result.current.revealAnswer());
+      await act(() => result.current.grade('known'));
+      await waitFor(() => expect(result.current.saveStatus).toBe('saving'));
+      expect(mocks.mockUpdateMetrics).not.toHaveBeenCalled();
+      await act(() => confirmation.resolve(false));
+      await waitFor(() => expect(result.current.saveStatus).toBe('failed'));
+      expect(mocks.mockUpdateMetrics).not.toHaveBeenCalled();
     });
 
     test('a rejected known grade restores the revealed card and permits retry', async () => {
       const word = createMockWord();
       mocks.mockUpdateWord
         .mockResolvedValueOnce({ status: 'rejected', reason: 'scheduler-error' })
-        .mockResolvedValueOnce({ status: 'committed', horizonDays: 7.5 });
+        .mockResolvedValueOnce({
+          status: 'committed',
+          horizonDays: 7.5,
+          scheduled: word,
+          confirmed: Promise.resolve(true),
+        });
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => result.current.revealAnswer());
-      act(() => result.current.grade('known'));
+      await act(() => result.current.revealAnswer());
+      await act(() => result.current.grade('known'));
 
       await waitFor(() => {
         expect(result.current.isUpdating).toBe(false);
@@ -221,7 +293,7 @@ describe('useReview Hook - Grading', () => {
       expect(result.current.restudying).toBe(false);
       expect(mocks.mockUpdateMetrics).not.toHaveBeenCalled();
 
-      act(() => result.current.grade('known'));
+      await act(() => result.current.grade('known'));
       await waitFor(() => expect(mocks.mockUpdateMetrics).toHaveBeenCalledTimes(1));
       expect(mocks.mockUpdateWord).toHaveBeenCalledTimes(2);
     });
@@ -235,12 +307,12 @@ describe('useReview Hook - Grading', () => {
       useFSRS.mockReturnValue(fsrsState(mocks, word));
 
       const wrapper = createWrapper();
-      const { result } = renderHook(() => useReview(), { wrapper });
+      const { result } = await renderHook(() => useReview(), { wrapper });
 
-      act(() => result.current.revealAnswer());
-      act(() => result.current.grade('unknown'));
+      await act(() => result.current.revealAnswer());
+      await act(() => result.current.grade('unknown'));
       expect(result.current.restudying).toBe(true);
-      act(() => result.current.continueFromRestudy());
+      await act(() => result.current.continueFromRestudy());
 
       await waitFor(() => {
         expect(result.current.isUpdating).toBe(false);
@@ -257,13 +329,13 @@ describe('useReview Hook - Grading', () => {
         useFSRS.mockReturnValue(fsrsState(mocks, word));
 
         const wrapper = createWrapper();
-        const { result } = renderHook(() => useReview(), { wrapper });
+        const { result } = await renderHook(() => useReview(), { wrapper });
 
-        act(() => {
+        await act(() => {
           result.current.revealAnswer();
         });
 
-        act(() => {
+        await act(() => {
           result.current.grade('known');
         });
 
@@ -275,17 +347,17 @@ describe('useReview Hook - Grading', () => {
       // The card holds its verdict at full strength before dissolving, because
       // the dissolve is Easing.out — a confirmation painted at grade time was
       // under a third of its opacity within three frames and never read.
-      test('the dissolve waits for the verdict beat', () => {
+      test('the dissolve waits for the verdict beat', async () => {
         const word = createMockWord();
         useFSRS.mockReturnValue(fsrsState(mocks, word));
 
         const wrapper = createWrapper();
-        const { result } = renderHook(() => useReview(), { wrapper });
+        const { result } = await renderHook(() => useReview(), { wrapper });
 
-        act(() => {
+        await act(() => {
           result.current.revealAnswer();
         });
-        act(() => {
+        await act(() => {
           result.current.grade('known');
         });
 
@@ -295,17 +367,17 @@ describe('useReview Hook - Grading', () => {
       // The restudy continue is exempt: its verdict has been on the card for the
       // whole hold, and the screen starts the card's left exit on the same tap,
       // so beating again would only desync the fade from the throw.
-      test('a grade that already had its moment skips the beat', () => {
+      test('a grade that already had its moment skips the beat', async () => {
         const word = createMockWord();
         useFSRS.mockReturnValue(fsrsState(mocks, word));
 
         const wrapper = createWrapper();
-        const { result } = renderHook(() => useReview(), { wrapper });
+        const { result } = await renderHook(() => useReview(), { wrapper });
 
-        act(() => {
+        await act(() => {
           result.current.revealAnswer();
         });
-        act(() => {
+        await act(() => {
           result.current.grade('known', { skipBeat: true });
         });
 
@@ -315,48 +387,48 @@ describe('useReview Hook - Grading', () => {
       // The screen plays the card's verdict only for a grade that landed. Every
       // guard that silently drops one has to be reportable, or the card
       // confirms an outcome that was never written.
-      test('grade reports whether it acted', () => {
+      test('grade reports whether it acted', async () => {
         const word = createMockWord();
         useFSRS.mockReturnValue(fsrsState(mocks, word));
 
         const wrapper = createWrapper();
-        const { result } = renderHook(() => useReview(), { wrapper });
+        const { result } = await renderHook(() => useReview(), { wrapper });
 
         // Unrevealed and not from voice — the recall was never tested.
         let acted: boolean | undefined;
-        act(() => {
+        await act(() => {
           acted = result.current.grade('known');
         });
         expect(acted).toBe(false);
 
-        act(() => {
+        await act(() => {
           result.current.revealAnswer();
         });
-        act(() => {
+        await act(() => {
           acted = result.current.grade('unknown');
         });
         expect(acted).toBe(true);
 
         // A second grade arriving during the restudy hold is dropped: the
         // outcome is already decided and only the continue tap may commit it.
-        act(() => {
+        await act(() => {
           acted = result.current.grade('known');
         });
         expect(acted).toBe(false);
       });
 
-      test('reveals the answer (shows the translation) before grading', () => {
+      test('reveals the answer (shows the translation) before grading', async () => {
         const word = createMockWord();
         useFSRS.mockReturnValue(fsrsState(mocks, word));
 
         const wrapper = createWrapper();
-        const { result } = renderHook(() => useReview(), { wrapper });
+        const { result } = await renderHook(() => useReview(), { wrapper });
 
         // Question face first — the answer is hidden until revealed.
         expect(result.current.showTranslation).toBeFalsy();
         expect(result.current.revealed).toBeFalsy();
 
-        act(() => {
+        await act(() => {
           result.current.revealAnswer();
         });
 
@@ -381,7 +453,7 @@ describe('useReview Hook - Grading', () => {
         useFSRS.mockReturnValue(fsrsState(mocks, word));
 
         const wrapper = createWrapper();
-        const { result } = renderHook(() => useReview(), { wrapper });
+        const { result } = await renderHook(() => useReview(), { wrapper });
 
         await act(async () => {
           result.current.revealAnswer();
@@ -412,15 +484,23 @@ describe('useReview Hook - Grading', () => {
       useFSRS.mockReturnValue({ ...fsrsState(mocks, word), flushPendingWrites });
 
       const wrapper = createWrapper();
-      const { result, rerender } = renderHook(() => useReview(), { wrapper });
+      const { result, rerender } = await renderHook(() => useReview(), { wrapper });
       await waitFor(() => expect(mocks.mockAudioPlayer.play).toHaveBeenCalledTimes(1));
 
-      act(() => result.current.revealAnswer());
-      act(() => result.current.grade('unknown'));
+      await act(() => result.current.revealAnswer());
+      // The reveal plays the answer's audio, which an awaited act lets land.
+      const playsBeforeGrade = mocks.mockAudioPlayer.play.mock.calls.length;
+      await act(() => result.current.grade('unknown'));
       expect(result.current.restudying).toBe(true);
       // The hold replays the Arabic; let it land so it is not mistaken for the
       // next card's prompt below.
-      await waitFor(() => expect(mocks.mockAudioPlayer.play).toHaveBeenCalledTimes(2));
+      await waitFor(() =>
+        expect(mocks.mockAudioPlayer.play).toHaveBeenCalledTimes(playsBeforeGrade + 1),
+      );
+      expect(mocks.mockAudioPlayer.play).toHaveBeenLastCalledWith(
+        expect.objectContaining({ audioUrl: expect.stringContaining('kitab.mp3') }),
+        expect.anything(),
+      );
 
       mocks.mockAudioPlayer.play.mockClear();
       mocks.mockFadeIn.mockClear();
@@ -446,7 +526,7 @@ describe('useReview Hook - Grading', () => {
       });
       useFSRS.mockReturnValue({ ...fsrsState(mocks, next), flushPendingWrites });
       await act(async () => {
-        rerender({});
+        await rerender({});
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -464,7 +544,7 @@ describe('useReview Hook - Grading', () => {
       const canDismiss = jest.spyOn(router, 'canDismiss').mockReturnValue(false);
       useFSRS.mockReturnValue({ ...fsrsState(mocks, createMockWord()), flushPendingWrites });
 
-      const { result } = renderHook(() => useReview(), { wrapper: createWrapper() });
+      const { result } = await renderHook(() => useReview(), { wrapper: createWrapper() });
       await act(async () => {
         result.current.handleClose();
         await Promise.resolve();
@@ -475,6 +555,21 @@ describe('useReview Hook - Grading', () => {
       canDismiss.mockRestore();
     });
 
+    test('a rejected restudy grade on unmount does not start the cooldown', async () => {
+      const { wrapper, queryClient } = createHookTestWrapper();
+      const setQueryData = jest.spyOn(queryClient, 'setQueryData');
+      mocks.mockUpdateWord.mockResolvedValueOnce({ status: 'rejected', reason: 'scheduler-error' });
+      useFSRS.mockReturnValue({ ...fsrsState(mocks, createMockWord()), flushPendingWrites });
+      const view = await renderHook(() => useReview(), { wrapper });
+      await act(() => view.result.current.revealAnswer());
+      await act(() => view.result.current.grade('unknown'));
+      await act(() => view.unmount());
+
+      await waitFor(() => expect(mocks.mockInvalidateQueries).toHaveBeenCalled());
+      expect(mocks.mockUpdateWord).toHaveBeenCalledTimes(1);
+      expect(setQueryData).not.toHaveBeenCalled();
+    });
+
     test('leaving without grading does not stamp a completed session', async () => {
       const { fsrsQueries } = require('@/constants/queries');
       const { wrapper, queryClient } = createHookTestWrapper();
@@ -482,20 +577,20 @@ describe('useReview Hook - Grading', () => {
       const key = fsrsQueries.lastCompletedAtKey('test-user-123');
 
       useFSRS.mockReturnValue({ ...fsrsState(mocks, createMockWord()), flushPendingWrites });
-      const first = renderHook(() => useReview(), { wrapper });
-      act(() => first.unmount());
+      const first = await renderHook(() => useReview(), { wrapper });
+      await act(() => first.unmount());
       // The exit still settles its writes; only the stamp is withheld.
       await waitFor(() => expect(mocks.mockInvalidateQueries).toHaveBeenCalled());
       expect(setQueryData).not.toHaveBeenCalled();
 
       // The same exit after a grade does.
-      const second = renderHook(() => useReview(), { wrapper });
-      act(() => second.result.current.revealAnswer());
-      act(() => {
+      const second = await renderHook(() => useReview(), { wrapper });
+      await act(() => second.result.current.revealAnswer());
+      await act(() => {
         second.result.current.grade('known');
       });
       await waitFor(() => expect(mocks.mockUpdateMetrics).toHaveBeenCalled());
-      act(() => second.unmount());
+      await act(() => second.unmount());
       await waitFor(() => expect(setQueryData).toHaveBeenCalledWith(key, expect.any(Number)));
     });
 
@@ -523,9 +618,9 @@ describe('useReview Hook - Grading', () => {
       const word = createMockWord();
       useFSRS.mockReturnValue({ ...fsrsState(mocks, word), flushPendingWrites: heldFlush });
 
-      const { result, rerender } = renderHook(() => useReview(), { wrapper });
-      act(() => result.current.revealAnswer());
-      act(() => {
+      const { result, rerender } = await renderHook(() => useReview(), { wrapper });
+      await act(() => result.current.revealAnswer());
+      await act(() => {
         result.current.grade('known');
       });
       await waitFor(() => expect(mocks.mockUpdateMetrics).toHaveBeenCalled());
@@ -535,7 +630,7 @@ describe('useReview Hook - Grading', () => {
         ...fsrsState(mocks, null, { isComplete: true }),
         flushPendingWrites: heldFlush,
       });
-      rerender({});
+      await rerender({});
       await waitFor(() => expect(heldFlush).toHaveBeenCalledTimes(1));
       // Nothing is refreshed while a write is still in flight.
       expect(setQueryData).not.toHaveBeenCalled();
@@ -553,7 +648,7 @@ describe('useReview Hook - Grading', () => {
       expect(mocks.mockInvalidateQueries).toHaveBeenCalledTimes(1);
 
       // Continue: the session is already finalized, so nothing runs again.
-      act(() => result.current.handleClose());
+      await act(() => result.current.handleClose());
       // The close defers its finalize to an idle callback; let it run.
       await act(async () => {
         await jest.runOnlyPendingTimersAsync();

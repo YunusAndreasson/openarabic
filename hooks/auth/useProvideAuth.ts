@@ -1,15 +1,25 @@
+import type * as Lifecycle from '@/services/accountLifecycle';
+import { widgetBridge } from '@/services/widgets/native';
+import { markReturningInstall } from '@/store/firstPageSlice';
+import { restoreWidgetSession } from '@/services/widgets/publish';
 import * as Sentry from '@sentry/react-native';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useEffectEvent, useState, useMemo, useCallback } from 'react';
 
-import { simpleAudioService } from '@/services/audioPlayer';
-import { supabase, setupSupabaseAppStateListener } from '@/services/supabase';
+import { readStoredSession, setupSupabaseAppStateListener, supabase } from '@/services/supabase';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { useAppDispatch } from '@/store/hooks';
 import { accountSwitched } from '@/store/accountActions';
 import type { AuthResult, UserSession } from '@/types/auth.types';
 import { claimDeviceForAccount } from '@/utils/accountSwitch';
 import { authBreadcrumb, handleError } from '@/utils/errorHandling';
+import { loadSavedReadingProgress } from '@/utils/savedReadingProgress';
 
 // UserSession and AuthResult types are defined in '@/types/auth.types'
+
+function acceptSession(owner: string, signedIn = false) {
+  const { accountTeardown } = require('@/services/accountLifecycle') as typeof Lifecycle;
+  return accountTeardown.acceptSession(owner, signedIn);
+}
 
 export function useProvideAuth(): AuthResult {
   const [session, setSession] = useState<UserSession | null>(null);
@@ -18,6 +28,13 @@ export function useProvideAuth(): AuthResult {
   // app — which is what keeps `claimDevice`, `initAuth` and the auth
   // subscription below from being torn down and re-created.
   const dispatch = useAppDispatch();
+  const expireAccount = useEffectEvent(() => {
+    const owner = session?.user?.id;
+    if (owner) {
+      const { accountTeardown } = require('@/services/accountLifecycle') as typeof Lifecycle;
+      void accountTeardown.begin(owner, 'expired').catch(() => undefined);
+    }
+  });
 
   // Called whenever a session is established, and AWAITED before that session
   // is published. A no-op unless a different account last used this device —
@@ -35,44 +52,60 @@ export function useProvideAuth(): AuthResult {
           analyticsEventName: 'Account_Switch_Cleanup_Error',
         });
       }
+      // In memory before Explore first renders, so its rails open as they will stay.
+      await loadSavedReadingProgress(userId);
     },
     [dispatch],
   );
 
   // Perform initial auth setup
-  const initAuth = useCallback(async () => {
-    try {
-      authBreadcrumb('Starting auth initialization');
+  const initAuth = useCallback(
+    async (isCurrent: () => boolean) => {
+      try {
+        authBreadcrumb('Starting auth initialization');
 
-      // Modern supabase-js v2 auto-initializes on first use
-      // Auto-refresh is enabled with autoRefreshToken: true in client config
-      const { data, error } = await supabase.auth.getSession();
+        // Modern supabase-js v2 auto-initializes on first use
+        // Auto-refresh is enabled with autoRefreshToken: true in client config
+        const { data, error } = await supabase.auth.getSession();
+        // An expired token that cannot refresh (offline, auth server down) is
+        // not a sign-out. Publishing null showed a signed-in learner the guest
+        // app and cancelled their reminders until the next successful refresh.
+        const found =
+          error && isAuthRetryableFetchError(error) ? await readStoredSession() : data.session;
 
-      if (error) {
-        Sentry.captureException(error, {
-          tags: { location: 'auth_init_get_session' },
-          level: 'error',
+        if (!isCurrent()) return;
+        if (error && !found) {
+          Sentry.captureException(error, {
+            tags: { location: 'auth_init_get_session' },
+            level: 'error',
+          });
+          setSession(null);
+        } else if (found) {
+          authBreadcrumb('Successfully initialized with a stored session');
+          if (await acceptSession(found.user.id)) {
+            await claimDevice(found.user.id);
+            if (!isCurrent()) return;
+            restoreWidgetSession(found.user.id);
+            widgetBridge?.openPublications(found.user.id);
+            setSession(found);
+          }
+        } else {
+          authBreadcrumb('Initialized but no valid session found');
+          setSession(null);
+        }
+      } catch (error) {
+        void handleError(error, {
+          analyticsEventName: 'Auth_Initialization_Failed',
+          sentrySeverity: 'error',
+          showToast: false,
         });
-        setSession(null);
-      } else if (data.session) {
-        authBreadcrumb('Successfully initialized with valid session');
-        await claimDevice(data.session.user.id);
-        setSession(data.session);
-      } else {
-        authBreadcrumb('Initialized but no valid session found');
-        setSession(null);
+        if (isCurrent()) setSession(null);
+      } finally {
+        if (isCurrent()) setIsLoading(false);
       }
-    } catch (error) {
-      void handleError(error, {
-        analyticsEventName: 'Auth_Initialization_Failed',
-        sentrySeverity: 'error',
-        showToast: false,
-      });
-      setSession(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [claimDevice]);
+    },
+    [claimDevice],
+  );
 
   useEffect(() => {
     // The supabase service's AppState listener starts/stops the auth-js
@@ -88,7 +121,7 @@ export function useProvideAuth(): AuthResult {
     // Initialize auth — async session fetch that must run once on mount; setState
     // happens after awaited supabase call resolves, not synchronously in effect body.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void initAuth();
+    void initAuth(() => isMounted && authEventSeq === 0);
 
     // Listen for auth state changes
     // CRITICAL: Callback must NOT be async and should defer all operations to prevent deadlocks
@@ -96,53 +129,64 @@ export function useProvideAuth(): AuthResult {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, newSession) => {
-      if (!isMounted) return;
+      if (
+        !isMounted ||
+        !(
+          event === 'SIGNED_OUT' ||
+          event === 'SIGNED_IN' ||
+          event === 'TOKEN_REFRESHED' ||
+          event === 'PASSWORD_RECOVERY' ||
+          event === 'USER_UPDATED'
+        )
+      )
+        return;
+      // A session-less refresh/update has nothing to publish. Leave the
+      // pending startup read or account claim in charge of loading state.
+      if (event !== 'SIGNED_OUT' && !newSession) return;
+      if (event === 'SIGNED_OUT') {
+        expireAccount();
+      }
+      const eventSeq = ++authEventSeq;
 
-      // Defer all operations (including Sentry) to avoid deadlock
+      // Defer auth, account cleanup and diagnostics outside the SDK lock.
       setTimeout(() => {
         // FIXED: Guard against race condition where component unmounts between setTimeout queue and execution
         if (!isMounted) return;
 
-        authEventSeq += 1;
-        const eventSeq = authEventSeq;
-
         authBreadcrumb(`Auth state change: ${event}`);
 
-        if (event === 'SIGNED_OUT') {
-          // Stop audio to prevent stale playback state
-          simpleAudioService.stop().catch(() => {
-            // Silent failure — audio may not be playing
-          });
+        if (event === 'SIGNED_OUT' && eventSeq === authEventSeq) {
+          dispatch(markReturningInstall());
           setSession(null);
           setIsLoading(false);
-        } else if (
-          event === 'SIGNED_IN' ||
-          event === 'TOKEN_REFRESHED' ||
-          // A recovery link's verifyOtp signs the user in with PASSWORD_RECOVERY,
-          // and updateUser (the new password itself) emits USER_UPDATED. Ignoring
-          // them left React's session behind the client's: after a cold-start
-          // reset the tabs stayed guarded, so "success" left the user stranded
-          // on the form, and requests ran as a user the UI did not show.
-          event === 'PASSWORD_RECOVERY' ||
-          event === 'USER_UPDATED'
-        ) {
-          if (newSession && event === 'SIGNED_IN') {
-            authBreadcrumb('New session received, updating state');
-            // Publish only once the claim has settled, and only if no later
-            // auth event overtook it while it ran — that one has already
-            // published the state this would now be overwriting.
-            void claimDevice(newSession.user.id).then(() => {
-              if (!isMounted || authEventSeq !== eventSeq) return;
+        } else if (newSession && authEventSeq === eventSeq) {
+          authBreadcrumb('New session received, updating state');
+          // Publish only once the claim has settled, and only if no later
+          // auth event overtook it while it ran — that one has already
+          // published the state this would now be overwriting.
+          const isCurrent = () => isMounted && authEventSeq === eventSeq;
+          void acceptSession(newSession.user.id, event === 'SIGNED_IN')
+            .then(async accepted => {
+              if (!isCurrent()) return;
+              if (!accepted) {
+                setSession(null);
+                setIsLoading(false);
+                return;
+              }
+              await claimDevice(newSession.user.id);
+              if (!isCurrent()) return;
+              widgetBridge?.openPublications(newSession.user.id);
+              restoreWidgetSession(newSession.user.id);
               setSession(newSession);
               setIsLoading(false);
+            })
+            .catch((error: unknown) => {
+              if (isMounted && authEventSeq === eventSeq) {
+                setSession(null);
+                setIsLoading(false);
+              }
+              void handleError(error, { showToast: false });
             });
-            return;
-          }
-          if (newSession) {
-            authBreadcrumb('New session received, updating state');
-            setSession(newSession);
-          }
-          setIsLoading(false);
         }
       }, 0);
     });
@@ -152,7 +196,7 @@ export function useProvideAuth(): AuthResult {
       subscription.unsubscribe();
       removeSupabaseListener();
     };
-  }, [initAuth, claimDevice]);
+  }, [initAuth, claimDevice, dispatch]);
 
   // Memoize the returned object to ensure reference stability
   const authResult = useMemo(

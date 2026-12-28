@@ -9,11 +9,52 @@
  * - Note: No jest.mocked() needed - no mocks used
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, jest, test } from '@jest/globals';
 
-import { formatSecondsToClock, parseSupabaseTimestamp, safePercent } from '@/utils/dateTimeUtils';
+import {
+  formatSecondsToClock,
+  formatTimeOfDay,
+  localDayNumber,
+  parseSupabaseTimestamp,
+  safePercent,
+  todayAt,
+} from '@/utils/dateTimeUtils';
 
 describe('dateTimeUtils', () => {
+  test('the day number holds from midnight to midnight and then goes up by one', () => {
+    const day = localDayNumber(new Date(2026, 11, 27, 0, 0).getTime());
+
+    expect(localDayNumber(new Date(2026, 11, 27, 23, 59).getTime())).toBe(day);
+    expect(localDayNumber(new Date(2026, 11, 28, 0, 0).getTime())).toBe(day + 1);
+    expect(localDayNumber(new Date(2026, 11, 26, 23, 59).getTime())).toBe(day - 1);
+  });
+
+  test.each([
+    [undefined, undefined, 12, 0],
+    [0, 0, 0, 0],
+    [18, 35, 18, 35],
+  ] as const)(
+    'constructs the picker time for %s and %s',
+    (hour, minute, expectedHour, expectedMinute) => {
+      const date = todayAt(hour, minute);
+      expect([
+        date.getHours(),
+        date.getMinutes(),
+        date.getSeconds(),
+        date.getMilliseconds(),
+      ]).toEqual([expectedHour, expectedMinute, 0, 0]);
+    },
+  );
+
+  test("writes a time of day in the phone's own locale", () => {
+    const evening = todayAt(18, 5);
+    const spoken = jest.spyOn(evening, 'toLocaleTimeString');
+
+    formatTimeOfDay(evening);
+
+    expect(spoken).toHaveBeenCalledWith(undefined, { hour: 'numeric', minute: '2-digit' });
+  });
+
   describe('parseSupabaseTimestamp', () => {
     test('should parse timestamp with space and +00 timezone', () => {
       const result = parseSupabaseTimestamp('2024-01-15 12:00:00+00');

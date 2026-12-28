@@ -13,7 +13,12 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { PERSISTENCE_OPTIONS, queryPersister } from '@/utils/queryPersistence';
+import { MutationObserver, QueryClient, dehydrate } from '@tanstack/react-query';
+import {
+  invalidateQueryPersistence,
+  PERSISTENCE_OPTIONS,
+  queryPersister,
+} from '@/utils/queryPersistence';
 
 // Capture options passed into the persister factory. queryPersistence.ts
 // creates two persisters on the same storage key — the throttled
@@ -48,6 +53,29 @@ describe('Query Persistence', () => {
   });
 
   describe('queryPersister', () => {
+    test('an in-flight idempotent write is persisted as resumable even during retry backoff', async () => {
+      const client = new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } });
+      const { promise, resolve } = Promise.withResolvers<void>();
+      const observer = new MutationObserver(client, {
+        mutationKey: ['reading-progress', 'update'],
+        meta: { persistPending: true },
+        mutationFn: () => promise,
+      });
+      const writing = observer.mutate();
+      try {
+        const clientState = dehydrate(client, PERSISTENCE_OPTIONS.dehydrateOptions);
+        for (const options of captured.allOptions) {
+          const saved = JSON.parse(options.serialize({ timestamp: 1, buster: 'v2', clientState }));
+          expect(saved.clientState.mutations[0]?.state.isPaused).toBe(true);
+        }
+        expect(client.getMutationCache().getAll()[0]?.state.isPaused).toBe(false);
+      } finally {
+        resolve();
+        await writing;
+        client.clear();
+      }
+    });
+
     test('should expose public API and be configured with correct options', () => {
       // Public API shape
       expect(typeof (queryPersister as any).persistClient).toBe('function');
@@ -59,7 +87,7 @@ describe('Query Persistence', () => {
       const throttledOptions = captured.allOptions.find(opts => opts.throttleTime === 1000);
       expect(throttledOptions).toBeDefined();
       expect(throttledOptions.key).toBe('REACT_QUERY_OFFLINE_CACHE_V2');
-      expect(throttledOptions.storage).toBe(AsyncStorage);
+      expect(typeof throttledOptions.storage.getItem).toBe('function');
       expect(typeof throttledOptions.serialize).toBe('function');
       expect(typeof throttledOptions.deserialize).toBe('function');
     });
@@ -79,13 +107,6 @@ describe('Query Persistence', () => {
     const shouldDehydrateQuery = PERSISTENCE_OPTIONS.dehydrateOptions.shouldDehydrateQuery;
 
     describe('static data keys', () => {
-      test('should persist categories query', () => {
-        const query = createMockQuery(['categories']);
-        expect(
-          shouldDehydrateQuery(query as unknown as Parameters<typeof shouldDehydrateQuery>[0]),
-        ).toBeTruthy();
-      });
-
       test('should persist authors query', () => {
         const query = createMockQuery(['authors']);
         expect(
@@ -206,8 +227,8 @@ describe('Query Persistence', () => {
     describe('query status checks', () => {
       test('should NOT persist queries without success status', () => {
         const query = {
-          queryKey: ['categories'],
-          queryHash: JSON.stringify(['categories']),
+          queryKey: ['authors'],
+          queryHash: JSON.stringify(['authors']),
           state: { data: {}, error: null, status: 'loading' },
         };
         expect(
@@ -217,8 +238,8 @@ describe('Query Persistence', () => {
 
       test('should NOT persist queries with error status', () => {
         const query = {
-          queryKey: ['categories'],
-          queryHash: JSON.stringify(['categories']),
+          queryKey: ['authors'],
+          queryHash: JSON.stringify(['authors']),
           state: { data: null, error: new Error('test'), status: 'error' },
         };
         expect(
@@ -228,8 +249,8 @@ describe('Query Persistence', () => {
 
       test('should NOT persist queries with pending status', () => {
         const query = {
-          queryKey: ['categories'],
-          queryHash: JSON.stringify(['categories']),
+          queryKey: ['authors'],
+          queryHash: JSON.stringify(['authors']),
           state: { data: undefined, error: null, status: 'pending' },
         };
         expect(
@@ -254,4 +275,14 @@ describe('Query Persistence', () => {
       });
     });
   });
+});
+
+test('a delayed write from either persister cannot restore private mutations after account cleanup', async () => {
+  const previous = captured.allOptions.slice(-2);
+  invalidateQueryPersistence();
+  for (const { storage, key } of previous) await storage.setItem(key, 'old account mutation');
+  expect(AsyncStorage.setItem).not.toHaveBeenCalledWith(expect.any(String), 'old account mutation');
+  const next = captured.allOptions.at(-1);
+  await next.storage.setItem(next.key, 'new account mutation');
+  expect(AsyncStorage.setItem).toHaveBeenCalledWith(next.key, 'new account mutation');
 });

@@ -5,7 +5,7 @@ import { reviewChunkQueries } from '@/constants/queries';
 import { useColors } from '@/hooks/theme/useColors';
 import type { WordExample } from '@/services/sentences';
 import type { StudyWord } from '@/types/vocabulary.types';
-import { computeColoredSegments } from '@/utils/arabicWordAnalysis';
+import { computeColoredSegments } from '@/utils/arabicGrammar/coloring';
 import { createReviewChunkMerger, getReviewChunkQueryInputs } from './useReviewChunkQueryInputs';
 
 /**

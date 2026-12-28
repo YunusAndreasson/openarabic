@@ -6,8 +6,7 @@ open an issue first, so we can agree on the shape before you write the code.
 ## Build and check
 
 You need Node 22.13+, 24.3+ or 26+, and Yarn 4 through Corepack. The
-[README](README.md#development) has the setup; [AGENTS.md](AGENTS.md) has the
-conventions, and they apply to people too.
+[README](README.md#development) covers setup.
 
 Before a pull request:
 

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import type { Query, QueryClient } from '@tanstack/react-query';
-import { persistQueryClientSave } from '@tanstack/react-query-persist-client';
+import type { Mutation, Query, QueryClient } from '@tanstack/react-query';
+import { persistQueryClientSave, type PersistedClient } from '@tanstack/react-query-persist-client';
 
 import { PERSISTED_CACHE_MAX_AGE_MS } from '@/constants/queries';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
@@ -13,7 +13,6 @@ const THROTTLE_TIME = 1000; // 1 second
 
 // Pre-defined sets for faster lookups
 const PERSIST_KEYS = new Set([
-  'categories', // Static data - safe to persist
   'authors', // Static data - safe to persist
   // 'articles' and 'filtered-articles' excluded: too large for Android's 2MB CursorWindow limit
   // They are fetched fresh on app start anyway
@@ -28,30 +27,46 @@ const EXCLUDED_KEYS = new Set([
 ]);
 const EXCLUDED_PATTERNS = new Set(['due', 'cooldown']);
 
-// Create the persister backed by AsyncStorage
-export const queryPersister = createAsyncStoragePersister({
-  storage: AsyncStorage,
-  key: CACHE_KEY,
-  throttleTime: THROTTLE_TIME,
-  serialize: JSON.stringify,
-  deserialize: JSON.parse,
-});
+// A lost response leaves these idempotent writes safe to repeat. TanStack
+// resumes only paused snapshots, including when the app died mid-transfer.
+function serializeClient(client: PersistedClient): string {
+  const mutations = client.clientState.mutations.map(mutation =>
+    mutation.meta?.persistPending
+      ? { ...mutation, state: { ...mutation.state, isPaused: true, failureReason: null } }
+      : mutation,
+  );
+  return JSON.stringify({ ...client, clientState: { ...client.clientState, mutations } });
+}
 
-// A second persister on the same storage key, with no throttle. `queryPersister`
-// above throttles its own `persistClient` internally (see `asyncThrottle` in
-// @tanstack/query-async-storage-persister) — calling IT again from an app-state
-// checkpoint doesn't bypass that throttle, it just updates the args of whatever
-// invocation is already queued. This persister exists solely so
-// `flushPersistedQueryCache` can force an immediate write: a review grade or a
-// saved word can otherwise sit unwritten for up to a second, and the OS/user can
-// kill the process inside that window with no further chance to flush.
-const immediatePersister = createAsyncStoragePersister({
-  storage: AsyncStorage,
-  key: CACHE_KEY,
-  throttleTime: 0,
-  serialize: JSON.stringify,
-  deserialize: JSON.parse,
-});
+// A throttled write may already be queued with the departing learner's mutations.
+let epoch = 0;
+function makePersister(throttleTime: number) {
+  const generation = epoch;
+  return createAsyncStoragePersister({
+    storage: {
+      getItem: key => AsyncStorage.getItem(key),
+      removeItem: key => AsyncStorage.removeItem(key),
+      setItem: (key, value) =>
+        generation === epoch ? AsyncStorage.setItem(key, value) : Promise.resolve(),
+    },
+    key: CACHE_KEY,
+    throttleTime,
+    serialize: serializeClient,
+    deserialize: JSON.parse,
+  });
+}
+let throttled = makePersister(THROTTLE_TIME);
+let immediatePersister = makePersister(0);
+export const queryPersister: typeof throttled = {
+  persistClient: client => throttled.persistClient(client),
+  restoreClient: () => throttled.restoreClient(),
+  removeClient: () => throttled.removeClient(),
+};
+export function invalidateQueryPersistence() {
+  epoch++;
+  throttled = makePersister(THROTTLE_TIME);
+  immediatePersister = makePersister(0);
+}
 
 /**
  * Helper to check if query key contains any excluded patterns
@@ -97,6 +112,9 @@ export const PERSISTENCE_OPTIONS = {
   buster: 'v2',
   dehydrateOptions: {
     shouldDehydrateQuery,
+    shouldDehydrateMutation: (mutation: Mutation) =>
+      mutation.state.isPaused ||
+      (mutation.meta?.persistPending === true && mutation.state.status === 'pending'),
   },
 } as const;
 

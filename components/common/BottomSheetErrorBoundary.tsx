@@ -23,7 +23,7 @@ const BottomSheetErrorFallback = memo(function BottomSheetErrorFallback({
         {STRINGS.SOMETHING_WENT_WRONG}
       </ThemedText>
       {__DEV__ && (
-        <ThemedText colorName="textTertiary" type="caption" style={styles.errorDetail}>
+        <ThemedText type="caption" style={styles.errorDetail}>
           {toError(error).message}
         </ThemedText>
       )}

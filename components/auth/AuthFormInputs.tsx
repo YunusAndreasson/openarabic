@@ -10,6 +10,7 @@ import { NEW_PASSWORD_ACCESSIBILITY_HINT } from '@/utils/authUtils';
 
 interface AuthEmailInputProps {
   value: string;
+  editable: boolean;
   onChangeText: (text: string) => void;
   onBlur?: () => void;
   onSubmitEditing?: () => void;
@@ -19,6 +20,7 @@ interface AuthEmailInputProps {
 
 interface AuthPasswordInputProps {
   value: string;
+  editable: boolean;
   onChangeText: (text: string) => void;
   onBlur?: () => void;
   onSubmitEditing?: () => void;
@@ -29,6 +31,7 @@ interface AuthPasswordInputProps {
 }
 
 export interface AuthCredentialFieldState {
+  loading: boolean;
   email: string;
   password: string;
   emailError?: string;
@@ -59,6 +62,7 @@ interface AuthCredentialFieldsProps {
  */
 function AuthEmailInput({
   value,
+  editable,
   onChangeText,
   onBlur,
   onSubmitEditing,
@@ -68,10 +72,11 @@ function AuthEmailInput({
   return (
     <View style={styles.inputWrapper}>
       <ThemedInput
+        editable={editable}
         autoCapitalize="none"
         autoComplete="email"
         error={error}
-        icon="mail"
+        icon="mail-outline"
         importantForAutofill="yes"
         keyboardType="email-address"
         placeholder={STRINGS.YOUR_EMAIL}
@@ -102,6 +107,7 @@ function AuthEmailInput({
  */
 function AuthPasswordInput({
   value,
+  editable,
   onChangeText,
   onBlur,
   onSubmitEditing,
@@ -120,14 +126,15 @@ function AuthPasswordInput({
     <View style={styles.inputWrapper}>
       <ThemedInput
         ref={inputRef}
+        editable={editable}
         autoCapitalize="none"
         autoComplete={isSignUp ? 'password-new' : 'password'}
         error={error}
-        icon="lock-closed"
+        icon="lock-closed-outline"
         importantForAutofill="yes"
         placeholder={STRINGS.YOUR_PASSWORD}
         returnKeyType="done"
-        rightIcon={showPassword ? 'eye-off' : 'eye'}
+        rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
         rightIconAccessibilityLabel={showPassword ? STRINGS.HIDE_PASSWORD : STRINGS.SHOW_PASSWORD}
         secureTextEntry={!showPassword}
         textAlignVertical="center"
@@ -154,6 +161,7 @@ export function AuthCredentialFields({
   children,
 }: AuthCredentialFieldsProps) {
   const {
+    loading,
     email,
     password,
     emailError,
@@ -169,6 +177,7 @@ export function AuthCredentialFields({
   return (
     <>
       <AuthEmailInput
+        editable={!loading}
         value={email}
         onChangeText={handleEmailChange}
         onBlur={handleEmailBlur}
@@ -176,10 +185,13 @@ export function AuthCredentialFields({
         error={emailError}
       />
       <AuthPasswordInput
+        editable={!loading}
         value={password}
         onChangeText={handlePasswordChange}
         onBlur={handlePasswordBlur}
-        onSubmitEditing={onPasswordSubmit}
+        onSubmitEditing={() => {
+          if (!loading) onPasswordSubmit();
+        }}
         error={passwordError}
         isSignUp={isSignUp}
         inputRef={passwordInputRef}

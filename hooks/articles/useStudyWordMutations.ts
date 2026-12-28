@@ -1,4 +1,10 @@
-import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
+import { removeWidgetOccurrence } from '@/services/widgets/storage';
+import {
+  useMutation,
+  useQueryClient,
+  type QueryKey,
+  type UseMutationResult,
+} from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useToast } from '@/components/providers';
@@ -10,19 +16,23 @@ import { useDailyWordLimit } from '@/hooks/vocabulary';
 import { analytics } from '@/services/analytics';
 import type { StudyWordMutationResult } from '@/services/studyWordsFSRS';
 import { checkAuthentication } from '@/services/supabase';
-import type { RootId } from '@/types/branded.types';
+import type { RootId, UserId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import type { StudyWord, StudyWordIntent } from '@/types/vocabulary.types';
 import { OnboardingStep } from '@/constants/onboarding';
 import { handleError } from '@/utils/errorHandling';
+import { createResetFSRSUpdate } from '@/utils/fsrsInitializers';
 import { fillTemplate } from '@/utils/fillTemplate';
 import { warningFeedback } from '@/utils/haptics';
 import { studyWordToggleMutation, type StudyWordToggleVariables } from '@/utils/mutationDefaults';
+import { getRefusedSaveAction } from '@/utils/navigation/refusedSaveAction';
 import { evaluateDueBacklogGate } from '@/utils/newWordPacing';
 import { markOnboardingStep } from '@/utils/onboardingStorage';
 
 interface StudyWordContext {
   previousStudyWords: StudyWord[];
+  /** Every cached due list a removal took the word out of. */
+  previousDueWords: [QueryKey, StudyWord[] | undefined][];
 }
 
 /**
@@ -35,7 +45,34 @@ export interface AddRefusal {
   message: string;
 }
 
+/** How a single word was saved: the word card's Save, or a long press on the word. */
+export type WordAddMethod = 'sheet' | 'long_press';
+
+/** Where the saving screen is, as Word Added to Study reports it. */
+export type WordAddSource = 'article' | 'practice' | 'first_run_reader';
+
+/** Refusal reasons as Word Add Refused spells them. */
+const REFUSAL_EVENT_REASON: Record<AddRefusal['reason'], string> = {
+  'daily-limit': 'daily_limit',
+  'due-backlog': 'due_backlog',
+};
+
+export interface StudyWordMutationsOptions {
+  /** Where the adds through this hook happen. */
+  source?: WordAddSource;
+  journaled?: boolean;
+  /** An add landed in a study list that was empty: the learner's first saved word. */
+  onFirstWordSaved?: () => void;
+}
+
 export interface StudyWordPressOptions {
+  readerIntent?: string;
+  expectedOwner?: string;
+  attribution?: { platform: string; provider: string; sheet_id: string; attempt_id?: string };
+  onConfirmed?: (changed: boolean) => void;
+  onRefused?: (refusal: AddRefusal) => void;
+  /** How the add was made; the word card's Save when left out. */
+  method?: WordAddMethod;
   /**
    * Fired once the gates have passed and the quota is reserved, immediately
    * before the write goes out — so a caller can commit to UI that implies
@@ -69,15 +106,16 @@ interface StudyWordMutationsResult {
  * Handles adding and removing words from user's study list with validation
  *
  * @param refetchStudyWords - Function to refetch study words (returns a Promise)
+ * @param options - Where adds happen, and what to do after the first saved word
  * @returns Object with study word mutation functions
  */
 export const useStudyWordMutations = (
   refetchStudyWords?: () => Promise<void>,
+  { source, onFirstWordSaved, journaled }: StudyWordMutationsOptions = {},
 ): StudyWordMutationsResult => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const {
-    dailyWordLimit,
     canAddWord,
     incrementDailyWordCount,
     decrementDailyWordCount,
@@ -88,14 +126,17 @@ export const useStudyWordMutations = (
   // Pick the right "can't add" message: a recall-driven pause reads differently
   // from simply hitting the configured daily ceiling.
   const getLimitReachedMessage = useCallback(async (): Promise<string> => {
-    const { status } = await getEffectiveLimitInfo();
+    const { status, effective } = await getEffectiveLimitInfo();
     if (status === 'paused') {
       return STRINGS.DAILY_LIMIT_PAUSED_LOW_RECALL;
     }
-    return dailyWordLimit === 0
+    if (status === 'reduced') {
+      return fillTemplate(STRINGS.DAILY_LIMIT_REDUCED, { count: effective });
+    }
+    return effective === Infinity
       ? STRINGS.DAILY_LIMIT_REACHED
-      : fillTemplate(STRINGS.DAILY_LIMIT_REACHED_COUNT, { count: dailyWordLimit });
-  }, [getEffectiveLimitInfo, dailyWordLimit]);
+      : fillTemplate(STRINGS.DAILY_LIMIT_REACHED_COUNT, { count: effective });
+  }, [getEffectiveLimitInfo]);
 
   // Due-backlog gate: block NEW saves while the review backlog is high. The
   // due key encodes cooldown/limit variants, so read every cached variant and
@@ -147,8 +188,8 @@ export const useStudyWordMutations = (
   // the stored counter), so it is not something a caller can safely run just to
   // ask a question.
   const checkAddAllowed = useCallback(
-    async (userId?: string): Promise<AddRefusal | null> => {
-      if (!(await canAddWord())) {
+    async (userId?: string, reservation?: string): Promise<AddRefusal | null> => {
+      if (!(await canAddWord(reservation))) {
         return { reason: 'daily-limit', message: await getLimitReachedMessage() };
       }
       const backlogCount = getDueBacklogBlock(userId);
@@ -174,8 +215,16 @@ export const useStudyWordMutations = (
   // likely to be relying on, since the sheet had already dismissed.
   const announceRefusal = useCallback(
     (refusal: AddRefusal) => {
-      showToast(refusal.message, REFUSAL_TOAST_DURATION, ToastType.IMPORTANT);
+      showToast(
+        refusal.message,
+        REFUSAL_TOAST_DURATION,
+        ToastType.IMPORTANT,
+        getRefusedSaveAction(refusal.reason),
+      );
       warningFeedback();
+      void analytics.track(ANALYTICS_EVENTS.WORD_ADD_REFUSED, {
+        reason: REFUSAL_EVENT_REASON[refusal.reason],
+      });
     },
     [showToast],
   );
@@ -184,6 +233,7 @@ export const useStudyWordMutations = (
   // so a toggle resumed after a restart is exactly this write.
   const toggleStudyOptions = {
     ...studyWordToggleMutation,
+    ...(journaled && { networkMode: 'always' as const, retry: false }),
     onMutate: async ({
       userId,
       rootId,
@@ -195,6 +245,21 @@ export const useStudyWordMutations = (
         queryKey: fsrsQueries.all(userId).queryKey,
       });
       const previousStudyWords = queryClient.getQueryData(fsrsQueries.all(userId).queryKey) ?? [];
+
+      // A removed word is no longer due either. Left in the due lists it kept
+      // its underline in the reader and its place in the badge until the
+      // refetch, and offline for good.
+      const removing = intent
+        ? intent === 'remove'
+        : previousStudyWords.some(sw => sw.root_id === rootId);
+      const dueFilter = { queryKey: fsrsQueries.duePrefix(userId) };
+      if (removing) await queryClient.cancelQueries(dueFilter);
+      const previousDueWords = removing ? queryClient.getQueriesData<StudyWord[]>(dueFilter) : [];
+      if (removing) {
+        queryClient.setQueriesData<StudyWord[]>(dueFilter, old =>
+          old?.filter(sw => sw.root_id !== rootId),
+        );
+      }
 
       queryClient.setQueryData(fsrsQueries.all(userId).queryKey, (old = []) => {
         const exists = old.some(sw => sw.root_id === rootId);
@@ -212,22 +277,33 @@ export const useStudyWordMutations = (
         // stamped now because a remove that lands before that refetch reads it
         // from here: without it the same-day refund below could not tell the
         // word was added today, and the daily slot stayed spent.
-        return [...old, { root_id: rootId, created_at: new Date().toISOString() } as StudyWord];
+        const now = new Date();
+        return [
+          ...old,
+          {
+            root_id: rootId,
+            user_id: userId as UserId,
+            created_at: now.toISOString(),
+            ...createResetFSRSUpdate(now),
+          },
+        ];
       });
 
-      return { previousStudyWords };
+      return { previousStudyWords, previousDueWords };
     },
     onError: (error: Error, { userId }: StudyWordToggleVariables, context?: StudyWordContext) => {
       // Revert optimistic update on error
       if (context?.previousStudyWords) {
         queryClient.setQueryData(fsrsQueries.all(userId).queryKey, context.previousStudyWords);
       }
-      void handleError(error);
-      showToast(STRINGS.ERROR_UPDATING_STUDY_LIST, undefined, ToastType.ERROR);
+      for (const [queryKey, words] of context?.previousDueWords ?? []) {
+        queryClient.setQueryData(queryKey, words);
+      }
+      // The change was shown and felt when it was made, so taking it back is too.
+      warningFeedback();
+      void handleError(error, { toastMessage: STRINGS.ERROR_UPDATING_STUDY_LIST });
       // Invalidate to ensure we have fresh data
-      void queryClient.invalidateQueries({
-        queryKey: fsrsQueries.all(userId).queryKey,
-      });
+      void fsrsQueries.invalidateAll(queryClient, userId);
     },
     onSuccess: (
       result: StudyWordMutationResult,
@@ -235,8 +311,7 @@ export const useStudyWordMutations = (
       context?: StudyWordContext,
     ) => {
       // Track word added/removed (fire and forget - don't block UI)
-      const wasInStudyList =
-        context?.previousStudyWords?.some(sw => sw.root_id === rootId) ?? false;
+      const wasInStudyList = context?.previousStudyWords.some(sw => sw.root_id === rootId) ?? false;
 
       if (result.changed && !result.inStudyList && wasInStudyList) {
         void analytics.track(ANALYTICS_EVENTS.WORD_REMOVED_FROM_STUDY, {
@@ -244,14 +319,12 @@ export const useStudyWordMutations = (
         });
         // A same-day add-then-remove nets to zero words spent against today's
         // cap; removing a word added on an earlier day must not refund it.
-        const removedWord = context?.previousStudyWords?.find(sw => sw.root_id === rootId);
+        const removedWord = context?.previousStudyWords.find(sw => sw.root_id === rootId);
+        void removeWidgetOccurrence(userId, rootId).catch(() => undefined);
         void decrementIfAddedToday(removedWord?.created_at);
       } else if (result.changed && result.inStudyList && !wasInStudyList) {
-        void analytics.track(ANALYTICS_EVENTS.WORD_ADDED_TO_STUDY, {
-          root_id: rootId,
-          source: 'article',
-        });
-        // First-run checklist signal (idempotent, fire-and-forget)
+        // Word Added to Study is tracked by handleRootPress, which knows how
+        // the add was made. First-run checklist signal (idempotent, fire-and-forget)
         void markOnboardingStep(OnboardingStep.SAVE_WORD);
       }
       // No event when an intent-carrying call was a no-op (state unchanged)
@@ -286,7 +359,9 @@ export const useStudyWordMutations = (
         // Use centralized auth check (handles getSession automatically)
         let currentUserId: string;
         try {
-          const { user } = await checkAuthentication();
+          const { user } = options?.expectedOwner
+            ? await checkAuthentication(options.expectedOwner)
+            : await checkAuthentication();
           currentUserId = user.id;
         } catch {
           // No redirect: the Stack.Protected guards own auth navigation. While
@@ -304,23 +379,28 @@ export const useStudyWordMutations = (
         const wordExists = existingWords?.some(word => word.root_id === rootId) ?? false;
         // Explicit intent (from the button the user saw) wins over the cache guess
         const isAdd = intent ? intent === 'add' : !wordExists;
+        // A loaded, empty study list: this add is the learner's first saved word
+        const isFirstWord = isAdd && existingWords?.length === 0;
 
         // Gates apply to adds only — removing must always be possible
+        const reservation = options?.attribution?.sheet_id;
         if (isAdd) {
-          const refusal = await checkAddAllowed(currentUserId);
+          const refusal = await checkAddAllowed(currentUserId, reservation);
           if (refusal) {
-            announceRefusal(refusal);
+            if (reservation && !options.readerIntent) await decrementDailyWordCount(reservation);
+            if (options?.onRefused) options.onRefused(refusal);
+            else announceRefusal(refusal);
             return undefined;
           }
         }
 
         // Increment daily word count only for add operations
         if (isAdd) {
-          const incrementSuccess = await incrementDailyWordCount();
+          const incrementSuccess = await incrementDailyWordCount(reservation);
           if (!incrementSuccess) {
             // Lost a race against a concurrent add rather than a cold refusal,
             // but it is the same outcome and the same explanation.
-            announceRefusal({
+            (options?.onRefused ?? announceRefusal)({
               reason: 'daily-limit',
               message: await getLimitReachedMessage(),
             });
@@ -340,15 +420,25 @@ export const useStudyWordMutations = (
             userId: currentUserId,
             rootId,
             intent,
+            ...(options?.readerIntent && { readerIntent: options.readerIntent }),
           });
-          if (isAdd && !result.changed) await decrementDailyWordCount();
+          if (isAdd && !result.changed) await decrementDailyWordCount(reservation);
+          if (isAdd && result.changed && result.inStudyList && !reservation) {
+            void analytics.track(ANALYTICS_EVENTS.WORD_ADDED_TO_STUDY, {
+              ...options?.attribution,
+              root_id: rootId,
+              method: options?.method ?? 'sheet',
+              source,
+            });
+            if (isFirstWord) onFirstWordSaved?.();
+          }
+          options?.onConfirmed?.(result.changed);
           return result.inStudyList;
         } catch {
-          // Adding reserves the daily quota before the network write so two
-          // rapid presses cannot both pass the ceiling. Release that slot when
-          // the write fails; otherwise transient errors permanently consume
-          // today's allowance.
-          if (isAdd) await decrementDailyWordCount();
+          // A reader RPC may have committed before the connection failed.
+          // Its receipt settles this reservation on replay. Legacy writes
+          // retain their existing refund behavior until the RPC is available.
+          if (isAdd && !options?.readerIntent) await decrementDailyWordCount(reservation);
           // The mutation's own onError already reported this failure (toast +
           // Sentry + analytics + optimistic-cache revert) — stop here instead
           // of re-throwing into the outer catch below, which would report the
@@ -374,6 +464,8 @@ export const useStudyWordMutations = (
       decrementDailyWordCount,
       getLimitReachedMessage,
       queryClient,
+      source,
+      onFirstWordSaved,
     ],
   );
 

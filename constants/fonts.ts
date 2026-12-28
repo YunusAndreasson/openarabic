@@ -8,10 +8,20 @@
 export const FONTS = {
   /** Inter - Regular weight for body text */
   ENGLISH: 'Inter-Regular',
-  /** Inter - SemiBold weight for emphasis */
+  /** Inter - Medium, the one step up from body: card titles, labels, buttons, numerals */
+  ENGLISH_MEDIUM: 'Inter-Medium',
+  /**
+   * Inter - SemiBold, every title over 16pt, and what Regular becomes for a reader
+   * with Bold Text on
+   */
   ENGLISH_SEMIBOLD: 'Inter-SemiBold',
-  /** Inter - Bold weight for headings */
+  /** Inter - Bold, what Medium becomes for a reader with Bold Text on */
   ENGLISH_BOLD: 'Inter-Bold',
+  /**
+   * Inter Display - Bold, the name of a tab. Drawn for large sizes and set tight by
+   * itself, which matters there: a native header takes a face but no tracking.
+   */
+  ENGLISH_DISPLAY: 'InterDisplay-Bold',
   /** Default Arabic font with diacritics support */
   ARABIC: 'NotoSansArabic-Regular',
 } as const;
@@ -47,6 +57,13 @@ export const SKIA_FONT_FAMILY_MAP = {
 
 /** The family names Skia knows a face by — the values of the map above. */
 export type SkiaFontFamily = (typeof SKIA_FONT_FAMILY_MAP)[ArabicFontName];
+
+/**
+ * Stands in for the letters a chosen face doesn't have. Noto has every one the
+ * texts use; Amiri, Nastaliq and Madina lack the one-letter honorifics (﵁, ﵇)
+ * and drew an empty box in their place.
+ */
+export const SKIA_FALLBACK_FAMILY: SkiaFontFamily = 'Noto Sans Arabic';
 
 /**
  * Narrows a persisted font choice to a face the app can actually render.

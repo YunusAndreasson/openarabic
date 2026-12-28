@@ -5,10 +5,12 @@ import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn(), dismiss: jest.fn() },
+  router: { push: jest.fn(), dismissTo: jest.fn(), dismiss: jest.fn() },
+  useIsFocused: () => true,
   useLocalSearchParams: () => ({}),
 }));
 
+jest.mock('@/hooks/review/useWidgetOpenTracking', () => ({ useWidgetOpenTracking: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
@@ -22,7 +24,7 @@ jest.mock('@/components/primitives/ThemedText', () => {
 
 jest.mock('@/components/ui', () => {
   const { View } = require('react-native');
-  return { PulsatingLoader: () => <View testID="review-loader" /> };
+  return { Spinner: () => <View testID="review-loader" /> };
 });
 
 jest.mock('@/components/review', () => {
@@ -42,29 +44,18 @@ jest.mock('@/components/review', () => {
   };
 });
 
-jest.mock('@/components/tutorials/ReviewGradesTutorial', () => ({
-  ReviewGradesTutorial: () => null,
-}));
-
 jest.mock('@/components/providers', () => ({
-  useTutorialContext: () => ({
-    isLoaded: true,
-    shouldShowTutorial: () => false,
-  }),
   useVoiceGrading: () => ({
     setPlaybackPriority: jest.fn(),
     isMicStreamOpen: () => false,
   }),
 }));
 
-jest.mock('@/hooks/tutorials/useTutorial', () => ({
-  useTutorial: () => ({ dismiss: jest.fn(), isVisible: false, trigger: jest.fn() }),
-}));
-
 jest.mock('@/hooks/theme/useColors', () => ({
   useColors: () => ({ background: '#000' }),
 }));
 
+jest.mock('@/hooks/theme/useSkiaFonts', () => ({ useSkiaFonts: jest.fn() }));
 jest.mock('@/store/hooks', () => ({
   useAppSelectorShallow: () => false,
 }));
@@ -151,11 +142,11 @@ jest.mock('@/utils/reviewDiagnostics', () => {
 import ReviewScreen from '@/app/review';
 import { router } from 'expo-router';
 
-const mockReplace = jest.mocked(router.replace);
+const mockDismissTo = jest.mocked(router.dismissTo);
 
 describe('empty review route', () => {
   test('returns to Practice without rendering completion UI', async () => {
-    const { queryByTestId, getByTestId, getByText, queryByText } = render(<ReviewScreen />);
+    const { queryByTestId, getByTestId, getByText, queryByText } = await render(<ReviewScreen />);
 
     expect(getByTestId('review-loader')).toBeTruthy();
     // One loading line for every pre-session wait: no percentage, no second
@@ -164,6 +155,6 @@ describe('empty review route', () => {
     expect(queryByText(/% complete/)).toBeNull();
     expect(queryByTestId('completion-screen')).toBeNull();
     expect(mockSubscribeDiag).not.toHaveBeenCalled();
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_TAB));
+    await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith(ROUTE_PATHS.PRACTICE_TAB));
   });
 });

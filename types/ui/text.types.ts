@@ -9,9 +9,14 @@ export type TextTypeName =
   | 'body'
   | 'bodyBold'
   | 'caption'
+  | 'summary'
   | 'heading1'
   | 'heading2'
   | 'heading3'
+  /** The title over a section of a screen */
+  | 'sectionTitle'
+  /** The one number a screen leads with */
+  | 'display'
   | 'label'
   | 'overline';
 /**
@@ -25,7 +30,7 @@ export type TextTypeName =
  * Prefer picking a `type` that already carries the weight (`bodyBold`,
  * `heading3`) over overriding it here.
  */
-type TextWeight = 'bold' | 'normal' | 'semibold';
+type TextWeight = 'bold' | 'medium' | 'normal' | 'semibold';
 export type TextAlign = 'center' | 'justify' | 'left' | 'right';
 
 /**

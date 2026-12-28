@@ -2,6 +2,8 @@ const { transformIgnorePatterns: expoTransformIgnorePatterns } = require('jest-e
 
 module.exports = {
   preset: 'jest-expo',
+  // Every run in Europe/Stockholm, whatever the machine's zone (see the file).
+  globalSetup: './jest.global-setup.js',
   setupFilesAfterEnv: ['./jest.setup.js'],
 
   // No `transform` here: jest-expo's applies. Its babel-jest runs
@@ -10,9 +12,13 @@ module.exports = {
   // Its ignore list already lets react-native, expo and @react-navigation
   // packages through; immer is added, because under the `react-native` export
   // condition it resolves to an ES-module build (Redux Toolkit loads it).
-  // @tanstack resolves to CommonJS.
+  // The early-scroll regression test exercises FlashList's shipped ESM.
+  // fast-check 5 ships only ESM.
   transformIgnorePatterns: expoTransformIgnorePatterns.map(pattern =>
-    pattern.replace('/node_modules/(?!(', '/node_modules/(?!(immer|'),
+    pattern.replace(
+      '/node_modules/(?!(',
+      '/node_modules/(?!(immer|@shopify/flash-list|fast-check|',
+    ),
   ),
 
   // The one place the timeout and the worker count are set: the package.json
@@ -45,7 +51,7 @@ module.exports = {
   // Kept out of the module map as well: each agent checkout under
   // .claude/worktrees carries its own __mocks__, and a duplicate manual mock is
   // resolved to whichever copy the crawler saw last. The other projects share
-  // no code with the app (AGENTS.md).
+  // no code with the app.
   modulePathIgnorePatterns: [
     '<rootDir>/.claude/',
     '<rootDir>/admin-dashboard/',
@@ -80,12 +86,11 @@ module.exports = {
     // @expo/ui ships untranspiled TS source, so a real import pulls
     // expo/src/Expo.fx.tsx (and an undefined EXDevLauncher) into the module graph.
     '@expo/ui/community/datetime-picker': '<rootDir>/__mocks__/expo-ui-datetime-picker.js',
+    '@expo/ui/community/menu': '<rootDir>/__mocks__/expo-ui-menu.js',
     '^@expo/ui/swift-ui$': '<rootDir>/__mocks__/expo-ui-swift-ui.js',
     '^@expo/ui/swift-ui/modifiers$': '<rootDir>/__mocks__/expo-ui-swift-ui-modifiers.js',
     '^@expo/ui/jetpack-compose$': '<rootDir>/__mocks__/expo-ui-jetpack-compose.js',
     '^expo-symbols$': '<rootDir>/__mocks__/expo-symbols.js',
-    // Same failure for expo-blur since SDK 58: it imports from 'expo'.
-    '^expo-blur$': '<rootDir>/__mocks__/expo-blur.js',
 
     // Enhanced mocks for critical dependencies
     'expo-haptics': '<rootDir>/__mocks__/expo-haptics.js',

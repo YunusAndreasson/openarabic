@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { MAX_PULSE_SCALE } from '@/components/ui/PulsatingLoader';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { BODY_TEXT_METRICS, LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 
 // Siblings by direct path, never through `@/components/common` — going through
@@ -11,9 +10,7 @@ import { STRINGS } from '@/constants/strings';
 import { ErrorState } from './ErrorState';
 import { LOADING_STATE_LOADER_SIZE, LoadingState } from './LoadingState';
 
-/** One line of `type="body"` copy — the message under the loader. Mirrors
- *  ThemedText's own `body` line height, rather than guessing at it. */
-const STATE_MESSAGE_LINE_HEIGHT = LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL;
+const STATE_PADDING = LAYOUT.SPACING.XLARGE;
 
 export interface BottomSheetStateHandlerProps {
   /**
@@ -40,6 +37,7 @@ export interface BottomSheetStateHandlerProps {
    * Custom error message (defaults to STRINGS.ERROR_LOADING_DATA)
    */
   errorMessage?: string;
+  onRetry?: () => void;
 
   /**
    * Custom empty state message
@@ -63,10 +61,10 @@ export interface BottomSheetStateHandlerProps {
  * Built from the same constants the content is, it cannot drift again.
  */
 const STATE_MIN_HEIGHT = Math.ceil(
-  LOADING_STATE_LOADER_SIZE * MAX_PULSE_SCALE + // the loader's reserved box
-    LAYOUT.SPACING.LARGE + // LoadingState's message marginTop
-    STATE_MESSAGE_LINE_HEIGHT + // one line of body copy
-    LAYOUT.SPACING.XLARGE * 2, // the container's own paddingVertical
+  LOADING_STATE_LOADER_SIZE +
+    LAYOUT.LOADING_STATE.MESSAGE_GAP +
+    BODY_TEXT_METRICS.lineHeight + // one line of body copy
+    STATE_PADDING * 2, // the container's own paddingVertical
 );
 
 /**
@@ -77,7 +75,7 @@ const STATE_MIN_HEIGHT = Math.ceil(
  * error branch was a second copy of `ErrorState`, and the loading branch was
  * the word "Loading…" sitting still — the only surface in the app that
  * answered a wait with static text while every other one ran a
- * `PulsatingLoader`. Opening a sheet therefore looked like a sheet that had
+ * `Spinner`. Opening a sheet therefore looked like a sheet that had
  * finished loading and had nothing to say.
  *
  * The empty branch stays local: `EmptyState` is an icon, a title and a hint
@@ -100,6 +98,7 @@ export function BottomSheetStateHandler({
   isEmpty = false,
   loadingMessage = STRINGS.LOADING_GENERIC,
   errorMessage = STRINGS.ERROR_LOADING_DATA,
+  onRetry,
   emptyMessage,
   children,
 }: BottomSheetStateHandlerProps): ReactNode {
@@ -114,7 +113,7 @@ export function BottomSheetStateHandler({
   if (isError) {
     return (
       <View style={styles.stateContainer}>
-        <ErrorState message={errorMessage} />
+        <ErrorState message={errorMessage} onRetry={onRetry} />
       </View>
     );
   }
@@ -135,7 +134,7 @@ export function BottomSheetStateHandler({
 
 const styles = StyleSheet.create({
   stateContainer: {
-    paddingVertical: LAYOUT.SPACING.XLARGE,
+    paddingVertical: STATE_PADDING,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: STATE_MIN_HEIGHT,

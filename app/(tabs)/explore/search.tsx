@@ -11,7 +11,7 @@ import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useArticleSearch } from '@/hooks/articles/useArticleSearch';
 import type { Article } from '@/types/articles.types';
-import { getArticleRoute } from '@/utils/routeBuilders';
+import { getArticleRoute, getDictionaryRoute } from '@/utils/routeBuilders';
 
 /**
  * Typed so `transitionEnd` is visible: it is a native-stack event, and the bare
@@ -38,7 +38,8 @@ export default function SearchScreen(): JSX.Element {
   const [query, setQuery] = useState('');
   const searchBarRef = useRef<SearchBarCommands>(null);
 
-  const { results, hasQuery, isBodyLoading, isBodyError, retryBody } = useArticleSearch(query);
+  const { results, hasQuery, isBodyLoading, isBodyError, loadError, retryBody } =
+    useArticleSearch(query);
 
   /**
    * iOS focuses by hand, and not until the push has finished.
@@ -51,9 +52,7 @@ export default function SearchScreen(): JSX.Element {
    * second tap.
    *
    * `transitionEnd` is the frame the screen has finished arriving on, and both
-   * problems are gone by then. It is the same event this app already leans on
-   * for the opening direction — see the `screenListeners` note in
-   * `app/_layout.tsx`, which records that `closing: false` does fire.
+   * problems are gone by then.
    *
    * Once only: returning from a text should land the learner back on their
    * results, not reopen the keyboard over them.
@@ -76,7 +75,7 @@ export default function SearchScreen(): JSX.Element {
    * The root stack freezes a blurred screen. If the native search field still
    * holds focus when this one freezes, the Android SearchView leaves a ~12%
    * white overlay across the content, and it is still there when the learner
-   * comes back from the reader — the app's #040D07 background reads as #232A25.
+   * comes back from the reader — the app's near-black page reads as a mid grey.
    * The keyboard hides it on the way out, so it only becomes visible once the
    * keyboard goes down, which makes it look like a keyboard bug rather than a
    * navigation one. Verified on device: removing the search bar removes the
@@ -84,11 +83,12 @@ export default function SearchScreen(): JSX.Element {
    */
   const handleArticlePress = useCallback((article: Article) => {
     searchBarRef.current?.blur();
-    router.push(getArticleRoute(article.id));
+    router.push(getArticleRoute(article.id, { source: 'search' }));
   }, []);
 
   return (
-    <ThemedView style={styles.container}>
+    // The header above has cleared the status bar already.
+    <ThemedView useSafeArea={false} style={styles.container}>
       <HeaderSearchBar
         ref={searchBarRef}
         autoFocus
@@ -99,9 +99,14 @@ export default function SearchScreen(): JSX.Element {
         results={results}
         hasQuery={hasQuery}
         isBodyLoading={isBodyLoading}
+        loadError={loadError}
         isBodyError={isBodyError}
         onRetryBody={retryBody}
         onArticlePress={handleArticlePress}
+        onDictionaryPress={() => {
+          searchBarRef.current?.blur();
+          router.push(getDictionaryRoute(query));
+        }}
       />
     </ThemedView>
   );

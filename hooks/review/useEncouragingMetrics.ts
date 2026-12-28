@@ -57,25 +57,9 @@ const buildCompletionRows = (
 
   if (metrics.masteredWords > 0) {
     rows.push({ text: STRINGS.METRIC_WORDS_MASTERED(metrics.masteredWords), type: 'mastery' });
-  } else if (metrics.firstAttemptKnown > 0) {
-    // `firstAttemptKnown` — the words whose stability actually went UP.
-    //
-    // The other two candidates both say something untrue. `wordsReviewed`
-    // counts the misses as strengthened: a learner who recalled 3 of 12 was
-    // told they strengthened 12, and a session with nothing recalled still
-    // claimed the full count. `wordsKnown` counts recall EVENTS, not words, so
-    // a single word missed and then drilled reads as "2 words strengthened" —
-    // and that word is not strengthened either way, because a miss resets its
-    // stability before the re-ask builds back off the lower value.
-    //
-    // What remains is the set of words recalled cleanly on the first attempt,
-    // which is unique per word and is exactly the set FSRS rewarded.
-    //
-    // Guarded rather than an unconditional else: with nothing cleanly recalled
-    // there is no true number for a "strengthened" row, so the row is dropped
-    // instead of filled with a zero.
+  } else if (metrics.strengthenedWords && metrics.strengthenedWords > 0) {
     rows.push({
-      text: STRINGS.METRIC_WORDS_IMPROVING(metrics.firstAttemptKnown),
+      text: STRINGS.METRIC_WORDS_IMPROVING(metrics.strengthenedWords),
       type: 'mastery',
     });
   }

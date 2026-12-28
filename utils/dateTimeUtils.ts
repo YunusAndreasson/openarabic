@@ -102,15 +102,19 @@ export function formatSecondsToClock(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-/** Format a local hour/minute pair with the app's consistent 24-hour clock. */
-export function format24HourTime(hour: number, minute: number): string {
+/** Local calendar time for today's picker and reminder. The picker opens at noon by default. */
+export function todayAt(hour = 12, minute = 0): Date {
   const date = new Date();
   date.setHours(hour, minute, 0, 0);
-  return date.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+  return date;
+}
+
+/**
+ * A time of day as the phone's region writes it: "6:00 PM" or "18:00". The time
+ * pickers follow the phone too, so a row and the picker it opens agree.
+ */
+export function formatTimeOfDay(date: Date): string {
+  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
 /** `value` clamped to 0–1, for fractions and opacities. NaN stays NaN. */
@@ -155,4 +159,13 @@ export function toLocalDateString(date: Date): string {
   const month = `${date.getMonth() + 1}`.padStart(2, '0');
   const day = `${date.getDate()}`.padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+/** When the learner's calendar day began. */
+export const startOfLocalDay = (time: number): number => new Date(time).setHours(0, 0, 0, 0);
+
+/** The learner's calendar day as a number that goes up by one at each local midnight. */
+export function localDayNumber(time: number): number {
+  const offset = new Date(time).getTimezoneOffset() * 60 * 1000;
+  return Math.floor((time - offset) / MILLISECONDS_PER_DAY);
 }

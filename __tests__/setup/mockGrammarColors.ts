@@ -3,16 +3,12 @@
  * Prevents duplication across test files
  */
 export const MOCK_GRAMMAR_COLORS = {
+  article: '#C7894A',
   preposition: '#AF8E2A',
-  possessive: '#6B9B77',
-  particle: '#A4A537',
-  interrogative: '#3BACDA',
-  verbConjugation: '#4AB088',
-  negation: '#8D9544',
-  subjectPrefix: '#6D9DCE',
-  plural: '#94A642',
-  demonstrative: '#2B9BBF',
   conjunction: '#8996D1',
-  futureTense: '#9B8DD6',
-  definiteArticle: '#C7894A',
+  pronoun: '#6B9B77',
+  subject: '#4AB088',
+  number: '#C883B3',
+  negation: '#B76E6E',
+  particle: '#9B8DD6',
 } as const;

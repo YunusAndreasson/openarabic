@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import type { StartReaderAuth } from '@/services/readerSaveAuth';
 import type { JSX } from 'react';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -8,7 +8,6 @@ import { AuthSwitchPrompt } from './AuthSwitchPrompt';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { TextLink } from '@/components/ui';
 import { LAYOUT } from '@/constants/layout';
-import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useAuthFormFields } from '@/hooks/auth/useAuthFormFields';
 
@@ -16,7 +15,7 @@ import { useAuthFormFields } from '@/hooks/auth/useAuthFormFields';
  * Sign In Form Component
  *
  * Dedicated form for signing in with email and password.
- * Used on the /auth/sign-in screen.
+ * Email sign-in step in the account modal.
  *
  * Features:
  * - Email and password inputs with validation
@@ -25,20 +24,21 @@ import { useAuthFormFields } from '@/hooks/auth/useAuthFormFields';
  * - Loading states
  * - Error handling
  */
-export function SignInForm(): JSX.Element {
-  const fields = useAuthFormFields();
+export function SignInForm({
+  returnToReader = false,
+  onCreateAccount,
+  startAttempt,
+}: {
+  returnToReader?: boolean;
+  onCreateAccount?: () => void;
+  startAttempt?: StartReaderAuth;
+} = {}): JSX.Element {
+  const fields = useAuthFormFields(returnToReader, startAttempt);
   const { loading, signInWithEmail, resetPassword } = fields;
 
   const handleForgotPassword = useCallback(async () => {
     await resetPassword();
   }, [resetPassword]);
-
-  // dismissTo, not push: the two forms link to each other, and pushing let a
-  // learner stack sign-in over sign-up over sign-in without limit. It pops back
-  // to the other form when it is below this one, and replaces this one when not.
-  const handleCreateAccount = useCallback(() => {
-    router.dismissTo(ROUTE_PATHS.AUTH_SIGN_UP);
-  }, []);
 
   return (
     <View style={styles.container}>
@@ -48,6 +48,7 @@ export function SignInForm(): JSX.Element {
         disabled={loading}
         loading={loading}
         fullWidth
+        allowTitleWrap
         style={styles.button}
         title={STRINGS.SIGN_IN}
         testID="sign-in-button"
@@ -58,6 +59,7 @@ export function SignInForm(): JSX.Element {
       {/* Forgot Password Link */}
       <View style={styles.forgotPasswordContainer}>
         <TextLink
+          disabled={loading}
           accessibilityLabel="Forgot password"
           label={STRINGS.FORGOT_PASSWORD}
           testID="forgot-password-button"
@@ -65,13 +67,16 @@ export function SignInForm(): JSX.Element {
         />
       </View>
 
-      <AuthSwitchPrompt
-        prompt={STRINGS.DONT_HAVE_ACCOUNT}
-        label={STRINGS.CREATE_ACCOUNT}
-        accessibilityLabel="Go to create account"
-        testID="navigate-to-sign-up-link"
-        onPress={handleCreateAccount}
-      />
+      {onCreateAccount && (
+        <AuthSwitchPrompt
+          disabled={loading}
+          prompt={STRINGS.DONT_HAVE_ACCOUNT}
+          label={STRINGS.CREATE_ACCOUNT}
+          accessibilityLabel="Go to create account"
+          testID="navigate-to-sign-up-link"
+          onPress={onCreateAccount}
+        />
+      )}
     </View>
   );
 }

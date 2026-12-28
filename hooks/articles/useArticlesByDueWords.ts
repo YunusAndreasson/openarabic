@@ -3,12 +3,13 @@ import { useMemo } from 'react';
 
 import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
 import { articleQueries, fsrsQueries, gated, skipUnless } from '@/constants/queries';
-import type { Article } from '@/types/articles.types';
+import type { Article, ArticleRootIndex } from '@/types/articles.types';
 import type { RootId } from '@/types/branded.types';
 import { getArticlesByDueWords } from '@/utils/articleUtils';
 
 interface UseArticlesByDueWordsResult {
   articles: Article[];
+  roots: ArticleRootIndex | undefined;
   isLoading: boolean;
   dueWordsCount: number;
   hasEnoughArticles: boolean; // Flag to determine if we have enough articles (≥1)
@@ -20,11 +21,13 @@ interface UseArticlesByDueWordsResult {
  * Provides fallback to show articles with any study words when no due words exist
  * Optimized to use smart queries and reduce data fetching overhead
  * @param userId - The current user ID
+ * @param articlesData - Current catalog or related-article candidates
  * @param limit - Maximum number of articles to return
  * @returns Object containing sorted articles and metadata
  */
 export function useArticlesByDueWords(
   userId: string | undefined,
+  articlesData: Article[],
   limit = 10,
 ): UseArticlesByDueWordsResult {
   // Fetch due words for the current user with optimized query
@@ -37,7 +40,7 @@ export function useArticlesByDueWords(
   // query came back empty.
   const { data: allStudyWords = [], isLoading: isLoadingAllWords } = useQuery(
     skipUnless(
-      dueWords.length === 0,
+      !isLoadingDueWords && dueWords.length === 0,
       gated(id => fsrsQueries.allWithCooldown(id, DEFAULT_SESSION_COOLDOWN_HOURS), userId),
     ),
   );
@@ -54,7 +57,7 @@ export function useArticlesByDueWords(
 
   // Use optimized articles query with word stats (shared cache with other hooks)
   const shouldFetchArticles = !!userId && wordsToUse.length > 0 && limit > 0;
-  const { data: articlesData = [], isLoading: isLoadingArticles } = useQuery(
+  const { data: roots, isLoading: isLoadingArticles } = useQuery(
     skipUnless(shouldFetchArticles, articleQueries.withStats()),
   );
 
@@ -65,9 +68,10 @@ export function useArticlesByDueWords(
     if (isLoadingWords || (isLoadingArticles && wordsToUse.length > 0) || !wordsToUse.length) {
       return [];
     }
-    return getArticlesByDueWords(articlesData, wordsToUse, limit);
+    return getArticlesByDueWords(articlesData, wordsToUse, limit, roots);
   }, [
     articlesData,
+    roots,
     wordsToUse,
     isLoadingDueWords,
     isLoadingAllWords,
@@ -89,6 +93,7 @@ export function useArticlesByDueWords(
 
   return {
     articles: sortedArticles,
+    roots,
     isLoading,
     dueWordsCount,
     hasEnoughArticles,

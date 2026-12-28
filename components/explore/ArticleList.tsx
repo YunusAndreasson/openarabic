@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import {
   RefreshControl,
   ScrollView,
@@ -8,10 +8,24 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { ErrorState, LoadingState } from '@/components/common';
+import { ErrorState } from '@/components/common';
+import { CenteredTabState } from '@/components/common/CenteredTabState';
 import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
+import { createExternalStore } from '@/utils/createExternalStore';
+
+import { FeedReach } from './feedReach';
+
+/**
+ * The first section in view stays where it is when one above it comes or goes, as
+ * the row of half-read texts does while a text is open. Not at the top, where the
+ * new row is the first thing to see.
+ */
+const HOLD_PLACE = { minIndexForVisible: 0 };
+
+/** How often a scroll on iOS reports how far down it is, in ms. */
+const REACH_THROTTLE_MS = 100;
 
 interface ArticleListProps {
   onRefresh?: () => void;
@@ -19,8 +33,6 @@ interface ArticleListProps {
   contentContainerStyle?: ViewStyle;
   progressViewOffset?: number;
   isRefreshing?: boolean;
-  /** The catalogue has not arrived yet: the feed is replaced by a loader. */
-  isLoading?: boolean;
   /** The catalogue failed and nothing is cached: the feed is replaced by a retry. */
   isError?: boolean;
   onRetry?: () => void;
@@ -33,14 +45,11 @@ interface ArticleListProps {
 }
 
 /**
- * ArticleList component that renders featured articles and filter sections.
- * Uses ScrollView since there are no list items — all content is in the header.
- * Each horizontal section (featured, continue reading, discovery) renders its own
- * inner ScrollView; we don't need FlashList here.
+ * The feed. A ScrollView, since there are no list items: every section is in the
+ * header, and each horizontal one brings its own scroll view.
  *
- * The loading and error states render INSIDE the scroll view rather than in
- * its place, so pull-to-refresh keeps working on a tab that has nothing else
- * to show.
+ * The error state renders INSIDE the scroll view rather than in its place, so
+ * pull-to-refresh keeps working on a tab that has nothing else to show.
  */
 export function ArticleList({
   onRefresh,
@@ -48,53 +57,64 @@ export function ArticleList({
   contentContainerStyle,
   progressViewOffset = LAYOUT.SPACING.XLARGE,
   isRefreshing = false,
-  isLoading = false,
   isError = false,
   onRetry,
   onScroll,
   scrollEventThrottle,
 }: ArticleListProps) {
   const colors = useColors();
+  const [reach] = useState(() => createExternalStore(0));
+  const [isAtTop, setIsAtTop] = useState(true);
+  const noteReach = (offset: number, screen: number) =>
+    reach.update(furthest => Math.max(furthest, offset + screen));
 
-  const hasStatus = isLoading || isError;
+  const refreshControl = (
+    <RefreshControl
+      colors={[colors.tint]}
+      progressBackgroundColor={colors.background}
+      refreshing={isRefreshing}
+      tintColor={colors.tint}
+      progressViewOffset={progressViewOffset}
+      // Called directly. It was wrapped in startTransition, which demoted
+      // the refresh's first update — the spinner — to a transition, while
+      // the heavy work after its await ran outside it anyway.
+      onRefresh={onRefresh}
+    />
+  );
 
-  const renderContent = () => {
-    if (isLoading) return <LoadingState />;
-    if (isError) return <ErrorState message={STRINGS.FAILED_TO_LOAD_ARTICLES} onRetry={onRetry} />;
-    return ListHeaderComponent;
-  };
+  if (isError) {
+    return (
+      <CenteredTabState testID="explore-feed" refreshControl={refreshControl}>
+        <ErrorState message={STRINGS.FAILED_TO_LOAD_ARTICLES} onRetry={onRetry} />
+      </CenteredTabState>
+    );
+  }
 
   return (
     <ScrollView
       testID="explore-feed"
-      onScroll={onScroll}
-      scrollEventThrottle={scrollEventThrottle}
+      onLayout={event => noteReach(0, event.nativeEvent.layout.height)}
+      onScroll={event => {
+        const { contentOffset, layoutMeasurement } = event.nativeEvent;
+        noteReach(contentOffset.y, layoutMeasurement.height);
+        setIsAtTop(contentOffset.y <= 0);
+        onScroll?.(event);
+      }}
+      scrollEventThrottle={scrollEventThrottle ?? REACH_THROTTLE_MS}
       // `flex: 1` makes the ScrollView fill the route's content view — required
       // so UIKit treats it as the screen's primary scrollable and runs the
       // large-title collapse on scroll. Background is set so we don't see the
       // route's underlying chrome through any gaps.
       style={[styles.flex, { backgroundColor: colors.background }]}
-      // `flexGrow` gives a status state the full height to centre in
-      contentContainerStyle={[contentContainerStyle, hasStatus && styles.fill]}
+      contentContainerStyle={contentContainerStyle}
+      maintainVisibleContentPosition={isAtTop ? undefined : HOLD_PLACE}
       showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl
-          colors={[colors.tint]}
-          progressBackgroundColor={colors.background}
-          refreshing={isRefreshing}
-          tintColor={colors.tint}
-          progressViewOffset={progressViewOffset}
-          // Called directly. It was wrapped in startTransition, which demoted
-          // the refresh's first update — the spinner — to a transition, while
-          // the heavy work after its await ran outside it anyway.
-          onRefresh={onRefresh}
-        />
-      }
+      refreshControl={refreshControl}
       keyboardShouldPersistTaps="handled"
       // Required for iOS native large title collapse on scroll
       contentInsetAdjustmentBehavior="automatic"
     >
-      {renderContent()}
+      <FeedReach value={reach}>{ListHeaderComponent}</FeedReach>
     </ScrollView>
   );
 }
@@ -103,5 +123,4 @@ ArticleList.displayName = 'ArticleList';
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  fill: { flexGrow: 1 },
 });

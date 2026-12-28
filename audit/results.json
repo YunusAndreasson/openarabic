@@ -1,0 +1,44 @@
+{
+  "protocolSHA256": "410e65bc0d948a957a8f860b902a31500f4a0de59cec7b53b08fbe92fbfd2b06",
+  "solver": "claude-haiku-5-5",
+  "judge": "claude-sonnet-5-5",
+  "cli": "Claude Code 2.1.346",
+  "selected": "C",
+  "scoresInBlindOrder": {
+    "A": { "points": [10, 9, 10], "median": 10, "medianInputTokens": 51727 },
+    "B": { "points": [10, 10, 10], "median": 10, "medianInputTokens": 20842 },
+    "C": { "points": [9, 10, 8], "median": 9, "medianInputTokens": 20732 }
+  },
+  "measurement": "Both model calls per replicate, including cached inputs. Every patch passed all eight groups. The baseline failed the first four. The judge penalized repeated scans in samples 1 and 4 and bookkeeping complexity in 4 and 7. A and B gained one median point each over C. Neither cleared two.",
+  "exposure": "All solvers received the target source. A received AGENTS, the embedded Codex policy and tracked skill front matter. The second call included the first 18000 characters of each requested file. Only B and C requested AGENTS again, once each. No optional doc or skill body was requested. No tools were enabled. Local ignored package links were absent. The judge received a shuffled batch of comment-free TypeScript diffs and JS builds.",
+  "limits": "One task and three replicates per arm. Constrained file selection and patch generation, no device or native builds. Every patch reached the functional ceiling. Individual document effects, device workflows, release operations, social curation and translation quality remain unmeasured.",
+  "inventory": {
+    "lines": "Inclusive base revision lines. Embedded rules use the decoded TOML value. Scoped additions use new lines. Ranges group adjacent claims with the same classification. Mixed labels cover multiple kinds. Model-assisted classifications are estimates. Non-agent policy and third-party documents are marked J as a whole.",
+    "R": "Code, configuration, commands or API reference",
+    "E": "Mechanically checkable constraint or procedure",
+    "J": "Judgment, historical evidence, human policy or rationale",
+    "bytes": "Symlinks count the target path separately. Local bodies count the linked package text. Installed package files were unchanged.",
+    "cursorRules": 0
+  },
+  "coverage": {
+    "eslint.config.mjs": "Source import boundaries, new React memoization, direct sheet imports, FlashList estimates, raw text, style literals, TEXT_STYLES spreads and literal routes. Static patterns have limits, including computed expressions and aliases.",
+    "services/supabase.ts": "App table API exposes SELECT by default. Only four learner tables allow mutations. This is a type boundary, not database access control.",
+    "audit/probe.mjs": "Unicode offsets and boundaries, literal matching, displayed phrase gating, bracket injection, contractions and repeated claims. CI adds a long near-match and dotted I after scoring.",
+    "social/scripts/queue-add.mjs": "Queue entry shape, scripts and gloss length. Learner suitability and transliteration accuracy still require judgment.",
+    "existing": [
+      "scripts/check-runtime.js",
+      "scripts/eas-update.sh",
+      "__tests__/harness/skiaGpuCalls.test.ts",
+      "__tests__/utils/arabicGrammar.uiInvariant.test.ts",
+      "__tests__/constants/routes.prefix.test.ts",
+      ".argent/flows/practice-start-abort.yaml"
+    ],
+    "gaps": "No replacement for every vendor procedure, manual QA scenario or design preference. Public docs, standalone project prompts and historical measurements were outside the mobile pruning decision."
+  },
+  "reproduce": [
+    "python3 audit/trials.py <fresh-absolute-directory>",
+    "node audit/probe.mjs <same-directory>",
+    "python3 audit/judge.py <same-directory>",
+    "python3 audit/score.py <same-directory>"
+  ]
+}

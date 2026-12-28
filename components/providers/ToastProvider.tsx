@@ -1,5 +1,14 @@
-import { Toast } from '@/components/ui/Toast';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Toast, type ToastAction } from '@/components/ui/Toast';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Keyboard } from 'react-native';
 
 import { ToastType } from '@/types/enums';
 import { createRequiredContext } from '@/utils/createRequiredContext';
@@ -10,7 +19,8 @@ interface ToastContextType {
     message: string,
     duration?: number,
     type?: ToastType,
-    position?: 'top' | 'bottom',
+    /** A button beside the message; the toast closes when it is pressed. */
+    action?: ToastAction,
   ) => void;
 }
 
@@ -21,13 +31,22 @@ const [ToastContext, useToast] = createRequiredContext<ToastContextType>(
 
 export { useToast };
 
-export const ToastProvider = ({ children }: { children: ReactNode }) => {
+export const ToastProvider = ({
+  children,
+  defaultPosition = 'top',
+  bottomOffset,
+}: {
+  children: ReactNode;
+  defaultPosition?: 'top' | 'bottom';
+  bottomOffset?: number;
+}) => {
   const [toastState, setToastState] = useState<{
     visible: boolean;
     message: string;
     duration: number | undefined;
     type: ToastType;
     position: 'top' | 'bottom';
+    action: ToastAction | undefined;
     key: number;
   }>({
     visible: false,
@@ -35,22 +54,31 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
     duration: undefined,
     type: ToastType.INFO,
     position: 'top',
+    action: undefined,
     key: 0,
   });
+
+  // Read when a toast is shown, not when the dock moves: `showToast` keeps its
+  // identity as the learner navigates, and a toast on screen stays where it is.
+  const dock = useRef(defaultPosition);
+  useLayoutEffect(() => {
+    dock.current = defaultPosition;
+  }, [defaultPosition]);
 
   const showToast = useCallback(
     (
       message: string,
       duration?: number,
       type: ToastType = ToastType.INFO,
-      position: 'top' | 'bottom' = 'top',
+      action?: ToastAction,
     ) => {
       setToastState(prev => ({
         visible: true,
         message,
         duration,
         type,
-        position,
+        position: Keyboard.isVisible() ? 'top' : dock.current,
+        action,
         // Only bump the key (replaying Toast's entering/exiting animation)
         // when starting fresh from hidden. A back-to-back call while a toast
         // is already visible — e.g. two "Failed to start audio playback"
@@ -90,6 +118,8 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
         message={toastState.message}
         type={toastState.type}
         position={toastState.position}
+        action={toastState.action}
+        bottomOffset={bottomOffset}
         visible={toastState.visible}
         onClose={handleClose}
       />

@@ -33,6 +33,10 @@ jest.mock('@/hooks/theme/useColors', () =>
   require('@/__tests__/helpers/componentMocks').useColorsMockFactory(),
 );
 
+jest.mock('@/components/primitives/ThemedText', () => ({
+  ThemedText: require('react-native').Text,
+}));
+
 // Mock ProgressBar component
 jest.mock('@/components/common', () => {
   const { View } = require('react-native');
@@ -77,34 +81,52 @@ describe('ReviewHeader', () => {
   });
 
   describe('Rendering', () => {
-    test('renders with progress bar', () => {
-      const { getByTestId } = render(<ReviewHeader progress={5} maxProgress={10} />);
+    test('renders with progress bar', async () => {
+      const { getByTestId } = await render(<ReviewHeader progress={5} maxProgress={10} />);
 
       expect(getByTestId('progress-bar')).toBeTruthy();
     });
 
-    test('renders close button when onClose is provided', () => {
-      const { getByTestId } = render(
+    test('renders close button when onClose is provided', async () => {
+      const { getByTestId } = await render(
         <ReviewHeader progress={5} maxProgress={10} onClose={mockOnClose} />,
       );
 
-      expect(getByTestId('icon-close-outline')).toBeTruthy();
+      expect(getByTestId('icon-close')).toBeTruthy();
     });
 
-    test('does not render close button when onClose is not provided', () => {
-      const { queryByTestId } = render(<ReviewHeader progress={5} maxProgress={10} />);
+    test('does not render close button when onClose is not provided', async () => {
+      const { queryByTestId } = await render(<ReviewHeader progress={5} maxProgress={10} />);
 
-      expect(queryByTestId('icon-close-outline')).toBeNull();
+      expect(queryByTestId('icon-close')).toBeNull();
     });
   });
 
   describe('Progress Display', () => {
+    test('shows a real word count when one grade is less than a percentage point', async () => {
+      const { getByText } = await render(
+        <ReviewHeader progress={0} maxProgress={0} wordsDone={1} sessionSize={1948} />,
+      );
+      expect(getByText('1 word reviewed')).toBeTruthy();
+    });
+
+    test.each([
+      [0, '0 words reviewed'],
+      [1, '1 word reviewed'],
+      [2, '2 words reviewed'],
+    ] as const)('announces %i reviewed words', async (wordsDone, label) => {
+      const { getByRole } = await render(
+        <ReviewHeader progress={10} maxProgress={10} wordsDone={wordsDone} />,
+      );
+      expect(getByRole('progressbar', { name: `10% through this round, ${label}` })).toBeTruthy();
+    });
+
     test.each([
       ['keeps the high-water mark when current progress falls', 8, 10, 10],
       ['shows current progress when it exceeds the high-water mark', 15, 10, 15],
       ['keeps a zero baseline at zero', 0, 0, 0],
-    ])('%s', (_label, progress, maxProgress, expected) => {
-      const { getByTestId } = render(
+    ])('%s', async (_label, progress, maxProgress, expected) => {
+      const { getByTestId } = await render(
         <ReviewHeader progress={progress} maxProgress={maxProgress} />,
       );
 
@@ -113,41 +135,32 @@ describe('ReviewHeader', () => {
   });
 
   describe('Close Button Interaction', () => {
-    test('calls onClose when close button is pressed', () => {
-      const { getByTestId } = render(
+    test('calls onClose when close button is pressed', async () => {
+      const { getByTestId } = await render(
         <ReviewHeader progress={5} maxProgress={10} onClose={mockOnClose} />,
       );
 
       // Find the pressable that contains the close icon
-      const closeIcon = getByTestId('icon-close-outline');
+      const closeIcon = getByTestId('icon-close');
       const pressable = closeIcon.parent;
 
       expect(pressable).not.toBeNull();
-      fireEvent.press(pressable!);
+      await fireEvent.press(pressable!);
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
 
-    // The close haptic lives on this button rather than in useReview's
-    // handleClose, because that exit is also reached from the completion
-    // screen's ThemedButtons — which fire their own. Keeping it in the hook
-    // buzzed Continue twice in one tick, hidden only by the 50ms debounce.
-    // This bare Pressable has no press feedback of its own, so it needs this.
-    //
-    // Selection, not Light: leaving the session is
-    // navigation, and tier 0 in utils/haptics is everything that only moves the
-    // UI. A chrome button that lands as hard as a grade leaves the grade
-    // nothing to be louder than.
-    test('the close button carries its own press feedback, at the faintest tier', () => {
+    test('closing the review is silent', async () => {
       const { selectionFeedback, lightFeedback } = require('@/utils/haptics');
-      const { getByTestId } = render(
+      const { getByTestId } = await render(
         <ReviewHeader progress={5} maxProgress={10} onClose={mockOnClose} />,
       );
 
-      const pressable = getByTestId('icon-close-outline').parent;
+      const pressable = getByTestId('icon-close').parent;
       expect(pressable).toBeTruthy();
-      fireEvent.press(pressable!);
+      await fireEvent.press(pressable!);
 
-      expect(selectionFeedback).toHaveBeenCalledTimes(1);
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+      expect(selectionFeedback).not.toHaveBeenCalled();
       expect(lightFeedback).not.toHaveBeenCalled();
     });
   });
@@ -157,9 +170,9 @@ describe('ReviewHeader', () => {
   // grade already felt. The header says how far through the session you are,
   // and nothing else.
   describe('No run counter', () => {
-    test('the header carries progress and the way out, nothing else', () => {
+    test('the header carries progress and the way out, nothing else', async () => {
       const { lightFeedback } = require('@/utils/haptics');
-      const { queryByText } = render(<ReviewHeader progress={50} maxProgress={50} />);
+      const { queryByText } = await render(<ReviewHeader progress={50} maxProgress={50} />);
 
       expect(queryByText(/in a row/)).toBeNull();
       expect(lightFeedback).not.toHaveBeenCalled();

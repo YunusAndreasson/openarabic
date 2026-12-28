@@ -21,7 +21,7 @@ let mockSettings: { voiceEnabled: boolean; voiceOfferDismissed: boolean };
 jest.mock('@/store/hooks', () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelectorShallow: (selector: (state: unknown) => unknown) =>
-    selector({ settings: mockSettings }),
+    selector({ settings: mockSettings, firstPage: { guided: true } }),
 }));
 
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
@@ -35,22 +35,22 @@ describe('useVoicePriming', () => {
     jest.mocked(analytics.track).mockImplementation(async () => undefined);
   });
 
-  test('reports an impression when this surface actually gets the slot', () => {
-    renderHook(() => useVoicePriming('completion', true));
+  test('reports an impression when this surface actually gets the slot', async () => {
+    await renderHook(() => useVoicePriming('completion', true));
 
     expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.VOICE_PRIMING_SHOWN, {
       source: 'completion',
     });
   });
 
-  test('reports NO impression when another card took the slot', () => {
-    renderHook(() => useVoicePriming('completion', false));
+  test('reports NO impression when another card took the slot', async () => {
+    await renderHook(() => useVoicePriming('completion', false));
 
     expect(analytics.track).not.toHaveBeenCalled();
   });
 
-  test('does not claim to be showing a card it is not counting', () => {
-    const { result } = renderHook(() => useVoicePriming('completion', false));
+  test('does not claim to be showing a card it is not counting', async () => {
+    const { result } = await renderHook(() => useVoicePriming('completion', false));
 
     // The flag and the impression answer the same question. If this ever returns
     // true while the impression is suppressed, a caller can render an uncounted
@@ -65,8 +65,8 @@ describe('useVoicePriming', () => {
   // this test exists to catch.
   test.each(['completion', 'review_header'] as const)(
     'carries the surface through to the accept and decline events (%s)',
-    source => {
-      const { result } = renderHook(() => useVoicePriming(source));
+    async source => {
+      const { result } = await renderHook(() => useVoicePriming(source));
 
       result.current.accept();
       expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.VOICE_PRIMING_ACCEPTED, {
@@ -80,9 +80,9 @@ describe('useVoicePriming', () => {
     },
   );
 
-  test('stays silent once the learner has answered, on every surface', () => {
+  test('stays silent once the learner has answered, on every surface', async () => {
     mockSettings = { voiceEnabled: false, voiceOfferDismissed: true };
-    const { result } = renderHook(() => useVoicePriming('completion'));
+    const { result } = await renderHook(() => useVoicePriming('completion'));
 
     expect(result.current.showPrimingCard).toBe(false);
     expect(analytics.track).not.toHaveBeenCalled();
@@ -94,13 +94,25 @@ describe('useVoiceOfferEligible', () => {
     mockSettings = { voiceEnabled: false, voiceOfferDismissed: false };
   });
 
-  test('is open only while voice is off and unrefused', () => {
-    expect(renderHook(() => useVoiceOfferEligible()).result.current).toBe(true);
+  test('is open only while voice is off and unrefused', async () => {
+    expect((await renderHook(() => useVoiceOfferEligible())).result.current).toBe(true);
 
     mockSettings = { voiceEnabled: true, voiceOfferDismissed: false };
-    expect(renderHook(() => useVoiceOfferEligible()).result.current).toBe(false);
+    expect((await renderHook(() => useVoiceOfferEligible())).result.current).toBe(false);
 
     mockSettings = { voiceEnabled: false, voiceOfferDismissed: true };
-    expect(renderHook(() => useVoiceOfferEligible()).result.current).toBe(false);
+    expect((await renderHook(() => useVoiceOfferEligible())).result.current).toBe(false);
   });
+});
+
+// Their recall cards offer voice too, but only this card has a "No thanks".
+test('a guided learner is asked at the end of a session until they answer', async () => {
+  mockSettings = { voiceEnabled: false, voiceOfferDismissed: false };
+  expect(
+    (await renderHook(() => useVoicePriming('completion'))).result.current.showPrimingCard,
+  ).toBe(true);
+  mockSettings = { voiceEnabled: false, voiceOfferDismissed: true };
+  expect(
+    (await renderHook(() => useVoicePriming('completion'))).result.current.showPrimingCard,
+  ).toBe(false);
 });

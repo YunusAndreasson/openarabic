@@ -8,7 +8,6 @@ import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import type { WordMemory } from '@/hooks/vocabulary/useWordMemory';
 import type { StudyWord } from '@/types/vocabulary.types';
-import { getNextReviewLabel } from '@/utils/fsrsUtils';
 import { DIFFICULTY_COLORS, DIFFICULTY_LABELS, getWordDifficultyLevel } from '@/utils/urgencyScore';
 
 /**
@@ -28,6 +27,7 @@ type WordFsrsStatsVariant = 'screen' | 'sheet';
 interface WordFsrsStatsProps {
   word: StudyWord;
   memory: WordMemory | null;
+  dueLabel: string;
   variant?: WordFsrsStatsVariant;
 }
 
@@ -40,7 +40,12 @@ interface WordFsrsStatsProps {
  * copies of the same JSX, down to the lapse-aware reps string. Two copies of a
  * reading is two readings waiting to disagree.
  */
-export const WordFsrsStats = ({ word, memory, variant = 'screen' }: WordFsrsStatsProps) => {
+export const WordFsrsStats = ({
+  word,
+  memory,
+  dueLabel,
+  variant = 'screen',
+}: WordFsrsStatsProps) => {
   const colors = useColors();
   const difficultyLevel = getWordDifficultyLevel(word);
 
@@ -52,7 +57,7 @@ export const WordFsrsStats = ({ word, memory, variant = 'screen' }: WordFsrsStat
         value={DIFFICULTY_LABELS[difficultyLevel]}
       />
 
-      <StatRow label={STRINGS.WORD_STAT_NEXT_REVIEW} value={getNextReviewLabel(word.fsrs_due)} />
+      <StatRow label={STRINGS.WORD_STAT_NEXT_REVIEW} value={dueLabel} />
 
       {/* Feedforward: what recalling it would buy, stated before the learner
           spends the effort. The figure comes from the same ts-fsrs call the

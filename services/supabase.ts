@@ -1,52 +1,88 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Session, User } from '@supabase/supabase-js';
+import type { PostgrestQueryBuilder, Session, User } from '@supabase/supabase-js';
 import { createClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
+import { bindReaderResponse, captureReaderExchange } from '@/services/readerAuthExchange';
 import { SUPABASE_ANON_KEY, SUPABASE_REQUEST_TIMEOUT_MS, SUPABASE_URL } from '@/constants/supabase';
 import type { Database } from '@/types/database.types';
 import { handleError } from '@/utils/errorHandling';
+import { withTimeout } from '@/utils/async';
 import { toError } from '@/utils/toError';
 
 /**
- * `fetch` with a deadline, for every Supabase request.
- *
- * Neither supabase-js nor React Native's fetch imposes a timeout, so a request
- * that lands on a dead pooled connection hangs instead of failing — see
- * SUPABASE_REQUEST_TIMEOUT_MS for the measurement and why a hang is worse than
- * an error here.
- *
- * A caller-supplied signal (supabase-js `.abortSignal()`, and the auth client's
- * own cancellation) is chained rather than replaced, so aborting from outside
- * still works and the deadline applies on top of it.
+ * Bound Supabase JSON reads through the last byte. Expo fetch resolves on
+ * headers, then PostgREST reads text (and GoTrue reads JSON) separately. A
+ * stalled body used to outlive both the deadline and caller cancellation.
+ * Leave storage downloads and function streams in their original form.
  */
-const fetchWithTimeout: typeof fetch = async (input, init) => {
+export const fetchWithTimeout: typeof fetch = async (input, init) => {
+  const request = typeof input === 'object' && 'url' in input ? input : undefined;
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const callerSignal = init?.signal ?? request?.signal;
   const controller = new AbortController();
-  const callerSignal = init?.signal;
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) abortFromCaller();
+  else callerSignal?.addEventListener('abort', abortFromCaller);
 
-  if (callerSignal?.aborted) {
-    controller.abort();
-  }
+  const bind = url.startsWith(SUPABASE_URL + '/auth/v1/')
+    ? captureReaderExchange(init?.body)
+    : undefined;
+  const read = async () => {
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    const jsonApi =
+      url.startsWith(SUPABASE_URL + '/rest/v1/') || url.startsWith(SUPABASE_URL + '/auth/v1/');
+    if (
+      !jsonApi ||
+      (init?.method ?? request?.method)?.toUpperCase() === 'HEAD' ||
+      [204, 205, 304].includes(response.status)
+    )
+      return response;
 
-  const abortFromCaller = (): void => controller.abort();
-  callerSignal?.addEventListener('abort', abortFromCaller);
-  const timeoutId = setTimeout(() => controller.abort(), SUPABASE_REQUEST_TIMEOUT_MS);
+    const body = await response.text();
+    if (bind && response.ok) await bindReaderResponse(bind, body);
+    return new Response(body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
+  };
 
   try {
-    return await fetch(input, { ...init, signal: controller.signal });
+    return await withTimeout(read(), SUPABASE_REQUEST_TIMEOUT_MS, () => {
+      const error = new Error(`Request timed out after ${SUPABASE_REQUEST_TIMEOUT_MS} ms`);
+      error.name = 'TimeoutError';
+      controller.abort(error);
+      throw error;
+    });
   } finally {
-    clearTimeout(timeoutId);
     callerSignal?.removeEventListener('abort', abortFromCaller);
   }
 };
+
+/** supabase-js's own default, named so the stored session can be read back. */
+const AUTH_STORAGE_KEY = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+
+/**
+ * The session as stored on the device, whether or not its access token is
+ * still good. For a launch that cannot reach the auth server: `getSession`
+ * answers null there, though the account is still signed in.
+ */
+export async function readStoredSession(): Promise<Session | null> {
+  const raw = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
+  if (!raw) return null;
+  const session = JSON.parse(raw) as Partial<Session> | null;
+  return session?.refresh_token && session.user?.id ? (session as Session) : null;
+}
 
 /**
  * Supabase client configuration and initialization
  * Relies on Supabase's built-in session management
  */
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+const client = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     storage: AsyncStorage,
+    storageKey: AUTH_STORAGE_KEY,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false, // Mobile apps don't need URL session detection
@@ -66,6 +102,22 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, 
     retry: false,
   },
 });
+
+type Table = keyof Database['public']['Tables'];
+type WritableTable = 'reading_list' | 'reading_progress' | 'study_words' | 'voice_grading_attempts';
+
+type Query<Name extends Table> = PostgrestQueryBuilder<
+  Database['__InternalSupabase'],
+  Database['public'],
+  Database['public']['Tables'][Name],
+  Name
+>;
+
+// Only learner-owned tables expose mutations. New content tables default to SELECT.
+export const supabase: Omit<typeof client, 'from' | 'schema'> & {
+  from<Name extends WritableTable>(name: Name): Query<Name>;
+  from<Name extends Table>(name: Name): Pick<Query<Name>, 'select'>;
+} = client;
 
 /**
  * Registers the single AppState listener that drives supabase-js token

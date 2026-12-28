@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef } from 'react';
 
+import { useToast } from '@/components/providers';
+import { STRINGS } from '@/constants/strings';
 import { useReadingListMutations } from '@/hooks/articles/useReadingListMutations';
 import { useStartArticlePlayback } from '@/hooks/audio/useStartArticlePlayback';
 // Use direct service access to avoid frequent parent re-renders from time updates
@@ -9,18 +11,20 @@ import { useSortedEnhancedTracks } from '@/hooks/playlist/useSortedEnhancedTrack
 import { enhancedAudioService } from '@/services/audioPlaylist';
 import { simpleAudioService } from '@/services/audioPlayer';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { guestArticleRemoved } from '@/store/guestLibrarySlice';
 import { removeFromCustomOrder } from '@/store/playlistSlice';
 import { selectAudioLanguage } from '@/store/settingsSlice';
 import type { ArticleId } from '@/types/branded.types';
+import { ToastType } from '@/types/enums';
 import { isAudioBusy, stopNonPlaylistAudioSafely } from '@/utils/audioUtils';
-import { selectionFeedback } from '@/utils/haptics';
+import { commitFeedback, selectionFeedback, warningFeedback } from '@/utils/haptics';
 
 /**
  * Official React Query pattern for refetching on screen focus
  * Skips the first focus (mount) and refetches on subsequent focuses
  * Automatically respects query's staleTime configuration
  */
-function useRefreshOnFocus<T>(refetch: () => Promise<T>) {
+function useRefreshOnFocus<T>(refetch: () => Promise<T>, enabled: boolean) {
   const firstTimeRef = useRef(true);
 
   useFocusEffect(
@@ -29,8 +33,8 @@ function useRefreshOnFocus<T>(refetch: () => Promise<T>) {
         firstTimeRef.current = false;
         return;
       }
-      void refetch();
-    }, [refetch]),
+      if (enabled) void refetch();
+    }, [refetch, enabled]),
   );
 }
 
@@ -39,6 +43,7 @@ export const usePlaylistScreen = () => {
   const dispatch = useAppDispatch();
   const audioPreference = useAppSelector(selectAudioLanguage);
   const startArticlePlayback = useStartArticlePlayback();
+  const { showToast } = useToast();
 
   const { readingListQuery, sortedReadingList, enhancedTracksQuery, sortedEnhancedTracks } =
     useSortedEnhancedTracks();
@@ -46,7 +51,9 @@ export const usePlaylistScreen = () => {
   // fetch lands, so `isLoading` never turns true and an empty placeholder reads
   // as an empty playlist. While the placeholder is what's showing, the real list
   // is not known yet.
-  const isReadingListLoading = readingListQuery.isPlaceholderData;
+  const pausedFirstLoad = !!user && readingListQuery.isPlaceholderData && readingListQuery.isPaused;
+  const isReadingListLoading =
+    !!user && readingListQuery.isPlaceholderData && !readingListQuery.isPaused;
   const { error: enhancedTracksError } = enhancedTracksQuery;
 
   const shouldShowInitialLoading = useMemo(() => {
@@ -55,13 +62,14 @@ export const usePlaylistScreen = () => {
 
   // A failed first load has nothing to show. Without this it fell through to
   // the empty state and its "add beginner articles" seed.
-  const readingListLoadFailed = readingListQuery.isError && sortedReadingList.length === 0;
+  const readingListLoadFailed =
+    (readingListQuery.isError || pausedFirstLoad) && sortedReadingList.length === 0;
   const retryReadingList = readingListQuery.refetch;
 
   // Refetch on screen focus using official React Query pattern
   // Automatically respects staleTime (5 minutes) - no manual throttling needed
-  useRefreshOnFocus(readingListQuery.refetch);
-  useRefreshOnFocus(enhancedTracksQuery.refetch);
+  useRefreshOnFocus(readingListQuery.refetch, !!user);
+  useRefreshOnFocus(enhancedTracksQuery.refetch, !!user);
 
   // The playlist's delete is the reader's bookmark removal — the same
   // mutation — so it gets the same analytics, the same refresh of everything
@@ -70,22 +78,30 @@ export const usePlaylistScreen = () => {
   const { removeFromReadingListMutation } = useReadingListMutations();
 
   const handleDelete = async (articleId: ArticleId) => {
-    if (!user?.id) return;
+    // The row goes at once, so the haptic does too.
+    commitFeedback();
+    if (!user?.id) {
+      dispatch(guestArticleRemoved(articleId));
+      return;
+    }
     try {
-      selectionFeedback();
       await removeFromReadingListMutation.mutateAsync({ userId: user.id, articleId });
       dispatch(removeFromCustomOrder(articleId));
     } catch {
-      // Already reported, once: the request's own failure by the mutation
-      // cache, and the mutation's by its onError.
+      // The mutation has reported it. This tells the learner why the row is back.
+      warningFeedback();
+      showToast(STRINGS.READ_LATER_FAILED, undefined, ToastType.ERROR);
     }
   };
 
   const handleArticlePlay = useCallback(
     async (articleId: ArticleId) => {
-      if (isAudioBusy()) return;
-
       const status = simpleAudioService.getStatus();
+      // Busy only guards a double tap on the track that is still loading. A tap on
+      // another row always wins: play() supersedes the load in flight, and a status
+      // left reading 'buffering' must never swallow every later tap.
+      if (isAudioBusy() && status.currentTrack?.articleId === articleId) return;
+
       if (status.playing && status.currentTrack?.articleId === articleId) {
         selectionFeedback();
         await simpleAudioService.stop();

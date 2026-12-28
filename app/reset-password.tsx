@@ -12,9 +12,12 @@ import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { supabase } from '@/services/supabase';
-import { getPasswordError, NEW_PASSWORD_ACCESSIBILITY_HINT } from '@/utils/authUtils';
-import { handleError, showSuccessToast } from '@/utils/errorHandling';
+import { getErrorCode, getPasswordError, NEW_PASSWORD_ACCESSIBILITY_HINT } from '@/utils/authUtils';
+import { handleError } from '@/utils/errorHandling';
 import { successFeedback } from '@/utils/haptics';
+
+/** Supabase's code for a link that has been used or is too old. */
+const LINK_EXPIRED = 'otp_expired';
 
 /**
  * Password Reset Screen
@@ -27,7 +30,21 @@ export default function ResetPasswordScreen(): JSX.Element {
   // that cold-launched the app — so a link tapped while the app was already
   // running (the usual case: "Forgot password", switch to Mail, tap the link)
   // was never read, and the screen bounced to /auth as "invalid or expired".
-  const { token, type } = useLocalSearchParams<{ token?: string; type?: string }>();
+  // `access_token` and `refresh_token` arrive in the fragment of Supabase's
+  // default link; `+native-intent` turns that into params.
+  const {
+    token,
+    type,
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    error_code: linkError,
+  } = useLocalSearchParams<{
+    token?: string;
+    type?: string;
+    access_token?: string;
+    refresh_token?: string;
+    error_code?: string;
+  }>();
   const confirmPasswordRef = useRef<TextInputInstance>(null);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -36,56 +53,55 @@ export default function ResetPasswordScreen(): JSX.Element {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isValidSession, setIsValidSession] = useState(false);
+  // Whose password this changes, once the link has proved who it is for.
+  const [account, setAccount] = useState<string>();
 
   // Handle password reset link and verify session
   useEffect(() => {
+    const reject = (error: unknown, toastMessage: string = STRINGS.RESET_PASSWORD_LINK_INVALID) => {
+      // Supabase says so itself when a link is used or too old, in the link's
+      // address or in its answer. A link that arrives with neither a token nor
+      // a reason lost them on the way in (OPENARABIC-TS), so it stays reported.
+      const isExpired = linkError === LINK_EXPIRED || getErrorCode(error) === LINK_EXPIRED;
+      void handleError(error, { toastMessage, captureSentry: !isExpired });
+      router.replace(ROUTE_PATHS.AUTH);
+    };
+
     const handleResetLink = async () => {
       try {
-        if (token && type === 'recovery') {
-          // Verify the OTP token to establish a session
-          const { error } = await supabase.auth.verifyOtp({
-            token_hash: token,
-            type: 'recovery',
-          });
+        // Supabase's default email link carries a session; a template that
+        // links straight to the app sends a token hash instead.
+        const verify =
+          accessToken && refreshToken && type === 'recovery'
+            ? () =>
+                supabase.auth.setSession({
+                  access_token: accessToken,
+                  refresh_token: refreshToken,
+                })
+            : token && type === 'recovery'
+              ? () => supabase.auth.verifyOtp({ token_hash: token, type: 'recovery' })
+              : undefined;
 
-          if (error) {
-            void handleError(error, {
-              toastMessage: STRINGS.RESET_PASSWORD_LINK_INVALID,
-              showToast: true,
-            });
-            router.replace(ROUTE_PATHS.AUTH);
-            return;
-          }
-
-          // Session established successfully
-          setIsValidSession(true);
+        // A session already on the device is not proof: a stale or broken link
+        // would offer to change the signed-in account's password.
+        if (!verify) {
+          reject(new Error('Invalid or expired reset link'));
           return;
         }
 
-        // If no URL or tokens, check if there's already a valid session
-        const { data } = await supabase.auth.getSession();
-        if (data.session) {
-          setIsValidSession(true);
-        } else {
-          // No session and no valid reset link
-          void handleError(new Error('Invalid or expired reset link'), {
-            toastMessage: STRINGS.RESET_PASSWORD_LINK_INVALID,
-            showToast: true,
-          });
-          router.replace(ROUTE_PATHS.AUTH);
+        const { data, error } = await verify();
+        if (error || !data.user) {
+          reject(error ?? new Error('Invalid or expired reset link'));
+          return;
         }
+        setAccount(data.user.email ?? '');
       } catch (error) {
-        void handleError(error, {
-          toastMessage: STRINGS.RESET_PASSWORD_LINK_VERIFY_FAILED,
-          showToast: true,
-        });
-        router.replace(ROUTE_PATHS.AUTH);
+        reject(error, STRINGS.RESET_PASSWORD_LINK_VERIFY_FAILED);
       }
     };
 
     void handleResetLink();
-  }, [router, token, type]);
+  }, [router, token, type, accessToken, refreshToken, linkError]);
 
   const validatePassword = useCallback((value: string): boolean => {
     const error = getPasswordError(value);
@@ -156,21 +172,19 @@ export default function ResetPasswordScreen(): JSX.Element {
 
       if (error) {
         void handleError(error, {
-          toastMessage: `Password reset failed. ${error.message}`,
+          toastMessage:
+            error.code === 'same_password' ? STRINGS.SAME_PASSWORD : STRINGS.PASSWORD_RESET_FAILED,
           analyticsEventName: 'Password_Reset_Error',
           sentrySeverity: 'error',
           showToast: true,
         });
       } else {
         successFeedback();
-        showSuccessToast(
-          'Password reset successfully! You can now sign in with your new password.',
-        );
         router.replace(ROUTE_PATHS.EXPLORE_TAB);
       }
     } catch (err) {
       void handleError(err, {
-        toastMessage: 'Password reset failed. Please try again.',
+        toastMessage: STRINGS.PASSWORD_RESET_FAILED,
         analyticsEventName: 'Password_Reset_Error',
         sentrySeverity: 'error',
         showToast: true,
@@ -181,7 +195,7 @@ export default function ResetPasswordScreen(): JSX.Element {
   }, [password, confirmPassword, validatePassword, validateConfirmPassword, router]);
 
   // Show loading while verifying session
-  if (!isValidSession) {
+  if (account === undefined) {
     return (
       <ThemedView useSafeArea={true} style={styles.container}>
         <View style={styles.loadingContainer}>
@@ -202,11 +216,11 @@ export default function ResetPasswordScreen(): JSX.Element {
       <View style={styles.content}>
         {/* Header */}
         <View style={styles.headerContainer}>
-          <ThemedText align="center" type="heading1" colorName="headingText">
+          <ThemedText align="center" type="heading1">
             {STRINGS.RESET_PASSWORD_TITLE}
           </ThemedText>
-          <ThemedText align="center" type="body" colorName="secondaryText" style={styles.subtitle}>
-            {STRINGS.RESET_PASSWORD_SUBTITLE}
+          <ThemedText align="center" colorName="secondaryText">
+            {account}
           </ThemedText>
         </View>
 
@@ -217,12 +231,12 @@ export default function ResetPasswordScreen(): JSX.Element {
               autoCapitalize="none"
               autoComplete="password-new"
               error={passwordError}
-              icon="lock-closed"
+              icon="lock-closed-outline"
               importantForAutofill="yes"
               placeholder={STRINGS.RESET_PASSWORD_NEW_PLACEHOLDER}
               returnKeyType="next"
               submitBehavior="submit"
-              rightIcon={showPassword ? 'eye-off' : 'eye'}
+              rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
               rightIconAccessibilityLabel={
                 showPassword ? STRINGS.HIDE_PASSWORD : STRINGS.SHOW_PASSWORD
               }
@@ -246,11 +260,11 @@ export default function ResetPasswordScreen(): JSX.Element {
               autoCapitalize="none"
               autoComplete="password-new"
               error={confirmPasswordError}
-              icon="lock-closed"
+              icon="lock-closed-outline"
               importantForAutofill="yes"
               placeholder={STRINGS.RESET_PASSWORD_CONFIRM_PLACEHOLDER}
               returnKeyType="done"
-              rightIcon={showConfirmPassword ? 'eye-off' : 'eye'}
+              rightIcon={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
               rightIconAccessibilityLabel={
                 showConfirmPassword ? STRINGS.HIDE_PASSWORD : STRINGS.SHOW_PASSWORD
               }
@@ -318,8 +332,5 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: LAYOUT.SPACING.XXLARGE,
-  },
-  subtitle: {
-    marginTop: LAYOUT.SPACING.MEDIUM,
   },
 });

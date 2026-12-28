@@ -126,44 +126,44 @@ describe('fireVerdictFeedback', () => {
 });
 
 describe('useCardVerdict', () => {
-  test('starts with nothing showing', () => {
-    const { result } = renderHook(() => useCardVerdict());
+  test('starts with nothing showing', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
 
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.NONE);
     expect(result.current.verdictLevel.get()).toBe(0);
     expect(result.current.verdictShakePhase.get()).toBe(0);
   });
 
-  test('a grade sets its tone', () => {
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+  test('a grade sets its tone', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('known', 'card-1'));
+    await act(() => result.current.playVerdict('known', 'card-1'));
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.CORRECT);
 
-    act(() => result.current.playVerdict('vague', 'card-1'));
+    await act(() => result.current.playVerdict('vague', 'card-1'));
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.ALMOST);
 
-    act(() => result.current.playVerdict('unknown', 'card-1'));
+    await act(() => result.current.playVerdict('unknown', 'card-1'));
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.WRONG);
   });
 
   // The reanimated mock collapses withSequence to its final frame, which is
   // exactly the value each path is supposed to REST at — so this asserts the
   // thing that actually differs between a card that leaves and one that stays.
-  test('a pass releases its verdict; a miss keeps one', () => {
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+  test('a pass releases its verdict; a miss keeps one', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('known', 'card-1'));
+    await act(() => result.current.playVerdict('known', 'card-1'));
     expect(result.current.verdictLevel.get()).toBe(0);
 
-    act(() => result.current.playVerdict('vague', 'card-1'));
+    await act(() => result.current.playVerdict('vague', 'card-1'));
     expect(result.current.verdictLevel.get()).toBe(0);
 
     // A forgotten card stays on screen for the restudy hold, so its ring has to
     // still be there while the learner studies it.
-    act(() => result.current.playVerdict('unknown', 'card-1'));
+    await act(() => result.current.playVerdict('unknown', 'card-1'));
     expect(result.current.verdictLevel.get()).toBe(VERDICT.RESIDUAL);
   });
 
@@ -172,27 +172,27 @@ describe('useCardVerdict', () => {
   // miss and a pass both read 0 and there was nothing to assert. As a 0 → 1
   // phase there is: the mock collapses the timing to its target, so a wince
   // rests at 1 (a fully spent wobble) and everything else at 0 (never started).
-  test('only a miss the recognizer judged runs the wince', () => {
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+  test('only a miss the recognizer judged runs the wince', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
+    await act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
     expect(result.current.verdictShakePhase.get()).toBe(1);
 
-    act(() => result.current.playVerdict('known', 'card-1'));
+    await act(() => result.current.playVerdict('known', 'card-1'));
     expect(result.current.verdictShakePhase.get()).toBe(0);
 
-    act(() => result.current.playVerdict('vague', 'card-1'));
+    await act(() => result.current.playVerdict('vague', 'card-1'));
     expect(result.current.verdictShakePhase.get()).toBe(0);
   });
 
   // A grade-bar "Forgot" keeps its ring — and holds it for the restudy — but
   // the card does not flinch at an honest answer.
-  test('a miss the learner reported holds its ring without the wince', () => {
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+  test('a miss the learner reported holds its ring without the wince', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('unknown', 'card-1'));
+    await act(() => result.current.playVerdict('unknown', 'card-1'));
 
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.WRONG);
     expect(result.current.verdictLevel.get()).toBe(VERDICT.RESIDUAL);
@@ -202,17 +202,17 @@ describe('useCardVerdict', () => {
   // The voice path marks a mishear wrong the moment it is heard, and "No, I
   // missed it" then grades the same outcome. Replaying would shake a card that
   // is already red and buzz one conclusion twice.
-  test('an outcome already showing is not replayed', () => {
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+  test('an outcome already showing is not replayed', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
+    await act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
     // Prove the second call is a no-op by moving the value first: a replay
     // would drive it back to RESIDUAL, a suppressed one leaves it alone. The
     // second call is the learner agreeing ("Missed it"), which is the same
     // outcome however it was reached.
-    act(() => result.current.verdictLevel.set(0.5));
-    act(() => result.current.playVerdict('unknown', 'card-1'));
+    await act(() => result.current.verdictLevel.set(0.5));
+    await act(() => result.current.playVerdict('unknown', 'card-1'));
 
     expect(result.current.verdictLevel.get()).toBe(0.5);
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.WRONG);
@@ -221,14 +221,14 @@ describe('useCardVerdict', () => {
   // "I knew it" on the voice panel overturns the recognizer, and the card has
   // to follow: red goes green and the card leaves. This is the one place a
   // verdict legitimately replaces another mid-card.
-  test('a different outcome replaces the one showing', () => {
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+  test('a different outcome replaces the one showing', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
+    await act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.WRONG);
 
-    act(() => result.current.playVerdict('known', 'card-1'));
+    await act(() => result.current.playVerdict('known', 'card-1'));
 
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.CORRECT);
     // The pass decays away as the card leaves, unlike the miss it replaced.
@@ -238,14 +238,14 @@ describe('useCardVerdict', () => {
   // The miss ring does not decay on its own, so nothing but the next card
   // clears it. Without this the word AFTER a forgotten one arrived already
   // marked red.
-  test('resetVerdict clears a held miss', () => {
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+  test('resetVerdict clears a held miss', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
+    await act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
     expect(result.current.verdictLevel.get()).toBe(VERDICT.RESIDUAL);
 
-    act(() => result.current.resetVerdict('card-2'));
+    await act(() => result.current.resetVerdict('card-2'));
 
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.NONE);
     expect(result.current.verdictLevel.get()).toBe(0);
@@ -261,15 +261,15 @@ describe('useCardVerdict', () => {
   // (see the jest.mock above), so this test exercises the guard's LOGIC
   // directly: call the reset for a later card, then attempt to paint the
   // earlier one.
-  test('a verdict queued for a card that has since been left behind does not paint', () => {
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+  test('a verdict queued for a card that has since been left behind does not paint', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
     // The card advances (a new word mounts) BEFORE the queued playVerdict for
     // card-1 is drained — the exact ordering a background/foreground gap
     // produces, simulated here by simply calling resetVerdict first.
-    act(() => result.current.resetVerdict('card-2'));
-    act(() => result.current.playVerdict('known', 'card-1'));
+    await act(() => result.current.resetVerdict('card-2'));
+    await act(() => result.current.playVerdict('known', 'card-1'));
 
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.NONE);
     expect(result.current.verdictLevel.get()).toBe(0);
@@ -277,11 +277,11 @@ describe('useCardVerdict', () => {
 
   // The normal, same-tick case must still work: a grade for the card that is
   // ACTUALLY current is never treated as stale.
-  test('a verdict for the current card still paints', () => {
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+  test('a verdict for the current card still paints', async () => {
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('known', 'card-1'));
+    await act(() => result.current.playVerdict('known', 'card-1'));
 
     expect(result.current.verdictTone.get()).toBe(VERDICT_TONE.CORRECT);
   });
@@ -294,13 +294,13 @@ describe('useCardVerdict', () => {
 // collapses every sequence to its last step whatever it is told, so what is
 // pinned here is the opt-out itself.
 describe('useCardVerdict under Reduce Motion', () => {
-  test('both verdict levels opt out, because the ring is an opacity change', () => {
+  test('both verdict levels opt out, because the ring is an opacity change', async () => {
     const sequence = jest.spyOn(Reanimated, 'withSequence');
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('known', 'card-1'));
-    act(() => result.current.playVerdict('unknown', 'card-1'));
+    await act(() => result.current.playVerdict('known', 'card-1'));
+    await act(() => result.current.playVerdict('unknown', 'card-1'));
 
     expect(sequence).toHaveBeenCalledTimes(2);
     for (const call of sequence.mock.calls) {
@@ -308,12 +308,12 @@ describe('useCardVerdict under Reduce Motion', () => {
     }
   });
 
-  test('the wince keeps the system setting, because it is real movement', () => {
+  test('the wince keeps the system setting, because it is real movement', async () => {
     const timing = jest.spyOn(Reanimated, 'withTiming');
-    const { result } = renderHook(() => useCardVerdict());
-    act(() => result.current.resetVerdict('card-1'));
+    const { result } = await renderHook(() => useCardVerdict());
+    await act(() => result.current.resetVerdict('card-1'));
 
-    act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
+    await act(() => result.current.playVerdict('unknown', 'card-1', 'recognizer'));
 
     expect(timing).toHaveBeenCalledWith(1, VERDICT.SHAKE.SWEEP);
     expect(VERDICT.SHAKE.SWEEP).not.toHaveProperty('reduceMotion');

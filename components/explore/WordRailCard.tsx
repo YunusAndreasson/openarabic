@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: LAYOUT.SPACING.TINY,
     justifyContent: 'center',
-    padding: LAYOUT.SPACING.MEDIUM,
+    padding: LAYOUT.CARD.PADDING.COMPACT,
   },
 });
 

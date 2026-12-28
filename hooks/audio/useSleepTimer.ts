@@ -9,6 +9,8 @@ export interface SleepTimerState {
   isActive: boolean;
   /** Unix timestamp (ms) when the timer expires, or 0 if inactive */
   endTime: number;
+  /** The length that was chosen, or 0 if inactive */
+  minutes: number;
 }
 
 export interface SleepTimerActions {
@@ -29,6 +31,7 @@ export interface UseSleepTimerResult {
 export function useSleepTimer(onTimerComplete?: () => void): UseSleepTimerResult {
   const [isActive, setIsActive] = useState(false);
   const [endTime, setEndTime] = useState(0);
+  const [chosenMinutes, setChosenMinutes] = useState(0);
 
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -43,6 +46,7 @@ export function useSleepTimer(onTimerComplete?: () => void): UseSleepTimerResult
     clearTimerTimeout();
     setIsActive(false);
     setEndTime(0);
+    setChosenMinutes(0);
     onTimerComplete?.();
   }, [clearTimerTimeout, onTimerComplete]);
 
@@ -65,6 +69,7 @@ export function useSleepTimer(onTimerComplete?: () => void): UseSleepTimerResult
       clearTimerTimeout();
 
       setEndTime(end);
+      setChosenMinutes(minutes);
       setIsActive(true);
       // The service checks this at every track end, which keeps working in
       // the background where the timeout below does not.
@@ -78,6 +83,7 @@ export function useSleepTimer(onTimerComplete?: () => void): UseSleepTimerResult
   const cancelTimer = useCallback(() => {
     setIsActive(false);
     setEndTime(0);
+    setChosenMinutes(0);
     clearTimerTimeout();
     simpleAudioService.setSleepDeadline(null);
   }, [clearTimerTimeout]);
@@ -116,7 +122,7 @@ export function useSleepTimer(onTimerComplete?: () => void): UseSleepTimerResult
   }, []);
 
   return {
-    state: { isActive, endTime },
+    state: { isActive, endTime, minutes: chosenMinutes },
     actions: { startTimer, cancelTimer },
   };
 }

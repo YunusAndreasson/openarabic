@@ -9,13 +9,12 @@
  * promise and the most differentiated interaction.
  */
 
-/** Resolved from constants/colors.ts — NOT from app.json, whose primaryColor is stale. */
+/** The app's Dark theme, resolved from `nightOKLCH` in constants/colors.ts. */
 export const PALETTE = {
-  sage: '#F2F7F4', // background — sage.lighter
-  ink: '#1A2B23', // caption — forest.darkest
-  tint: '#507A60', // light tint (WCAG AA corrected; app.json still says #568066)
-  tintDark: '#80B88E',
-  forest: '#040D07', // sage.darkest — the app's own background
+  page: '#0A0909', // night.page — the slide's ground and the app's own background
+  ink: '#F1F0ED', // night.white — caption, ring
+  quiet: '#B4B2B0', // tertiary ink
+  outline: '#3B3A39', // night.outline — the screen's edge, since both sides of it are black
 };
 
 export const SLIDES = [
@@ -43,10 +42,10 @@ function tallCanvas(width, height, ext) {
     width,
     height,
     ext,
-    captionTop: f(0.144),
+    captionTop: f(0.159),
     captionSize: f(0.0788),
-    deviceWidth: f(0.7576),
-    deviceTop: f(0.5227),
+    deviceWidth: f(0.7803),
+    deviceTop: f(0.4773),
     radius: f(0.0576),
   };
 }
@@ -61,7 +60,7 @@ export const TARGETS = {
     height: 1920,
     captionTop: 130,
     captionSize: 78,
-    deviceWidth: 660,
+    deviceWidth: 667,
     deviceTop: 470,
     radius: 50,
     ext: 'jpg',

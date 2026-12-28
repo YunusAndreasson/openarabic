@@ -16,7 +16,7 @@ on:
           - android
         default: all
   push:
-    branches: [root]
+    branches: [main]
     paths: ['package.json']
 
 permissions:
@@ -31,6 +31,7 @@ jobs:
   # A fork has none of the secrets below, so there is nothing to build or
   # submit. This job says so and the release job is skipped, not failed.
   secrets:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -67,16 +68,19 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
 
       # Yarn 4 comes from the `packageManager` field via Corepack. Without this
       # the runner's bundled Yarn 1 would try to read a Berry lockfile.
       # setup-node has no Corepack input, so its `cache: 'yarn'` would probe the
       # wrong Yarn and cache the wrong folder — hence the explicit cache below.
       - name: Enable Corepack
-        run: corepack enable
+        # Node 25 and later no longer ship Corepack.
+        run: |
+          npm install --global corepack@0.37.0
+          corepack enable
 
       - name: Cache Yarn global cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -98,14 +102,14 @@ jobs:
         run: yarn verify
 
       # === EAS setup (before version bumping) ===
-      # OTA updates are not published here: they go out through `yarn ota*` only.
+      # OTA updates are not published here: they go out through `yarn ota` only.
       #
       # `eas build` runs on EAS's workers, which take their environment from the
       # profile's `environment` (EAS environment variables) and eas.json `env`,
       # never from this runner, so the steps below pass only what the local
       # eas CLI itself reads.
       - name: Setup Expo and EAS CLI
-        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # 9.0.3
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
@@ -125,12 +129,11 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           NEW_VERSION=$(node -p "require('./package.json').version")
-          CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
 
           git add package.json app.json
           git commit -m "chore: bump version to $NEW_VERSION"
           git tag "v$NEW_VERSION"
-          git push origin $CURRENT_BRANCH
+          git push origin HEAD:refs/heads/main
           git push origin "v$NEW_VERSION"
 
           echo "version=$NEW_VERSION" >> $GITHUB_OUTPUT

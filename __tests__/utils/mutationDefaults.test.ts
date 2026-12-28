@@ -11,6 +11,7 @@ import { describe, expect, jest, test, afterEach } from '@jest/globals';
 import {
   MutationObserver,
   QueryClient,
+  QueryObserver,
   dehydrate,
   hydrate,
   onlineManager,
@@ -171,4 +172,96 @@ describe('registerMutationDefaults', () => {
       scope: mutation.scope,
     });
   });
+});
+
+test('confirmed grades refresh the dashboard cache without overwriting a re-added word', async () => {
+  const client = createClient();
+  const observer = new MutationObserver(client, fsrsGradeMutation);
+  const key = ['fsrs-words', 'user-1'];
+  const original = { root_id: 7, created_at: 'first', fsrs_reps: 4, review_revision: 'old' };
+  const grade = {
+    userId: 'user-1',
+    rootId: 7 as RootId,
+    expected: { created: 'first', reps: 4, last: null, revision: 'old' },
+    update: gradeWithReps(5),
+  };
+  client.setQueryData(key, [original]);
+  await observer.mutate(grade);
+  expect(client.getQueryData(key)).toEqual([
+    { ...original, ...grade.update, review_revision: undefined },
+  ]);
+
+  const replacement = { ...original, created_at: 'second' };
+  client.setQueryData(key, [replacement]);
+  await observer.mutate(grade);
+  expect(client.getQueryData(key)).toEqual([replacement]);
+  client.clear();
+});
+
+test.each(['PT409', '40001'])(
+  'a restored ordinary grade receiving SQLSTATE %s refetches the account once without replaying the grade',
+  async code => {
+    const client = createClient();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const key = ['fsrs-words', 'user-1'];
+    client.setQueryData(key, []);
+    const fetchCurrent = jest.fn(async () => []);
+    const queue = new QueryObserver(client, {
+      queryKey: key,
+      queryFn: fetchCurrent,
+      staleTime: Infinity,
+    });
+    const stop = queue.subscribe(() => undefined);
+    const write = jest.mocked(studyWordsFSRSService.updateWordAndReview);
+    write.mockRejectedValueOnce(
+      Object.assign(new Error('Study word changed before this grade'), { code }),
+    );
+    const observer = new MutationObserver(client, fsrsGradeMutation);
+    await expect(
+      observer.mutate({ userId: 'user-1', rootId: 7 as RootId, update: gradeWithReps(1) }),
+    ).rejects.toThrow('changed on another device');
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['fsrs-words', 'user-1'] });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(fetchCurrent).toHaveBeenCalledTimes(1);
+    stop();
+    client.clear();
+  },
+);
+
+test('grades update both cached lists while offline and serialize before confirmation', async () => {
+  const client = createClient();
+  const key = ['fsrs-words', 'user-1'];
+  const due = [...key, 'due', 2, null];
+  const word = { root_id: 7, created_at: 'first', fsrs_reps: 4, review_revision: 'old' };
+  client.setQueryData(key, [word]);
+  client.setQueryData(due, [word]);
+  onlineManager.setOnline(false);
+  const observer = new MutationObserver(client, fsrsGradeMutation);
+  const grade = {
+    userId: 'user-1',
+    rootId: 7 as RootId,
+    expected: {
+      created: 'first',
+      reps: 4,
+      last: null,
+      revision: 'old',
+      attempt: { id: 'unique', grade: 'known' as const },
+    },
+    update: { ...gradeWithReps(5), fsrs_due: '2099-01-01T00:00:00Z' },
+  };
+  const write = observer.mutate(grade);
+  try {
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(client.getQueryData(due)).toEqual([]);
+    expect(client.getQueryData(key)).toMatchObject([{ fsrs_reps: 5, pendingAttempt: 'unique' }]);
+    expect(dehydrate(client).mutations[0]).toMatchObject({
+      meta: { persistPending: true },
+      state: { variables: grade },
+    });
+  } finally {
+    onlineManager.setOnline(true);
+    await client.resumePausedMutations();
+    await write;
+    client.clear();
+  }
 });

@@ -9,3 +9,12 @@ social
 .venv_diagnostic/
 # Written by eslint --suppress-all / --prune-suppressions (no final newline)
 eslint-suppressions.json
+# Written by scripts/check-runtime.js --record (JSON.stringify layout)
+native-runtimes.json
+
+# Frozen experiment inputs and raw evidence
+audit/protocol.json
+audit/evidence.jsonl
+
+# Generated review galleries and their records
+output/imagegen

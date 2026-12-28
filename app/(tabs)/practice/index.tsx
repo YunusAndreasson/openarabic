@@ -1,13 +1,16 @@
+import { PracticeGate } from '@/components/auth/PracticeGate';
+import { FirstReviewReceipt } from '@/components/practice/FirstReviewReceipt';
+import type { RootId } from '@/types/branded.types';
 import { useQueryClient } from '@tanstack/react-query';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { JSX } from 'react';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { useCallback, useMemo, useRef } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ScreenStateHandler } from '@/components/common/ScreenStateHandler';
+import { ReviewButton } from '@/components/practice/ReviewButton';
+import { ReviewReminderPanel } from '@/components/practice/ReviewReminderPanel';
 import { PracticeEmptyState, PracticeStatCards } from '@/components/practice';
-import { TIMING_CONFIG, fadeInStyle } from '@/constants/animation';
 import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
 import { LAYOUT } from '@/constants/layout';
 import { DAYS_7 } from '@/constants/chartConstants';
@@ -16,37 +19,43 @@ import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useVoiceGrading } from '@/components/providers';
 import { useAppPreloader } from '@/hooks/app/useAppPreloader';
-import { useResumeFromBackground } from '@/hooks/app/useResumeFromBackground';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useHeldFigures } from '@/hooks/practice/useHeldFigures';
 import { useStudyStreak } from '@/hooks/practice/useStudyStreak';
 import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
-import { useFSRSQueries } from '@/hooks/vocabulary/useFSRSQueries';
+import { useFSRSQueries, usePracticeClock } from '@/hooks/vocabulary/useFSRSQueries';
 import { useAppSelectorShallow } from '@/store/hooks';
 import { selectVoiceEnabled } from '@/store/settingsSlice';
 import { useMemoryHorizonDistribution } from '@/hooks/vocabulary/useMemoryHorizonDistribution';
-import { useRecallableMemory } from '@/hooks/vocabulary/useMemoryInsights';
 import { isDueCountCapped } from '@/utils/dueCountText';
 import { calculateDueWordsForecast } from '@/utils/fsrsUtils';
 import { runWhenIdle } from '@/utils/runWhenIdle';
 import { countReviewedToday, isDueWord } from '@/utils/wordClassification';
 
-// Mount fade-in — Reanimated 4 CSS @keyframes, module-level so no per-render alloc.
-// Replaces imperative `entering={FadeIn}` which the React Compiler can't track and
-// which forces a Reanimated mount-side-effect on every focus.
-const MOUNT_FADE_IN_STYLE = fadeInStyle(
-  TIMING_CONFIG.SLOW.duration,
-  'forwards',
-  // SLOW's own curve is CSS `ease` (bezier 0.25, 0.1, 0.25, 1), which is what
-  // this fade ran on before fadeInStyle gained a timing argument.
-  'ease',
-);
-
 // Module-level, so the state handler is handed the same element every render.
 const PRACTICE_EMPTY_STATE = <PracticeEmptyState />;
+const REVIEW_BUTTON = <ReviewButton />;
+
+const PRACTICE_DASHBOARD = <PracticeDashboard />;
 
 export default function PracticeScreen(): JSX.Element {
+  const { reviewedRoot } = useLocalSearchParams<{ reviewedRoot?: string }>();
+  const { user } = useAuth();
+  const root = Number(reviewedRoot);
+  if (!user) return <PracticeGate />;
+  return Number.isSafeInteger(root) && root > 0 ? (
+    <FirstReviewReceipt
+      key={user.id + '-' + root}
+      owner={user.id}
+      root={root as RootId}
+      fallback={PRACTICE_DASHBOARD}
+    />
+  ) : (
+    PRACTICE_DASHBOARD
+  );
+}
+function PracticeDashboard(): JSX.Element {
   const { user } = useAuth();
   const userId = user?.id;
   const router = useRouter();
@@ -108,7 +117,7 @@ export default function PracticeScreen(): JSX.Element {
   );
 
   // Use the FSRS queries hook for data fetching
-  const { allWords, dueWords, error, isLoading, isFetching } = useFSRSQueries({
+  const { allWords, dueWords, loadError, isLoading, isFetching } = useFSRSQueries({
     userId: user?.id,
     limit: PRACTICE_DUE_WORDS_LIMIT,
   });
@@ -124,12 +133,14 @@ export default function PracticeScreen(): JSX.Element {
   // and the warm engine is rebuilt during card 1 after all — so past the cap
   // this reads the due words out of the full list instead.
   const dueWordsCapped = isDueCountCapped(dueWords?.length ?? 0);
-  const vocabularyWords = dueWordsCapped ? (allWords ?? []).filter(isDueWord) : (dueWords ?? []);
-  const dueGlossKey = vocabularyWords
-    .map(word => word.root?.meaning)
-    .filter((meaning): meaning is string => Boolean(meaning))
-    .sort()
-    .join('\n');
+  const dueGlossKey =
+    voiceEnabled && !isLoading
+      ? (dueWordsCapped ? (allWords ?? []).filter(isDueWord) : (dueWords ?? []))
+          .map(word => word.root?.meaning)
+          .filter((meaning): meaning is string => Boolean(meaning))
+          .sort()
+          .join('\n')
+      : '';
   useFocusEffect(
     useCallback(() => {
       if (!voiceEnabled || isLoading) return;
@@ -141,24 +152,10 @@ export default function PracticeScreen(): JSX.Element {
   // Memory capacity gauge needs all words, not just due
   const studyWords = useMemo(() => allWords ?? [], [allWords]);
 
-  // The instant the time-dependent figures below are computed for. They used
-  // to read the clock inside memos keyed only on the word list — and the list
-  // keeps its identity across identical refetches, so a tab left open
-  // overnight, or resumed days later, kept showing yesterday's "reviewed
-  // today", recall and week-ahead figures. Refreshed whenever the tab is shown
-  // or the app comes back.
-  const [now, setNow] = useState(() => Date.now());
-  const refreshNow = useCallback(() => setNow(Date.now()), []);
-  useFocusEffect(refreshNow);
-  useResumeFromBackground(refreshNow);
-
-  // Only the current recall snapshot is needed here. The full seven-day
-  // forgetting forecast belongs to the due-words sheet and is intentionally
-  // not computed on the tab's reveal path.
-  const memory = useRecallableMemory(studyWords, now);
+  const now = usePracticeClock(userId, allWords);
 
   // Don't show error if user is not authenticated yet - this is expected during auth flow
-  const shouldShowError = error && user;
+  const shouldShowError = !!user && !!loadError;
 
   const handleMemoryStrengthInfo = useCallback(
     () => router.push(ROUTE_PATHS.PRACTICE_MEMORY_RETENTION),
@@ -215,6 +212,11 @@ export default function PracticeScreen(): JSX.Element {
   // - allWords may lag if mutations only invalidate 'due' keys
   // - dueWords reflects immediate availability for study
   const hasAnyStudyWords = (allWords?.length ?? 0) > 0 || dueWordsCount > 0;
+  // The tab badge can have due words before the full list arrives. Every other
+  // figure needs that list, so its absence is what counts as loading: a query
+  // paused by a dropped connection is not `isLoading`, and the cards then told a
+  // learner with thousands of reviews "No reviews yet".
+  const loadingDashboard = hasAnyStudyWords ? !allWords : isLoading;
 
   // What the cards are actually given. This tab stays mounted under the review
   // screen and refetches there, so left to themselves the figures above have
@@ -226,36 +228,27 @@ export default function PracticeScreen(): JSX.Element {
   const shown = useHeldFigures(
     {
       cost: { dueWords: dueWordsCount, reviewedToday, forecast },
-      memory: {
-        recallableWords: memory.recallableWords,
-        hasMeasuredMemory: memory.measuredWords > 0,
-        distribution,
-      },
+      memory: { distribution },
       habit: { currentStreak, hasStreak, totalReviews },
     },
     !isFetching,
-    hasAnyStudyWords && !shouldShowError,
+    hasAnyStudyWords && !loadingDashboard && !shouldShowError,
   );
   const scrollContentStyle = useMemo(
     () => [styles.contentContainer, { paddingBottom: miniPlayerClearance }],
     [miniPlayerClearance],
   );
 
-  // The start-review CTA lives in the navigation bar now (`ReviewButton`), not
-  // as a pinned pill over the list: it is a once-per-visit action, and a
-  // full-width button plus its scrim were spending a thumb's worth of screen
-  // and covering the stat cards the learner came to read.
-
   return (
     <ScreenStateHandler
       isError={Boolean(shouldShowError)}
-      errorMessage={STRINGS.FAILED_TO_LOAD_PRACTICE_DATA}
+      errorMessage={loadError ?? STRINGS.FAILED_TO_LOAD_PRACTICE_DATA}
       onRetry={handleRetry}
       // Initial-load gate: while the words queries are first loading, don't
       // flash the empty state (with its live "Add common words" CTA). Gate on v5
       // isLoading (= isPending && isFetching) — NOT bare isPending, which stays
       // true forever for restore-gated/enabled-gated queries that never fetch.
-      isLoading={isLoading && !hasAnyStudyWords}
+      isLoading={loadingDashboard}
       // Empty state — no ScrollView needed, just center in full screen
       isEmpty={!hasAnyStudyWords}
       empty={PRACTICE_EMPTY_STATE}
@@ -274,12 +267,12 @@ export default function PracticeScreen(): JSX.Element {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={scrollContentStyle}
       >
-        <Animated.View style={VOCABULARY_SECTION_STYLE}>
+        <View style={styles.vocabularySection}>
+          {userId && <ReviewReminderPanel key={userId} owner={userId} />}
           <PracticeStatCards
+            action={REVIEW_BUTTON}
             dueWords={shown.cost.dueWords}
             reviewedToday={shown.cost.reviewedToday}
-            recallableWords={shown.memory.recallableWords}
-            hasMeasuredMemory={shown.memory.hasMeasuredMemory}
             distribution={shown.memory.distribution}
             forecast={shown.cost.forecast}
             currentStreak={shown.habit.currentStreak}
@@ -290,7 +283,7 @@ export default function PracticeScreen(): JSX.Element {
             onMemoryPress={handleMemoryStrengthInfo}
             onReviewsPress={handleReviewsPress}
           />
-        </Animated.View>
+        </View>
       </ScrollView>
     </ScreenStateHandler>
   );
@@ -298,16 +291,8 @@ export default function PracticeScreen(): JSX.Element {
 
 const styles = StyleSheet.create({
   container: LAYOUT.COMMON_STYLES.CONTAINER,
-  contentContainer: {
-    ...LAYOUT.COMMON_STYLES.CONTENT_CONTAINER,
-    // 12px first-content lead-in under the header — same rhythm as Explore/Playlist
-    paddingTop: LAYOUT.SPACING.MEDIUM,
-    // paddingBottom comes from useMiniPlayerClearance() at the call site — it
-    // depends on the safe-area inset and on whether the mini player is up.
-  },
+  contentContainer: LAYOUT.COMMON_STYLES.SCREEN_CONTENT,
   vocabularySection: {
     gap: LAYOUT.SPACING.SMALL, // 8px gap for perfect consistency with stat cards
   },
 });
-
-const VOCABULARY_SECTION_STYLE = [styles.vocabularySection, MOUNT_FADE_IN_STYLE];

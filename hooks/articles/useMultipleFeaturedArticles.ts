@@ -1,8 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { APP_SESSION_ID, featuredQueries } from '@/constants/queries';
-import { STRINGS } from '@/constants/strings';
+import { APP_SESSION_ID } from '@/constants/queries';
 import { useFSRSData } from '@/components/providers/FSRSDataProvider';
 import { useArticlesByDueWords } from '@/hooks/articles/useArticlesByDueWords';
 import { useBulkReadingProgress } from '@/hooks/articles/useReadingProgress';
@@ -18,7 +16,6 @@ import { isHardWord } from '@/utils/wordClassification';
 
 interface MultipleFeaturedArticlesResult {
   articles: Article[];
-  reason: string;
   type: 'due-words' | 'difficult-words' | 'beginner' | 'random';
   dueWordRootIds: Set<number>;
 }
@@ -31,7 +28,7 @@ interface CachedMultipleSelection {
 }
 
 // Number of articles to return in the featured carousel
-export const MAX_FEATURED_ARTICLES = 7;
+const MAX_FEATURED_ARTICLES = 10;
 
 /**
  * Generic hook for multiple featured articles selection
@@ -45,21 +42,15 @@ export function useMultipleFeaturedArticles(
   scope: string = 'global',
 ): MultipleFeaturedArticlesResult {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
   const currentSessionId = APP_SESSION_ID;
-
-  // Try to get cached featured articles first for immediate display
-  // The key includes APP_SESSION_ID to ensure fresh articles on each app launch
-  const cachedFeatured = queryClient.getQueryData(
-    featuredQueries.selection(scope, refreshKey).queryKey,
-  );
 
   // Use due words hook for Strategy 1
   const {
-    hasEnoughArticles: hasDueWordArticles,
+    articles: rankedArticles,
+    roots,
     dueWordRootIds,
     isLoading: isDueWordsLoading,
-  } = useArticlesByDueWords(user?.id, 10);
+  } = useArticlesByDueWords(user?.id, articlesData, articlesData.length);
 
   // Use already-loaded FSRS data for difficult words (Strategy 2) - no separate API call needed
   const { studyWords = [], isLoading: isFSRSLoading } = useFSRSData();
@@ -100,9 +91,12 @@ export function useMultipleFeaturedArticles(
   const hasArticles = articlesData.length > 0;
 
   // Convert Sets to stable array representations for dependencies
-  const stableDueWordRootIds = useMemo(() => Array.from(dueWordRootIds).sort(), [dueWordRootIds]);
+  const stableDueWordRootIds = useMemo(
+    () => Array.from(dueWordRootIds).sort((a, b) => a - b),
+    [dueWordRootIds],
+  );
   const stableDifficultWordRootIds = useMemo(
-    () => Array.from(difficultWordRootIds).sort(),
+    () => Array.from(difficultWordRootIds).sort((a, b) => a - b),
     [difficultWordRootIds],
   );
 
@@ -117,12 +111,11 @@ export function useMultipleFeaturedArticles(
 
   // State to store the computed selection (only for refreshes)
   const [selectedArticles, setSelectedArticles] = useState<MultipleFeaturedArticlesResult>(() => {
-    // For initial load without cache, show first articles immediately
-    if (articlesData.length > 0 && refreshKey === 0) {
+    // Explore seeds its own visible cards after excluding the lead rail.
+    if (scope !== 'global' && articlesData.length > 0 && refreshKey === 0) {
       const immediateArticles = articlesData.slice(0, MAX_FEATURED_ARTICLES);
       return {
         articles: immediateArticles,
-        reason: STRINGS.RECOMMENDED,
         type: 'random' as const,
         dueWordRootIds: new Set<number>(),
       };
@@ -131,7 +124,6 @@ export function useMultipleFeaturedArticles(
     // Show loading only if no data at all
     return {
       articles: [],
-      reason: STRINGS.LOADING_ARTICLES,
       type: 'random',
       dueWordRootIds: new Set<number>(),
     };
@@ -149,7 +141,6 @@ export function useMultipleFeaturedArticles(
     // The fallback every strategy lands on when it has nothing more specific.
     const randomSelection = (): MultipleFeaturedArticlesResult => ({
       articles: getRandomItems(unreadArticles, MAX_FEATURED_ARTICLES),
-      reason: STRINGS.RECOMMENDED,
       type: 'random',
       dueWordRootIds: stableDueWordSet,
     });
@@ -160,7 +151,6 @@ export function useMultipleFeaturedArticles(
     if (!hasArticles) {
       result = {
         articles: [],
-        reason: STRINGS.LOADING_ARTICLES,
         type: 'random',
         dueWordRootIds: new Set<number>(),
       };
@@ -175,13 +165,13 @@ export function useMultipleFeaturedArticles(
         let intelligentSelection: MultipleFeaturedArticlesResult;
 
         // Strategy 1: If user has due words and enough articles with those words
-        if (user?.id && hasDueWordArticles && stableDueWordSet.size > 0) {
-          const dueWordArticles = filterArticlesContainingRoots(unreadArticles, stableDueWordSet);
+        if (user?.id && rankedArticles.length > 0 && stableDueWordSet.size > 0) {
+          const unreadIds = new Set(unreadArticles.map(article => article.id));
+          const dueWordArticles = rankedArticles.filter(article => unreadIds.has(article.id));
           intelligentSelection =
             dueWordArticles.length > 0
               ? {
                   articles: getRandomItems(dueWordArticles, MAX_FEATURED_ARTICLES),
-                  reason: STRINGS.SELECTED_TO_HELP_PRACTICE_DUE,
                   type: 'due-words',
                   dueWordRootIds: stableDueWordSet,
                 }
@@ -197,12 +187,12 @@ export function useMultipleFeaturedArticles(
           const difficultWordArticles = filterArticlesContainingRoots(
             unreadArticles,
             stableDifficultWordSet,
+            roots,
           );
           intelligentSelection =
             difficultWordArticles.length > 0
               ? {
                   articles: getRandomItems(difficultWordArticles, MAX_FEATURED_ARTICLES),
-                  reason: STRINGS.CHOSEN_TO_REINFORCE_CHALLENGING,
                   type: 'difficult-words',
                   dueWordRootIds: stableDueWordSet,
                 }
@@ -215,7 +205,6 @@ export function useMultipleFeaturedArticles(
             beginnerArticles.length > 0
               ? {
                   articles: getRandomItems(beginnerArticles, MAX_FEATURED_ARTICLES),
-                  reason: STRINGS.RECOMMENDED,
                   type: 'beginner',
                   dueWordRootIds: stableDueWordSet,
                 }
@@ -239,7 +228,6 @@ export function useMultipleFeaturedArticles(
         // Return cached selection for consistent display
         result = {
           articles: initialSelectionRef.current.articles,
-          reason: STRINGS.SELECTED_TO_HELP_PRACTICE_DUE, // Default reason for cached
           type: 'due-words', // Default type for cached
           dueWordRootIds: stableDueWordSet,
         };
@@ -257,7 +245,8 @@ export function useMultipleFeaturedArticles(
     refreshKey,
     scope,
     user?.id,
-    hasDueWordArticles,
+    rankedArticles,
+    roots,
     stableDueWordRootIds, // Use stable array instead of Set
     hasDifficultWordArticles,
     stableDifficultWordRootIds, // Use stable array instead of Set
@@ -305,13 +294,6 @@ export function useMultipleFeaturedArticles(
       }
     }
   }, [refreshKey, hasArticles, allQueriesReady, isRefreshing, selectionLogic]);
-
-  // CRITICAL: Trust preloader cache for initial load (refreshKey === 0)
-  // This prevents expensive recomputation and eliminates jank. The cache holds
-  // the articles only — all any consumer reads of the result.
-  if (cachedFeatured && refreshKey === 0) {
-    return { ...selectedArticles, articles: cachedFeatured.articles };
-  }
 
   // During refresh, return frozen selection to prevent flickering.
   // Reading frozenSelectionRef during render is intentional: the ref is an imperatively-set snapshot

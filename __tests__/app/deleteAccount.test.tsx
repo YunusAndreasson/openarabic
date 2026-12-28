@@ -4,7 +4,7 @@
  * It used to call router.back() after `await deleteAccount()`. The hook never
  * throws — it reports a failure and resolves — so a failed deletion popped the
  * screen and threw away the typed "DELETE", and a successful one queued a
- * GO_BACK behind the hook's own replace to /auth.
+ * GO_BACK behind the hook's own replace to the public reader.
  */
 
 import { describe, expect, jest, test, beforeEach } from '@jest/globals';
@@ -66,9 +66,9 @@ describe('DeleteAccountScreen', () => {
   });
 
   test('a failed deletion leaves the screen where it is', async () => {
-    const { getByTestId } = render(<DeleteAccountScreen />);
+    const { getByTestId } = await render(<DeleteAccountScreen />);
 
-    fireEvent.press(getByTestId('delete-button'));
+    await fireEvent.press(getByTestId('delete-button'));
     // Let anything chained after the deletion run before asserting it did not.
     await act(async () => {});
 
@@ -77,9 +77,9 @@ describe('DeleteAccountScreen', () => {
   });
 
   test('submitting from the keyboard runs the same flow', async () => {
-    const { getByTestId } = render(<DeleteAccountScreen />);
+    const { getByTestId } = await render(<DeleteAccountScreen />);
 
-    fireEvent(getByTestId('confirmation-input'), 'submitEditing');
+    await fireEvent(getByTestId('confirmation-input'), 'submitEditing');
     // Let anything chained after the deletion run before asserting it did not.
     await act(async () => {});
 

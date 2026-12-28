@@ -1,6 +1,7 @@
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { createRef } from 'react';
+import { Text } from 'react-native';
 
 import type { ReviewCardHandle } from '@/components/review/ReviewFlipCard';
 import { ReviewFlipCard, faceStyle } from '@/components/review/ReviewFlipCard';
@@ -71,10 +72,8 @@ jest.mock('@/components/primitives/ThemedText', () => {
     ThemedText: ({ children }: { children?: unknown }) => createElement(Text, null, children),
   };
 });
-// The word itself is not under test, but the answer, the transcript and the
-// voice slot are all its children, so it has to hand them through.
-jest.mock('@/components/review/WordDisplay', () => ({
-  WordDisplay: ({ children }: { children?: unknown }) => children ?? null,
+jest.mock('@/hooks/theme/useDebouncedArabicFontSize', () => ({
+  useDebouncedArabicFontSize: () => 32,
 }));
 
 beforeEach(() => {
@@ -85,9 +84,9 @@ beforeEach(() => {
 });
 
 describe('ReviewFlipCard rejected-grade recovery', () => {
-  test('recentres the attempted grade without resetting the revealed face', () => {
+  test('recentres the attempted grade without resetting the revealed face', async () => {
     const ref = createRef<ReviewCardHandle>();
-    render(
+    await render(
       <ReviewFlipCard
         ref={ref}
         word="كتاب"
@@ -104,7 +103,7 @@ describe('ReviewFlipCard rejected-grade recovery', () => {
     mockFlipProgress.set.mockClear();
     mockResetVerdict.mockClear();
 
-    act(() => ref.current?.resetGradePresentation());
+    await act(() => ref.current?.resetGradePresentation());
 
     expect(mockTranslateX.set).toHaveBeenCalledWith(0);
     expect(mockIsAnimating.set).toHaveBeenCalledWith(false);
@@ -114,25 +113,32 @@ describe('ReviewFlipCard rejected-grade recovery', () => {
 });
 
 describe('ReviewFlipCard face synchronization', () => {
-  test('exposes only the active face to accessibility', () => {
+  test('exposes only the active face to accessibility', async () => {
     const props = {
       word: 'كتاب',
       answer: 'book',
+      questionSlot: <Text>Listening</Text>,
+      onReplayAudio: jest.fn(),
       onReveal: jest.fn(),
       opacityStyle: {},
       wordKey: 'word-1',
     };
-    const view = render(<ReviewFlipCard {...props} revealed={false} />);
+    const view = await render(<ReviewFlipCard {...props} revealed={false} />);
     expect(view.queryByText('Book')).toBeNull();
-    expect(view.getByLabelText('Show answer')).toBeTruthy();
+    expect(view.getByText('Listening')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: props.word }));
+    expect(props.onReplayAudio).toHaveBeenCalledTimes(1);
+    expect(props.onReveal).not.toHaveBeenCalled();
 
-    view.rerender(<ReviewFlipCard {...props} revealed />);
+    await view.rerender(<ReviewFlipCard {...props} revealed />);
     expect(view.getByText('Book')).toBeTruthy();
-    expect(view.queryByLabelText('Show answer')).toBeNull();
+    expect(view.queryByText('Listening')).toBeNull();
+    await fireEvent.press(view.getByRole('button', { name: props.word }));
+    expect(props.onReplayAudio).toHaveBeenCalledTimes(2);
   });
 
-  test('keeps an already revealed card on its answer face after mounting', () => {
-    render(
+  test('keeps an already revealed card on its answer face after mounting', async () => {
+    await render(
       <ReviewFlipCard
         word="كتاب"
         answer="book"
@@ -145,7 +151,7 @@ describe('ReviewFlipCard face synchronization', () => {
     expect(mockFlipProgress.get()).toBe(1);
   });
 
-  test('reveals the current card and resets the next card to its question face', () => {
+  test('reveals the current card and resets the next card to its question face', async () => {
     const props = {
       word: 'كتاب',
       answer: 'book',
@@ -153,11 +159,11 @@ describe('ReviewFlipCard face synchronization', () => {
       opacityStyle: {},
       wordKey: 'word-1',
     };
-    const { rerender } = render(<ReviewFlipCard {...props} revealed={false} />);
+    const { rerender } = await render(<ReviewFlipCard {...props} revealed={false} />);
     expect(mockFlipProgress.get()).toBe(0);
-    rerender(<ReviewFlipCard {...props} revealed />);
+    await rerender(<ReviewFlipCard {...props} revealed />);
     expect(mockFlipProgress.get()).toBe(1);
-    rerender(<ReviewFlipCard {...props} wordKey="word-2" revealed={false} />);
+    await rerender(<ReviewFlipCard {...props} wordKey="word-2" revealed={false} />);
     expect(mockFlipProgress.get()).toBe(0);
   });
 });
@@ -176,26 +182,16 @@ describe('ReviewFlipCard voice miss', () => {
   };
   const heard = 'You said “boot”';
 
-  test('shows what was heard under the disclosed answer', () => {
-    const view = render(<ReviewFlipCard {...props} discloseAnswer discloseCaption={heard} />);
+  test('shows what was heard under the disclosed answer', async () => {
+    const view = await render(<ReviewFlipCard {...props} discloseAnswer discloseCaption={heard} />);
 
     expect(view.getByText(heard)).toBeTruthy();
   });
 
-  test('holds the heard line back while the answer is not disclosed', () => {
-    const view = render(<ReviewFlipCard {...props} discloseCaption={heard} />);
-
-    expect(view.queryByText(heard)).toBeNull();
-  });
-
-  // A hearing failure discloses nothing, so "Try again" is a real retry. The
-  // card says the app missed it and keeps the English to itself — `answer`
-  // stays empty until something actually discloses it.
-  test('a hearing failure shows its caption without the answer', () => {
+  // The flip face still has an answer, but a hearing failure must not expose it.
+  test('a hearing failure shows its caption without the answer', async () => {
     const notHeard = "Didn't catch that";
-    const view = render(
-      <ReviewFlipCard {...props} answer="" discloseAnswer discloseCaption={notHeard} />,
-    );
+    const view = await render(<ReviewFlipCard {...props} discloseCaption={notHeard} />);
 
     expect(view.getByText(notHeard)).toBeTruthy();
     expect(view.queryByText('Book')).toBeNull();

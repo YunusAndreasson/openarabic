@@ -796,15 +796,16 @@ function matchAgainstOneExpected({
   if (normalizedSpoken.length === 0) {
     return result('miss', 'unknown', 0);
   }
+  // Before the stock phrases: on a card that means "you" or "thank you", that is
+  // the answer, and it could not be given at all.
+  if (normalizedSpoken === normalizedExpected) {
+    return result('exact', 'known', 1);
+  }
   if (ASR_HALLUCINATIONS.has(normalizedSpoken)) {
     return result('hallucination', 'unknown', 0);
   }
   if (normalizedExpected.length === 0) {
     return result('miss', 'unknown', 0);
-  }
-
-  if (normalizedSpoken === normalizedExpected) {
-    return result('exact', 'known', 1);
   }
 
   const spokenTokens = normalizedSpoken.split(' ').filter(Boolean);
@@ -1058,13 +1059,15 @@ export function matchSingleWord({
   if (primary.matched) return primary;
 
   const { normalizedSpoken } = primary;
-  // Nothing was said, or the model produced one of its stock phrases. Neither
-  // widening may rescue those: an alias keyed on "thank you" would credit every
-  // future hallucination on that card.
-  if (normalizedSpoken.length === 0 || primary.method === 'hallucination') return primary;
+  if (normalizedSpoken.length === 0) return primary;
+
+  // One of the model's stock phrases. An alias may not rescue it: one keyed on
+  // "thank you" would credit every future hallucination on that card. A corpus
+  // gloss that says exactly that is a right answer.
+  const stockPhrase = primary.method === 'hallucination';
 
   for (const alias of aliases ?? []) {
-    if (alias.length === 0) continue;
+    if (stockPhrase || alias.length === 0) continue;
     if (alias === normalizedSpoken) {
       return {
         matched: true,

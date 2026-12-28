@@ -1,3 +1,5 @@
+import { publicArticleCache } from '@/services/publicArticleCache';
+import type { BookmarkItem } from '@/types/bookmark.types';
 /**
  * Unified query management with TanStack Query v5
  *
@@ -19,7 +21,7 @@
  * so a cancelled or superseded fetch stops downloading pages.
  */
 
-import { queryOptions, skipToken, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, replaceEqualDeep, skipToken, type QueryClient } from '@tanstack/react-query';
 
 /**
  * Unique session identifier generated once per app launch.
@@ -40,8 +42,8 @@ import { articlesService } from '@/services/articles';
 import { buildReadingListTracks, READING_LIST_TRACKS_ERROR_REPORT } from '@/services/audioPlaylist';
 import { authorsService } from '@/services/authors';
 import { bookmarkService } from '@/services/bookmark';
-import { categoriesService } from '@/services/categories';
 import { readingProgressService } from '@/services/readingProgress';
+import { dictionaryService } from '@/services/dictionary';
 import { rootEnrichmentService } from '@/services/rootEnrichment';
 import {
   buildStudyHistory,
@@ -50,11 +52,13 @@ import {
 } from '@/services/studyStreak';
 import { sentencesService } from '@/services/sentences';
 import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
-import type { Article } from '@/types/articles.types';
 import type { ArticleId, RootId } from '@/types/branded.types';
+import type { Tables } from '@/types/database.types';
 import type { AudioLanguage } from '@/types/enums';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { MILLISECONDS_PER_DAY, MILLISECONDS_PER_HOUR } from '@/utils/dateTimeUtils';
+import { saveReadingProgress } from '@/utils/savedReadingProgress';
+import { withPendingGrades } from '@/utils/pendingGrades';
 import { filterDueWords } from '@/utils/newWordPacing';
 import { retryWhileOnline } from '@/utils/queryRetry';
 import { managedRequest } from '@/utils/supabaseHelpers';
@@ -182,8 +186,16 @@ export const fsrsQueries = {
   all: (userId: string) =>
     queryOptions({
       queryKey: [FSRS_BASE_KEY, userId] as const,
-      queryFn: ({ signal }) =>
-        studyWordsFSRSService.getFSRSWords(userId, { forStats: false }, managedRequest(signal)),
+      queryFn: async ({ client, signal }) =>
+        withPendingGrades(
+          client,
+          userId,
+          await studyWordsFSRSService.getFSRSWords(
+            userId,
+            { forStats: false },
+            managedRequest(signal),
+          ),
+        ),
       enabled: !!userId,
       ...CACHE_TIMES.MEDIUM,
       retry: retryWhileOnline(3),
@@ -226,15 +238,11 @@ export const fsrsQueries = {
    * cooldown window. Outside that window no cooldown is applied, so words in
    * short relearning steps reappear on time.
    */
-  due: (userId: string, sessionCooldownHours?: number, limit?: number) =>
+  due: (userId: string, sessionCooldownHours?: number, limit?: number, rootId?: RootId) =>
     queryOptions({
-      queryKey: [
-        FSRS_BASE_KEY,
-        userId,
-        'due',
-        sessionCooldownHours ?? null,
-        limit ?? null,
-      ] as const,
+      queryKey: rootId
+        ? ([FSRS_BASE_KEY, userId, 'single', rootId] as const)
+        : ([FSRS_BASE_KEY, userId, 'due', sessionCooldownHours ?? null, limit ?? null] as const),
       queryFn: ({ client, signal }) => {
         const recentlyCompleted =
           sessionCooldownHours !== undefined &&
@@ -244,15 +252,22 @@ export const fsrsQueries = {
             Date.now(),
           );
 
-        return studyWordsFSRSService.getFSRSWords(
-          userId,
-          {
-            onlyDue: true,
-            ...(recentlyCompleted ? { sessionCooldownHours } : {}),
-            ...(limit !== undefined ? { limit } : {}),
-          },
-          managedRequest(signal),
-        );
+        return studyWordsFSRSService
+          .getFSRSWords(
+            userId,
+            {
+              onlyDue: true,
+              ...(recentlyCompleted ? { sessionCooldownHours } : {}),
+              ...(limit !== undefined ? { limit } : {}),
+            },
+            managedRequest(signal),
+          )
+          .then(rows => {
+            const words = withPendingGrades(client, userId, rows, true);
+            if (!rootId) return words;
+            const preferred = words.find(word => word.root_id === rootId);
+            return preferred ? [preferred] : words;
+          });
       },
       enabled: !!userId,
       ...CACHE_TIMES.SHORT,
@@ -319,10 +334,29 @@ export const articleQueries = {
   all: () =>
     queryOptions({
       queryKey: ['articles'] as const,
-      queryFn: ({ signal }) => articlesService.getArticles(managedRequest(signal)),
+      networkMode: 'offlineFirst',
+      refetchOnReconnect: 'always',
+      queryFn: async ({ client, signal }) => {
+        const live = await publicArticleCache.read('catalog.json', () =>
+          articlesService.getArticles(managedRequest(signal)),
+        );
+        // Explore is already showing the saved catalog. The texts that have not
+        // changed since stay the same objects, so it redraws only those that have.
+        const saved = client.getQueryData(articleQueries.saved().queryKey);
+        return saved ? replaceEqualDeep(saved, live) : live;
+      },
       ...CACHE_TIMES.ARTICLES, // Infinity staleTime
       retry: retryWhileOnline(3),
-      placeholderData: old => old,
+    }),
+
+  /** Yesterday's catalog from the device, shown until {@link articleQueries.all} answers. */
+  saved: () =>
+    queryOptions({
+      queryKey: ['saved-article-catalog'] as const,
+      queryFn: () => publicArticleCache.savedCatalog(),
+      networkMode: 'always',
+      gcTime: 0,
+      retry: false,
     }),
 
   /**
@@ -333,12 +367,15 @@ export const articleQueries = {
   detail: (articleId: ArticleId | undefined) =>
     queryOptions({
       queryKey: ['article', articleId] as const,
+      networkMode: 'offlineFirst',
       queryFn: articleId
-        ? () => articlesService.getArticleById(articleId, managedRequest())
+        ? ({ signal }) =>
+            publicArticleCache.read(`article-${articleId}.json`, () =>
+              articlesService.getArticleById(articleId, managedRequest(signal)),
+            )
         : skipToken,
       ...CACHE_TIMES.ARTICLES, // Infinity staleTime
       retry: retryWhileOnline(2),
-      placeholderData: old => old,
     }),
 
   /**
@@ -347,9 +384,15 @@ export const articleQueries = {
    */
   withStats: () =>
     queryOptions({
-      queryKey: ['articles', 'with-word-stats'] as const,
-      queryFn: ({ signal }) => articlesService.getArticlesWithWordStats(managedRequest(signal)),
-      ...CACHE_TIMES.ARTICLES,
+      queryKey: ['articles', 'root-index'] as const,
+      queryFn: ({ signal }) =>
+        publicArticleCache.rootIndex(
+          () => articlesService.getArticleRootIndex(managedRequest(signal)),
+          MILLISECONDS_PER_DAY,
+        ),
+      networkMode: 'offlineFirst',
+      staleTime: MILLISECONDS_PER_DAY,
+      gcTime: MILLISECONDS_PER_DAY,
       retry: retryWhileOnline(3),
     }),
 
@@ -371,18 +414,6 @@ export const articleQueries = {
     }),
 
   /**
-   * All categories (static, rarely change)
-   * Used for filter sections and navigation
-   */
-  categories: () =>
-    queryOptions({
-      queryKey: ['categories'] as const,
-      queryFn: () => categoriesService.getCategories(managedRequest()),
-      ...CACHE_TIMES.STATIC, // 48 hours
-      retry: retryWhileOnline(3),
-    }),
-
-  /**
    * All unique authors (static, rarely change)
    * Used for filter sections and navigation
    */
@@ -401,31 +432,9 @@ export const articleQueries = {
   invalidateAll: (queryClient: QueryClient) => {
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: ['articles'] }),
-      queryClient.invalidateQueries({ queryKey: ['categories'] }),
       queryClient.invalidateQueries({ queryKey: ['authors'] }),
     ]);
   },
-} as const;
-
-/**
- * A featured-articles pick, cached client-side for the session — never
- * fetched. Only the articles are kept: they are all any consumer reads.
- */
-export interface FeaturedSelection {
-  articles: Article[];
-}
-
-/**
- * Featured-article picks, one cache entry per scope and refresh. APP_SESSION_ID
- * in the key gives every app launch a fresh pick; tagged so reads and writes
- * of the entry are typed without a generic.
- */
-export const featuredQueries = {
-  selection: (scope: string, refreshKey: number) =>
-    queryOptions<FeaturedSelection>({
-      queryKey: ['featured-articles', scope, refreshKey, APP_SESSION_ID],
-      queryFn: skipToken,
-    }),
 } as const;
 
 /**
@@ -458,8 +467,15 @@ export const readingProgressQueries = {
   bulk: (userId: string) =>
     queryOptions({
       queryKey: ['reading-progress-bulk', userId] as const,
-      queryFn: ({ signal }) =>
-        readingProgressService.getBulkProgress(userId, managedRequest(signal)),
+      queryFn: async ({ signal }) => {
+        const progress = await readingProgressService.getBulkProgress(
+          userId,
+          managedRequest(signal),
+        );
+        // A cancelled fetch may belong to an account that is being removed.
+        if (!signal.aborted) void saveReadingProgress(userId, progress);
+        return progress;
+      },
       enabled: !!userId,
       staleTime: 10000, // 10 seconds
       gcTime: MILLISECONDS_PER_DAY,
@@ -523,6 +539,26 @@ export const audioQueries = {
       },
     }),
 
+  playlist: (items: readonly BookmarkItem[], audioPreference: AudioLanguage, enabled: boolean) =>
+    queryOptions({
+      queryKey: [
+        'playlist-tracks',
+        audioPreference,
+        items.map(({ article_id, articles }) => [
+          article_id,
+          articles.audio_url,
+          articles.audio_url_bilingual,
+          articles.image_url,
+        ]),
+      ] as const,
+      enabled: enabled && items.length > 0,
+      networkMode: 'always',
+      queryFn: () => buildReadingListTracks(items, audioPreference),
+      ...CACHE_TIMES.MEDIUM,
+      placeholderData: [],
+      meta: { errorReport: READING_LIST_TRACKS_ERROR_REPORT },
+    }),
+
   /**
    * Invalidate audio tracks
    * Use after: reading list changes, audio preference changes
@@ -558,20 +594,22 @@ export const studyStreakQueries = {
    * Current study streak metrics
    * Used for displaying streak count and motivation
    */
-  streak: (userId: string) =>
+  streak: (userId: string, nowMs?: number) =>
     queryOptions({
       ...studyDays(userId),
-      select: calculateStreakFromDayKeys,
+      select: (keys: Set<string>) =>
+        calculateStreakFromDayKeys(keys, nowMs === undefined ? undefined : new Date(nowMs)),
     }),
 
   /**
    * Study streak history with daily activity data
    * Used for visualization charts and detailed metrics
    */
-  history: (userId: string, days: number = 40) =>
+  history: (userId: string, days: number = 40, nowMs?: number) =>
     queryOptions({
       ...studyDays(userId),
-      select: (dayKeys: Set<string>) => buildStudyHistory(dayKeys, days),
+      select: (dayKeys: Set<string>) =>
+        buildStudyHistory(dayKeys, days, nowMs === undefined ? undefined : new Date(nowMs)),
       refetchOnMount: 'always', // Always refetch when chart opens to show fresh data
     }),
 
@@ -582,6 +620,32 @@ export const studyStreakQueries = {
   invalidateAll: (queryClient: QueryClient, userId: string) => {
     return queryClient.invalidateQueries({ queryKey: studyDays(userId).queryKey });
   },
+} as const;
+
+/** Public headwords, shared by the search results and dictionary word page. */
+export const dictionaryQueries = {
+  search: (term: string) =>
+    queryOptions({
+      queryKey: ['dictionary', 'search', term] as const,
+      queryFn: term ? ({ signal }) => dictionaryService.search(term, signal) : skipToken,
+      // Typing on narrows the results on screen; an unrelated term starts clean.
+      placeholderData: (shown: Tables<'roots'>[] | undefined, shownQuery) => {
+        const shownTerm = shownQuery?.queryKey[2];
+        return shownTerm && (term.startsWith(shownTerm) || shownTerm.startsWith(term))
+          ? shown
+          : undefined;
+      },
+      ...CACHE_TIMES.MEDIUM,
+      retry: retryWhileOnline(1),
+    }),
+
+  entry: (rootId: RootId) =>
+    queryOptions({
+      queryKey: ['dictionary', 'entry', rootId] as const,
+      queryFn: ({ signal }) => dictionaryService.getEntry(rootId, signal),
+      ...CACHE_TIMES.STATIC,
+      retry: retryWhileOnline(1),
+    }),
 } as const;
 
 /**
@@ -629,6 +693,27 @@ export const rootEnrichmentQueries = {
       queryFn: rootId
         ? () => rootEnrichmentService.getByRootId(rootId, managedRequest())
         : skipToken,
+      ...CACHE_TIMES.STATIC,
+      retry: retryWhileOnline(1),
+    }),
+  /**
+   * Every root of one text in a single request, each put where `detail` reads it.
+   * A reader who has looked up one word looks up more, and each of those cards
+   * then opens complete.
+   */
+  article: (articleId: ArticleId, rootIds: RootId[]) =>
+    queryOptions({
+      queryKey: ['root-enrichment-article', articleId] as const,
+      queryFn: async ({ client }) => {
+        const found = await rootEnrichmentService.getByRootIds(rootIds, managedRequest());
+        for (const rootId of rootIds) {
+          client.setQueryData(
+            rootEnrichmentQueries.detail(rootId).queryKey,
+            found.get(rootId) ?? null,
+          );
+        }
+        return true;
+      },
       ...CACHE_TIMES.STATIC,
       retry: retryWhileOnline(1),
     }),

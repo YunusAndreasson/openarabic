@@ -1,3 +1,4 @@
+import type { RootId } from '@/types/branded.types';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
@@ -26,11 +27,12 @@ import { selectVoiceEnabled } from '@/store/settingsSlice';
 import { useOpacityAnimation } from '@/hooks/animations';
 import { useAuth } from '@/hooks/auth';
 import { useResumeFromBackground } from '@/hooks/app/useResumeFromBackground';
+import { hasLeftTheApp } from '@/lib/voice/appPresence';
 import { useAudioPreloader } from './useAudioPreloader';
 import { watchPromptFinish } from './promptFinishWatcher';
 import { useSessionMetrics } from './useSessionMetrics';
 import { useTimerCleanup } from '@/hooks/utils';
-import { wordHoldDays } from '@/utils/fsrsScheduler';
+import { gradeMetrics } from '@/utils/review/gradeMetrics';
 import { runWhenIdle } from '@/utils/runWhenIdle';
 import { useFSRS } from '@/hooks/vocabulary';
 import { audioCache } from '@/services/audioCache';
@@ -64,23 +66,14 @@ import {
 import { dismissOrReplace } from '@/utils/sheetNavigation';
 import { generateStorageUrl } from '@/utils/storageUtils';
 
-/** Time tracking for one review session. Local to this hook — nothing else
- *  reads or writes these, and they are a scratchpad, not a shared contract. */
-interface ReviewTimeRefs {
-  lastProgressUpdate: number;
-  lastProcessedWordId: string | null;
-}
-
-/** Session-lifecycle latches for one review session. Same rationale as
- *  ReviewTimeRefs: implementation detail of this hook, kept beside it. */
 interface ReviewStateRefs {
-  maxProgress: number;
   completionTriggered: boolean;
   isUpdatingWord: boolean;
-  progressUpdatedForCompletion: boolean;
 }
 
 interface UseReviewProps {
+  source?: 'practice_tab' | 'widget';
+  rootId?: RootId;
   fromRemember?: boolean;
   onClose?: () => void;
   /**
@@ -112,10 +105,13 @@ interface UseReviewReturn {
   /** Whether the current card's answer has been revealed (flipped). */
   revealed: boolean;
   isComplete: boolean;
+  saveStatus: 'saving' | 'failed' | 'saved';
   /** True when the due query resolved with no cards; not a completed session. */
   isEmpty: boolean;
   isUpdating: boolean;
   isLoading: boolean;
+  loadError: string | undefined;
+  retryLoad: () => void;
   wordQueue: StudyWord[];
   enrichmentBatches: readonly (readonly StudyWord[])[];
   /** Every word due in this session, fixed at session start. */
@@ -269,13 +265,16 @@ const TRANSITION_DELAYS = {
    * by the next card's arrival (see `pendingFadeInRef`). The release is a
    * layout effect on `currentWordKey`, so it cannot fire if the queue hands
    * back the same key or hands back nothing at all; this is the floor that
-   * guarantees the card is never left invisible.
+   * guarantees the card is never left invisible. Long, because on a slow phone
+   * an early one shows the graded card again before the next has arrived.
    */
-  fadeInWatchdog: TIMING_CONFIG.CARD_EXIT.duration + TIMING_CONFIG.MEDIUM.duration,
+  fadeInWatchdog: 1000,
 };
 
 export function useReview({
+  source = 'practice_tab',
   fromRemember,
+  rootId,
   onClose,
   setPlaybackPriority,
   isMicStreamOpen,
@@ -329,17 +328,12 @@ export function useReview({
   const { metrics: sessionMetrics, updateMetrics } = useSessionMetrics();
 
   // UI state
-  const [showTranslation, setShowTranslation] = useState(false);
-  // Reveal-first: the card starts on its question face; the user flips it to the
-  // answer (revealAnswer) BEFORE self-grading. Reset to false on every new card.
-  const [revealed, setRevealed] = useState(false);
-  const [currentMeaning, setCurrentMeaning] = useState('');
+  const [revealedWordKey, setRevealedWordKey] = useState<string | null>(null);
+  const [disclosedWordKey, setDisclosedWordKey] = useState<string | null>(null);
   // Ensure UI re-renders when updating state changes, so the grade bar and the
   // reveal button re-enable once an advance lands
   const [isUpdatingUI, setIsUpdatingUI] = useState(false);
   const [gradeRecoveryEpoch, setGradeRecoveryEpoch] = useState(0);
-  // Progress bar high-water mark, surfaced as state so consumers re-render.
-  const [maxProgress, setMaxProgress] = useState(0);
   const [promptAudioDoneKey, setPromptAudioDoneKey] = useState<string | null>(null);
   // Holding a forgotten card on its answer face for a restudy beat before it
   // advances.
@@ -358,25 +352,21 @@ export function useReview({
   const [restudyKey, setRestudyKey] = useState<string | null>(null);
   const restudyRef = useRef(false);
 
-  // Consolidated time tracking refs — initial timestamp captured once via lazy state.
-  const [mountTime] = useState(() => Date.now());
-  const timeRefs = useRef<ReviewTimeRefs>({
-    lastProgressUpdate: mountTime,
-    lastProcessedWordId: null,
-  });
+  const lastProcessedWordId = useRef<string | null>(null);
 
   // Consolidated state refs
   const stateRefs = useRef<ReviewStateRefs>({
-    maxProgress: 0,
     completionTriggered: false,
     isUpdatingWord: false,
-    progressUpdatedForCompletion: false,
   });
 
   // Session tracking refs for analytics
   const sessionStartTime = useRef<number | null>(null);
   const sessionStarted = useRef(false);
-  const wordsReviewedCount = useRef(0);
+  const hasCommittedGrade = useRef(false);
+  const [unconfirmed, setUnconfirmed] = useState(0);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const lastFeedback = useRef<Promise<void> | null>(null);
   const totalWordsInSessionRef = useRef(0);
 
   // Add controller ref for proper cleanup
@@ -439,20 +429,23 @@ export function useReview({
     micStreamOpen: isMicStreamOpen?.() ?? false,
   }));
 
-  // Monotonic token for playAudio calls. play() returning false can mean the
-  // call was superseded by a newer play (or a stop); the cache self-heal retry
-  // must only run for the LATEST call, or a stale retry would invalidate a
-  // healthy file and hijack the newer playback it lost to.
+  // Claim playback before the microphone handoff. A slow handoff must never
+  // turn a previous tap into the newest request. Advance the token BEFORE
+  // cancelling because the watcher can invoke its finish callback inline.
   const playAudioSeqRef = useRef(0);
+  const supersedeAudio = useCallback(() => {
+    const seq = ++playAudioSeqRef.current;
+    promptWatchRef.current?.cancel();
+    promptWatchRef.current = null;
+    return seq;
+  }, []);
 
-  // Utility to stop audio safely
   const stopAudioSafely = useCallback(() => {
-    // A user-initiated stop also outdates any pending self-heal retry.
-    playAudioSeqRef.current++;
+    supersedeAudio();
     simpleAudioService.stop().catch(() => {
       // Silent failure
     });
-  }, []);
+  }, [supersedeAudio]);
 
   const triggerCompletionTransition = useCallback(() => {
     if (stateRefs.current.completionTriggered) return;
@@ -460,9 +453,6 @@ export function useReview({
 
     // Stop any playing audio to free resources
     stopAudioSafely();
-
-    stateRefs.current.maxProgress = 100;
-    setMaxProgress(100);
   }, [stopAudioSafely]);
 
   const {
@@ -475,10 +465,13 @@ export function useReview({
     invalidateQueries,
     wordQueue,
     enrichmentBatches,
-    sessionWords,
+    sessionWords = wordQueue,
     isLoading,
+    loadError,
+    retryLoad,
     flushPendingWrites,
   } = useFSRS({
+    rootId,
     userId: user?.id,
     onComplete: triggerCompletionTransition,
     sessionCooldownHours: DEFAULT_SESSION_COOLDOWN_HOURS,
@@ -490,7 +483,7 @@ export function useReview({
     isReady: isAudioReady,
     resolveCached,
     forgetCached,
-  } = useAudioPreloader(wordQueue, isComplete);
+  } = useAudioPreloader(wordQueue, isComplete, currentWord);
 
   // Derive currentSentence directly from currentWord (React 19 auto-memoizes)
   const currentSentence = { wordForm: currentWord?.root?.letters ?? '' };
@@ -509,40 +502,51 @@ export function useReview({
     [currentWord, previewIntervals],
   );
 
-  // Snap the card back to its question face the instant a new word arrives.
-  //
-  // This is React's "adjusting state when a prop changes" pattern — a state
-  // update DURING render, guarded by the previous key — and it is load-bearing
-  // here rather than a style choice. These three flags used to be reset in the
-  // effect below, and an effect cannot run before the paint it is reacting to:
-  // the render that first carried the new `currentWord` still had `revealed`
-  // true and `currentMeaning` holding the PREVIOUS card's text, so every single
-  // advance painted the new Arabic word above the old English meaning before
-  // the effect corrected it. Filmed at 30fps on a Pixel emulator, that
-  // mismatched pair was on screen for ~230ms — long enough to read.
-  //
-  // Setting them here re-renders before anything reaches the screen, so the
-  // wrong pairing is never painted. The timer/ref cleanup stays in the effect
-  // below: side effects can't run during render, and those are not visible.
-  // The hold belongs to one card. Derived, so it can never outlive it.
+  // The next FSRS word starts on its question face in the same render that
+  // changes the word. Re-asked words carry a fresh repetition key.
+  const revealed = revealedWordKey === currentWordKey;
+  const showTranslation = revealed;
+  const currentMeaning =
+    disclosedWordKey === currentWordKey
+      ? currentWord?.root?.meaning || STRINGS.NO_TRANSLATION_AVAILABLE
+      : '';
   const restudying = restudyKey !== null && restudyKey === currentWordKey;
 
-  const [syncedWordKey, setSyncedWordKey] = useState(currentWordKey);
-  if (syncedWordKey !== currentWordKey) {
-    setSyncedWordKey(currentWordKey);
-    setShowTranslation(false);
-    setRevealed(false);
-    setCurrentMeaning('');
-  }
+  // An outgoing control can still deliver a tap after the next card commits.
+  const activeKey = useRef<string | null>(null);
+  const canInteract = useCallback(
+    () =>
+      activeKey.current === currentWordKey &&
+      !closingRef.current &&
+      !stateRefs.current.isUpdatingWord &&
+      !stateRefs.current.completionTriggered &&
+      !isComplete,
+    [currentWordKey, isComplete],
+  );
 
-  // Bring the card back only once the new word is committed. A layout effect,
-  // not a passive one: this runs after the commit that carries the new content
-  // but BEFORE the frame is painted, so the card's return and the word it
-  // returns with are the same event. A passive effect would paint first, which
-  // is the whole class of bug this replaced.
+  // Invalidate pending handoffs even when the next card has no audio or
+  // the screen unmounts before its passive cleanup.
   useLayoutEffect(() => {
-    releasePendingFadeIn();
-  }, [currentWordKey, releasePendingFadeIn]);
+    activeKey.current = currentWordKey === 'none' ? null : currentWordKey;
+    return () => {
+      activeKey.current = null;
+      supersedeAudio();
+    };
+  }, [currentWordKey, supersedeAudio]);
+
+  // Bring the card back only once the new word is on screen. The commit alone
+  // is not enough: React Native hands its views to the UI thread when this JS
+  // task ends, while a shared value set here reaches it at once. Fading in from
+  // the layout effect itself therefore brought the card that had just been
+  // graded back to full strength, then swapped the word under it. By the next
+  // frame the new card's views are ahead of the fade in the UI thread's queue.
+  useLayoutEffect(() => {
+    if (!pendingFadeInRef.current) return;
+    // The card has arrived; the watchdog must not show the old one meanwhile.
+    clearTimer('fadeInWatchdog');
+    const frame = requestAnimationFrame(releasePendingFadeIn);
+    return () => cancelAnimationFrame(frame);
+  }, [currentWordKey, releasePendingFadeIn, clearTimer]);
 
   useEffect(() => {
     // Clear any pending translation timers
@@ -590,12 +594,10 @@ export function useReview({
         return;
       }
 
-      // Store old stability + reps before update for metrics / telemetry
-      const oldStability = wordHoldDays(currentWord);
-      const reps = currentWord.fsrs_reps ?? 0;
-      const rootId = currentWord.root_id;
-
       try {
+        const reps = currentWord.fsrs_reps ?? 0;
+        const rootId = currentWord.root_id;
+
         // Arm BEFORE the await, not after.
         //
         // `updateWord` swaps the next word in synchronously (useFSRS calls
@@ -619,56 +621,29 @@ export function useReview({
           recoverRejectedGrade(updateResult.reason);
           return;
         }
-        const newStability = updateResult.horizonDays;
-
-        // Onboarding is a success signal, so a rejected scheduler transition
-        // must not mark the practice step complete.
-        void markOnboardingStep(OnboardingStep.PRACTICE_WORD);
-
-        // Increment words reviewed count for analytics
-        wordsReviewedCount.current += 1;
-
-        // Per-grade telemetry — the Forgot/Guessed/Knew-it distribution the
-        // reveal-first flow is about (the old binary analytics couldn't express it).
-        // NOTE: this deliberately does not record which INPUT graded the card —
-        // tap and voice are indistinguishable here.
-        void analytics.track(ANALYTICS_EVENTS.REVIEW_WORD_GRADED, {
-          confidence,
-          root_id: rootId,
-          old_stability: oldStability,
-          new_stability: newStability,
-          reps,
-        });
-
-        // Update session metrics with old and new stability for accurate tracking
-        updateMetrics(confidence, {
-          rootId,
-          oldStability,
-          newStability,
-        });
-
-        if (!stateRefs.current.isUpdatingWord) return;
-
-        // FIXED: Check if completion is needed after word processing
-        // This ensures completion happens at the right time
-        if (isComplete) {
-          // Session is already complete, trigger completion transition. Release
-          // the armed fade-in rather than leaving it to the watchdog: there is
-          // no next card to wait for, and the card's opacity must not be left
-          // at 0 for whatever mounts next.
-          releasePendingFadeIn();
-          triggerCompletionTransition();
-          // Word process complete immediately
-        }
-        // Nothing to do on the normal path: the fade-in was armed before the
-        // await and the layout effect on currentWordKey releases it when the
-        // next card actually commits.
-        //
-        // It used to call fadeIn() straight after the await. The opacity is a
-        // shared value that lands on the very next UI frame, while React had
-        // not yet committed the new word — so the card faded back in still
-        // showing the card that was just graded and swapped a few frames later.
-        // Filmed at 30fps: ~265ms of the outgoing card at full opacity.
+        // The next prompt can play immediately. Only acknowledged grades
+        // enter the session totals, onboarding and adaptive recall signal.
+        setUnconfirmed(count => count + 1);
+        const change = gradeMetrics(currentWord, updateResult.scheduled);
+        void updateResult.confirmed
+          .then(saved => {
+            if (!saved) {
+              setSaveFailed(true);
+              return;
+            }
+            hasCommittedGrade.current = true;
+            updateMetrics(confidence, change);
+            void markOnboardingStep(OnboardingStep.PRACTICE_WORD);
+            void analytics.track(ANALYTICS_EVENTS.REVIEW_WORD_GRADED, {
+              confidence,
+              ...(source === 'widget' && { source }),
+              root_id: rootId,
+              ...(change.oldStability !== undefined && { old_stability: change.oldStability }),
+              new_stability: change.newStability,
+              reps,
+            });
+          })
+          .finally(() => setUnconfirmed(count => count - 1));
       } catch (error) {
         void handleError(error);
         if (!stateRefs.current.isUpdatingWord) return;
@@ -683,11 +658,10 @@ export function useReview({
       currentWord,
       updateWord,
       updateMetrics,
+      source,
       recoverRejectedGrade,
       releasePendingFadeIn,
       setTimer,
-      isComplete,
-      triggerCompletionTransition,
       clearTimer,
     ],
   );
@@ -703,20 +677,17 @@ export function useReview({
   // outlives. Quick mode still covers the genuine miss: a card reached before
   // the background preload got to it.
   const playAudio = useCallback(
-    async (url: string, onResolved?: (detail: PlayAudioDetail) => void) => {
-      if (!url) return false;
+    async (url: string, seq: number, onResolved?: (detail: PlayAudioDetail) => void) => {
+      if (!url || seq !== playAudioSeqRef.current || closingRef.current) return false;
 
-      // Claim this request before the first asynchronous cache lookup. If an
-      // older cold-cache request resumes after a newer card/replay has already
-      // started, it must not become "latest" merely because its lookup was
-      // slower and replace the audio the learner just asked for.
-      const seq = ++playAudioSeqRef.current;
-
-      const preloaded = resolveCached(url);
+      const preloaded = resolveCached(url, true);
       // Reported rather than inferred: a play-time cache miss and a cache
       // self-heal both cost seconds, and from the outside they look identical
       // to a player that simply refused to load.
-      const detail: PlayAudioDetail = { cacheMissed: preloaded === undefined, healed: false };
+      const detail: PlayAudioDetail = {
+        cacheMissed: !preloaded || preloaded === url,
+        healed: false,
+      };
       const report = (started: boolean): boolean => {
         onResolved?.(detail);
         return started;
@@ -744,10 +715,12 @@ export function useReview({
         // stay silent in every future session. Re-fetch once and retry. The
         // remembered path goes too, or the retry would resolve straight back to
         // the file we just deleted.
-        if (localPath !== url) {
+        if (localPath !== url && !simpleAudioService.playerCreationBlocked) {
           detail.healed = true;
-          forgetCached(url);
+          await forgetCached(url);
+          if (playAudioSeqRef.current !== seq) return report(false);
           await audioCache.invalidate(url);
+          if (playAudioSeqRef.current !== seq) return report(false);
           const freshPath = await audioCache.getAudio(url, { quick: true });
           if (playAudioSeqRef.current !== seq) return report(false);
           return report(await simpleAudioService.play(makeTrack(freshPath), REVIEW_PLAY_OPTIONS));
@@ -770,26 +743,36 @@ export function useReview({
    * Racing the two lost — the answer began while the microphone was still open,
    * which is exactly what it sounded like.
    *
-   * The card check is the other half. `simpleAudioService.play()` resolves
-   * purely by call order and has no notion of which card a call belongs to, so a
-   * handoff still in flight when the card moves on (a fast restudy "Continue", a
-   * grade) would hijack whatever the next card is already playing.
-   *
-   * Three call sites pasted this guard; two carried a comment pointing back at
-   * the first. Resolves `false` when the card changed, so callers can tell "did
-   * not play" from "played".
+   * A replay that interrupts the initial prompt inherits its hands-free
+   * gate. Only the replacement clip may hand the session back to the mic.
    */
   const playAfterHandoff = useCallback(
-    (url: string): Promise<boolean> => {
-      const keyAtRequest = timeRefs.current.lastProcessedWordId;
-      return playbackPriority(true)
-        .catch(handleError)
-        .then(() => {
-          if (timeRefs.current.lastProcessedWordId !== keyAtRequest) return false;
-          return playAudio(url);
-        });
+    async (url: string, replayPrompt = false): Promise<boolean> => {
+      if (closingRef.current || stateRefs.current.completionTriggered) return false;
+      const seq = supersedeAudio();
+      const movedOn = () => seq !== playAudioSeqRef.current;
+      await playbackPriority(true).catch(handleError);
+      const started = await playAudio(url, seq);
+      if (movedOn()) return false;
+      if (replayPrompt) {
+        const finishReplay = () => {
+          if (movedOn()) return;
+          promptWatchRef.current = null;
+          void playbackPriority(false).catch(handleError);
+          setPromptAudioDoneKey(currentWordKey);
+        };
+        if (started) {
+          promptWatchRef.current = {
+            key: currentWordKey,
+            cancel: watchPromptFinish(finishReplay, movedOn),
+          };
+        } else {
+          finishReplay();
+        }
+      }
+      return started;
     },
-    [playAudio, playbackPriority],
+    [currentWordKey, playAudio, playbackPriority, supersedeAudio],
   );
 
   // Disclose the English meaning without advancing or flipping the card: set
@@ -803,10 +786,10 @@ export function useReview({
   // that means "the answer is now disclosed" has to own the text too. Without
   // it the card had an empty `answer` on every voice miss.
   const revealMeaningPassive = useCallback(() => {
-    if (stateRefs.current.isUpdatingWord || isComplete || stateRefs.current.completionTriggered) {
+    if (!canInteract()) {
       return;
     }
-    setCurrentMeaning(currentWord?.root?.meaning || STRINGS.NO_TRANSLATION_AVAILABLE);
+    setDisclosedWordKey(currentWordKey);
     if (currentWord?.root?.audio_url_en) {
       const englishAudioUrl = generateStorageUrl('audio', currentWord.root.audio_url_en);
       if (englishAudioUrl) {
@@ -822,20 +805,20 @@ export function useReview({
         const endMeaningPlay = diagSpan('meaning.play');
         playAfterHandoff(englishAudioUrl)
           .then(started => endMeaningPlay({ started: started ?? false }))
-          .catch(err => {
+          .catch((err: unknown) => {
             endMeaningPlay({ started: false, error: true });
             void handleError(err);
           });
       }
     }
-  }, [currentWord, isComplete, playAfterHandoff]);
+  }, [currentWord, currentWordKey, canInteract, playAfterHandoff]);
 
   // Reveal the answer: flip the card, show the English meaning persistently and
   // play the English audio. Does NOT advance — the user self-grades next. Setting
   // showTranslation also suppresses the Arabic-replay effect (guarded on it), so
   // revealing never retriggers the prompt audio.
   const revealAnswer = useCallback(() => {
-    if (stateRefs.current.isUpdatingWord || isComplete || stateRefs.current.completionTriggered) {
+    if (!canInteract()) {
       return;
     }
     if (revealed) return; // idempotent — tapping the card twice flips once
@@ -846,11 +829,9 @@ export function useReview({
     // nothing, grades nothing and can be done on every card without cost. It
     // must not land harder than the grade that follows it seconds later.
     selectionFeedback();
-    setRevealed(true);
-    setCurrentMeaning(currentWord?.root?.meaning || STRINGS.NO_TRANSLATION_AVAILABLE);
-    setShowTranslation(true);
+    setRevealedWordKey(currentWordKey);
     revealMeaningPassive();
-  }, [revealed, isComplete, currentWord?.root?.meaning, revealMeaningPassive]);
+  }, [revealed, canInteract, currentWordKey, revealMeaningPassive]);
 
   // Commit the self-grade for the revealed card and advance. The answer is
   // already on screen, so this is a clean fade-out → FSRS write → next card
@@ -887,7 +868,7 @@ export function useReview({
         advanced = true;
         pendingGradeRef.current = null;
         clearTimer('fadeAnimation');
-        void processFeedback(confidence, controller);
+        lastFeedback.current = processFeedback(confidence, controller);
       };
 
       // Registered before the fade starts, so a close landing inside the fade
@@ -941,9 +922,8 @@ export function useReview({
       // The voice path never flips the card (its result panel is the answer
       // surface), so a miss can arrive here still on the question face. Show
       // the answer before asking the learner to study it.
-      setRevealed(true);
-      setCurrentMeaning(currentWord?.root?.meaning || STRINGS.NO_TRANSLATION_AVAILABLE);
-      setShowTranslation(true);
+      setRevealedWordKey(currentWordKey);
+      setDisclosedWordKey(currentWordKey);
       // Replay the Arabic rather than the English: pairing the form the learner
       // failed on with the meaning now in front of them is the association
       // worth strengthening. Setting showTranslation above suppresses the
@@ -956,12 +936,12 @@ export function useReview({
         playAfterHandoff(replayUrl).catch(handleError);
       }
     },
-    [currentWordKey, currentWord?.root?.meaning, currentWord?.root?.audio_url, playAfterHandoff],
+    [currentWordKey, currentWord?.root?.audio_url, playAfterHandoff],
   );
 
   const grade = useCallback(
     (confidence: WordConfidence, opts: { fromVoice?: boolean; skipBeat?: boolean } = {}) => {
-      if (stateRefs.current.isUpdatingWord || isComplete || stateRefs.current.completionTriggered) {
+      if (!canInteract()) {
         return false;
       }
       // Grading only happens after the answer is revealed — except a voice match,
@@ -986,12 +966,12 @@ export function useReview({
       commitGrade(confidence, opts);
       return true;
     },
-    [revealed, isComplete, commitGrade, enterRestudy],
+    [revealed, canInteract, commitGrade, enterRestudy],
   );
 
   /** Leave the restudy hold and actually commit the "Forgot". */
-  const continueFromRestudy = useCallback(() => {
-    if (!restudyRef.current) return;
+  const continueFromRestudy = () => {
+    if (!canInteract() || !restudyRef.current) return;
     // Only the ref drops here — it is the re-entry guard, and a second tap
     // during the exit must be a no-op. The UI flag deliberately stays up until
     // the next card arrives (the currentWordKey effect clears it): the bottom
@@ -1010,59 +990,16 @@ export function useReview({
     // could ever buy. Holding again here would also desync the fade from the
     // card's own left exit, which the screen starts on this same tap.
     commitGrade('unknown', { skipBeat: true });
-  }, [commitGrade]);
+  };
 
-  // Effect: Handle completion transition
   useEffect(() => {
-    if (isComplete && !stateRefs.current.completionTriggered) {
-      triggerCompletionTransition();
-    }
+    if (isComplete) triggerCompletionTransition();
+  }, [isComplete, triggerCompletionTransition]);
 
-    if (isComplete) {
-      // Ensure any remaining audio is stopped
-      stopAudioSafely();
-    }
-  }, [isComplete, triggerCompletionTransition, stopAudioSafely]);
-
-  // Effect: Update progress bar
-  useEffect(() => {
-    if (!isComplete && progress !== undefined) {
-      const now = Date.now();
-      if (now - timeRefs.current.lastProgressUpdate < 100) {
-        return;
-      }
-
-      const safeProgress = Math.min(100, Math.max(0, progress));
-      if (safeProgress > stateRefs.current.maxProgress) {
-        stateRefs.current.maxProgress = safeProgress;
-        setMaxProgress(safeProgress);
-        timeRefs.current.lastProgressUpdate = now;
-      }
-    }
-  }, [isComplete, progress]);
-
-  // Effect: Ensure 100% progress on completion
-  useEffect(() => {
-    // Skip if we've already updated
-    if (isComplete && !stateRefs.current.progressUpdatedForCompletion) {
-      stateRefs.current.maxProgress = 100;
-      setMaxProgress(100);
-      stateRefs.current.progressUpdatedForCompletion = true;
-    }
-
-    // Reset the flag when completion state changes
-    if (!isComplete) {
-      stateRefs.current.progressUpdatedForCompletion = false;
-    }
-  }, [isComplete]);
-
+  const sessionSize = sessionWords.length;
   // Effect: Initialize audio session when practice starts and track session start.
-  // Runs ONCE per session — wordQueue.length changes on every graded card, so
-  // without the sessionStarted guard, stopAudioSafely() would race with each new
-  // word's playback and intermittently silence the audio after a grade.
   useEffect(() => {
-    if (sessionStarted.current) return;
-    if (wordQueue.length === 0 || isComplete) return;
+    if (sessionStarted.current || sessionSize === 0 || isComplete) return;
 
     // Stop any existing audio from other sessions (like listen tab)
     stopAudioSafely();
@@ -1074,12 +1011,12 @@ export function useReview({
 
     sessionStarted.current = true;
     sessionStartTime.current = Date.now();
-    totalWordsInSessionRef.current = wordQueue.length;
+    totalWordsInSessionRef.current = sessionSize;
     void analytics.track(ANALYTICS_EVENTS.REVIEW_SESSION_STARTED, {
-      word_count: wordQueue.length,
-      source: 'practice_tab',
+      word_count: sessionSize,
+      source,
     });
-  }, [wordQueue.length, isComplete, stopAudioSafely]);
+  }, [sessionSize, isComplete, stopAudioSafely, source]);
 
   /**
    * Stamp the moment this card became the current one — deliberately ahead of
@@ -1127,10 +1064,10 @@ export function useReview({
 
     // currentWordKey changes on each FSRS update (includes fsrs_last_review +
     // fsrs_reps), so a word reappearing later in the session still re-plays.
-    if (timeRefs.current.lastProcessedWordId === currentWordKey) {
+    if (lastProcessedWordId.current === currentWordKey) {
       return;
     }
-    timeRefs.current.lastProcessedWordId = currentWordKey;
+    lastProcessedWordId.current = currentWordKey;
 
     const keyForRun = currentWordKey;
     setDiagCard(keyForRun);
@@ -1142,15 +1079,10 @@ export function useReview({
     // microphone opens over the Arabic.
     setPromptAudioDoneKey(null);
 
-    // Cancel a still-running watcher from a previous card before this one's.
-    if (promptWatchRef.current && promptWatchRef.current.key !== keyForRun) {
-      promptWatchRef.current.cancel();
-      promptWatchRef.current = null;
-    }
-
-    // The card advanced if lastProcessedWordId no longer points at this run.
-    const movedOn = (): boolean => timeRefs.current.lastProcessedWordId !== keyForRun;
+    const seq = supersedeAudio();
+    const movedOn = (): boolean => seq !== playAudioSeqRef.current;
     const markDone = (): void => {
+      if (movedOn()) return;
       // Give the microphone its session back the moment the word is over —
       // before the learner can tap, so the tap still lands on a live stream.
       //
@@ -1160,9 +1092,6 @@ export function useReview({
       // instead would only delay the gate that lets the learner tap at all.
       void setPlaybackPriorityEvent(false).catch(handleError);
       if (promptWatchRef.current?.key === keyForRun) promptWatchRef.current = null;
-      // A stale watcher (the card already advanced) would publish an old key,
-      // which hands-free arming harmlessly ignores — but skip the re-render.
-      if (movedOn()) return;
       diagMark('prompt.done');
       setPromptAudioDoneKey(keyForRun);
     };
@@ -1193,19 +1122,19 @@ export function useReview({
     setPlaybackPriorityEvent(true)
       .catch(handleError)
       .then(() =>
-        playAudio(audioUrl, detail => {
+        playAudio(audioUrl, seq, detail => {
           playDetail = detail;
         }),
       )
       .then(started => {
         const playMs = Date.now() - playStartedAt;
         endPromptPlay({ started, movedOn: movedOn() });
+        if (movedOn()) return;
         // Read at the moment the prompt played, not later: a prompt that ran on
         // a record-capable session — or with the input stream still open, which
         // is the same thing said by the native side — is the "I hear nothing"
         // card, and these are the only fields that say so. See PromptSnapshot.
         recordPromptPlay(keyForRun, { started, playMs, ...playDetail, ...getSessionShape() });
-        if (movedOn()) return;
         // Playback didn't start (cache miss / play failure) — don't strand the
         // voice mic waiting; let it arm now.
         if (!started) {
@@ -1242,8 +1171,9 @@ export function useReview({
           ),
         };
       })
-      .catch(err => {
+      .catch((err: unknown) => {
         endPromptPlay({ started: false, error: true });
+        if (movedOn()) return;
         recordPromptPlay(keyForRun, {
           started: false,
           playMs: Date.now() - playStartedAt,
@@ -1259,6 +1189,7 @@ export function useReview({
     isComplete,
     showTranslation,
     playAudio,
+    supersedeAudio,
     isAudioPreloading,
     isAudioReady,
   ]);
@@ -1271,6 +1202,7 @@ export function useReview({
   // fresh one per track (see createFreshPlayer in audioPlayer), so an explicit
   // stop() here would be redundant — teardown is part of play().
   const handleReplayAudio = useCallback(async () => {
+    if (!canInteract()) return;
     if (!currentWord?.root?.audio_url) return;
 
     const audioUrl = generateStorageUrl('audio', currentWord.root.audio_url);
@@ -1278,9 +1210,10 @@ export function useReview({
       // Replaying the same word supersedes an in-flight prompt with itself:
       // the learner heard part of it, then asked for it again.
       recordPromptCut('replay');
-      playAfterHandoff(audioUrl).catch(handleError);
+      const pendingPrompt = !revealed && promptAudioDoneKey !== currentWordKey;
+      playAfterHandoff(audioUrl, pendingPrompt).catch(handleError);
     }
-  }, [currentWord, playAfterHandoff]);
+  }, [canInteract, currentWord, currentWordKey, revealed, promptAudioDoneKey, playAfterHandoff]);
 
   /**
    * Play the current card's prompt again after the app comes back.
@@ -1312,14 +1245,16 @@ export function useReview({
   const resumePromptAfterReturn = () => {
     if (isComplete || stateRefs.current.completionTriggered || closingRef.current) return;
     if (!currentWord?.root?.audio_url) return;
-    // The answer is already up: the recall test is over and the reveal path
-    // does its own playback.
-    if (showTranslation) return;
+    // The answer is already up, on either face: the recall test is over and the
+    // reveal path does its own playback.
+    if (disclosedWordKey === currentWordKey) return;
     diagMark('prompt.resume');
     void handleReplayAudio();
   };
 
-  useResumeFromBackground(resumePromptAfterReturn);
+  // Not after the microphone dialog. The learner never left, and the word would
+  // play into the microphone they just allowed.
+  useResumeFromBackground(resumePromptAfterReturn, true, hasLeftTheApp);
 
   /**
    * Play an example sentence's audio. Explicitly user-initiated only — it is
@@ -1327,21 +1262,17 @@ export function useReview({
    * making no background network calls (a warm session is `net: 0`; the debug
    * HUD turns red otherwise). A tap that has to fetch is the learner's choice.
    */
-  const playSentenceAudio = useCallback(
-    async (storagePath: string) => {
-      const audioUrl = generateStorageUrl('audio', storagePath);
-      if (audioUrl) {
-        playAudio(audioUrl).catch(handleError);
-      }
-    },
-    [playAudio],
-  );
+  const playSentenceAudio = async (storagePath: string) => {
+    if (!canInteract()) return;
+    const audioUrl = generateStorageUrl('audio', storagePath);
+    if (audioUrl) {
+      playAfterHandoff(audioUrl).catch(handleError);
+    }
+  };
 
   // No haptic here. Every route into this — the header's close button, the
-  // completion screen's Continue, "Review N more" — is a control that owns its
-  // own press feedback, and ThemedButton already fires one. Firing again here
-  // meant Continue buzzed twice in the same tick, hidden only by the 50ms
-  // per-pattern debounce. The haptic belongs to the control, not to the exit.
+  // completion screen's Continue, "Review N more" — is a control that decides
+  // for itself, and those that only close the screen are silent.
   /**
    * Everything a session owes the rest of the app on its way out, on EVERY exit
    * path: commit a grade still waiting on the fade, settle the writes, then let
@@ -1367,7 +1298,7 @@ export function useReview({
    * rather than through the fade-driven commitGrade/advance path, which has
    * no card left to animate once the screen is on its way out.
    */
-  const commitPendingGrade = useCallback((): boolean => {
+  const commitPendingGrade = useCallback(() => {
     if (restudyRef.current) {
       restudyRef.current = false;
       setRestudyKey(null);
@@ -1378,24 +1309,20 @@ export function useReview({
       const controller = new AbortController();
       abortControllerRef.current = controller;
       stateRefs.current.isUpdatingWord = true;
-      void processFeedback('unknown', controller);
-      return true;
+      lastFeedback.current = processFeedback('unknown', controller);
+      return;
     }
 
     const pendingGrade = pendingGradeRef.current;
     pendingGradeRef.current = null;
     pendingGrade?.();
-    return pendingGrade !== null;
   }, [processFeedback]);
 
   const finalizeSession = useCallback(() => {
     if (finalizedRef.current) return;
     finalizedRef.current = true;
 
-    // Read NOW, not in the `.then` below: on the unmount path the cleanup that
-    // called this zeroes the counter before the flush resolves.
-    const committedOnExit = commitPendingGrade();
-    const hadGrades = committedOnExit || wordsReviewedCount.current > 0;
+    commitPendingGrade();
 
     // The flush must complete even though this closure outlives the screen.
     //
@@ -1404,7 +1331,8 @@ export function useReview({
     // it, and a throw here would take every one of them down with it. A real
     // failure still surfaces rather than being swallowed.
     try {
-      void flushPendingWrites()
+      // A pending fade or restudy hold is only a grade if the scheduler accepted it.
+      void Promise.all([lastFeedback.current, flushPendingWrites()])
         .then(() => {
           // Every exit owes the rest of the app the same freshness: the stamp
           // and the streak used to be refreshed only by the completion screen,
@@ -1420,7 +1348,8 @@ export function useReview({
           // by reading the stamp, and its refetch starts inside
           // `invalidateQueries()`. The other order had that refetch read the
           // previous session's stamp on every early exit.
-          if (user?.id && hadGrades) markReviewSessionComplete(queryClient, user.id);
+          if (user?.id && hasCommittedGrade.current)
+            markReviewSessionComplete(queryClient, user.id);
           invalidateQueries();
         })
         .catch(handleError);
@@ -1452,6 +1381,7 @@ export function useReview({
   }, [isComplete, isUpdatingUI]);
 
   const handleClose = () => {
+    if (closingRef.current) return;
     closingRef.current = true;
 
     // Stop any playing audio when closing
@@ -1478,25 +1408,25 @@ export function useReview({
       finalizeSession();
     });
 
-    // Schedule navigation with timer cleanup
-    setTimer(
-      'navigation',
-      () => {
-        if (onClose) {
-          onClose();
-        } else if (fromRemember) {
-          router.replace(ROUTE_PATHS.PRACTICE_TAB);
-        } else {
-          // Replaces instead when the session is the only screen on the stack
-          // (opened from a reminder or a link while the app was closed), where
-          // `dismiss()` left the ✕ and the completion screen's "Continue" both
-          // doing nothing.
-          dismissOrReplace(ROUTE_PATHS.PRACTICE_TAB);
-        }
-      },
-      100,
-    );
+    // The pending grade is already committed above. Start the native exit now.
+    if (onClose) onClose();
+    // A widget launch sits on the Explore anchor; land on Practice instead.
+    else if (fromRemember || source === 'widget') router.dismissTo(ROUTE_PATHS.PRACTICE_TAB);
+    else dismissOrReplace(ROUTE_PATHS.PRACTICE_TAB);
   };
+
+  // Count each root once, including a grade committed by the exit itself.
+  const trackAbandonment = useEffectEvent((duration: number, total: number) => {
+    void Promise.all([lastFeedback.current, flushPendingWrites()])
+      .then(() =>
+        analytics.track(ANALYTICS_EVENTS.REVIEW_SESSION_ABANDONED, {
+          words_reviewed: sessionMetrics.wordsReviewed,
+          words_remaining: Math.max(0, total - sessionMetrics.wordsReviewed),
+          session_duration_ms: duration,
+        }),
+      )
+      .catch(handleError);
+  });
 
   // Unmount-only cleanup: tracks abandonment, aborts in-flight work, resets refs.
   // Deps must NOT include wordQueue.length — useFSRS.updateWord shrinks the queue
@@ -1518,14 +1448,7 @@ export function useReview({
         !stateRefs.current.completionTriggered &&
         sessionStartTime.current
       ) {
-        const sessionDurationMs = Date.now() - sessionStartTime.current;
-        const wordsRemaining = totalWordsInSessionRef.current - wordsReviewedCount.current;
-
-        void analytics.track(ANALYTICS_EVENTS.REVIEW_SESSION_ABANDONED, {
-          words_reviewed: wordsReviewedCount.current,
-          words_remaining: Math.max(0, wordsRemaining),
-          session_duration_ms: sessionDurationMs,
-        });
+        trackAbandonment(Date.now() - sessionStartTime.current, totalWordsInSessionRef.current);
       }
 
       if (abortControllerRef.current) {
@@ -1533,25 +1456,16 @@ export function useReview({
         abortControllerRef.current = null;
       }
 
-      // Cancel any in-flight prompt-finish watcher so its interval/subscription
-      // doesn't outlive the screen.
-      promptWatchRef.current?.cancel();
-      promptWatchRef.current = null;
-
       stateRefs.current.completionTriggered = true;
-      stateRefs.current.progressUpdatedForCompletion = false;
 
       stopAudioSafely();
       clearAllTimers();
 
       stateRefs.current.isUpdatingWord = false;
-      stateRefs.current.maxProgress = 0;
-      timeRefs.current.lastProcessedWordId = null;
-      timeRefs.current.lastProgressUpdate = Date.now();
+      lastProcessedWordId.current = null;
 
       sessionStarted.current = false;
       sessionStartTime.current = null;
-      wordsReviewedCount.current = 0;
 
       // The card in flight is gone with the screen; without this its prompt
       // would still answer to `getPromptSnapshot` and ride into the next
@@ -1573,13 +1487,17 @@ export function useReview({
     revealed,
     isComplete,
     isEmpty,
+    saveStatus: unconfirmed > 0 ? 'saving' : saveFailed ? 'failed' : 'saved',
     isUpdating: isUpdatingUI,
     isLoading,
+    loadError,
+    retryLoad,
     wordQueue,
     enrichmentBatches,
     sessionWords,
     progress,
-    maxProgress,
+    // FSRS progress counts finished words against a fixed total and never decreases.
+    maxProgress: isComplete ? 100 : progress,
     gradeRecoveryEpoch,
     currentWordKey,
     promptAudioDoneKey,

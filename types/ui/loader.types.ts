@@ -10,7 +10,7 @@ export interface ProgressBarProps {
   progress: number;
   /**
    * Height of the progress bar. Also sets the pill radius (height / 2).
-   * @default LAYOUT.SPACING.MEDIUM
+   * @default LAYOUT.PROGRESS_BAR.HEIGHT
    */
   height?: number;
   /**

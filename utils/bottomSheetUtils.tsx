@@ -1,6 +1,5 @@
 import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
 import { useBottomSheet } from '@gorhom/bottom-sheet';
-import { BlurView } from 'expo-blur';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
@@ -12,22 +11,31 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { useBlurProps } from '@/hooks/ui/useBlurProps';
+import { useColors } from '@/hooks/theme/useColors';
+import { withOpacity } from '@/utils/colorUtils';
 
-const BACKDROP_OPACITY = 0.4;
+const SCRIM_OPACITY = 0.4;
 const APPEARS_ON_INDEX = 0;
 const DISAPPEARS_ON_INDEX = -1;
 
 /**
- * Custom backdrop with BlurView as the background layer.
+ * The scrim behind every app-owned sheet, close to the one the system draws
+ * behind a native form sheet: a plain dim, with no blur. A blur at partial
+ * opacity shows the sharp page through its own blurred copy, which put a glow
+ * around every dimmed word on iOS, and Android never had one.
  *
  * Only calls close() on tap — parent state sync is handled by the BottomSheet's
  * onClose/onDismiss prop after the close animation completes. This prevents
  * content flash during close animation and avoids redundant re-renders.
  */
-const BlurBackdropComponent = ({ animatedIndex, style }: BottomSheetBackdropProps) => {
+const ScrimBackdrop = ({
+  animatedIndex,
+  style,
+  dismissible = true,
+  opacity = SCRIM_OPACITY,
+}: BottomSheetBackdropProps & { dismissible?: boolean; opacity?: number }) => {
   const { close } = useBottomSheet();
-  const { intensity, tint } = useBlurProps('backdrop');
+  const colors = useColors();
   /**
    * Whether the sheet is open far enough for the backdrop to exist at all.
    *
@@ -48,7 +56,7 @@ const BlurBackdropComponent = ({ animatedIndex, style }: BottomSheetBackdropProp
   const tapHandler = useTapGesture({
     onDeactivate: event => {
       'worklet';
-      if (!event.canceled) scheduleOnRN(close);
+      if (dismissible && !event.canceled) scheduleOnRN(close);
     },
   });
 
@@ -57,7 +65,7 @@ const BlurBackdropComponent = ({ animatedIndex, style }: BottomSheetBackdropProp
       opacity: interpolate(
         animatedIndex.get(),
         [-1, DISAPPEARS_ON_INDEX, APPEARS_ON_INDEX],
-        [0, 0, BACKDROP_OPACITY],
+        [0, 0, 1],
         Extrapolation.CLAMP,
       ),
     }),
@@ -80,8 +88,13 @@ const BlurBackdropComponent = ({ animatedIndex, style }: BottomSheetBackdropProp
   );
 
   const containerStyle = useMemo(
-    () => [styles.backdrop, style, animatedOpacity],
-    [style, animatedOpacity],
+    () => [
+      styles.backdrop,
+      { backgroundColor: withOpacity(colors.shadow, opacity) },
+      style,
+      animatedOpacity,
+    ],
+    [colors.shadow, opacity, style, animatedOpacity],
   );
 
   /**
@@ -104,31 +117,26 @@ const BlurBackdropComponent = ({ animatedIndex, style }: BottomSheetBackdropProp
 
   return (
     <GestureDetector gesture={tapHandler}>
-      <Animated.View style={containerStyle}>
-        {/*
-         * No blurMethod on Android — the dimezis methods require a `blurTarget`
-         * ref pointing at a <BlurTargetView> wrapping the content to blur, and
-         * a bottom-sheet backdrop has no such anchor without piping a ref down
-         * from the root layout. Without a target the method silently falls
-         * back to "none" and emits a warning, so we omit the prop and let
-         * Android render the semi-transparent overlay directly. iOS ignores
-         * blurMethod entirely and still gets a native blur via `intensity`/`tint`.
-         */}
-        <BlurView intensity={intensity} tint={tint} style={styles.blur} />
-      </Animated.View>
+      <Animated.View style={containerStyle} />
     </GestureDetector>
   );
 };
 
 /**
- * Backdrop component for bottom sheets with blur effect.
+ * Backdrop component for bottom sheets.
  * Use directly as the backdropComponent prop on BottomSheet.
  */
-export const BottomSheetBackdrop = memo(BlurBackdropComponent);
+export const BottomSheetBackdrop = memo(ScrimBackdrop);
+export const FixedBottomSheetBackdrop = (props: BottomSheetBackdropProps) => (
+  <ScrimBackdrop {...props} dismissible={false} />
+);
+/** For a sheet that changes what is behind it: a tap still closes it, and nothing dims. */
+export const ClearBottomSheetBackdrop = (props: BottomSheetBackdropProps) => (
+  <ScrimBackdrop {...props} opacity={0} />
+);
 
 const styles = StyleSheet.create({
   backdrop: StyleSheet.absoluteFill,
-  blur: StyleSheet.absoluteFill,
 });
 
 /**
@@ -144,3 +152,22 @@ export const COMMON_BOTTOM_SHEET_PROPS = {
 
 /** A dynamically sized sheet never grows past this share of the window's height. */
 export const SHEET_MAX_HEIGHT_RATIO = 0.85;
+
+/** A sheet that answers one question leaves the page it was asked from in view. */
+const SHEET_MEDIUM_HEIGHT_RATIO = 0.6;
+/** What such an answer needs at the default text size: a word, its parts, its actions, a note. */
+const SHEET_MEDIUM_MIN_HEIGHT = 540;
+
+/**
+ * The heights a `medium` sheet stops at: the answer first, then as far as a sheet
+ * goes. One stop where the answer already needs nearly all of it, on a small
+ * phone or with large text.
+ */
+export function getMediumSnapPoints(windowHeight: number, fontScale: number): string[] {
+  const medium = Math.max(
+    SHEET_MEDIUM_HEIGHT_RATIO,
+    (SHEET_MEDIUM_MIN_HEIGHT * fontScale) / windowHeight,
+  );
+  const stops = medium < SHEET_MAX_HEIGHT_RATIO - 0.1 ? [medium] : [];
+  return [...stops, SHEET_MAX_HEIGHT_RATIO].map(ratio => `${Math.round(ratio * 100)}%`);
+}

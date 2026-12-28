@@ -49,36 +49,36 @@ describe('review card exit', () => {
   });
 
   describe('commitTo', () => {
-    test('a "Knew it" throws the card off the right edge and locks the exit', () => {
-      const { result } = renderHook(() => useSwipeGesture());
+    test('a "Knew it" throws the card off the right edge and locks the exit', async () => {
+      const { result } = await renderHook(() => useSwipeGesture());
 
-      act(() => result.current.commitTo('right'));
+      await act(() => result.current.commitTo('right'));
 
       expect(result.current.translateX.get()).toBe(WINDOW_WIDTH);
       expect(result.current.isAnimatingRef.get()).toBe(true);
     });
 
-    test('a restudy continue throws the card off the left edge', () => {
-      const { result } = renderHook(() => useSwipeGesture());
+    test('a restudy continue throws the card off the left edge', async () => {
+      const { result } = await renderHook(() => useSwipeGesture());
 
-      act(() => result.current.commitTo('left'));
+      await act(() => result.current.commitTo('left'));
 
       expect(result.current.translateX.get()).toBe(-WINDOW_WIDTH);
     });
 
-    test('a fresh card rests at centre with the exit unlocked', () => {
-      const { result } = renderHook(() => useSwipeGesture());
+    test('a fresh card rests at centre with the exit unlocked', async () => {
+      const { result } = await renderHook(() => useSwipeGesture());
 
       expect(result.current.translateX.get()).toBe(0);
       expect(result.current.isAnimatingRef.get()).toBe(false);
     });
 
-    test('without a beat the throw starts from where the card rests', () => {
-      const { result } = renderHook(() => useSwipeGesture());
+    test('without a beat the throw starts from where the card rests', async () => {
+      const { result } = await renderHook(() => useSwipeGesture());
       const setSpy = jest.spyOn(result.current.translateX, 'set');
       const delaySpy = jest.spyOn(reanimated, 'withDelay');
 
-      act(() => result.current.commitTo('right', 0));
+      await act(() => result.current.commitTo('right', 0));
 
       // One assignment and no placement before it: there is no draw-back point
       // to jump to any more, so the card leaves from rest.
@@ -89,12 +89,12 @@ describe('review card exit', () => {
       expect(timings[0]?.config).toBe(TIMING_CONFIG.CARD_EXIT);
     });
 
-    test('a beat holds the card still, then throws', () => {
-      const { result } = renderHook(() => useSwipeGesture());
+    test('a beat holds the card still, then throws', async () => {
+      const { result } = await renderHook(() => useSwipeGesture());
       const setSpy = jest.spyOn(result.current.translateX, 'set');
       const delaySpy = jest.spyOn(reanimated, 'withDelay');
 
-      act(() => result.current.commitTo('right', 140));
+      await act(() => result.current.commitTo('right', 140));
 
       // One assignment: the beat is a delay inside the animation, and the only
       // timing is the throw itself — no glide to an intermediate point.
@@ -104,11 +104,11 @@ describe('review card exit', () => {
       expect(timings.map(t => t.value)).toEqual([WINDOW_WIDTH]);
     });
 
-    test('a card already flying off cannot be re-thrown', () => {
-      const { result } = renderHook(() => useSwipeGesture());
+    test('a card already flying off cannot be re-thrown', async () => {
+      const { result } = await renderHook(() => useSwipeGesture());
 
-      act(() => result.current.commitTo('right'));
-      act(() => result.current.commitTo('left'));
+      await act(() => result.current.commitTo('right'));
+      await act(() => result.current.commitTo('left'));
 
       // The second call is dropped entirely rather than reversing the card
       // mid-flight.
@@ -116,12 +116,12 @@ describe('review card exit', () => {
       expect(result.current.isAnimatingRef.get()).toBe(true);
     });
 
-    test('an exit that lands recentres the card and releases the lock', () => {
-      const { result } = renderHook(() => useSwipeGesture());
+    test('an exit that lands recentres the card and releases the lock', async () => {
+      const { result } = await renderHook(() => useSwipeGesture());
 
-      act(() => result.current.commitTo('right'));
+      await act(() => result.current.commitTo('right'));
       const throwOut = timings.find(t => t.value === WINDOW_WIDTH);
-      act(() => throwOut?.callback?.(true));
+      await act(() => throwOut?.callback?.(true));
 
       // Recentring under the advance fade is what stops a frame of the outgoing
       // position showing as the next card fades in.
@@ -129,12 +129,12 @@ describe('review card exit', () => {
       expect(result.current.isAnimatingRef.get()).toBe(false);
     });
 
-    test('an exit that is cancelled releases the lock WITHOUT recentring', () => {
-      const { result } = renderHook(() => useSwipeGesture());
+    test('an exit that is cancelled releases the lock WITHOUT recentring', async () => {
+      const { result } = await renderHook(() => useSwipeGesture());
 
-      act(() => result.current.commitTo('right'));
+      await act(() => result.current.commitTo('right'));
       const throwOut = timings.find(t => t.value === WINDOW_WIDTH);
-      act(() => throwOut?.callback?.(false));
+      await act(() => throwOut?.callback?.(false));
 
       // The `finished` guard is load-bearing: assigning over a still-running
       // animation cancels it, which re-enters this same callback. Recentring
@@ -144,12 +144,12 @@ describe('review card exit', () => {
       expect(result.current.isAnimatingRef.get()).toBe(false);
     });
 
-    test('a released card can be thrown again', () => {
-      const { result } = renderHook(() => useSwipeGesture());
+    test('a released card can be thrown again', async () => {
+      const { result } = await renderHook(() => useSwipeGesture());
 
-      act(() => result.current.commitTo('right'));
-      act(() => timings.find(t => t.value === WINDOW_WIDTH)?.callback?.(true));
-      act(() => result.current.commitTo('left'));
+      await act(() => result.current.commitTo('right'));
+      await act(() => timings.find(t => t.value === WINDOW_WIDTH)?.callback?.(true));
+      await act(() => result.current.commitTo('left'));
 
       expect(result.current.translateX.get()).toBe(-WINDOW_WIDTH);
       expect(result.current.isAnimatingRef.get()).toBe(true);

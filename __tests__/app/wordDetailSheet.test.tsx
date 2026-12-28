@@ -16,6 +16,7 @@
 
 import { describe, expect, jest, test } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Share } from 'react-native';
 import { State } from 'ts-fsrs';
 
 import { createTestWord } from '@/__tests__/helpers/fsrsTestHelpers';
@@ -31,6 +32,7 @@ const mockNavigate = jest.fn();
 const searchParams: { rootId?: string } = { rootId: '42' };
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useLocalSearchParams: () => searchParams,
 }));
 
@@ -46,15 +48,23 @@ jest.mock('@/hooks/theme/useColors', () =>
   require('@/__tests__/helpers/componentMocks').useColorsMockFactory(),
 );
 
-const fsrs: { allWords: StudyWord[]; isLoading: boolean; error: Error | null } = {
-  allWords: [],
-  isLoading: false,
-  error: null,
-};
+const mockRetry = jest.fn();
+const fsrs: { isPaused?: boolean; allWords: StudyWord[]; isLoading: boolean; error: Error | null } =
+  {
+    allWords: [],
+    isLoading: false,
+    error: null,
+  };
 
 jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual<typeof import('@tanstack/react-query')>('@tanstack/react-query'),
-  useQuery: () => ({ data: fsrs.allWords, isLoading: fsrs.isLoading, error: fsrs.error }),
+  useQuery: () => ({
+    isPaused: fsrs.isPaused,
+    refetch: mockRetry,
+    data: fsrs.allWords,
+    isLoading: fsrs.isLoading,
+    error: fsrs.error,
+  }),
 }));
 
 let mockEnrichment: RootEnrichment | undefined;
@@ -94,7 +104,7 @@ const savedWord = (overrides: Partial<StudyWord> = {}): StudyWord =>
   });
 
 const setFsrs = (next: Partial<typeof fsrs>): void => {
-  Object.assign(fsrs, { allWords: [], isLoading: false, error: null }, next);
+  Object.assign(fsrs, { isPaused: false, allWords: [], isLoading: false, error: null }, next);
 };
 
 const familyEnrichment = (member: RootEnrichment['wordFamily'][number]): RootEnrichment => ({
@@ -118,17 +128,39 @@ describe('WordDetailSheet', () => {
     mockEnrichment = undefined;
   });
 
-  test('leads with the headword and its meaning', () => {
+  test('leads with the headword and its meaning', async () => {
     setFsrs({ allWords: [savedWord()] });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
     expect(screen.getByText('فَسَاد')).toBeTruthy();
     expect(screen.getByText('Corruption')).toBeTruthy();
+    expect(screen.getByText('فَسَاد')).toHaveProp('selectable', true);
+    expect(screen.getByText('Corruption')).toHaveProp('selectable', true);
   });
 
-  test('reports the FSRS stats for the word the route names', () => {
+  test('shares the dictionary page for the displayed root', async () => {
     setFsrs({ allWords: [savedWord()] });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
+
+    const shareButton = screen.getByLabelText(STRINGS.SHARE_WORD);
+    expect(shareButton).toHaveProp('accessibilityRole', 'button');
+    await fireEvent.press(shareButton);
+    expect(Share.share).toHaveBeenCalledWith({
+      title: 'فَسَاد · corruption',
+      url: 'https://openarabic.io/word/corruption-42',
+    });
+  });
+
+  test('omits sharing when the saved word has no root record', async () => {
+    setFsrs({ allWords: [savedWord({ root: null })] });
+    await render(<WordDetailSheet />);
+
+    expect(screen.queryByLabelText(STRINGS.SHARE_WORD)).toBeNull();
+  });
+
+  test('reports the FSRS stats for the word the route names', async () => {
+    setFsrs({ allWords: [savedWord()] });
+    await render(<WordDetailSheet />);
 
     expect(screen.getByText(STRINGS.WORD_STAT_DIFFICULTY)).toBeTruthy();
     expect(screen.getByText(STRINGS.WORD_STAT_NEXT_REVIEW)).toBeTruthy();
@@ -144,60 +176,69 @@ describe('WordDetailSheet', () => {
     ).toBeTruthy();
   });
 
-  test('a word the learner has not saved says so, rather than spinning forever', () => {
+  test('a word the learner has not saved says so, rather than spinning forever', async () => {
     setFsrs({ allWords: [] });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
     expect(screen.getByText(STRINGS.WORD_NOT_FOUND)).toBeTruthy();
     expect(screen.queryByText(STRINGS.WORD_STAT_DIFFICULTY)).toBeNull();
   });
 
-  test('a list still in flight is loading, not missing', () => {
+  test('a list still in flight is loading, not missing', async () => {
     setFsrs({ allWords: [], isLoading: true });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
     expect(screen.queryByText(STRINGS.WORD_NOT_FOUND)).toBeNull();
   });
 
-  test('a failed background refresh does not replace a word we already hold', () => {
+  test('a failed background refresh does not replace a word we already hold', async () => {
     // `fsrsQueries.all` keeps refetching under this sheet. An error with data
     // still in the cache means the refresh failed, not that the word is gone —
     // swapping the word for an apology would be a regression the learner sees.
     setFsrs({ allWords: [savedWord()], error: new Error('network') });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
     expect(screen.getByText('فَسَاد')).toBeTruthy();
     expect(screen.queryByText(STRINGS.WORD_SHEET_ERROR)).toBeNull();
   });
 
-  test('an error with nothing cached does report itself', () => {
+  test('a paused lookup offers Retry without claiming the word is absent', async () => {
+    setFsrs({ isPaused: true });
+    await render(<WordDetailSheet />);
+    expect(screen.getByText(STRINGS.NO_INTERNET_CONNECTION)).toBeTruthy();
+    await fireEvent.press(screen.getByText(STRINGS.RETRY));
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(STRINGS.WORD_NOT_FOUND)).toBeNull();
+  });
+
+  test('an error with nothing cached does report itself', async () => {
     setFsrs({ allWords: [], error: new Error('network') });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
     expect(screen.getByText(STRINGS.WORD_SHEET_ERROR)).toBeTruthy();
   });
 
-  test('the way out dismisses the sheet before navigating', () => {
+  test('the way out dismisses the sheet before navigating', async () => {
     setFsrs({ allWords: [savedWord()] });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
-    fireEvent.press(screen.getByText(STRINGS.WORD_SHEET_OPEN_IN_DICTIONARY));
+    await fireEvent.press(screen.getByText(STRINGS.WORD_SHEET_OPEN_IN_DICTIONARY));
 
     expect(mockNavigate).toHaveBeenCalledWith(getPracticeWordRoute(rootId(42)));
   });
 
-  test('the audio control plays the root recording', () => {
+  test('the audio control plays the root recording', async () => {
     setFsrs({ allWords: [savedWord()] });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
-    fireEvent.press(screen.getByLabelText(STRINGS.PLAY_AUDIO));
+    await fireEvent.press(screen.getByLabelText(STRINGS.PLAY_AUDIO));
 
     expect(mockPlayAudio).toHaveBeenCalledWith(
       expect.objectContaining({ id: 42, audio_url: 'audio/fasad.mp3', letters: 'فَسَاد' }),
     );
   });
 
-  test('no audio control for a word with no recording', () => {
+  test('no audio control for a word with no recording', async () => {
     setFsrs({
       allWords: [
         savedWord({
@@ -211,12 +252,12 @@ describe('WordDetailSheet', () => {
         }),
       ],
     });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
     expect(screen.queryByLabelText(STRINGS.PLAY_AUDIO)).toBeNull();
   });
 
-  test('shows how to say the word once the enrichment record arrives', () => {
+  test('shows how to say the word once the enrichment record arrives', async () => {
     setFsrs({ allWords: [savedWord()] });
     mockEnrichment = familyEnrichment({
       letters: 'فَاسِد',
@@ -224,12 +265,12 @@ describe('WordDetailSheet', () => {
       meaning: 'corrupt',
       rootId: rootId(99),
     });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
     expect(screen.getByText('fasād')).toBeTruthy();
   });
 
-  test('a family member already in the practice list opens it', () => {
+  test('a family member already in the practice list opens it', async () => {
     setFsrs({
       allWords: [
         savedWord(),
@@ -245,14 +286,14 @@ describe('WordDetailSheet', () => {
       meaning: 'corrupt',
       rootId: rootId(99),
     });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
-    fireEvent.press(screen.getByText('فَاسِد'));
+    await fireEvent.press(screen.getByText('فَاسِد'));
 
     expect(mockNavigate).toHaveBeenCalledWith(getPracticeWordRoute(rootId(99)));
   });
 
-  test('a family member not in the practice list stays a dead end', () => {
+  test('a family member not in the practice list stays a dead end', async () => {
     // Only root 42 is saved — the family member's root (99) is not, so the row
     // must render as plain text, not a link to "no longer in your practice
     // list" for a word that was never saved in the first place.
@@ -263,17 +304,17 @@ describe('WordDetailSheet', () => {
       meaning: 'corrupt',
       rootId: rootId(99),
     });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
-    fireEvent.press(screen.getByText('فَاسِد'));
+    await fireEvent.press(screen.getByText('فَاسِد'));
 
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  test('a missing rootId says the link is invalid, not that the word left the practice list', () => {
+  test('a missing rootId says the link is invalid, not that the word left the practice list', async () => {
     searchParams.rootId = undefined;
     setFsrs({ allWords: [savedWord()] });
-    render(<WordDetailSheet />);
+    await render(<WordDetailSheet />);
 
     expect(screen.getByText(STRINGS.WORD_SHEET_INVALID_LINK)).toBeTruthy();
     expect(screen.queryByText(STRINGS.WORD_NOT_FOUND)).toBeNull();

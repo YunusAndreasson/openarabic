@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Open Arabic · Cover studies IV</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 0 4vw 50px;
+      max-width: 1600px;
+      background: #141514;
+      color: #f5eee1;
+      font: 15px/1.5 system-ui;
+      --gold: #e5bc83;
+      --rule: #41413b;
+    }
+    header,
+    nav,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    header b {
+      font: 23px Georgia;
+    }
+    small,
+    em {
+      font: 600 11px/1.4 system-ui;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .push {
+      margin-left: auto;
+    }
+    button,
+    textarea {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 8px 13px;
+    }
+    button {
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: var(--gold);
+    }
+    button[aria-pressed='true'],
+    .gold {
+      color: #191812;
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+    h1,
+    h2 {
+      font: normal clamp(32px, 4.4vw, 70px)/1.07 Georgia;
+      letter-spacing: -0.03em;
+      margin: 10px 0;
+    }
+    h2 {
+      font-size: clamp(26px, 3vw, 46px);
+    }
+    p {
+      max-width: 72ch;
+      color: #c6c5bd;
+      margin: 8px 0 16px;
+    }
+    .intro {
+      margin: 4vh 0 3vh;
+    }
+    .grid,
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px 18px;
+    }
+    .pair {
+      grid-template-columns: 1fr 1fr;
+    }
+    .tile,
+    .picture {
+      width: 100%;
+      display: block;
+      padding: 0;
+      border: none;
+      text-align: left;
+    }
+    .tile:hover img,
+    .picture:hover img {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1.618;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+    .tile span {
+      display: block;
+      font: 22px Georgia;
+      margin: 9px 0 3px;
+    }
+    .tile div {
+      color: #bdb9b2;
+    }
+    .tile em {
+      float: right;
+      margin-top: 12px;
+    }
+    .picture {
+      cursor: zoom-in;
+    }
+    .picture small {
+      display: block;
+      margin-bottom: 8px;
+    }
+    .pair + section {
+      padding: 16px 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    nav {
+      margin: 20px 0;
+    }
+    .row {
+      margin-bottom: 10px;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      resize: vertical;
+      font-size: 16px;
+    }
+    footer {
+      color: #b6b4ac;
+      font-size: 13px;
+      border-top: 1px solid var(--rule);
+      border-bottom: 0;
+      margin-top: 24px;
+    }
+    dialog {
+      border: none;
+      background: #101110;
+      color: inherit;
+      max-width: 99vw;
+      padding: 10px;
+    }
+    dialog::backdrop {
+      background: #000e;
+    }
+    dialog img {
+      object-fit: contain;
+      aspect-ratio: auto;
+      max-height: 82vh;
+      width: auto;
+      max-width: 94vw;
+      cursor: zoom-in;
+    }
+    dialog img.full {
+      max-height: none;
+      max-width: none;
+      cursor: zoom-out;
+    }
+    dialog nav {
+      position: sticky;
+      top: 0;
+      left: 0;
+      background: #101110;
+      margin: 0;
+      padding: 4px;
+    }
+    a {
+      color: var(--gold);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .pair + section {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+    }
+    @media (max-width: 650px) {
+      body {
+        font-size: 14px;
+      }
+      header b {
+        font-size: 20px;
+      }
+      header small {
+        display: none;
+      }
+      .grid,
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      .pair {
+        gap: 12px;
+      }
+      button {
+        font-size: 13px;
+        padding: 7px 9px;
+      }
+      header,
+      nav {
+        gap: 6px;
+      }
+      header {
+        padding: 12px 0;
+      }
+      nav {
+        margin: 12px 0;
+      }
+      .picture small {
+        margin-bottom: 4px;
+      }
+      .pair + section {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 14px;
+      }
+      .tile span {
+        font-size: 20px;
+      }
+      .row {
+        gap: 6px;
+      }
+    }
+  </style>
+  <header>
+    <b>Open Arabic</b><small>Cover studies &nbsp; / &nbsp; IV</small
+    ><span class="push" id="count"></span><button id="save">Export picks</button>
+  </header>
+  <main></main>
+  <footer>
+    Private review only · AI-generated interpretations · No changes to live articles<span
+      class="push"
+      id="status"
+      >Choices stay in this browser</span
+    >
+  </footer>
+  <dialog>
+    <nav>
+      <button id="close">Close ×</button><button id="swap">Switch image</button
+      ><a class="push" download>Save image</a>
+    </nav>
+    <img alt="Full cover" />
+  </dialog>
+  <script>
+    const data = [
+      {
+        id: 572,
+        title: "Sheba's Garden and Destruction",
+        summary:
+          "The narrative recounts how the people of Sheba denied God's blessings, and were punished when a flood and an iron-clawed rodent destroyed their dam, wealth, and dwellings.",
+        name: 'The garden under water',
+        note: 'Three articles share this tranquil valley. The red flood turns the palm fronds into a record of the current’s force.',
+        also: [385, 507],
+      },
+      {
+        id: 460,
+        title: 'The Story of Prophet Joseph',
+        summary:
+          'God chose His elect—among them Prophet Joseph, who resisted the fiercest temptation. Blessings upon the Prophet Muhammad ﷺ and his companions.',
+        name: 'The last threads',
+        note: 'The woodland path could belong to any journey. Joseph’s shirt is a witness in the text. A few strands still stretch across the gap.',
+        also: [],
+      },
+      {
+        id: 577,
+        title: 'Public Preaching',
+        summary:
+          "A traveler witnesses a jurist's weekly sermon: skillful Quranic recitation, soaring oratory, and admonition so stirring it moves the assembly to tears.",
+        name: 'In the crowd',
+        note: 'The study circle appears on three covers. Here you have to look past other listeners to see the tear on one man’s cheek.',
+        also: [370, 441],
+      },
+      {
+        id: 452,
+        title: 'The One-Third Rule',
+        summary:
+          'Prophetic guidance and a Quranic verse advocate for dietary moderation, prescribing the one-third rule for food, drink, and breath to preserve health.',
+        name: 'Room for breath',
+        note: 'Four articles use the communal meal. Bread and water occupy opposite corners, leaving the third part of the teaching visible as open space.',
+        also: [449, 463, 541],
+      },
+      {
+        id: 560,
+        title: "The Preacher's Legacy",
+        summary:
+          'A classical preacher combined soaring eloquence with moral exhortation, endured family trials, and left a lasting legacy through his sons, students, and institutions.',
+        name: 'After the voice',
+        note: 'The two walkers recur on another cover. The shadow of the empty minbar reaches farther than the wood itself, as Ibn al-Jawzi’s teaching outlived him.',
+        also: [329],
+      },
+      {
+        id: 293,
+        title: 'When Desire Exceeds Its Bounds',
+        summary:
+          'Human desire (al‑hawā) is a natural necessity but becomes blameworthy when it exceeds what secures benefits and avoids harm, therefore urging moderation.',
+        name: 'At the limit',
+        note: 'The same traffic trails illustrate two lessons on desire. Fruit is appealing for a reason. Here it has grown until its own skin gives way.',
+        also: [413],
+      },
+      {
+        id: 541,
+        title: 'The Barley Loaf That Fed Eighty',
+        summary:
+          'A single barley loaf offered to the Prophet ﷺ feeds eighty men in groups—a miracle of divine blessing.',
+        name: 'What she had',
+        note: 'The crowd at a modern meal gives away the ending. The indigo sling comes from the detail of Umm Sulaym wrapping the bread in her headscarf.',
+        also: [449, 452, 463],
+      },
+      {
+        id: 441,
+        title: 'What Small Worship Erases',
+        summary:
+          'Prayers and fasting expiate minor sins so long as major sins are avoided—the gravest being polytheism, the one sin God does not forgive.',
+        name: 'What the water takes',
+        note: 'The study group also illustrates two other articles. A footprint disappearing heel first gives the eye a moment to finish the act of erasure.',
+        also: [370, 577],
+      },
+      {
+        id: 513,
+        title: "A Mother's Forgiveness",
+        summary:
+          'A dying boy could not utter his faith until his mother forgave him—and the Prophet ﷺ praised God for saving him through her pardon.',
+        name: 'The pardon',
+        note: 'The woman in traffic remains a stranger. The imagined kiss lets us see forgiveness in the small distance between a face and a hand.',
+        also: [],
+      },
+      {
+        id: 532,
+        title: 'The Night of Revelation and Consolation',
+        summary:
+          "Aisha narrates how revelation began: the Prophet's ﷺ visions, Gabriel in Hira, Khadijah's consolation, and Waraqah's recognition.",
+        name: 'Before dawn',
+        note: 'Three covers share the open book. The account compares the clarity of a true dream to daybreak. The few lights below give the solitude above a scale.',
+        also: [291, 296],
+      },
+      {
+        id: 536,
+        title: 'Generosity to the Poor',
+        summary:
+          'The Prophet ﷺ directed provisions to needy companions who lived in the mosque, then graciously shared the remainder with Abu Huraira.',
+        name: 'To the brim',
+        note: 'The current image shows worshippers from behind. A bead of milk runs over the rim of the cup that Abu Hurayrah feared would hardly feed one.',
+        also: [],
+      },
+      {
+        id: 296,
+        title: 'The Discipline of Foresight',
+        summary:
+          'Reason restrains immediate desires to prevent long-term harm, and rational self-control is contrasted with impulsive behavior that leads to regret.',
+        name: 'A check on speed',
+        note: 'The shared book photograph suggests study. The taut reins and the flying mane pull in opposite directions, giving restraint a physical cost.',
+        also: [291, 532],
+      },
+      {
+        id: 524,
+        title: 'Wives of the Prophet',
+        summary:
+          "When the Prophet's ﷺ wives formed two factions over gifts directed to Aisha, he defended her and resolved the dispute with wisdom.",
+        name: 'One doorstep',
+        note: 'The courtyard umbrellas appear on three articles. The red parcel draws the eye to a single household, then to every empty doorstep beside it.',
+        also: [400, 435],
+      },
+      {
+        id: 542,
+        title: 'Marriage and Financial Justice',
+        summary:
+          'The Prophet ﷺ advised Jabir on choosing a wife, offered practical guidance, and ensured he received fair payment for his camel.',
+        name: 'A fair exchange',
+        note: 'The couple on a city street tells only half the story. The animal and the silver share the frame. The coins suggest payment without specifying its value.',
+        also: [],
+      },
+      {
+        id: 571,
+        title: 'Preparing for Death and Repentance',
+        summary:
+          'Encourages the believer to prepare for sudden death by constant repentance, sincere worship, and accountable conduct.',
+        name: 'A young hand',
+        note: 'The reading portrait also covers Honoring the Quran. The author warns young readers about losing their peers. Here a young mourner bears the weight.',
+        also: [352],
+      },
+    ];
+    const $ = s => document.querySelector(s),
+      key = 'oa.cover.review.4',
+      main = $('main'),
+      dialog = $('dialog'),
+      labels = ['Use proposal', 'Keep current', 'Rework'];
+    let votes = {},
+      i = -1,
+      side = 1;
+    function warn() {
+      $('#status').textContent = 'Storage unavailable · Export before closing';
+    }
+    try {
+      votes = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {
+      warn();
+    }
+    function update() {
+      $('#count').textContent = data.filter(r => votes[r.id]?.choice).length + ' / ' + data.length;
+      try {
+        localStorage.setItem(key, JSON.stringify(votes));
+      } catch {
+        warn();
+      }
+    }
+    function path(r, n) {
+      return n ? 'proposals/' + r.id + '.png' : 'current/' + r.id + '.webp';
+    }
+    function go(n) {
+      i = n;
+      update();
+      window.scrollTo(0, 0);
+      if (i < 0) {
+        main.innerHTML =
+          `<section class="intro"><small>239 published articles &nbsp; / &nbsp; 198 distinct covers</small><h1>Fifteen second looks</h1><p>I chose covers that repeat across stories or miss a detail that belongs to this one alone. Open a study to compare both images in the Explore crop.</p><button class="gold" onclick="go(0)">Start review &nbsp; →</button></section><div class="grid">` +
+          data
+            .map(
+              (r, j) =>
+                `<button class="tile" onclick="go(${j})"><img src="${path(r, 1)}" alt="${r.title}"><em>${votes[r.id]?.choice || ''}</em><span>${r.name}</span><div>${r.id} &nbsp;·&nbsp; ${r.title}</div></button>`,
+            )
+            .join('') +
+          '</div>';
+        return;
+      }
+      const r = data[i],
+        v = (votes[r.id] ??= {});
+      main.innerHTML = `<nav><button onclick="go(-1)">All studies</button><small class="push">${i + 1} / ${data.length}</small><button aria-label="Previous" onclick="go(${i - 1})">←</button><button onclick="go(${i === data.length - 1 ? -1 : i + 1})">${i === data.length - 1 ? 'Finish' : 'Next'} →</button></nav>
+ <small>Article ${r.id} &nbsp; / &nbsp; ${r.name}</small><h2>${r.title}</h2><p>${r.summary}</p>
+ <div class="pair">${[0, 1].map(n => `<button class="picture" onclick="zoom(${n})"><small>${n ? 'Proposal' : 'Current'} &nbsp; ↗</small><img alt="${n ? 'Proposed' : 'Current'} cover for ${r.title}" src="${path(r, n)}"></button>`).join('')}</div>
+ <section><div><small>Editorial note</small><p>${r.note}</p>${r.also.length ? 'Current image also on ' + r.also.map(x => '#' + x).join(', ') : ''}</div><div><div class="row">${labels.map((l, k) => `<button aria-pressed="${v.choice === l}" onclick="choose(${k})">${l}</button>`).join('')}</div><textarea rows="2" placeholder="Optional notes…" aria-label="Review notes"></textarea></div></section>`;
+      $('textarea').value = v.note || '';
+      $('textarea').oninput = e => {
+        v.note = e.target.value;
+        update();
+      };
+    }
+    function choose(k) {
+      let v = votes[data[i].id];
+      v.choice = v.choice === labels[k] ? '' : labels[k];
+      document
+        .querySelectorAll('.row button')
+        .forEach(b => b.setAttribute('aria-pressed', v.choice === b.textContent));
+      update();
+    }
+    function zoom(n) {
+      side = n;
+      let img = $('dialog img');
+      img.className = '';
+      img.src = path(data[i], n);
+      $('a').href = img.src;
+      $('#swap').textContent = n ? 'See current' : 'See proposal';
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTo(0, 0);
+    }
+    $('#close').onclick = () => dialog.close();
+    $('#swap').onclick = () => zoom(1 - side);
+    $('dialog img').onclick = e => e.target.classList.toggle('full');
+    document.onkeydown = e => {
+      if (e.target.tagName === 'TEXTAREA' || i < 0) return;
+      if (dialog.open) {
+        if (e.key.startsWith('Arrow')) zoom(1 - side);
+        return;
+      }
+      if (e.key === 'ArrowRight') go((i + 1) % data.length);
+      if (e.key === 'ArrowLeft') go(i - 1);
+      if (e.key === 'Escape') go(-1);
+    };
+    $('#save').onclick = () => {
+      let a = document.createElement('a');
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            data
+              .map(r =>
+                [r.id, r.title, votes[r.id]?.choice || 'Undecided', votes[r.id]?.note || ''].join(
+                  '  ·  ',
+                ),
+              )
+              .join('\n\n'),
+          ],
+          { type: 'text/plain' },
+        ),
+      );
+      a.download = 'open-arabic-review-4.txt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    go(-1);
+  </script>
+</html>

@@ -38,28 +38,32 @@ describe('CloseButton', () => {
     jest.useRealTimers();
   });
 
-  test('goes back on the press itself, with nothing scheduled', () => {
-    const { getByLabelText } = render(<CloseButton />);
+  test('goes back on the press itself, with nothing scheduled', async () => {
+    const { getByLabelText } = await render(<CloseButton />);
 
-    fireEvent.press(getByLabelText(STRINGS.CLOSE_A11Y));
+    await fireEvent.press(getByLabelText(STRINGS.CLOSE_A11Y));
 
     // No timers have been advanced, so a deferred back() would not have run.
     expect(mockBack).toHaveBeenCalledTimes(1);
-    expect(jest.getTimerCount()).toBe(0);
+    // React's own scheduling runs on the fake clock too (Test Renderer roots are
+    // concurrent), so count calls, not timers: nothing the press left pending
+    // goes back a second time.
+    jest.runOnlyPendingTimers();
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  test('runs a supplied handler instead of going back', () => {
+  test('runs a supplied handler instead of going back', async () => {
     const onPress = jest.fn();
-    const { getByLabelText } = render(<CloseButton onPress={onPress} />);
+    const { getByLabelText } = await render(<CloseButton onPress={onPress} />);
 
-    fireEvent.press(getByLabelText(STRINGS.CLOSE_A11Y));
+    await fireEvent.press(getByLabelText(STRINGS.CLOSE_A11Y));
 
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(mockBack).not.toHaveBeenCalled();
   });
 
-  test('announces the label it is given', () => {
-    const { getByLabelText } = render(<CloseButton accessibilityLabel="Close word" />);
+  test('announces the label it is given', async () => {
+    const { getByLabelText } = await render(<CloseButton accessibilityLabel="Close word" />);
 
     expect(getByLabelText('Close word')).toBeTruthy();
   });

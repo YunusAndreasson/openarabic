@@ -47,6 +47,7 @@ export type FSRSModelName = 'FSRS-6' | 'FSRS-7';
  * Options for fetching FSRS words from the database
  */
 export interface GetFSRSWordsOptions {
+  rootId?: RootId;
   onlyDue?: boolean;
   forStats?: boolean;
   limit?: number;
@@ -59,6 +60,7 @@ export interface GetFSRSWordsOptions {
 }
 
 export interface UseFSRSOptions {
+  rootId?: RootId;
   userId: string | undefined;
   onComplete?: () => void;
   /**
@@ -70,7 +72,7 @@ export interface UseFSRSOptions {
 }
 
 export type FSRSUpdateResult =
-  | { status: 'committed'; horizonDays: number }
+  | { status: 'committed'; horizonDays: number; scheduled: StudyWord; confirmed: Promise<boolean> }
   | {
       status: 'rejected';
       reason: 'unavailable' | 'busy' | 'mismatched-root' | 'scheduler-error';
@@ -92,6 +94,8 @@ export interface UseFSRSResult {
    */
   sessionWords: readonly StudyWord[];
   isLoading: boolean;
+  loadError: string | undefined;
+  retryLoad: () => void;
   /** The due query resolved successfully, but there was nothing to review. */
   isEmpty: boolean;
   isComplete: boolean;
@@ -121,4 +125,13 @@ export interface UseFSRSResult {
    * await this first or it can race a write still in flight.
    */
   flushPendingWrites: () => Promise<void>;
+}
+
+/** An optimistic drill successor has a prior schedule but no server-stamped UUID yet. */
+export interface GradePrecondition {
+  attempt?: { id: string; grade: WordConfidence; previous?: string };
+  revision?: string | null;
+  created: string | null;
+  reps: number | null;
+  last: string | null;
 }

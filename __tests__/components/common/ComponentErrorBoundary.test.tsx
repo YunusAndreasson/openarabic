@@ -44,8 +44,8 @@ describe('ComponentErrorBoundary', () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
-  test('reports the error to Sentry once, tagged with the part that threw', () => {
-    render(
+  test('reports the error to Sentry once, tagged with the part that threw', async () => {
+    await render(
       <ComponentErrorBoundary componentName="AudioPlayer">
         <Flaky />
       </ComponentErrorBoundary>,
@@ -66,8 +66,8 @@ describe('ComponentErrorBoundary', () => {
     );
   });
 
-  test('draws an element fallback in place of the part that threw', () => {
-    render(
+  test('draws an element fallback in place of the part that threw', async () => {
+    await render(
       <ComponentErrorBoundary componentName="AudioPlayer" fallback={<Text>audio fallback</Text>}>
         <Flaky />
       </ComponentErrorBoundary>,
@@ -76,9 +76,9 @@ describe('ComponentErrorBoundary', () => {
     expect(screen.getByText('audio fallback')).toBeOnTheScreen();
   });
 
-  test('a render-function fallback gets the error and a reset that renders the part again', () => {
+  test('a render-function fallback gets the error and a reset that renders the part again', async () => {
     const onError = jest.fn();
-    render(
+    await render(
       <ComponentErrorBoundary
         componentName="BottomSheet:word"
         onError={onError}
@@ -95,7 +95,7 @@ describe('ComponentErrorBoundary', () => {
     expect(onError).toHaveBeenCalledWith(expect.any(Error));
 
     shouldThrow = false;
-    fireEvent.press(screen.getByText('BottomSheet:word: render failed'));
+    await fireEvent.press(screen.getByText('BottomSheet:word: render failed'));
 
     expect(screen.getByText('recovered')).toBeOnTheScreen();
   });

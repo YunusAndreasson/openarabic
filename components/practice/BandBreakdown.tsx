@@ -11,8 +11,8 @@ export interface BreakdownBand {
   /** React key. The band key from whichever distribution built this row. */
   key: string;
   label: string;
-  /** The caption under the label — what the band MEANS, in plain language. */
-  hint: string;
+  /** The caption under the label, for a band whose name does not say it all. */
+  hint?: string;
   count: number;
   /**
    * Position on the shared axis, or `undefined` for a row that is not on it.
@@ -26,18 +26,14 @@ export interface BreakdownBand {
   tag?: string;
   /** Which dictionary filter this row opens. */
   scope: DictionaryScope;
-  /**
-   * The caption as a full spoken clause. Only the caller knows whether its own
-   * hint needs a verb in front of it — "holds under a week" is right for a
-   * horizon band and wrong for "no horizon yet".
-   */
-  clause: string;
+  /** What the row says out loud after its count, when it has more to say. */
+  clause?: string;
 }
 
 interface BandBreakdownProps {
   bands: BreakdownBand[];
-  /** The closing sentence: the mechanism when there is data, the invitation when there is not. */
-  explainer: string;
+  /** Said under the rows when there is nothing in them yet. */
+  emptyText?: string;
 }
 
 /**
@@ -46,8 +42,8 @@ interface BandBreakdownProps {
  * Both practice breakdown sheets are this: `/memory-retention` partitions the
  * collection by `fsrs_stability`, `/review-depth` partitions it by `fsrs_reps`,
  * and everything from there down was written twice — the same map, the same
- * `count > 0` pressability rule, the same `breakdownRowLabel` call, the same
- * closing explainer, and two byte-identical `openScope` helpers.
+ * `count > 0` pressability rule, the same `breakdownRowLabel` call,
+ * and two byte-identical `openScope` helpers.
  *
  * The reason to fold them is not the ~35 duplicated lines. It is that the two
  * lists had already drifted apart in the thing a learner actually reads: they
@@ -57,10 +53,7 @@ interface BandBreakdownProps {
  * last), and the rendering that made them look interchangeable is genuinely one
  * component — so the next divergence has to be deliberate rather than quiet.
  */
-export function BandBreakdown({ bands, explainer }: BandBreakdownProps): JSX.Element {
-  // Dismiss the sheet, then open the band's words once it has actually gone.
-  // The sequencing — and why it cannot be a push, a replace, or a timer — lives
-  // in `dismissSheetThenNavigate`.
+export function BandBreakdown({ bands, emptyText }: BandBreakdownProps): JSX.Element {
   const openScope = (scope: DictionaryScope) => {
     dismissSheetThenNavigate({ pathname: ROUTE_PATHS.PRACTICE_DICTIONARY, params: { scope } });
   };
@@ -87,7 +80,7 @@ export function BandBreakdown({ bands, explainer }: BandBreakdownProps): JSX.Ele
         />
       ))}
 
-      <SheetExplainer text={explainer} />
+      {emptyText ? <SheetExplainer text={emptyText} /> : null}
     </>
   );
 }

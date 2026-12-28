@@ -9,8 +9,12 @@ import {
   setGlobalToastHandler,
   showSuccessToast,
   handleError,
+  isDroppedSentryEvent,
+  sentryReportingOptions,
+  sanitizeSentryEvent,
   toError,
 } from '@/utils/errorHandling';
+import { STRINGS } from '@/constants/strings';
 import { ToastType } from '@/types/enums';
 
 // Mock dependencies
@@ -102,26 +106,24 @@ describe('errorHandling utility', () => {
       await handleError(error);
 
       expect(Sentry.captureException).toHaveBeenCalled();
-      expect(analytics.trackError).toHaveBeenCalledWith(
-        'Error Occurred',
-        expect.objectContaining({
-          errorMessage: 'Test error',
-        }),
+      expect(analytics.trackError).toHaveBeenCalledWith('Error Occurred', { errorName: 'Error' });
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
       );
-      expect(mockToastHandler).toHaveBeenCalledWith('Test error', undefined, ToastType.ERROR);
     });
 
     test('handles string error', async () => {
       await handleError('String error');
 
       expect(Sentry.captureException).toHaveBeenCalled();
-      expect(analytics.trackError).toHaveBeenCalledWith(
-        'Error Occurred',
-        expect.objectContaining({
-          errorMessage: 'String error',
-        }),
+      expect(analytics.trackError).toHaveBeenCalledWith('Error Occurred', { errorName: 'Error' });
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
       );
-      expect(mockToastHandler).toHaveBeenCalledWith('String error', undefined, ToastType.ERROR);
     });
   });
 
@@ -150,7 +152,7 @@ describe('errorHandling utility', () => {
         toastDuration: 5000,
       });
 
-      expect(mockToastHandler).toHaveBeenCalledWith('Test', 5000, ToastType.ERROR);
+      expect(mockToastHandler).toHaveBeenCalledWith(STRINGS.ACTION_FAILED, 5000, ToastType.ERROR);
     });
 
     test('uses custom toast type', async () => {
@@ -158,7 +160,11 @@ describe('errorHandling utility', () => {
         toastType: ToastType.INFO,
       });
 
-      expect(mockToastHandler).toHaveBeenCalledWith('Test', undefined, ToastType.INFO);
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.INFO,
+      );
     });
   });
 
@@ -219,6 +225,41 @@ describe('errorHandling utility', () => {
       expect(mockScope.setExtra).toHaveBeenCalledWith('attemptCount', 3);
     });
 
+    // OPENARABIC-TA: supabase-js's AuthWeakPasswordError, at sign-up. The form
+    // says why under the field; Auth Failed counts it by its code.
+    test('keeps a password Supabase refused as weak out of Sentry, and still says why', async () => {
+      const weak = Object.assign(
+        new Error('Password is known to be weak and easy to guess, please choose a different one.'),
+        { name: 'AuthWeakPasswordError', code: 'weak_password', status: 422, reasons: ['pwned'] },
+      );
+
+      await handleError(weak, { toastMessage: 'Account creation failed. ' + weak.message });
+
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        'Account creation failed. ' + weak.message,
+        undefined,
+        ToastType.ERROR,
+      );
+    });
+
+    test('asking for a second email within a minute stays out of Sentry; the project out of emails does not', async () => {
+      const refusal = (message: string) =>
+        Object.assign(new Error(message), {
+          name: 'AuthApiError',
+          status: 429,
+          code: 'over_email_send_rate_limit',
+        });
+
+      await handleError(
+        refusal('For security purposes, you can only request this after 41 seconds.'),
+      );
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+
+      await handleError(refusal('email rate limit exceeded'));
+      expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    });
+
     test('handles Sentry failure gracefully', async () => {
       jest.mocked(Sentry.captureException).mockImplementation(() => {
         throw new Error('Sentry failed');
@@ -246,12 +287,7 @@ describe('errorHandling utility', () => {
         analyticsEventName: 'Login Failed',
       });
 
-      expect(analytics.trackError).toHaveBeenCalledWith(
-        'Login Failed',
-        expect.objectContaining({
-          errorMessage: 'Test',
-        }),
-      );
+      expect(analytics.trackError).toHaveBeenCalledWith('Login Failed', expect.any(Object));
     });
 
     test('includes additional analytics properties', async () => {
@@ -266,7 +302,6 @@ describe('errorHandling utility', () => {
       expect(analytics.trackError).toHaveBeenCalledWith(
         'Error Occurred',
         expect.objectContaining({
-          errorMessage: 'Test',
           screen: 'login',
           attemptNumber: 3,
           hasNetwork: true,
@@ -274,32 +309,32 @@ describe('errorHandling utility', () => {
       );
     });
 
-    test('includes error name and stack in analytics', async () => {
-      const error = new Error('Test error');
+    // Free text never reaches Mixpanel: a message or a stack can hold what the
+    // learner typed or studied. Sentry gets the whole error.
+    test('sends the error name and never the message or the stack', async () => {
+      const error = new Error('Test error with someone@example.com');
       error.name = 'CustomError';
 
       await handleError(error);
 
-      expect(analytics.trackError).toHaveBeenCalledWith(
-        'Error Occurred',
-        expect.objectContaining({
-          errorMessage: 'Test error',
-          errorName: 'CustomError',
-          errorStack: expect.any(String),
-          timestamp: expect.any(String),
-        }),
-      );
+      expect(analytics.trackError).toHaveBeenCalledWith('Error Occurred', {
+        errorName: 'CustomError',
+      });
     });
 
-    test('limits stack trace length to 500 characters', async () => {
-      const error = new Error('Test');
-      error.stack = 'a'.repeat(1000);
+    test("sends the error's machine code: its own code, else its HTTP status", async () => {
+      await handleError(Object.assign(new Error('Invalid login'), { code: 'invalid_credentials' }));
+      await handleError(Object.assign(new Error('Server error'), { status: 503 }));
+      await handleError({ message: 'Row not found', code: 'PGRST116' });
 
-      await handleError(error);
-
-      const analyticsCall = jest.mocked(analytics.trackError).mock.calls[0];
-      const properties = analyticsCall[1] as any;
-      expect(properties.errorStack.length).toBeLessThanOrEqual(500);
+      const properties = jest
+        .mocked(analytics.trackError)
+        .mock.calls.map((call: unknown[]) => call[1]);
+      expect(properties).toEqual([
+        { errorName: 'Error', errorCode: 'invalid_credentials' },
+        { errorName: 'Error', errorCode: '503' },
+        { errorName: 'Error', errorCode: 'PGRST116' },
+      ]);
     });
 
     test('handles analytics failure gracefully', async () => {
@@ -363,13 +398,12 @@ describe('errorHandling utility', () => {
 
       await handleError(error);
 
-      expect(mockToastHandler).toHaveBeenCalledWith('', undefined, ToastType.ERROR);
-      expect(analytics.trackError).toHaveBeenCalledWith(
-        'Error Occurred',
-        expect.objectContaining({
-          errorMessage: '',
-        }),
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
       );
+      expect(analytics.trackError).toHaveBeenCalledWith('Error Occurred', { errorName: 'Error' });
     });
 
     test('handles error without stack', async () => {
@@ -378,20 +412,18 @@ describe('errorHandling utility', () => {
 
       await handleError(error);
 
-      expect(analytics.trackError).toHaveBeenCalledWith(
-        'Error Occurred',
-        expect.objectContaining({
-          errorMessage: 'Test',
-          errorStack: undefined,
-        }),
-      );
+      expect(analytics.trackError).toHaveBeenCalledWith('Error Occurred', { errorName: 'Error' });
     });
 
     test('handles empty string error', async () => {
       await handleError('');
 
       expect(Sentry.captureException).toHaveBeenCalled();
-      expect(mockToastHandler).toHaveBeenCalledWith('', undefined, ToastType.ERROR);
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
+      );
     });
 
     test('handles error when toast handler not set', async () => {
@@ -415,7 +447,11 @@ describe('errorHandling utility', () => {
       expect(Sentry.captureException).toHaveBeenCalled();
 
       // Default toast type is ERROR
-      expect(mockToastHandler).toHaveBeenCalledWith('Test', undefined, ToastType.ERROR);
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.ACTION_FAILED,
+        undefined,
+        ToastType.ERROR,
+      );
     });
 
     test('default analytics event name is "Error Occurred"', async () => {
@@ -472,6 +508,56 @@ describe('errorHandling utility', () => {
   // JSON.stringify-ing a rejected query's payload produced a ~100KB title made of
   // article JSON — which Sentry grouped per-payload, opening a new issue each time.
   describe('toError - non-Error normalisation', () => {
+    test('removes serialized row bodies before truncating and caps real Errors', () => {
+      const body = JSON.stringify([{ article: 'private row', words: ['word'] }]);
+      for (const value of [body, new Error(body), { message: body }]) {
+        expect(toError(value).message).not.toContain('private row');
+      }
+      expect(toError({ article_id: 1, message: 'private row' }).message).not.toContain(
+        'private row',
+      );
+      expect(toError(new Error('x'.repeat(900))).message).toHaveLength(200);
+    });
+
+    test('beforeSend sanitizes direct events, nested exceptions, bogus frames and SDK extras', () => {
+      const body = JSON.stringify([{ article: 'private row' }]);
+      const event = {
+        request: { url: '/private row' },
+        breadcrumbs: [
+          { category: 'http', data: { url: '/private row' } },
+          { category: 'console', message: body },
+          {
+            category: 'fetch',
+            type: 'http',
+            data: { method: 'GET', status_code: 503, url: '/private row' },
+          },
+          { category: 'voice', message: 'ready' },
+        ],
+        message: 'x'.repeat(500),
+        logentry: { message: body, params: [body] },
+        exception: {
+          values: [
+            {
+              value: body,
+              stacktrace: { frames: [{ filename: body }, { filename: 'index.android.bundle' }] },
+            },
+          ],
+        },
+        extra: { __serialized__: { rows: [body] }, response: body, attemptCount: 2 },
+      };
+      sanitizeSentryEvent(event);
+      expect(event.breadcrumbs).toEqual([
+        { category: 'fetch', type: 'http', data: { method: 'GET', status_code: 503 } },
+        { category: 'voice', message: 'ready' },
+      ]);
+      expect(event.message).toHaveLength(200);
+      expect(JSON.stringify(event)).not.toContain('private row');
+      expect(event.extra).toEqual({ attemptCount: 2 });
+      expect(event.exception.values[0]?.stacktrace.frames).toEqual([
+        { filename: 'index.android.bundle' },
+      ]);
+    });
+
     test('returns an Error unchanged', () => {
       const original = new Error('boom');
       expect(toError(original)).toBe(original);
@@ -561,6 +647,151 @@ describe('errorHandling utility', () => {
 
       expect(mockToastHandler).not.toHaveBeenCalled();
       expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+  });
+
+  // OPENARABIC-NV, -T5, -PK, -RE, -TC: requests that never got an answer were
+  // the biggest share of the issue list.
+  describe('a request that never got an answer', () => {
+    /** As executeQuery throws it: postgrest-js's message, status 0. */
+    const offline = (): Error =>
+      Object.assign(
+        new Error(
+          'Error: fetch failed: UnexpectedException: A data connection is not currently allowed.',
+        ),
+        { status: 0, code: '' },
+      );
+
+    test('leaves a breadcrumb instead of a Sentry event', async () => {
+      await handleError(offline(), {
+        showToast: false,
+        analyticsEventName: 'Articles_Load_Error',
+        sentryTags: { location: 'explore' },
+      });
+
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      expect(Sentry.addBreadcrumb).toHaveBeenCalledWith(
+        expect.objectContaining({
+          category: 'network',
+          level: 'warning',
+          data: expect.objectContaining({ event: 'Articles_Load_Error', location: 'explore' }),
+        }),
+      );
+    });
+
+    test('is still counted in analytics', async () => {
+      await handleError(offline(), { showToast: false, analyticsEventName: 'Articles_Load_Error' });
+
+      expect(analytics.trackError).toHaveBeenCalledWith(
+        'Articles_Load_Error',
+        expect.objectContaining({ errorCode: '0' }),
+      );
+    });
+
+    test('tells the learner it is the connection, not that the screen failed', async () => {
+      await handleError(offline(), { toastMessage: STRINGS.FAILED_TO_LOAD_AUDIO_TRACKS });
+
+      expect(mockToastHandler).toHaveBeenCalledWith(
+        STRINGS.NO_INTERNET_CONNECTION,
+        undefined,
+        ToastType.ERROR,
+      );
+    });
+
+    test('a caller that knows it was the connection can say so', async () => {
+      await handleError(new Error('Player ready timeout'), {
+        showToast: false,
+        networkFailure: true,
+      });
+
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      expect(Sentry.addBreadcrumb).toHaveBeenCalledWith(
+        expect.objectContaining({ category: 'network' }),
+      );
+    });
+
+    test('a failure the server answered is still reported', async () => {
+      const serverError = Object.assign(new Error('Request timed out'), { status: 504 });
+
+      await handleError(serverError, { showToast: false });
+
+      expect(Sentry.captureException).toHaveBeenCalledWith(serverError);
+      expect(Sentry.addBreadcrumb).not.toHaveBeenCalled();
+    });
+  });
+
+  test.each([
+    { dsn: 'configured', development: true, enabled: false },
+    { dsn: undefined, development: false, enabled: false },
+    { dsn: '', development: false, enabled: false },
+    { dsn: 'configured', development: false, enabled: true },
+  ])(
+    'gates both Sentry clients for $dsn in development=$development',
+    ({ dsn, development, enabled }) => {
+      expect(sentryReportingOptions(dsn, development)).toMatchObject({
+        enabled,
+        enableNative: enabled,
+        enableNetworkBreadcrumbs: false,
+        tracePropagationTargets: [],
+      });
+    },
+  );
+
+  test('stores a request breadcrumb without its address, for every kind of report', () => {
+    const { beforeBreadcrumb } = sentryReportingOptions('configured', false);
+    const url = 'https://example.test/rest/v1/reading_list?user_id=eq.1';
+    for (const category of ['fetch', 'xhr']) {
+      expect(
+        beforeBreadcrumb({ category, data: { method: 'GET', status_code: 200, url } }),
+      ).toEqual({ category, data: { method: 'GET', status_code: 200 } });
+    }
+    const other = { category: 'voice', message: 'ready', data: { step: 1 } };
+    expect(beforeBreadcrumb(other)).toEqual(other);
+  });
+
+  test('removes HTTP spans while retaining navigation timings', () => {
+    const options = sentryReportingOptions('configured', false);
+    const transaction = options.beforeSendTransaction({
+      type: 'transaction',
+      spans: [{ op: 'http.client', description: 'GET /private' }, { op: 'navigation' }],
+    } as never);
+    expect(transaction.spans).toEqual([{ op: 'navigation' }]);
+  });
+
+  describe("isDroppedSentryEvent (beforeSend's gate)", () => {
+    const abort = Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' });
+
+    test.each([
+      'No network connection available',
+      'fetch failed: FetchRequestCanceledException: Fetch request has been canceled',
+      'The request timed out.',
+    ])('drops the production exception with or without its JS hint: %s', message => {
+      expect(isDroppedSentryEvent('error', new Error(message))).toBe(true);
+      expect(isDroppedSentryEvent('error', undefined, [{ type: 'Error', value: message }])).toBe(
+        true,
+      );
+      expect(isDroppedSentryEvent('fatal', undefined, [{ type: 'Error', value: message }])).toBe(
+        false,
+      );
+    });
+
+    test('drops a network failure captured around handleError, leaving a breadcrumb', () => {
+      expect(isDroppedSentryEvent('error', abort)).toBe(true);
+      expect(Sentry.addBreadcrumb).toHaveBeenCalledWith(
+        expect.objectContaining({ category: 'network' }),
+      );
+    });
+
+    test('keeps a fatal one: an uncaught AbortError that crashes the app is a bug', () => {
+      expect(isDroppedSentryEvent('fatal', abort)).toBe(false);
+    });
+
+    test('keeps every other event, and events with no exception', () => {
+      expect(isDroppedSentryEvent('error', new Error('boom'))).toBe(false);
+      expect(isDroppedSentryEvent(undefined, undefined)).toBe(false);
+      // captureMessage hands its own text over as the original exception.
+      expect(isDroppedSentryEvent('warning', 'The network connection was lost.')).toBe(false);
+      expect(Sentry.addBreadcrumb).not.toHaveBeenCalled();
     });
   });
 });

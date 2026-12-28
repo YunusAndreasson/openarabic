@@ -12,7 +12,7 @@ renderer, hand-signed X OAuth 1.0a, Meta Graph API feed/story).
 
 | Path | What |
 |---|---|
-| `lib/card.mjs` | SVG→resvg renderer. Dark sage card, `SQUARE` (X + Facebook + IG feed) + `STORY` (IG 9:16). `node lib/card.mjs --sample` to preview. |
+| `lib/card.mjs` | SVG→resvg renderer. Black and white card, `SQUARE` (X + Facebook + IG feed) + `STORY` (IG 9:16). `node lib/card.mjs --sample` to preview. |
 | `scripts/fetch-candidates.mjs` | **Read-only** DB scan: ranks `roots` by `sentence_words` usage, excludes queued/posted. |
 | `scripts/queue-add.mjs` | Append vetted words to `queue.json` (dedupes by `root_id`). |
 | `lib/storage.mjs` | Upload a card to Supabase Storage → public JPEG URL (Instagram needs it). |
@@ -27,7 +27,7 @@ renderer, hand-signed X OAuth 1.0a, Meta Graph API feed/story).
 
 ## Curating words (run locally)
 
-Ask Claude to run the **`openarabic-word-picker`** skill (or `/openarabic-word-picker`).
+From `social/`, ask Claude to run the **`openarabic-word-picker`** skill (or `/openarabic-word-picker`).
 It pulls the most-used words, validates learner-suitability in a second pass,
 writes transliterations, and appends to `queue.json`. Commit + push when done so
 the Hetzner checkout picks them up (`git pull`). Keep the queue ≥ ~8 words.

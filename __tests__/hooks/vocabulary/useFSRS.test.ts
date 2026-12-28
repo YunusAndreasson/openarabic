@@ -158,8 +158,8 @@ describe('useFSRS', () => {
   });
 
   describe('Initial state', () => {
-    test('should return initial state when no user', () => {
-      const { result } = renderHook(() =>
+    test('should return initial state when no user', async () => {
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: undefined,
           onComplete: mockOnComplete,
@@ -175,8 +175,8 @@ describe('useFSRS', () => {
       expect(result.current.isLoading).toBeFalsy();
     });
 
-    test('should return initial state with empty due words', () => {
-      const { result } = renderHook(() =>
+    test('should return initial state with empty due words', async () => {
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: 'user-123',
           onComplete: mockOnComplete,
@@ -199,7 +199,7 @@ describe('useFSRS', () => {
         error: null,
       } as never);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: 'user-123',
           onComplete: mockOnComplete,
@@ -213,8 +213,8 @@ describe('useFSRS', () => {
   });
 
   describe('Return value structure', () => {
-    test('should return all expected properties', () => {
-      const { result } = renderHook(() =>
+    test('should return all expected properties', async () => {
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: 'user-123',
           onComplete: mockOnComplete,
@@ -231,8 +231,8 @@ describe('useFSRS', () => {
       expect(result.current).toHaveProperty('invalidateQueries');
     });
 
-    test('should return updateWord as a function', () => {
-      const { result } = renderHook(() =>
+    test('should return updateWord as a function', async () => {
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: 'user-123',
           onComplete: mockOnComplete,
@@ -242,8 +242,8 @@ describe('useFSRS', () => {
       expect(typeof result.current.updateWord).toBe('function');
     });
 
-    test('should return resetQueue as a function', () => {
-      const { result } = renderHook(() =>
+    test('should return resetQueue as a function', async () => {
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: 'user-123',
           onComplete: mockOnComplete,
@@ -255,7 +255,7 @@ describe('useFSRS', () => {
   });
 
   describe('Loading state', () => {
-    test('should be loading when query is loading', () => {
+    test('should be loading when query is loading', async () => {
       mockUseQuery.mockReturnValue({
         data: undefined,
         isLoading: true,
@@ -263,7 +263,7 @@ describe('useFSRS', () => {
         error: null,
       } as never);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: 'user-123',
           onComplete: mockOnComplete,
@@ -273,7 +273,7 @@ describe('useFSRS', () => {
       expect(result.current.isLoading).toBeTruthy();
     });
 
-    test('should not be loading when query completes', () => {
+    test('should not be loading when query completes', async () => {
       mockUseQuery.mockReturnValue({
         data: [],
         isLoading: false,
@@ -281,7 +281,7 @@ describe('useFSRS', () => {
         error: null,
       } as never);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: 'user-123',
           onComplete: mockOnComplete,
@@ -303,7 +303,7 @@ describe('useFSRS', () => {
         error: null,
       } as never);
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: 'user-123',
           onComplete: mockOnComplete,
@@ -316,7 +316,7 @@ describe('useFSRS', () => {
       });
 
       // Reset the queue
-      act(() => {
+      await act(() => {
         result.current.resetQueue();
       });
 
@@ -332,10 +332,10 @@ describe('useFSRS', () => {
   });
 
   describe('Completion callback', () => {
-    test('should provide onComplete callback option', () => {
+    test('should provide onComplete callback option', async () => {
       const customOnComplete = jest.fn();
 
-      const { result } = renderHook(() =>
+      const { result } = await renderHook(() =>
         useFSRS({
           userId: 'user-123',
           onComplete: customOnComplete,

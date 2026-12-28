@@ -6,6 +6,8 @@ import {
   BottomSheetStateHandler,
   ListRow,
   RootExplanation,
+  ShareWordRow,
+  SheetGrabber,
 } from '@/components/common';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { DisclosureChevron, TransparentHeaderButton } from '@/components/ui';
@@ -13,7 +15,6 @@ import { LAYOUT } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useSavedWordDetail } from '@/hooks/vocabulary/useSavedWordDetail';
 import type { RootId } from '@/types/branded.types';
-import { getNextReviewLabel } from '@/utils/fsrsUtils';
 import { getPracticeWordRoute } from '@/utils/routeBuilders';
 import { dismissSheetThenNavigate } from '@/utils/sheetNavigation';
 
@@ -38,14 +39,7 @@ interface WordDetailContentProps {
  * One saved word — hero, memory panel, FSRS stats, root family. Shared
  * between the root-level `/word-detail` sheet and the inline detail view
  * `words-to-revisit` swaps in over its own list, so opening a word from that
- * list no longer needs a second navigation (dismiss the list sheet, wait for
- * iOS to finish closing it, present a new screen — see `sheetNavigation.ts`
- * for why that round trip costs the better part of a second on iOS).
- *
- * `handleOpenInDictionary` and `handleOpenFamilyMember` still go through
- * `dismissSheetThenNavigate`: their destination is the practice tab's own
- * word screen, which is a different navigation context no matter which sheet
- * this content is rendered inside, so that hop is unavoidable there.
+ * list keeps the list and its scroll position inside the same sheet.
  */
 export const WordDetailContent = ({
   rootId,
@@ -60,8 +54,10 @@ export const WordDetailContent = ({
   const {
     word,
     isLoading,
-    error,
+    loadError,
+    retry,
     memory,
+    dueLabel,
     enrichment,
     arabicText,
     englishText,
@@ -71,27 +67,22 @@ export const WordDetailContent = ({
   } = useSavedWordDetail(rootId);
 
   const handleOpenInDictionary = () => {
-    // Two navigations that iOS refuses to overlap: UIKit will not present from
-    // a controller that is still dismissing, so the push is queued until this
-    // content's own sheet has gone. This lands on the Practice tab — the row
-    // says so.
     dismissSheetThenNavigate(getPracticeWordRoute(rootId));
   };
 
   const handleOpenFamilyMember = (memberRootId: RootId) => {
-    // Same two-step as `handleOpenInDictionary`, and for the same reason: this
-    // sheet has to be gone before the practice tab's own word screen can
-    // present over it.
     dismissSheetThenNavigate(getPracticeWordRoute(memberRootId));
   };
 
   return (
     <>
       <View collapsable={false} style={styles.header}>
+        <SheetGrabber />
         {onBack ? (
           <View style={styles.backRow}>
             <TransparentHeaderButton
               accessibilityLabel={STRINGS.WORDS_TO_REVISIT_BACK_A11Y}
+              edge="leading"
               icon="chevron-back"
               size="small"
               onPress={onBack}
@@ -120,15 +111,16 @@ export const WordDetailContent = ({
 
       <BottomSheetStateHandler
         emptyMessage={hasValidRootId ? STRINGS.WORD_NOT_FOUND : STRINGS.WORD_SHEET_INVALID_LINK}
-        errorMessage={STRINGS.WORD_SHEET_ERROR}
+        errorMessage={loadError}
+        onRetry={retry}
         // All three gates are `&& !word`: the study-word list is a shared cache
         // that keeps refetching underneath this content, and a background
         // refresh that fails still leaves the word on screen. Reporting the
         // error over a word we are holding would replace something correct
         // with an apology.
         isEmpty={!word}
-        isError={Boolean(error) && !word}
-        isLoading={isLoading && !word}
+        isError={hasValidRootId && !!loadError && !word}
+        isLoading={hasValidRootId && isLoading && !word}
         loadingMessage={STRINGS.WORD_SHEET_LOADING}
       >
         <ScrollView
@@ -145,11 +137,11 @@ export const WordDetailContent = ({
         >
           {/* The only thing here that shows the model rather than a reading of
               it: the decay this word is on, and where the schedule sits on it. */}
-          {memory && word ? (
-            <WordMemoryPanel dueLabel={getNextReviewLabel(word.fsrs_due)} memory={memory} />
-          ) : null}
+          {memory && word ? <WordMemoryPanel dueLabel={dueLabel} memory={memory} /> : null}
 
-          {word ? <WordFsrsStats memory={memory} variant="sheet" word={word} /> : null}
+          {word ? (
+            <WordFsrsStats dueLabel={dueLabel} memory={memory} variant="sheet" word={word} />
+          ) : null}
 
           {/* Absent for most words, and silently so — coverage is a small
               fraction of the dictionary, and a band explaining its own emptiness
@@ -163,6 +155,7 @@ export const WordDetailContent = ({
             />
           ) : null}
 
+          <ShareWordRow root={word?.root} />
           {/* Everything this content does not carry — the inflected forms, the
               example sentences, reset and remove — lives on the word screen,
               which is inside the practice stack. Named for where it lands
@@ -198,7 +191,7 @@ const styles = StyleSheet.create({
   header: {
     // Clears the OS grabber pill, which otherwise draws through the hero.
     paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
-    paddingTop: LAYOUT.SPACING.XLARGE,
+    paddingTop: LAYOUT.BOTTOM_SHEET.GRABBER_CLEARANCE,
   },
   backRow: {
     alignSelf: 'flex-start',

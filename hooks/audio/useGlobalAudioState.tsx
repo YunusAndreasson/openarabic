@@ -23,7 +23,6 @@ import { useTimerCleanup } from '@/hooks/utils/useTimerCleanup';
 import { simpleAudioService } from '@/services/audioPlayer';
 import type { EnhancedAudioTrack } from '@/types/audio.types';
 import { createRequiredContext } from '@/utils/createRequiredContext';
-import { successFeedback } from '@/utils/haptics';
 
 // MiniPlayer-compatible article interface
 interface MiniPlayerArticle {
@@ -50,13 +49,16 @@ export interface GlobalAudioState {
   // Sleep timer state
   isTimerActive: boolean;
   sleepTimerEndTime: number;
+  /** The length the running timer was set to, or 0. */
+  sleepTimerMinutes: number;
 
   // Actions
   /** Pause the loaded article track, or resume it from where it stopped. */
   onTogglePause: () => void;
   /** Stop playback and clear the queue. */
   onStop: () => void;
-  onTimerPress: () => void;
+  /** Open speed, audio language and sleep timer. */
+  onOptionsPress: () => void;
   onSleepTimerSet: (minutes: number) => void;
   onSleepTimerCancel: () => void;
   preconfigureAudioSession: () => Promise<void>;
@@ -150,7 +152,7 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
   // changes between renders, so it keeps its identity — and with it the
   // timer's own handlers and its AppState listener.
   const sleepTimer = useSleepTimer(() => {
-    successFeedback(); // Haptic feedback when timer completes
+    // No haptic: the listener set this to fall asleep to.
 
     // CRITICAL FIX: Mark sleep timer as expired instead of stopping immediately
     // This allows the current track to finish naturally while preventing playlist progression
@@ -238,8 +240,8 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
     void simpleAudioService.stop();
   }, []);
 
-  const handleTimerPress = useCallback(() => {
-    router.push(ROUTE_PATHS.SLEEP_TIMER);
+  const handleOptionsPress = useCallback(() => {
+    router.push(ROUTE_PATHS.PLAYBACK);
   }, []);
 
   // Sleep timer handlers
@@ -284,9 +286,10 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
         : SINGLE_TRACK_POSITION,
       isTimerActive: sleepTimer.state.isActive,
       sleepTimerEndTime: sleepTimer.state.endTime,
+      sleepTimerMinutes: sleepTimer.state.minutes,
       onTogglePause: handleTogglePause,
       onStop: handleStop,
-      onTimerPress: handleTimerPress,
+      onOptionsPress: handleOptionsPress,
       onSleepTimerSet: handleSleepTimerSet,
       onSleepTimerCancel: handleSleepTimerCancel,
       preconfigureAudioSession: handlePreconfigureAudioSession,
@@ -300,9 +303,10 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
       queue,
       sleepTimer.state.isActive,
       sleepTimer.state.endTime,
+      sleepTimer.state.minutes,
       handleTogglePause,
       handleStop,
-      handleTimerPress,
+      handleOptionsPress,
       handleSleepTimerSet,
       handleSleepTimerCancel,
       handlePreconfigureAudioSession,

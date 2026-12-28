@@ -2,33 +2,16 @@
 // builders produce rather than the shape of the object.
 import { resolveHref } from 'expo-router/build/link/href';
 
-import { ROUTE_PATHS, SHEET_ROUTE_PATHS } from '@/constants/routes';
+import { ROUTE_PATHS } from '@/constants/routes';
 import { articleId, categoryId, rootId } from '@/__tests__/helpers/ids';
 import {
   getArticleRoute,
   getCategoryFilterRoute,
+  readArticleOpenSource,
   getPracticeWordRoute,
   getWordDetailRoute,
 } from '@/utils/routeBuilders';
-
-describe('SHEET_ROUTE_PATHS', () => {
-  // The root MiniPlayer stands down on exactly these. `review-depth` was once
-  // declared as a sheet in the layout and missing here, so the MiniPlayer drew
-  // over the "Reviews done" sheet on Android.
-  test('lists every root-level sheet route', () => {
-    expect([...SHEET_ROUTE_PATHS].sort()).toEqual(
-      [
-        ROUTE_PATHS.SLEEP_TIMER,
-        ROUTE_PATHS.PRACTICE_DUE_WORDS,
-        ROUTE_PATHS.PRACTICE_MEMORY_RETENTION,
-        ROUTE_PATHS.PRACTICE_STUDY_STREAK,
-        ROUTE_PATHS.PRACTICE_REVIEW_DEPTH,
-        ROUTE_PATHS.PRACTICE_WORDS_TO_REVISIT,
-        ROUTE_PATHS.WORD_DETAIL,
-      ].sort(),
-    );
-  });
-});
+import { readCoverFrame } from '@/utils/coverFrame';
 
 describe('ROUTE_PATHS - /(tabs) prefix', () => {
   test('ensures tab routes include /(tabs) prefix', () => {
@@ -59,6 +42,26 @@ describe('route builders', () => {
     expect(
       resolveHref(getArticleRoute(articleId(5), { disableAutoScroll: true, sentenceId: 12 })),
     ).toBe('/article/5?disableAutoScroll=true&sentenceId=12');
+  });
+
+  test('the reader route carries what opened it, and the reader reads it back', () => {
+    expect(resolveHref(getArticleRoute(articleId(5), { source: 'continue' }))).toBe(
+      '/article/5?source=continue',
+    );
+    expect(readArticleOpenSource('continue')).toBe('continue');
+    // A deep link has none; a value a newer build sent is not trusted either
+    expect(readArticleOpenSource(undefined)).toBe('other');
+    expect(readArticleOpenSource('something-new')).toBe('other');
+  });
+
+  test('the reader route carries where the cover was tapped, and the reader reads it back', () => {
+    const coverFrom = { x: 16, y: 540.25, width: 170.5, radius: 12 };
+    const { params } = getArticleRoute(articleId(5), { coverFrom });
+
+    expect(readCoverFrame(params.coverFrom)).toEqual({ ...coverFrom, y: 540.3 });
+    expect(readCoverFrame(undefined)).toBeNull();
+    expect(readCoverFrame('1,2,three,4')).toBeNull();
+    expect(readCoverFrame('1,2')).toBeNull();
   });
 
   test('a category name is encoded exactly once', () => {

@@ -1,13 +1,12 @@
-import { useCallback, type JSX } from 'react';
+import type { JSX } from 'react';
 
-import { HeaderTextButton } from '@/components/ui';
+import { HeaderPrimaryAction } from '@/components/ui';
 import { STRINGS } from '@/constants/strings';
-import { useAuth } from '@/hooks/auth';
 import { usePlaylistHeaderActions } from '@/hooks/playlist/usePlaylistHeaderActions';
-import { useReadingListCount } from '@/hooks/playlist/useReadingListCount';
 
 /**
- * The Playlist tab's `headerRight` — starts the whole queue.
+ * The Playlist tab's primary header action — starts the whole queue, in order or
+ * shuffled.
  *
  * It used to be a full-width pill pinned above the tab bar, which spent a
  * thumb's worth of the screen and a Skia scrim on an action taken once per
@@ -22,19 +21,23 @@ import { useReadingListCount } from '@/hooks/playlist/useReadingListCount';
  * Lives here rather than in `components/ui` because it reads playlist data and
  * the audio service; a `components/ui` component should be driveable by props.
  */
-export function PlayAllButton(): JSX.Element | null {
-  const { user } = useAuth();
-  const readingListCount = useReadingListCount(user?.id);
-  const { handlePlayAll, isLoading } = usePlaylistHeaderActions();
+export function PlayAllButton(): JSX.Element {
+  const { handlePlayAll, handleShuffle, canShuffle, isLoading } = usePlaylistHeaderActions();
 
-  const handlePress = useCallback(() => {
-    void handlePlayAll();
-  }, [handlePlayAll]);
-
-  // Nothing queued yet — the empty state carries its own call to action.
-  if (readingListCount <= 0) {
-    return null;
-  }
-
-  return <HeaderTextButton title={STRINGS.PLAY_ALL} loading={isLoading} onPress={handlePress} />;
+  return (
+    <HeaderPrimaryAction
+      title={STRINGS.PLAY_ALL}
+      loading={isLoading}
+      onPress={() => void handlePlayAll()}
+      variant={
+        canShuffle
+          ? {
+              icon: 'shuffle',
+              accessibilityLabel: STRINGS.AUDIO_SHUFFLE,
+              onPress: () => void handleShuffle(),
+            }
+          : undefined
+      }
+    />
+  );
 }

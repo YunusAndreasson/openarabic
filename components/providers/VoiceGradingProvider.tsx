@@ -1,7 +1,7 @@
 /**
- * App-wide voice grading: owns the Parakeet model lifecycle and a shared
- * VoiceCaptureSession. The model only downloads/loads while the user's
- * `voiceEnabled` setting is true, so users who never opt in pay nothing.
+ * App-wide voice grading: owns the speech recognizer lifecycle and a shared
+ * VoiceCaptureSession. The model only downloads/loads while the learner
+ * is signed in and voice answers are enabled.
  * Provider sits inside AppContent so the Settings progress row and the Practice
  * review screen share the same loaded model.
  *
@@ -16,18 +16,21 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { AudioManager } from 'react-native-audio-api';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { VOICE_HOTWORDS_ENABLED } from '@/constants/voiceModel';
+import { holdVoiceModel } from '@/services/voiceModelStore';
+import { useQwenStt } from '@/hooks/voice/useQwenStt';
 import { useParakeetStt } from '@/hooks/voice/useSherpaStt';
 import { useVoiceModel } from '@/hooks/voice/useVoiceModel';
 import { useVoiceModelPrefetch } from '@/hooks/voice/useVoiceModelPrefetch';
@@ -44,6 +47,7 @@ import {
   type SpeechGate,
   type VoiceArmFailureReason,
 } from '@/lib/voice/recording';
+import { hasLeftTheApp } from '@/lib/voice/appPresence';
 import { analytics } from '@/services/analytics';
 import {
   markArmEntered,
@@ -87,8 +91,8 @@ interface VoiceGradingContextValue {
    * Retain the recognizer in RAM; the returned function releases it.
    *
    * Mirrors `acquireSession` below, and for the same reason: the resource is
-   * expensive and shared. A ~110M-parameter int8 ONNX model is not something to
-   * hold for the whole app run now that voice is on by default — a learner
+   * expensive and shared. A speech model is not something to
+   * hold for the whole app run — a learner
    * reading articles on a 3 GB Android device should not be carrying a
    * recognizer, and an app that does becomes a prime low-memory-killer target
    * while backgrounded.
@@ -341,8 +345,15 @@ function watchSystemAudio(
   };
 }
 
-export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
-  const enabled = useAppSelectorShallow(selectVoiceEnabled);
+export const VoiceGradingProvider = ({
+  children,
+  signedIn = true,
+}: {
+  children: ReactNode;
+  signedIn?: boolean;
+}) => {
+  const voiceEnabled = useAppSelectorShallow(selectVoiceEnabled);
+  const enabled = signedIn && voiceEnabled;
 
   // The bytes: fetched independently of everything below, on Wi-Fi, and never
   // torn down by this component's lifecycle.
@@ -360,6 +371,7 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
         // Only the first holder can find a linger pending, or the engine
         // released: both happen only once the count has reached zero.
         onFirst: () => {
+          holdVoiceModel(true);
           if (engineLingerRef.current) {
             clearTimeout(engineLingerRef.current);
             engineLingerRef.current = null;
@@ -367,6 +379,7 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
           setEngineRetained(true);
         },
         onLast: () => {
+          holdVoiceModel(false);
           if (engineLingerRef.current) clearTimeout(engineLingerRef.current);
           engineLingerRef.current = setTimeout(() => {
             engineLingerRef.current = null;
@@ -390,19 +403,21 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
     setHotwords(current => mergeHotwords(current, glosses));
   }, []);
 
-  const stt = useParakeetStt({
+  const qwen = useQwenStt(enabled && engineRetained ? (model.qwen ?? null) : null);
+  const parakeet = useParakeetStt({
     retained: enabled && engineRetained,
-    modelPath: model.state === 'ready' ? model.localPath : null,
+    modelPath: model.state === 'ready' && !model.qwen ? model.localPath : null,
     hotwords,
   });
+  const stt = model.qwen ? qwen : parakeet;
   const { transcribe: rawTranscribe, isReady, isWarming, hotwordCount, error } = stt;
 
   /**
    * The voice-activity detector, loaded next to the recogniser so one setting
    * still gates every voice download.
    *
-   * Gated on `enabled` rather than on `engineRetained`: at ~1.8 MB it is under
-   * two per cent of Parakeet's ~103 MB, and holding it in memory for the app's
+   * Gated on `enabled` rather than on `engineRetained`. The detector is about
+   * 1.8 MB and holding it in memory for the app's
    * lifetime costs far less than re-loading it at the top of every session —
    * which is the moment a card is already waiting on a microphone. Its readiness
    * is never a gate on anything: a window that opens before it lands simply runs
@@ -470,6 +485,7 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
    * closes the gap the later check can't.
    */
   const armClaimRef = useRef(false);
+  const armCancellationRef = useRef(0);
   const windowSeqRef = useRef(0);
   const micLevel = useSharedValue(0);
   const levelPeakRef = useRef(MIN_LEVEL_REFERENCE);
@@ -558,7 +574,9 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
 
   const openCapture = useCallback(
     async (reopen = false): Promise<void> => {
-      if (holdersRef.current === 0) return;
+      // Nor behind a learner who has left: an interruption can end while they are
+      // away. Their return reopens it.
+      if (holdersRef.current === 0 || hasLeftTheApp()) return;
       return openQueueRef.current.run(reopen ? 'reopen' : 'open', async (): Promise<void> => {
         try {
           // A reopen only ever happens because the input is broken — an
@@ -725,6 +743,9 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
         // the learner is producing right now.
         if (capture.isCapturing) return;
         if (playbackOnly === playbackPriorityRef.current) return;
+        // A prompt that finished after the learner left must not open the
+        // microphone behind them. The next tap or prompt takes it back.
+        if (!playbackOnly && hasLeftTheApp()) return;
 
         if (playbackOnly) {
           diagMark('mic.session.toPlayback');
@@ -858,6 +879,7 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
         onLast: () => {
           stopSystemAudioWatchRef.current?.();
           stopSystemAudioWatchRef.current = null;
+          armCancellationRef.current += 1;
           abortWindow('not-ready');
           const previous = handoffRef.current;
           const cleanup = (async () => {
@@ -929,11 +951,43 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
    * — unordered, it is the reason the returned-to card came back silent even
    * though the microphone recovered.
    */
-  useResumeFromBackground(() => {
-    if (holdersRef.current === 0) return;
-    diagMark('mic.session.foreground');
-    void reopenCapture();
-  }, enabled);
+  useResumeFromBackground(
+    () => {
+      if (holdersRef.current === 0) return;
+      diagMark('mic.session.foreground');
+      void reopenCapture();
+    },
+    enabled,
+    hasLeftTheApp,
+  );
+
+  /**
+   * Close the microphone when the learner leaves the app mid-review.
+   *
+   * The stream is open for the whole session, and with background audio allowed
+   * the OS keeps it running: a review left behind went on listening, under a lit
+   * microphone indicator. Coming back rebuilds the stream anyway (above).
+   */
+  const closeOnLeaving = useEffectEvent(() => {
+    if (holdersRef.current === 0 || !hasLeftTheApp()) return;
+    const previous = handoffRef.current;
+    const closing = (async () => {
+      await previous?.catch(() => undefined);
+      // Back already, or a prompt has the session and the stream is closed.
+      if (!hasLeftTheApp() || playbackPriorityRef.current) return;
+      diagMark('mic.session.background');
+      abortWindow('not-ready');
+      await capture.close({ releaseSession: true });
+    })();
+    occupyUntilSettled(handoffRef, closing);
+  });
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'background') closeOnLeaving();
+    });
+    return () => subscription.remove();
+  }, []);
 
   // Stop the mic when the user turns the setting off mid-session.
   useEffect(() => {
@@ -952,6 +1006,9 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
       // claim and bails, instead of racing it. See armClaimRef's own comment.
       if (armClaimRef.current) return rejectArm('busy');
       armClaimRef.current = true;
+      const cancellation = armCancellationRef.current;
+      const cancelled = () => cancellation !== armCancellationRef.current;
+      let listening: Promise<VoiceArmOutcome>;
       try {
         markArmEntered();
         // Whoever borrowed the session for playback may not have given it back —
@@ -959,7 +1016,7 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
         // on. The microphone reclaims it here rather than trusting that, so a tap
         // can never land on a session that is still in .playback.
         await setPlaybackPriority(false);
-        if (!isReady) return rejectArm('not-ready');
+        if (cancelled() || !isReady) return rejectArm('not-ready');
         if (capture.isCapturing || armResolveRef.current !== null) return rejectArm('busy');
 
         // Normally already open — acquireSession did it when the screen mounted.
@@ -975,6 +1032,7 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
           const endOpen = diagSpan('mic.awaitOpen');
           const openStartedAt = Date.now();
           await openCapture();
+          if (cancelled()) return rejectArm('not-ready');
           if (!streamIsOpen()) {
             // The stream cannot open, and the most likely reason is that the
             // audio session is no longer record-capable — a teardown turned it
@@ -983,6 +1041,7 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
             // is restarted, which is exactly how this failure was reported.
             diagMark('mic.arm.recover');
             await simpleAudioService.setRecordingSessionEnabled(true);
+            if (cancelled()) return rejectArm('not-ready');
             await openCapture(true);
           }
           markAwaitOpen(Date.now() - openStartedAt);
@@ -1010,6 +1069,7 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
           }
         }
 
+        if (cancelled()) return rejectArm('not-ready');
         windowSeqRef.current += 1;
         const windowId = windowSeqRef.current;
         levelPeakRef.current = MIN_LEVEL_REFERENCE;
@@ -1106,15 +1166,16 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
             resolve({ ok: false, reason: 'error', message });
           }
         }
-        return promise;
+        listening = promise;
       } finally {
         // Released the instant a window is actually claimed too — from then
         // on `armResolveRef.current !== null` is the authoritative busy
-        // signal for the window's own lifetime, so this is a no-op by the
-        // time the Promise above is returned. Matters for the early-return
+        // signal for the window's own lifetime. That is why the window is
+        // returned below and not awaited in here. Matters for the early-return
         // paths and for an unexpected throw from either await.
         armClaimRef.current = false;
       }
+      return listening;
     },
     [capture, isReady, micLevel, openCapture, reopenCapture, setPlaybackPriority],
   );
@@ -1132,6 +1193,7 @@ export const VoiceGradingProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const cancel = useCallback(async (): Promise<void> => {
+    armCancellationRef.current += 1;
     abortWindow('busy');
   }, [abortWindow]);
 

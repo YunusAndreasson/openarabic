@@ -60,9 +60,10 @@ const selectAudioUrl = (
 // the cache behind playback for next time.
 const createEnhancedTrack = async (
   articleId: ArticleId,
-  article: { title: string; image_url: string; author?: { name: string } },
-  audioUrl: string,
+  article: AudioTrackArticle,
+  audioPreference: 'arabic' | 'bilingual',
 ): Promise<SourceTrackedAudioTrack> => {
+  const audioUrl = selectAudioUrl(article, audioPreference);
   const sourceUrl = generateStorageUrl('audio', audioUrl) || audioUrl;
   const cachedAudioUrl = await audioCache.getCachedPath(sourceUrl);
 
@@ -74,8 +75,34 @@ const createEnhancedTrack = async (
     title: article.title,
     artist: article.author?.name,
     imageUrl: generateStorageUrl('images', article.image_url),
+    recordings: {
+      audio_url: article.audio_url,
+      audio_url_bilingual: article.audio_url_bilingual,
+    },
   };
 };
+
+/**
+ * The same article in the other audio language. A track saved by an older build
+ * does not carry its recordings, so its article is looked up instead; one that
+ * cannot be found keeps the recording it has.
+ */
+export async function trackInLanguage(
+  track: SourceTrackedAudioTrack,
+  audioPreference: AudioLanguage,
+): Promise<SourceTrackedAudioTrack> {
+  if (track.articleId === undefined) return track;
+  const { articleId } = track;
+  if (!track.recordings) {
+    return (
+      (await enhancedAudioService.generateEnhancedAudioTrack(articleId, audioPreference)) ?? track
+    );
+  }
+  const sourceUrl = generateStorageUrl('audio', selectAudioUrl(track.recordings, audioPreference));
+  if (!sourceUrl) return track;
+  const cachedAudioUrl = await audioCache.getCachedPath(sourceUrl);
+  return { ...track, audioUrl: cachedAudioUrl ?? sourceUrl, sourceUrl };
+}
 
 /**
  * Cache a track that is currently STREAMING, so the next play of it is local.
@@ -114,9 +141,7 @@ export const enhancedAudioService = {
       // Fetch article details only when the caller doesn't already have them.
       const article = knownArticle ?? (await articlesService.getArticleById(articleId));
 
-      // Select and create track using helpers
-      const selectedAudioUrl = selectAudioUrl(article, audioPreference);
-      return await createEnhancedTrack(articleId, article, selectedAudioUrl);
+      return await createEnhancedTrack(articleId, article, audioPreference);
     } catch (error) {
       await handleError(error, {
         ...errorConfig.generate,
@@ -162,11 +187,7 @@ export function buildReadingListTracks(
 ): Promise<SourceTrackedAudioTrack[]> {
   return Promise.all(
     readingList.map(item =>
-      createEnhancedTrack(
-        item.article_id as ArticleId,
-        item.articles,
-        selectAudioUrl(item.articles, audioPreference),
-      ),
+      createEnhancedTrack(item.article_id as ArticleId, item.articles, audioPreference),
     ),
   );
 }

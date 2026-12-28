@@ -5,6 +5,7 @@ import {
   layoutSentenceWords,
   MARKER_UNDERLINE_GAP,
   measureSentenceWord,
+  RULE_GAP,
   SENTENCE_WORD_GAP,
 } from '@/utils/sentenceWordLayout';
 import { PARAGRAPH_LAYOUT_WIDTH } from '@/utils/skiaParagraphBuilder';
@@ -20,9 +21,9 @@ describe('layoutSentenceWords', () => {
   test('starts at the right edge and runs leftward, as the row-reverse row did', () => {
     const { words, height } = layoutSentenceWords([box(100), box(60)], 300, 2);
 
-    expect(words[0]).toEqual({ x: 200, y: 0 });
+    expect(words[0]).toMatchObject({ x: 200, y: 0 });
     // The second word ends one gap to the left of where the first begins.
-    expect(words[1]).toEqual({ x: 200 - 2 - 60, y: 0 });
+    expect(words[1]).toMatchObject({ x: 200 - 2 - 60, y: 0 });
     expect(height).toBe(40);
   });
 
@@ -31,22 +32,22 @@ describe('layoutSentenceWords', () => {
 
     // 150 + 2 + 140 = 292 fits; adding 2 + 20 does not.
     expect(words[1]?.y).toBe(0);
-    expect(words[2]).toEqual({ x: 280, y: 42 });
+    expect(words[2]).toMatchObject({ x: 280, y: 42 });
     expect(height).toBe(40 + 2 + 40);
   });
 
   test('fills a line exactly to its width without wrapping', () => {
     const { words } = layoutSentenceWords([box(149), box(149)], 300, 2);
 
-    expect(words[1]).toEqual({ x: 0, y: 0 });
+    expect(words[1]).toMatchObject({ x: 0, y: 0 });
   });
 
   test('gives a word wider than the line a line of its own, overflowing left', () => {
     const { words, height } = layoutSentenceWords([box(50), box(400), box(50)], 300, 2);
 
-    expect(words[0]).toEqual({ x: 250, y: 0 });
-    expect(words[1]).toEqual({ x: -100, y: 42 });
-    expect(words[2]).toEqual({ x: 250, y: 84 });
+    expect(words[0]).toMatchObject({ x: 250, y: 0 });
+    expect(words[1]).toMatchObject({ x: -100, y: 42 });
+    expect(words[2]).toMatchObject({ x: 250, y: 84 });
     expect(height).toBe(40 * 3 + 2 * 2);
   });
 
@@ -57,12 +58,71 @@ describe('layoutSentenceWords', () => {
     expect(height).toBe(40);
   });
 
+  test('centres each review line with its own row spacing', () => {
+    const { words, height } = layoutSentenceWords([box(160), box(120), box(80)], 300, 6, {
+      centered: true,
+      rowGap: 2,
+    });
+
+    expect(words).toMatchObject([
+      { x: 133, y: 0 },
+      { x: 7, y: 0 },
+      { x: 110, y: 42 },
+    ]);
+    expect(height).toBe(82);
+  });
+
   test('places the box inside its signed margins', () => {
     // A negative left margin is ink reserve cancelled in layout: the box starts
     // to the left of the slot the word takes up on the line.
     const { words } = layoutSentenceWords([box(100, 40, -4)], 300, 2);
 
     expect(words[0]?.x).toBe(196);
+  });
+
+  describe('with the ink of each word', () => {
+    /** A word box whose glyphs paint from `inkTop` to `inkFoot`. */
+    const inked = (outerWidth: number, inkTop: number, inkFoot: number) => ({
+      ...box(outerWidth),
+      inkTop,
+      inkFoot,
+    });
+
+    test('keeps ordinary lines evenly spaced', () => {
+      const { words, height } = layoutSentenceWords([inked(200, 5, 33), inked(200, 5, 33)], 300, 2);
+
+      expect(words.map(word => word.y)).toEqual([0, 42]);
+      expect(height).toBe(82);
+    });
+
+    test('moves the first line down when a mark stands above the block', () => {
+      const { words } = layoutSentenceWords([inked(100, -9, 33), inked(100, 5, 33)], 300, 2);
+
+      expect(words.map(word => word.y)).toEqual([9, 9]);
+    });
+
+    test('moves a line down whose marks would touch the tails above, with room for a rule', () => {
+      const { words } = layoutSentenceWords([inked(200, 5, 45), inked(200, -6, 33)], 300, 2);
+
+      const inkBetween = (words[1]?.y ?? 0) - 6 - 45;
+      expect(inkBetween).toBe(RULE_GAP + LAYOUT.BORDER.WIDTH.FOCUSED);
+    });
+
+    test('ends the block below the lowest tail and its rule', () => {
+      const { height } = layoutSentenceWords([inked(100, 5, 60)], 300, 2);
+
+      expect(height).toBe(60 + RULE_GAP + LAYOUT.BORDER.WIDTH.FOCUSED);
+    });
+
+    test('gives the words of a line one level for their rules', () => {
+      const { words } = layoutSentenceWords(
+        [inked(100, 5, 28), inked(100, 5, 37), inked(200, 5, 30)],
+        300,
+        2,
+      );
+
+      expect(words.map(word => word.foot)).toEqual([37, 37, 42 + 30]);
+    });
   });
 
   test('an empty sentence takes no height', () => {
@@ -118,9 +178,9 @@ describe('measureSentenceWord', () => {
   });
 
   test('reserves the marker gap under the glyphs', () => {
-    const withGap = measureSentenceWord(bleedingParagraph, 17, 'Amiri');
-    const paragraphOnly = 30 + withGap.paintY + withGap.inkBottom;
+    const metrics = measureSentenceWord(bleedingParagraph, 17, 'Noto Sans Arabic');
 
-    expect(withGap.height - paragraphOnly).toBe(MARKER_UNDERLINE_GAP);
+    // This face needs no room under its line, so all that is left is the gap.
+    expect(metrics.height - (30 + metrics.paintY)).toBe(MARKER_UNDERLINE_GAP);
   });
 });

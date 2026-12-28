@@ -8,7 +8,7 @@ const Host = ({ children, style }) => React.createElement(View, { style }, child
 const Switch = ({ value }) =>
   React.createElement(View, { testID: 'native-switch', nativeSwitchValue: value });
 
-// TimePicker.android.tsx's dialog: a native window with no JS-visible output.
+// ClockDialog.tsx: a native window with no JS-visible output.
 const TimePickerDialog = () => null;
 
 module.exports = {

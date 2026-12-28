@@ -9,16 +9,14 @@ interface AppErrorFallbackProps {
   componentName?: string;
   showDetails?: boolean;
   centered?: boolean;
-  roomy?: boolean;
 }
 
-/** Shared presentation for root and component error boundaries. */
+/** What one part of a screen shows in place of itself after it throws. */
 export function AppErrorFallback({
   error,
   componentName,
   showDetails = false,
   centered = false,
-  roomy = false,
 }: AppErrorFallbackProps) {
   const errorMessage =
     error instanceof Error
@@ -37,15 +35,11 @@ export function AppErrorFallback({
       >
         {STRINGS.SOMETHING_WENT_WRONG}
       </ThemedText>
-      <ThemedText
-        align={centered ? 'center' : undefined}
-        style={[styles.message, roomy && styles.roomyMessage]}
-        type="body"
-      >
+      <ThemedText align={centered ? 'center' : undefined} style={styles.message} type="body">
         {STRINGS.PLEASE_TRY_AGAIN}
       </ThemedText>
       {showDetails && (
-        <ThemedText align={centered ? 'center' : undefined} colorName="textTertiary" type="caption">
+        <ThemedText align={centered ? 'center' : undefined} type="caption">
           {componentName ? `[${componentName}] ` : ''}
           {errorMessage}
         </ThemedText>
@@ -64,13 +58,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.LARGE,
     marginBottom: LAYOUT.SPACING.SMALL,
   },
   message: {
     marginBottom: LAYOUT.SPACING.MEDIUM,
-  },
-  roomyMessage: {
-    marginBottom: LAYOUT.SPACING.XLARGE,
   },
 });

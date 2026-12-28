@@ -53,11 +53,12 @@ export const WordMemoryCurve = memo<WordMemoryCurveProps>(({ curve, accessibilit
 
   const geometry = useMemo(() => {
     const { points, spanDays, floorRetrievability } = curve;
-    const usableWidth = Math.max(1, plotWidth - RIGHT_INSET);
+    const usableWidth = Math.max(1, plotWidth - 2 * RIGHT_INSET);
     const usableHeight = Math.max(1, PLOT_HEIGHT - VERTICAL_INSET * 2);
     const range = Math.max(Number.MIN_VALUE, 1 - floorRetrievability);
 
-    const toX = (days: number): number => usableWidth * Math.min(1, Math.max(0, days / spanDays));
+    const toX = (days: number): number =>
+      RIGHT_INSET + usableWidth * Math.min(1, Math.max(0, days / spanDays));
 
     // The axis bottoms out at the "poor retention" mark rather than at zero:
     // between the last review and the scheduled one, recall only falls from
@@ -85,9 +86,11 @@ export const WordMemoryCurve = memo<WordMemoryCurveProps>(({ curve, accessibilit
       const clamped = Math.min(spanDays, Math.max(0, days));
       // Read the curve we drew rather than recomputing it, so a marker can
       // never sit fractionally off the line it is meant to be on.
-      const index = Math.round(((points.length - 1) * clamped) / spanDays);
-      const point = points[Math.min(points.length - 1, Math.max(0, index))];
-      return { x: toX(clamped), y: toY(point?.retrievability ?? 0) };
+      const position = ((points.length - 1) * clamped) / spanDays;
+      const left = Math.floor(position);
+      const start = points[left]?.retrievability ?? 0;
+      const end = points[left + 1]?.retrievability ?? start;
+      return { x: toX(clamped), y: toY(start + (end - start) * (position - left)) };
     };
 
     return {

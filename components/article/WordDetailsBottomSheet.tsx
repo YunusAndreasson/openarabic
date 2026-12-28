@@ -1,15 +1,26 @@
-import { BottomSheetErrorBoundary, ColorCodedText, RootExplanation } from '@/components/common';
+import { BottomSheetErrorBoundary, ColoredGloss, RootExplanation } from '@/components/common';
+import { Prose } from '@/components/common/Prose';
+import { SkiaColoredArabic } from '@/components/common/SkiaColoredArabic';
 import { BrandedBottomSheet, IconButton } from '@/components/ui';
 import type { BrandedBottomSheetMethods } from '@/components/ui/BrandedBottomSheet';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { startTransition, useCallback, useEffect, useOptimistic, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import {
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+} from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { WordParts } from '@/components/article/WordParts';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { useToast } from '@/components/providers';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS, getArabicHeroFontSize } from '@/constants/layout';
+import { LAYOUT, getArabicHeroFontSize } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useWordAudioPlayback } from '@/hooks/audio/useWordAudioPlayback';
 import { useColors } from '@/hooks/theme/useColors';
@@ -22,15 +33,23 @@ import { preload } from 'expo-audio';
 
 import { audioCache } from '@/services/audioCache';
 import type { StudyWordPressOptions } from '@/hooks/articles/useStudyWordMutations';
+import type { RootId } from '@/types/branded.types';
+import { ToastType } from '@/types/enums';
 import type { SentenceWord, StudyWordIntent } from '@/types/vocabulary.types';
+import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
+import { paintArabic } from '@/utils/arabicGrammar/coloring';
 import { handleError } from '@/utils/errorHandling';
+import { commitFeedback, selectionFeedback } from '@/utils/haptics';
+import { getWordShareLink, sharePublicLink } from '@/utils/publicShare';
 import { generateStorageUrl } from '@/utils/storageUtils';
-import { cleanWordText } from '@/utils/stringUtils';
+import { cleanGloss, cleanWordText } from '@/utils/stringUtils';
 
 export interface WordDetailsBottomSheetProps {
   isVisible: boolean;
   onClose: () => void;
   word: SentenceWord | null;
+  hideAdd?: boolean;
+  onGuidedAdd?: (word: SentenceWord) => void;
   onAddToStudy: (
     word: SentenceWord,
     intent: StudyWordIntent,
@@ -41,22 +60,14 @@ export interface WordDetailsBottomSheetProps {
 }
 
 /**
- * The grammar note for this word IN THIS SENTENCE.
+ * The grammar note for this word IN THIS SENTENCE, which is what the tap asked
+ * about: its voice, its mood and what triggered it, which noun a suffix reaches
+ * back to. So it comes first, and the root, which is about the dictionary entry
+ * behind the word, comes after. The headings keep the two apart; unlabelled, they
+ * read as two opinions on one word.
  *
- * Two things share this card and they are not the same claim: the root block
- * above describes the dictionary entry, this describes the form actually on the
- * page — its voice, its mood and what triggered it, which noun a suffix reaches
- * back to. Unlabelled, as it used to be, the two read as two opinions on one
- * word; the heading is what makes them legible as a pair.
- *
- * Open, not behind a disclosure. It was collapsed on the argument that this card
- * opens on a plain word tap and must stay light — but the note is the answer to
- * the question the tap asked, and a card that makes you tap twice for it is not
- * lighter, just slower. Being plain text again also puts it back in reach of a
- * screen reader, which a labelled `Pressable` had taken it out of.
- *
- * Local to this file rather than shared: `grammar_note` has exactly one render
- * site in the app, and `components/common/` is for what two surfaces share.
+ * Every word has a note and one tap in four has no root. With the note on top the
+ * card looks the same for both, and a root that arrives late moves nothing.
  */
 function SentenceNote({ note }: { note: string }) {
   return (
@@ -64,11 +75,23 @@ function SentenceNote({ note }: { note: string }) {
       <ThemedText colorName="subtleLabelText" type="overline">
         {STRINGS.WORD_SENTENCE_NOTE_TITLE}
       </ThemedText>
-      <ThemedText style={styles.noteText} type="body">
-        {note}
-      </ThemedText>
+      <Prose>{note}</Prose>
     </View>
   );
+}
+
+/**
+ * Where the word comes from: the Lane's-grounded account of its root, and nothing
+ * at all for a word that has none.
+ *
+ * On its own so that it can come second. A root and its family are the largest
+ * part of the card, and drawing them with the word, or redrawing the word when
+ * they arrive, held up the sheet while it was opening.
+ */
+function RootSection({ rootId }: { rootId: RootId }) {
+  // Null, since React takes an initial `undefined` for none and defers nothing.
+  const enrichment = useRootEnrichment(useDeferredValue(rootId, null) ?? undefined);
+  return enrichment ? <RootExplanation enrichment={enrichment} variant="sheet" /> : null;
 }
 
 export function WordDetailsBottomSheet({
@@ -76,6 +99,8 @@ export function WordDetailsBottomSheet({
   onClose,
   word: selectedWord,
   onAddToStudy,
+  hideAdd = false,
+  onGuidedAdd,
   isInStudyList = false,
   isStudyStateLoading = false,
 }: WordDetailsBottomSheetProps) {
@@ -92,9 +117,11 @@ export function WordDetailsBottomSheet({
 
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const { showToast } = useToast();
   const sheetRef = useRef<BrandedBottomSheetMethods>(null);
   const openingGeneration = useRef(0);
+  const shareLink = getWordShareLink(word?.root);
 
   // A gate for an old opening must never dismiss a newer word (including a
   // second opening of the same word) or act after this component unmounts.
@@ -112,9 +139,6 @@ export function WordDetailsBottomSheet({
   // Correct, and non-obvious enough to say out loud.
   const studyWord = useStudyWordByRoot(word?.root_id ?? undefined);
   const memory = useWordMemory(studyWord);
-  // Keyed on the same root the add/remove button acts on, so the explanation
-  // describes the dictionary entry behind the inflected form on screen.
-  const enrichment = useRootEnrichment(word?.root_id ?? undefined);
   // Use consolidated word audio playback hook
   const playWordAudio = useWordAudioPlayback({ showErrorToast: true });
   // Scales with the learner's reading size, like the review card's hero. It was
@@ -180,26 +204,25 @@ export function WordDetailsBottomSheet({
   const handleAddToStudy = () => {
     if (!isVisible || !selectedWord || !word || isStudyStateLoading || isToggling) return;
 
+    if (onGuidedAdd) {
+      // It leads to an account, not yet to a saved word.
+      selectionFeedback();
+      onGuidedAdd(word);
+      return;
+    }
     const newValue = !optimisticIsInStudyList;
     const generation = openingGeneration.current;
     const requestClose = () => {
       if (openingGeneration.current === generation) sheetRef.current?.close();
     };
 
-    // A removal always succeeds, so it can be confirmed up front — and a silent
-    // removal reads as a failed save.
+    // A removal says nothing: the sheet stays, and its button turns back into
+    // "Add to practice" under the finger.
     //
     // An ADD can be refused: the due-backlog gate declines it while the review
     // queue is at or above DUE_BACKLOG_ADD_THRESHOLD, and the daily limit can
-    // decline it too. Both already explain themselves with their own toast. This
-    // used to announce "Saved to practice" BEFORE calling the mutation, so a
-    // refused add told the learner it had been saved and then swallowed the
-    // explanation — measured on a real account with 1,491 words due: two taps,
-    // two "Saved to practice" toasts, zero rows written, no correction shown.
-    // The claim now waits for the answer.
-    if (!newValue) {
-      showToast(STRINGS.WORD_QUICK_REMOVED);
-    }
+    // decline it too. Both already explain themselves with their own toast, so
+    // "Saved to practice" waits for the answer below.
 
     // Held for BOTH directions. An add can now leave the sheet open (a refused
     // one does), and `optimisticIsInStudyList` has already flipped by then — so
@@ -225,13 +248,20 @@ export function WordDetailsBottomSheet({
         //
         // Removal is a correction rather than an exit — keep the sheet open
         // there so a mistaken tap can be undone in place.
+        //
+        // The haptic waits for the same moment, for both, so one tap gives one:
+        // this for a word saved or removed, the gate's own warning for a refusal.
         const succeeded = await onAddToStudy(word, newValue ? 'add' : 'remove', {
-          onAllowed: newValue ? requestClose : undefined,
+          method: 'sheet',
+          onAllowed: () => {
+            commitFeedback();
+            if (newValue) requestClose();
+          },
         });
 
         if (newValue) {
           if (succeeded) {
-            showToast(STRINGS.WORD_ADDED_TO_PRACTICE);
+            showToast(STRINGS.WORD_ADDED_TO_PRACTICE, undefined, ToastType.SUCCESS);
           } else {
             // Refused by a gate that has already said why (toast + warning
             // haptic). Put the optimistic state back so the word does not read
@@ -249,16 +279,24 @@ export function WordDetailsBottomSheet({
     });
   };
 
+  const written = word?.word_form ?? '';
+  // A mark that stands alone (؛) is all there is to show.
+  const analysis = analyzeWord(cleanWordText(written) || written, cleanGloss(word?.english ?? ''));
+
   return (
-    <BrandedBottomSheet ref={sheetRef} isVisible={isVisible && !!selectedWord} onClose={onClose}>
-      {/* BottomSheetScrollView, not BottomSheetView: expanding the family list
-          or the sentence note can push the content past `maxDynamicContentSize`
-          (85% of screen height), and a non-scrolling container simply clips the
-          overflow — measured on a Pixel emulator, it put "Add to practice"
-          below the fold with no way to reach it. Dynamic sizing still shrinks
-          the sheet to the content while everything is collapsed, so the common
-          case is unchanged; only the overflowing case gains a scroll. */}
+    <BrandedBottomSheet
+      ref={sheetRef}
+      sizing="medium"
+      isVisible={isVisible && !!selectedWord}
+      onClose={onClose}
+    >
+      {/* Keep the opening target fixed as the previous word is replaced and
+          the root explanation loads. Only the scrollable content grows. */}
       <BottomSheetScrollView
+        // A new occurrence needs a fresh scroll position, Skia surface and
+        // deferred translation. Reusing them flashes the last word over the
+        // new word's practice action as the sheet slides in.
+        key={word?.id}
         testID="reader-word-details-content"
         /* iOS hands a pageSheet's interactive dismissal to any scroll view it
            contains: at contentOffset 0, a downward drag stops being a scroll and
@@ -284,25 +322,22 @@ export function WordDetailsBottomSheet({
             <>
               {/* Arabic Word Title */}
               <View style={styles.titleSection}>
-                <ColorCodedText
-                  text={cleanWordText(word.word_form || '')}
-                  arabicWord={cleanWordText(word.word_form || '')}
-                  englishTranslation={cleanWordText(word.english || '')}
-                  arabicFontSize={heroFontSize}
-                  defaultColor={colors.arabicText}
-                  isArabic={true}
-                  precomputedSegments={word.coloredSegments}
+                <SkiaColoredArabic
+                  text={analysis.arabic}
+                  segments={paintArabic(analysis, colors)}
+                  fontSize={heroFontSize}
+                  // A phrase shrinks to one line rather than run off both edges.
+                  wordMaxWidth={windowWidth - LAYOUT.SCREEN_HORIZONTAL_PADDING * 2}
                 />
                 {word.english && (
-                  <ColorCodedText
-                    text={cleanWordText(word.english)}
-                    arabicWord={cleanWordText(word.word_form || '')}
+                  <ColoredGloss
+                    analysis={analysis}
                     type="heading3"
+                    colorName="secondaryText"
                     style={styles.englishTranslation}
-                    defaultColor={colors.secondaryText}
-                    isArabic={false}
                   />
                 )}
+                <WordParts analysis={analysis} />
                 {/* One line, and only for a word with a review behind it.
                     A word practised forty times and one never seen used to
                     render identically here.
@@ -316,83 +351,60 @@ export function WordDetailsBottomSheet({
                     the sheet's job is to keep the learner reading, and the word
                     screen is where the full account lives. */}
                 {memory?.horizonDays != null && (
-                  <ThemedText type="caption" colorName="textTertiary" align="center">
+                  <ThemedText type="caption" align="center">
                     {memory.summaryLabel}
                   </ThemedText>
                 )}
-                {/* An icon, not a full-width button — which is what the word
-                    screen already does with this exact action. As a button it
-                    took a whole row and carried the same weight as "Add to
-                    practice", so the card offered two equal primary actions
-                    when only one of them is.
-
-                    It sits UNDER the word rather than beside it, unlike the
-                    word screen, because that hero is a left-aligned row and
-                    this one is a centred title block; an icon pushed to one
-                    edge of a centred block breaks the centring it belongs to.
-                    Last inside the block so it never separates the word from
-                    its gloss. */}
-                <IconButton
-                  icon="volume-high"
-                  onPress={() => void handlePlayAudio()}
-                  disabled={!word.audio_url}
-                  backgroundColor={colors.elevation2}
-                  iconColor={colors.text}
-                  hapticType="light"
-                  accessibilityLabel={STRINGS.PLAY_AUDIO}
-                />
               </View>
 
-              {/* The one action, directly under the word.
-                  ABOVE both explanations, not below them: this is the only
-                  thing here that must stay reachable without a thought, and
-                  both blocks beneath it can be opened by the learner. Putting
-                  it first is what lets either of them grow freely — the root
-                  block used to be exiled below the buttons for exactly that
-                  reason, which cost it its place in the reading order. */}
-              <View style={styles.buttonSection}>
-                <ThemedButton
-                  title={
-                    isStudyStateLoading || isToggling
-                      ? STRINGS.LOADING_GENERIC
-                      : optimisticIsInStudyList
-                        ? STRINGS.REMOVE_FROM_PRACTICE
-                        : STRINGS.ADD_TO_PRACTICE
-                  }
-                  variant={optimisticIsInStudyList ? 'outlined' : 'filled'}
-                  // ThemedButton fires the press haptic itself — its default,
-                  // `selection`, the apt type for a toggle. This used to be a
-                  // manual selectionFeedback() on top of the button's own, so
-                  // one save buzzed twice.
-                  onPress={handleAddToStudy}
-                  disabled={isStudyStateLoading || isToggling}
-                  fullWidth
-                />
+              {/* What can be done with the word, in one row: hear it, keep it,
+                  share it. Stacked, the three took more of the sheet than the
+                  word did and pushed its root under the fold. Only the middle
+                  one is filled, so there is still one primary action. */}
+              <View style={styles.actions}>
+                {word.audio_url ? (
+                  <IconButton
+                    icon="volume-high"
+                    size="large"
+                    onPress={() => void handlePlayAudio()}
+                    backgroundColor={colors.elevation2}
+                    iconColor={colors.text}
+                    accessibilityLabel={STRINGS.PLAY_AUDIO}
+                  />
+                ) : null}
+                {(!hideAdd || optimisticIsInStudyList) && (
+                  <View style={styles.practiceAction}>
+                    <ThemedButton
+                      title={
+                        optimisticIsInStudyList
+                          ? STRINGS.REMOVE_FROM_PRACTICE
+                          : STRINGS.ADD_TO_PRACTICE
+                      }
+                      variant={optimisticIsInStudyList ? 'outlined' : 'filled'}
+                      // handleAddToStudy gives the haptic, once it knows the answer.
+                      hapticType="none"
+                      onPress={handleAddToStudy}
+                      loading={isStudyStateLoading || isToggling}
+                      fullWidth
+                      allowTitleWrap
+                    />
+                  </View>
+                )}
+                {shareLink ? (
+                  <IconButton
+                    icon="share-outline"
+                    size="large"
+                    onPress={() => void sharePublicLink(shareLink)}
+                    backgroundColor={colors.elevation2}
+                    iconColor={colors.text}
+                    accessibilityLabel={STRINGS.SHARE_WORD}
+                  />
+                ) : null}
               </View>
 
-              {/* No route to the word detail screen, deliberately. The reader
-                  is itself a root-level modal above the tabs, and
-                  `/(tabs)/practice/word` is a child of a stack whose sibling is
-                  the dictionary modal — reaching it from here means either
-                  tearing down the reading session or presenting modal over
-                  modal, which this codebase has already been bitten by. The two
-                  facts worth having fit in the blocks below. */}
-
-              {/* Where the word comes from — the Lane's-grounded account of the
-                  root, leading. It is the stronger of the two explanations and
-                  the one the learner cannot get anywhere else in the reader, so
-                  it goes first and its usage note and family list remain
-                  visible in the scrolling sheet; see RootExplanation.
-
-                  Absent entirely for a word we have no entry for. No
-                  placeholder: a row that exists only to say it has nothing
-                  would fire on roughly one tap in six. */}
               <View style={styles.contentSection}>
-                {enrichment && <RootExplanation enrichment={enrichment} variant="sheet" />}
-
-                {/* And why it looks like THIS, here. Scoped to the occurrence,
-                    which the root block above structurally cannot be. */}
                 {word.grammar_note && <SentenceNote note={word.grammar_note} />}
+                <RootSection rootId={word.root_id} />
               </View>
             </>
           )}
@@ -411,36 +423,23 @@ const styles = StyleSheet.create({
   },
   titleSection: {
     alignItems: 'center',
-    gap: LAYOUT.SPACING.SMALL,
+    gap: LAYOUT.SPACING.MEDIUM,
   },
   englishTranslation: {
     textAlign: 'center',
     // Font size handled by ThemedText type="heading3"
   },
-  buttonSection: {
+  actions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: LAYOUT.SPACING.SMALL,
+    justifyContent: 'center',
     marginTop: LAYOUT.SPACING.XLARGE,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
   },
-
-  // Left-aligned, like every block below the hero. It was centred, which put a
-  // centred paragraph directly above the left-aligned root section and read as
-  // an accident rather than a choice — reported on device as "some text
-  // centered and some left aligned". The rule now has no exceptions: the hero
-  // (the Arabic word and its gloss) is centred because it is a title; prose and
-  // lists beneath it are read and scanned, so they are left-aligned.
-  // The lead lives HERE, not on whichever block happens to come first. It used
-  // to ride on RootExplanation's own section margin, which meant the gap under
-  // "Add to practice" was XLARGE for a word with a root record and SMALL for one
-  // without — two card layouts decided by data availability.
+  practiceAction: { flex: 1 },
   contentSection: {
-    marginTop: LAYOUT.SPACING.XLARGE,
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
+    gap: LAYOUT.SPACING.XXLARGE,
+    marginTop: LAYOUT.SPACING.XXLARGE,
   },
-  noteSection: {
-    gap: LAYOUT.SPACING.TINY,
-    marginTop: LAYOUT.SPACING.LARGE,
-  },
-  noteText: {
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.RELAXED,
-  },
+  noteSection: { gap: LAYOUT.SPACING.TINY },
 });

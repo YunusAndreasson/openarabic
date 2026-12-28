@@ -1,3 +1,5 @@
+import { articleOccurrence } from '@/services/widgets/articleOccurrence';
+import { keepWidgetOccurrence } from '@/services/widgets/storage';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AppState, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
@@ -11,26 +13,30 @@ import { STRINGS } from '@/constants/strings';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { analytics } from '@/services/analytics';
 import { useArticleData } from '@/hooks/articles/useArticleData';
-import { useReadingListMutations } from '@/hooks/articles/useReadingListMutations';
+import { useArticleRootsPrefetch } from '@/hooks/articles/useArticleRootsPrefetch';
+import { useReadLaterToggle } from '@/hooks/articles/useReadLaterToggle';
 import { useStudyWordMutations } from '@/hooks/articles/useStudyWordMutations';
 import { useArticleWordInteractions } from '@/hooks/articles/useArticleWordInteractions';
 import { useReadingProgress } from '@/hooks/articles/useReadingProgress';
 import { useAuth } from '@/hooks/auth/useAuth';
-import { useAppSelectorShallow } from '@/store/hooks';
-import { selectWordTapShowsTooltip } from '@/store/settingsSlice';
 import type { ArticleId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
-import { ToastType } from '@/types/enums';
 import { stopNonPlaylistAudioSafely } from '@/utils/audioUtils';
 import { handleError } from '@/utils/errorHandling';
 import { markOnboardingStep } from '@/utils/onboardingStorage';
+import type { ArticleOpenSource } from '@/utils/routeBuilders';
 import { dismissOrReplace } from '@/utils/sheetNavigation';
 
 export interface UseArticleScreenOptions {
   id: string;
-  showToast: (message: string, duration: number, type: ToastType) => void;
   disableAutoScroll?: boolean;
   targetSentenceId?: number;
+  /** What opened the reader, for Article Viewed */
+  source?: ArticleOpenSource | 'other';
+  /** The photograph is on its way in, and the sentences wait for it */
+  isTextHeld?: boolean;
+  /** The learner's first word was just saved, here */
+  onFirstWordSaved?: () => void;
 }
 
 /**
@@ -42,9 +48,11 @@ export interface UseArticleScreenOptions {
  */
 export function useArticleScreen({
   id,
-  showToast,
   disableAutoScroll = false,
   targetSentenceId,
+  source = 'other',
+  isTextHeld = false,
+  onFirstWordSaved,
 }: UseArticleScreenOptions) {
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
@@ -60,6 +68,7 @@ export function useArticleScreen({
   // Article data
   const {
     article,
+    listedArticle,
     isLoadingArticle,
     isArticleError,
     refetchArticle,
@@ -69,30 +78,35 @@ export function useArticleScreen({
     refetchStudyWords,
     isLoadingStudyWords,
     isInReadingList,
-  } = useArticleData(articleId, user?.id);
+  } = useArticleData(articleId, user?.id, isTextHeld);
 
   // Track article viewed (once per article load)
   const hasTrackedArticleView = useRef(false);
   useEffect(() => {
     if (article && !hasTrackedArticleView.current) {
       hasTrackedArticleView.current = true;
+      // The ID only: a title or category (Islamic Creed, Prophetic Traditions, ...)
+      // would tell Mixpanel which religious texts an install reads. Owner, 2026-11-21.
       void analytics.track(ANALYTICS_EVENTS.ARTICLE_VIEWED, {
         article_id: article.id,
-        article_title: article.title,
-        category: article.category.name,
+        source,
       });
       void markOnboardingStep(OnboardingStep.READ_TEXT);
     }
-  }, [article]);
+  }, [article, source]);
 
   // Article mutations - using focused hooks directly
-  const { handleToggleReadingList } = useReadingListMutations();
-  const { handleRootPress } = useStudyWordMutations(async () => {
-    await refetchStudyWords();
-  });
-
-  // Reading preference: default is tap-to-open-card; opt-in tooltip-first.
-  const showTooltipFirst = useAppSelectorShallow(selectWordTapShowsTooltip);
+  const { saved: isSavedForLater, toggle: handleToggleReadLater } = useReadLaterToggle(
+    articleId,
+    isInReadingList,
+    article ?? listedArticle,
+  );
+  const { handleRootPress } = useStudyWordMutations(
+    async () => {
+      await refetchStudyWords();
+    },
+    { source: 'article', onFirstWordSaved },
+  );
 
   // Word interactions (tooltips, modal, study state)
   const {
@@ -101,45 +115,49 @@ export function useArticleScreen({
     isInStudyList,
     handleWordPress,
     handleWordLongPress,
+    showWordTooltip,
     handleCloseTooltip,
-    handleBackgroundPress,
     handleOpenWordDetails,
     handleAddWordToStudy,
     closeTooltipOnScroll,
   } = useArticleWordInteractions({
+    onOccurrenceSaved: (owner, word) => {
+      if (!articleId) return;
+      void keepWidgetOccurrence(
+        owner,
+        articleOccurrence(
+          articleId,
+          word,
+          sentenceWordsMap.get(word.sentence_id) ?? [],
+          article?.author.name,
+        ),
+      ).catch(() => undefined);
+    },
     handleRootPress,
     refetchStudyWords,
-    showTooltipFirst,
   });
+
+  useArticleRootsPrefetch(wordDetailsModal.isVisible ? articleId : undefined, sentenceWordsMap);
+
+  // Restoring a sentence also reveals later sentences below it. Those previews
+  // must not advance the bookmark on every open/close cycle.
+  const readerHasDragged = useRef(false);
 
   // Handle scroll to close tooltip
   const handleScroll = useCallback(
     (_event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      readerHasDragged.current = true;
       // Close tooltip when scrolling starts
       closeTooltipOnScroll();
     },
     [closeTooltipOnScroll],
   );
 
-  // Handlers with feedback. No haptic here: the GlassIconButton that calls this
-  // fires the press's own selection tick, and one decision gets one haptic.
-  const handleToggleReadingListWithFeedback = useCallback(async () => {
-    if (!articleId) return;
-    const succeeded = await handleToggleReadingList(articleId, isInReadingList);
-    if (!succeeded) return;
-    showToast(
-      isInReadingList ? STRINGS.REMOVED_FROM_BOOKMARKS : STRINGS.ADDED_TO_BOOKMARKS,
-      3000,
-      ToastType.INFO,
-    );
-  }, [articleId, isInReadingList, handleToggleReadingList, showToast]);
-
-  const handleClose = useCallback(async () => {
-    try {
-      await stopNonPlaylistAudioSafely(true);
-    } catch (error) {
+  const handleClose = useCallback(() => {
+    // Leaving does not wait for the audio session to answer.
+    stopNonPlaylistAudioSafely(true).catch((error: unknown) => {
       void handleError(error, { toastMessage: STRINGS.FAILED_TO_STOP_AUDIO_ON_CLOSE });
-    }
+    });
 
     // Dismiss the modal screen, or land on library home when it is the only
     // screen (a cold deep link into the reader)
@@ -171,6 +189,7 @@ export function useArticleScreen({
   // Reset scroll state when article changes. Resetting refs + tied UI state together when
   // the articleId key changes is a legitimate "reset on prop change" use case.
   useEffect(() => {
+    readerHasDragged.current = false;
     hasScrolledToPositionRef.current = false;
     highWaterMarkRef.current = 0;
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -181,10 +200,27 @@ export function useArticleScreen({
     setIsFlashListReady(true);
   }, []);
 
+  // A text read to its end opens at the start: there is nothing left to resume.
+  const canResume =
+    !disableAutoScroll &&
+    hadExistingProgressOnMount &&
+    initialLastSentenceRead > 0 &&
+    initialLastSentenceRead < sortedSentences.length - 1;
+  const restoringPosition = targetSentenceId != null || canResume;
+
   // Handle viewable items changed to track current sentence
   const handleViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<unknown>[] }) => {
       if (viewableItems.length === 0) return;
+      if (restoringPosition && !readerHasDragged.current) {
+        // A screen reader scrolls without a drag. The restore leaves its
+        // sentence in view, so once that one is gone the reader has moved on.
+        const movedOn =
+          hasScrolledToPositionRef.current &&
+          viewableItems.every(item => (item.index ?? 0) > highWaterMarkRef.current);
+        if (!movedOn) return;
+        readerHasDragged.current = true;
+      }
 
       const totalSentences = sortedSentences?.length ?? 0;
       if (totalSentences === 0) return;
@@ -217,20 +253,13 @@ export function useArticleScreen({
         }
       }
     },
-    [sortedSentences.length, scheduleProgressUpdate],
+    [sortedSentences.length, scheduleProgressUpdate, restoringPosition],
   );
-
-  // Handle scroll end - placeholder for ArticleContent onMomentumScrollEnd prop
-  const handleScrollEnd = useCallback(() => {
-    // No-op: viewable items callback handles all position tracking
-  }, []);
 
   // Scroll to position effect - triggers when all conditions are met
   useEffect(() => {
     const totalSentences = sortedSentences?.length ?? 0;
     const requestedIndex = sortedSentences.findIndex(sentence => sentence.id === targetSentenceId);
-    const canResume =
-      !disableAutoScroll && hadExistingProgressOnMount && initialLastSentenceRead > 0;
 
     if (
       !hasScrolledToPositionRef.current &&
@@ -268,6 +297,7 @@ export function useArticleScreen({
       // Double RAF ensures FlashList layout is complete (v2 best practice)
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
+          if (readerHasDragged.current) return;
           try {
             void scrollViewRef.current?.scrollToIndex({
               index: targetIndex,
@@ -280,17 +310,6 @@ export function useArticleScreen({
           } catch {
             // Silent error - scroll failed
           }
-
-          // Opening a specific example is navigation, not a saved-position resume.
-          if (requestedIndex >= 0) return;
-
-          // Show toast
-          const percentage = Math.round(((targetIndex + 1) / totalSentences) * 100);
-          const message = STRINGS.RESUMED_READING_TEMPLATE.replace(
-            '{percent}',
-            percentage.toString(),
-          );
-          showToast(message, 3000, ToastType.INFO);
         });
       });
     } else if (
@@ -308,11 +327,9 @@ export function useArticleScreen({
     isLoadingArticle,
     article,
     sortedSentences,
-    disableAutoScroll,
+    canResume,
     targetSentenceId,
-    hadExistingProgressOnMount,
     initialLastSentenceRead,
-    showToast,
     readerTopClearance,
   ]);
 
@@ -350,25 +367,25 @@ export function useArticleScreen({
     // apart instead of rendering nothing for either.
     hasValidArticleId: articleId !== undefined,
     article,
+    listedArticle,
     sortedSentences,
     sentenceWordsMap,
     selectedWordIds,
-    isInReadingList,
+    isInReadingList: isSavedForLater,
     scrollViewRef,
     activeTooltip,
     wordDetailsModal,
     isInStudyList,
     isLoadingStudyWords,
-    handleScrollEnd,
     // Handlers
     handleScroll,
     handleViewableItemsChanged,
-    handleToggleReadingListWithFeedback,
+    handleToggleReadLater,
     handleClose,
     handleWordPress,
     handleWordLongPress,
+    showWordTooltip,
     handleCloseTooltip,
-    handleBackgroundPress,
     handleOpenWordDetails,
     handleAddWordToStudy,
     handleFlashListLoad,

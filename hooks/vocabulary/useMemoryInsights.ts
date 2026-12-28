@@ -86,17 +86,22 @@ const EMPTY_INSIGHTS: MemoryInsights = Object.freeze({
  * path build ran on every Practice render, and the zones pulled in a theme
  * subscription that re-ran the whole forecast on a light/dark switch.
  */
-export function useMemoryInsights(studyWords: StudyWord[]): MemoryInsights {
+export function useMemoryInsights(studyWords: StudyWord[], nowMs?: number): MemoryInsights {
   const retrievabilityData = useMemo(
-    () => calculateRetrievabilityForecast(studyWords, DAYS_7),
-    [studyWords],
+    () =>
+      calculateRetrievabilityForecast(
+        studyWords,
+        DAYS_7,
+        nowMs === undefined ? undefined : new Date(nowMs),
+        'endpoints',
+      ),
+    [studyWords, nowMs],
   );
 
   return useMemo<MemoryInsights>(() => {
     if (retrievabilityData.length === 0) return EMPTY_INSIGHTS;
 
-    // Today (leftmost, in UTC) and the far end of the forecast window — where
-    // memory lands if nothing is reviewed.
+    // Now and the end of the forecast window if nothing is reviewed.
     const todayData = retrievabilityData[0];
     const weekData = retrievabilityData.at(-1);
 
@@ -122,9 +127,8 @@ export function useMemoryInsights(studyWords: StudyWord[]): MemoryInsights {
 }
 
 /**
- * The Practice hero needs only the current instant, not the due sheet's full
- * seven-day decay forecast. Keeping this as a separate hook avoids six extra
- * full-vocabulary FSRS passes whenever the Review tab's word data changes.
+ * The Practice hero needs only the current instant. Skip the end-of-week
+ * calculation when the tab's word data or clock changes.
  */
 export function useRecallableMemory(studyWords: StudyWord[], now: number): RecallableMemory {
   return useMemo(

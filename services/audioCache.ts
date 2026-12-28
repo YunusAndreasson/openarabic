@@ -5,8 +5,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { delay, withTimeout } from '@/utils/async';
 import { isRemoteAudioUrl } from '@/utils/cacheUtils';
+import { toError } from '@/utils/toError';
 import { handleError } from '@/utils/errorHandling';
-import { isKnownOffline } from '@/utils/network';
+import { onlineManager } from '@tanstack/react-query';
+import { isNetworkFailure } from '@/utils/networkErrors';
 import { countDiag, isSessionActive, mark } from '@/utils/reviewDiagnostics';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
 
@@ -39,12 +41,16 @@ class AudioCacheManager {
   private memoryCache = new Map<string, { path: string; timestamp: number }>();
   private readonly MEMORY_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
   private readonly MAX_MEMORY_CACHE_SIZE = 50; // Limit to prevent unbounded growth
-  // Per-attempt download bounds. Word audio files are ~20-50KB, so these are
-  // generous — their job is to stop a stalled connection from hanging callers
-  // (iOS URLSession would otherwise wait 60s+ before giving up).
-  private readonly DOWNLOAD_TIMEOUT_MS = 15000;
+  // Per-attempt download bounds, there to stop a stalled connection from hanging
+  // callers (iOS URLSession would otherwise wait 60s+ before giving up). A quick
+  // download has a total budget: somebody is waiting for it. A patient one is
+  // given up only once no bytes have arrived for this long. It can be a whole
+  // article, which a fixed limit cut off and started over on a slow connection.
+  private readonly DOWNLOAD_STALL_MS = 15000;
   private readonly QUICK_DOWNLOAD_TIMEOUT_MS = 6000;
   // Track pending downloads to prevent duplicate requests for same file
+  private activeLookups = new Set<Promise<unknown>>();
+  private privacyCleanup?: Promise<void>;
   private pendingDownloads = new Map<string, Promise<string>>();
   // Background (session-preload) downloads self-throttle through this gate so
   // a burst of prefetch requests can never hold every native connection slot
@@ -102,8 +108,8 @@ class AudioCacheManager {
    */
   private ensureLegacySweep(): Promise<void> {
     if (!this.legacySweepPromise) {
-      this.legacySweepPromise = this.sweepLegacyCacheFiles().catch(async error => {
-        await handleError(error as Error, { showToast: false });
+      this.legacySweepPromise = this.sweepLegacyCacheFiles().catch(async (error: unknown) => {
+        await handleError(error, { showToast: false });
       });
     }
     return this.legacySweepPromise;
@@ -148,11 +154,28 @@ class AudioCacheManager {
 
     const hash = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.MD5, url);
     // Extract file extension from URL if available
-    const urlParts = url.split('.');
-    const lastPart = urlParts.length > 1 ? urlParts.at(-1) : '';
-    const extension = lastPart ? lastPart.split('?')[0] : 'mp3';
+    const pathname = new URL(url).pathname;
+    const extension = /\.([a-z0-9]{1,10})$/i.exec(pathname)?.[1] ?? 'mp3';
     const cacheKey = `${hash}.${extension}`;
+    // Older builds used the last dot in the entire URL. A signed URL could
+    // therefore leave a complete offline download under its signature suffix.
+    const legacyExtension = url.slice(url.lastIndexOf('.') + 1).split('?', 1)[0];
+    if (
+      legacyExtension &&
+      legacyExtension !== extension &&
+      /^[a-z0-9_=&-]+$/i.test(legacyExtension)
+    ) {
+      const legacyFile = new File(this.cacheDir, `${hash}.${legacyExtension}`);
+      const destination = new File(this.cacheDir, cacheKey);
+      if (legacyFile.exists && legacyFile.size > 0 && !destination.exists) {
+        legacyFile.rename(cacheKey);
+      }
+    }
     this.cacheKeys.set(url, cacheKey);
+    if (this.cacheKeys.size > this.MAX_MEMORY_CACHE_SIZE) {
+      const oldest = this.cacheKeys.keys().next();
+      if (!oldest.done) this.cacheKeys.delete(oldest.value);
+    }
     return cacheKey;
   }
 
@@ -205,13 +228,13 @@ class AudioCacheManager {
       return;
     }
     await new Promise<void>(resolve => this.backgroundDownloadWaiters.push(resolve));
-    this.backgroundDownloadSlotsInUse++;
   }
 
   /** Hands the freed slot to the longest-waiting queued background download, if any. */
   private releaseBackgroundDownloadSlot(): void {
-    this.backgroundDownloadSlotsInUse--;
-    this.backgroundDownloadWaiters.shift()?.();
+    const next = this.backgroundDownloadWaiters.shift();
+    if (next) next();
+    else this.backgroundDownloadSlotsInUse--;
   }
 
   /**
@@ -230,43 +253,56 @@ class AudioCacheManager {
     const cachedFile = new File(this.cacheDir, cacheKey);
 
     const maxRetries = quick ? 0 : 2; // patient: 2 retries = 3 total attempts
-    const timeoutMs = quick ? this.QUICK_DOWNLOAD_TIMEOUT_MS : this.DOWNLOAD_TIMEOUT_MS;
-    let lastError: Error | null = null;
+    const timeoutMs = quick ? this.QUICK_DOWNLOAD_TIMEOUT_MS : this.DOWNLOAD_STALL_MS;
 
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    for (let attempt = 0; ; attempt++) {
+      if (attempt > 0) await delay(1000 * attempt);
+      if (!onlineManager.isOnline()) {
+        if (quick) return url;
+        // Never occupy a transfer slot or consume a retry while offline.
+        const { promise, resolve } = Promise.withResolvers<boolean>();
+        const unsubscribe = onlineManager.subscribe(online => {
+          if (online) resolve(true);
+        });
+        try {
+          if (!(await withTimeout(promise, timeoutMs, () => false))) return url;
+        } finally {
+          unsubscribe();
+        }
+      }
       const tempFile = new File(
         this.cacheDir,
         `${cacheKey}.tmp-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
       );
       const attemptStartedAt = Date.now();
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
 
       try {
-        // Check network before retry (skip check on first attempt for efficiency).
-        // Only a device KNOWN to be offline skips it: NetInfo reports `null`
-        // while it has not yet determined the state (just after resume), and
-        // treating that as offline spent both retries without sending a byte.
-        if (attempt > 0) {
-          if (await isKnownOffline()) {
-            throw new Error('No network connection available');
-          }
-          // Exponential backoff: 1s, 2s
-          await delay(1000 * attempt);
-        }
-
         if (!quick) await this.acquireBackgroundDownloadSlot();
         try {
+          if (this.privacyCleanup) return url;
+          // Armed only once the transfer is about to start. Armed earlier it
+          // also counted the retry backoff and the wait for a background
+          // slot, so a download queued behind a preload burst could be
+          // aborted before it had sent a byte — and spend every retry that
+          // way. Its reason is not a string, so expo-file-system rejects with
+          // its own AbortError ("The operation was aborted."), which the
+          // retry classification below reads as a network error.
+          const controller = new AbortController();
+          const arm = () => setTimeout(() => controller.abort(), timeoutMs);
+          watchdog = arm();
           await File.downloadFileAsync(url, tempFile, {
             idempotent: true,
-            // Armed only once the transfer is about to start. Armed earlier it
-            // also counted the retry backoff and the wait for a background
-            // slot, so a download queued behind a preload burst could be
-            // aborted before it had sent a byte — and spend every retry that
-            // way. Its reason is not a string, so expo-file-system rejects with
-            // its own AbortError ("The operation was aborted."), which the
-            // retry classification below reads as a network error.
-            signal: AbortSignal.timeout(timeoutMs),
+            signal: controller.signal,
+            ...(!quick && {
+              onProgress: () => {
+                clearTimeout(watchdog);
+                watchdog = arm();
+              },
+            }),
           });
         } finally {
+          clearTimeout(watchdog);
           if (!quick) this.releaseBackgroundDownloadSlot();
         }
 
@@ -292,44 +328,37 @@ class AudioCacheManager {
           // Best-effort temp cleanup — an orphaned .tmp file is never served
         }
 
-        lastError = error as Error;
         if (isSessionActive()) {
           countDiag({ networkFailures: 1 });
           mark('cache.download.fail', {
             url: basename(url),
             ms: Date.now() - attemptStartedAt,
             attempt,
-            message: lastError.message,
+            message: toError(error).message,
           });
         }
-        const errorMsg = lastError.message.toLowerCase();
-
-        // Don't retry on non-network errors (4xx, file system errors, etc.)
-        const isNetworkError =
-          errorMsg.includes('network') ||
-          errorMsg.includes('failed') ||
-          errorMsg.includes('timeout') ||
-          errorMsg.includes('abort') ||
-          errorMsg.includes('connection');
-
-        if (!isNetworkError || attempt >= maxRetries) {
-          await handleError(lastError, { showToast: false });
-          throw lastError;
-        }
-        // Continue to retry for network errors
+        if (attempt >= maxRetries || !isNetworkFailure(error)) throw error;
       }
     }
-
-    // Should never reach here, but TypeScript needs it
-    await handleError(lastError || new Error('Download failed'), { showToast: false });
-    throw lastError || new Error('Download failed');
   }
 
   /**
    * Get audio file - returns cached path if available, otherwise downloads and caches
    * For local files, returns the original URL without caching
    */
-  async getAudio(url: string, options: GetAudioOptions = {}): Promise<string> {
+  private trackLookup<T>(lookup: Promise<T>): Promise<T> {
+    this.activeLookups.add(lookup);
+    return lookup.finally(() => {
+      this.activeLookups.delete(lookup);
+    });
+  }
+
+  getAudio(url: string, options: GetAudioOptions = {}): Promise<string> {
+    if (this.privacyCleanup) return Promise.resolve(url);
+    return this.trackLookup(this.loadAudio(url, options));
+  }
+
+  private async loadAudio(url: string, options: GetAudioOptions): Promise<string> {
     try {
       // Don't cache local files - return them directly
       if (!isRemoteAudioUrl(url)) {
@@ -370,7 +399,12 @@ class AudioCacheManager {
       }
 
       // Cache miss - start download and track it
-      const downloadPromise = this.cacheAudio(url, options.quick ?? false);
+      const downloadPromise = this.cacheAudio(url, options.quick ?? false).catch(
+        async (error: unknown) => {
+          await handleError(error, { showToast: false });
+          return url;
+        },
+      );
       this.pendingDownloads.set(url, downloadPromise);
 
       try {
@@ -378,7 +412,7 @@ class AudioCacheManager {
         return result;
       } finally {
         // Clean up pending download tracking regardless of success/failure
-        this.pendingDownloads.delete(url);
+        if (this.pendingDownloads.get(url) === downloadPromise) this.pendingDownloads.delete(url);
       }
     } catch (error) {
       await handleError(error, { showToast: false });
@@ -399,7 +433,12 @@ class AudioCacheManager {
    * Local (non-remote) sources are already playable as-is, so they come back
    * unchanged rather than reporting a miss.
    */
-  async getCachedPath(url: string): Promise<string | null> {
+  getCachedPath(url: string): Promise<string | null> {
+    if (this.privacyCleanup) return Promise.resolve(null);
+    return this.trackLookup(this.lookupCachedPath(url));
+  }
+
+  private async lookupCachedPath(url: string): Promise<string | null> {
     try {
       if (!isRemoteAudioUrl(url)) {
         return url;
@@ -432,7 +471,12 @@ class AudioCacheManager {
    * always a corrupt/partial download, and without purging it the same broken
    * file would be served on every future play of that word.
    */
-  async invalidate(url: string): Promise<void> {
+  invalidate(url: string): Promise<void> {
+    if (this.privacyCleanup) return Promise.resolve();
+    return this.trackLookup(this.removeCachedFile(url));
+  }
+
+  private async removeCachedFile(url: string): Promise<void> {
     try {
       if (!isRemoteAudioUrl(url)) {
         return;
@@ -451,6 +495,17 @@ class AudioCacheManager {
   /**
    * Clear all cached audio files
    */
+  clearLearnerCache(): Promise<void> {
+    // Track callers from before even the first disk read. A quick download
+    // can replace an older transfer in the per-URL deduplication map.
+    this.privacyCleanup ??= Promise.allSettled(this.activeLookups)
+      .then(() => this.clearCache())
+      .finally(() => {
+        this.privacyCleanup = undefined;
+      });
+    return this.privacyCleanup;
+  }
+
   async clearCache(): Promise<void> {
     try {
       if (this.cacheDir.exists) {
@@ -460,6 +515,7 @@ class AudioCacheManager {
       // Clear memory cache and pending downloads
       this.memoryCache.clear();
       this.pendingDownloads.clear();
+      this.cacheKeys.clear();
     } catch (error) {
       await handleError(error);
       throw error;

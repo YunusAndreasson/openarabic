@@ -1,3 +1,6 @@
+import { randomUUID } from 'expo-crypto';
+import { formatPreviewInterval } from '@/utils/review/formatPreviewInterval';
+import { firstLoadError } from '@/utils/firstLoadError';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -38,14 +41,12 @@ import { getSessionProgress } from '@/utils/review/sessionProgress';
 // Consolidated counters and tracking data
 interface FSRSCounters {
   totalWords: number;
-  processedWords: number;
   /**
    * Words that have LEFT the session (graduated to criterion or hit the drill
    * cap). Drives progress/completion — a first correct recall of a still-drilling
    * word must NOT finish it, so this is distinct from a raw "known" count.
    */
   finishedWords: number;
-  uniqueWords: Set<RootId>;
 }
 
 /** Session-lifecycle latches for the queue. Local: nothing outside this hook
@@ -58,21 +59,9 @@ interface FSRSStateTracking {
 }
 
 // Terse interval labels ("10m"/"4d"): each unit, and how many of it make the next.
-const PREVIEW_UNITS = ['s', 'm', 'h', 'd', 'mo', 'y'] as const;
-const PREVIEW_UNIT_SIZES = [60, 60, 24, 31, 12];
-
-function formatPreviewInterval(due: Date, now: Date): string {
-  let amount = (due.getTime() - now.getTime()) / 1000;
-  let unit = 0;
-  while (unit < PREVIEW_UNIT_SIZES.length && amount >= (PREVIEW_UNIT_SIZES[unit] ?? Infinity)) {
-    amount /= PREVIEW_UNIT_SIZES[unit] ?? 1;
-    unit += 1;
-  }
-  return `${Math.floor(amount)}${PREVIEW_UNITS[unit] ?? ''}`;
-}
-
 export function useFSRS({
   userId,
+  rootId,
   onComplete,
   sessionCooldownHours: _sessionCooldownHours = DEFAULT_SESSION_COOLDOWN_HOURS,
 }: UseFSRSOptions): UseFSRSResult {
@@ -90,9 +79,7 @@ export function useFSRS({
   // Consolidated counters in a single ref
   const countersRef = useRef<FSRSCounters>({
     totalWords: 0,
-    processedWords: 0,
     finishedWords: 0,
-    uniqueWords: new Set<RootId>(),
   });
 
   // Priority queue for efficient reordering — the session's WORKING SET, not
@@ -108,7 +95,7 @@ export function useFSRS({
   // deliberately not added: a session that grew as you worked through it would
   // have no defined end, and the learner agreed to review what was due when they
   // started. They are picked up by the next session.
-  const backlogRef = useRef<StudyWord[]>([]);
+  const backlogRef = useRef({ words: [] as StudyWord[], offset: 0 });
 
   // Spacing queue to enforce minimum spacing between repeats
   const spacingQueueRef = useRef<SpacingState>(createSpacingState());
@@ -145,10 +132,24 @@ export function useFSRS({
   // The factory owns the due queryFn (conditional cooldown included) — the key
   // encodes the cooldown, so this never collides with differently-parameterized
   // due consumers. Only the skipToken guard for a missing userId is added here.
-  const { data: dueWords, isLoading } = useQuery({
-    ...gated(id => fsrsQueries.due(id, _sessionCooldownHours), userId),
-    refetchOnMount: true,
+  const dueQuery = useQuery({
+    ...gated(id => fsrsQueries.due(id, _sessionCooldownHours, undefined, rootId), userId),
+    ...(rootId && { staleTime: 0, gcTime: 0 }),
+    refetchOnMount: rootId ? 'always' : true,
   });
+
+  const awaitingRecoveryQueue = !!rootId && (!dueQuery.isFetchedAfterMount || dueQuery.isError);
+  const dueWords = awaitingRecoveryQueue ? undefined : dueQuery.data;
+  // The queue freezes on its first result. Don't freeze a stale list (even an
+  // empty one) while its mount refetch is running. A paused offline read can
+  // still use the cached cards, and later refetches never interrupt a session.
+  const refreshingOnEntry =
+    allSessionWords.length === 0 &&
+    !isEmpty &&
+    !dueQuery.isFetchedAfterMount &&
+    dueQuery.isFetching;
+  const isLoading =
+    dueQuery.isLoading || refreshingOnEntry || (awaitingRecoveryQueue && dueQuery.isFetching);
 
   // Helper function to get next available word with proper spacing
   const getNextWordWithSpacing = useCallback((): StudyWord | null => {
@@ -172,18 +173,19 @@ export function useFSRS({
    * Returns whether anything was added.
    */
   const refillWorkingSet = useCallback((): boolean => {
-    if (backlogRef.current.length === 0) return false;
+    const backlog = backlogRef.current;
+    if (backlog.offset >= backlog.words.length) return false;
 
     // The backlog was put in priority order when the session started, so the
     // next chunk is simply its head. Re-partitioning here scored and sorted
     // every remaining word on each refill — a forgetting-curve evaluation per
     // word, on the path between a grade and the next card.
     const nowMs = Date.now();
-    const chunk = backlogRef.current.slice(0, REVIEW_SESSION_CHUNK_SIZE);
-    backlogRef.current = backlogRef.current.slice(REVIEW_SESSION_CHUNK_SIZE);
+    // Advance a cursor instead of copying the entire remaining backlog per refill.
+    const chunk = backlog.words.slice(backlog.offset, backlog.offset + REVIEW_SESSION_CHUNK_SIZE);
+    backlog.offset += chunk.length;
 
     chunk.forEach(word => {
-      countersRef.current.uniqueWords.add(word.root_id);
       queueRef.current.push(word, calculateWordPriority(word, nowMs));
     });
 
@@ -236,15 +238,13 @@ export function useFSRS({
         REVIEW_SESSION_CHUNK_SIZE,
         nowMs,
       );
-      backlogRef.current = rest;
+      backlogRef.current = { words: rest, offset: 0 };
 
       // The whole backlog, not the chunk: this is the denominator of the
       // progress bar and the definition of "everything is done" in the rescue
       // path below. When it counted only the chunk, the bar reached 100% and the
       // session declared itself complete with words still waiting.
       countersRef.current.totalWords = effectiveDueWords.length;
-      countersRef.current.uniqueWords = new Set(sessionWords.map(word => word.root_id));
-      countersRef.current.processedWords = 0;
       countersRef.current.finishedWords = 0;
 
       // Reset spacing + drill state for the new session
@@ -298,7 +298,7 @@ export function useFSRS({
       setProgress(0);
       setIsEmpty(true);
       setIsComplete(false);
-      backlogRef.current = [];
+      backlogRef.current = { words: [], offset: 0 };
     }
   }, [dueWords, isLoading, onComplete, getNextWordWithSpacing, sessionEpoch]);
 
@@ -355,17 +355,21 @@ export function useFSRS({
           return { status: 'rejected', reason: 'scheduler-error' };
         }
 
-        // Phase 1.2: Use FSRS-calculated due date (trust learning_steps: ['1m', '10m'])
-        // No need to override - FSRS handles this correctly
-        // Track session counters immediately
-        countersRef.current.processedWords += 1;
-        countersRef.current.uniqueWords.add(rootId);
-
         // In-session drilling decision (successive relearning to criterion).
         // Replaces the old flat-spacing requeue: a missed word is re-asked at an
         // expanding lag until recalled correctly twice, capped at DRILL_MAX_REASKS.
         // Only an outright "Forgot" (unknown) re-drills — "Guessed" (vague→Hard) is
         // a PASS and graduates like "Knew it", penalized only at the FSRS interval scale.
+        const attempt =
+          currentWord.review_revision !== undefined || currentWord.pendingAttempt
+            ? { id: randomUUID(), grade: confidence, previous: currentWord.pendingAttempt }
+            : undefined;
+        const scheduled: StudyWord = {
+          ...currentWord,
+          ...wordUpdateData,
+          review_revision: undefined,
+          pendingAttempt: attempt?.id,
+        };
         const missed = MISS_CONFIDENCE.has(confidence);
         const priorDrill = drillRef.current.get(rootId) ?? null;
         const decision = decideDrill(priorDrill, missed);
@@ -375,13 +379,21 @@ export function useFSRS({
         // so it fell due while still inside the recent window.
         updateSpacingCounters(rootId);
 
-        if (decision.requeue) {
+        // The second correct recall only counts after other cards. With none
+        // left it would be the word just answered, straight back on the screen,
+        // as if "Knew it" had not registered.
+        const { words, offset } = backlogRef.current;
+        const cardsBetween =
+          queueRef.current.size() > 0 ||
+          offset < words.length ||
+          spacingQueueRef.current.spacedWords.length > 0;
+
+        if (decision.requeue && (missed || cardsBetween)) {
           // Re-ask within this session. The FSRS-advanced copy continues from the
           // new (Relearning/Review) state; `decision.lag` is counted down by
           // the spacing counters and the word is served the card it reaches 0.
-          const updatedWord: StudyWord = { ...currentWord, ...wordUpdateData };
           spacingQueueRef.current.spacedWords.push({
-            word: updatedWord,
+            word: scheduled,
             remainingSpacing: decision.lag,
           });
           drillRef.current.set(rootId, decision.next ?? { correctStreak: 0, reasks: 0 });
@@ -521,12 +533,29 @@ export function useFSRS({
         // to the response. Registered in pendingWritesRef so flushPendingWrites
         // can order a post-session refetch behind it.
         const write = gradeMutation
-          .mutateAsync({ userId, rootId, update: wordUpdateData })
-          .catch(error => {
+          .mutateAsync({
+            userId,
+            rootId,
+            update: wordUpdateData,
+            expected: {
+              attempt,
+              revision: currentWord.review_revision,
+              created: currentWord.created_at,
+              reps: currentWord.fsrs_reps,
+              last: currentWord.fsrs_last_review,
+            },
+          })
+          .then(() => true)
+          .catch((error: unknown) => {
             // handleError normalises via toError — never JSON.stringify a thrown
             // value into the message, that is how a whole payload ends up as a
             // Sentry issue title.
-            void handleError(error, { toastType: ToastType.IMPORTANT });
+            // The next card is already up, so there is nothing here to try again.
+            void handleError(error, {
+              toastMessage: STRINGS.REVIEW_ANSWER_UNSAVED,
+              toastType: ToastType.IMPORTANT,
+            });
+            return false;
           })
           .finally(() => {
             pendingWritesRef.current.delete(write);
@@ -535,7 +564,9 @@ export function useFSRS({
 
         return {
           status: 'committed',
-          horizonDays: wordHoldDays({ ...currentWord, ...wordUpdateData }),
+          horizonDays: wordHoldDays(scheduled),
+          scheduled,
+          confirmed: write,
         };
       } catch (error) {
         void handleError(error, {
@@ -597,6 +628,7 @@ export function useFSRS({
   const resetQueue = useCallback(() => {
     stateTrackingRef.current.queueInitialized = false;
     setWordQueue([]);
+    setAllSessionWords([]);
     setCurrentWord(null);
     setEnrichmentBatches([]);
     setProgress(0);
@@ -609,14 +641,12 @@ export function useFSRS({
     stateTrackingRef.current.isProcessingUpdate = false;
     countersRef.current = {
       totalWords: 0,
-      processedWords: 0,
       finishedWords: 0,
-      uniqueWords: new Set<RootId>(),
     };
     queueRef.current = new PriorityQueue<StudyWord>();
     spacingQueueRef.current = createSpacingState();
     drillRef.current = new Map();
-    backlogRef.current = [];
+    backlogRef.current = { words: [], offset: 0 };
   }, []);
 
   // Deliberately NO unmount cleanup that resets the queue. It would reset only
@@ -657,6 +687,18 @@ export function useFSRS({
     enrichmentBatches,
     sessionWords: allSessionWords,
     isLoading,
+    loadError: allSessionWords.length
+      ? undefined
+      : firstLoadError(
+          {
+            data: dueWords,
+            isPaused: dueQuery.isPaused,
+            isError: dueQuery.isError,
+            isFetching: dueQuery.isFetching,
+          },
+          STRINGS.FAILED_TO_LOAD_PRACTICE_DATA,
+        ),
+    retryLoad: () => void dueQuery.refetch(),
     isEmpty,
     isComplete,
     progress,

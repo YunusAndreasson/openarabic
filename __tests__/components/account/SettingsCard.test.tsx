@@ -21,7 +21,7 @@ jest.mock('react-native-reanimated', () =>
 jest.mock('@/hooks/theme/useColors', () =>
   require('@/__tests__/helpers/componentMocks').useColorsMockFactory({
     interactiveSecondary: '#666666',
-    secondaryMetadataText: '#888888',
+    textTertiary: '#888888',
   }),
 );
 
@@ -30,16 +30,8 @@ jest.mock('@/hooks/animations', () =>
 );
 
 jest.mock('@/utils/haptics', () => ({
-  lightFeedback: jest.fn(),
-  mediumFeedback: jest.fn(),
-  successFeedback: jest.fn(),
   selectionFeedback: jest.fn(),
-  errorFeedback: jest.fn(),
-}));
-
-jest.mock('@/utils/layoutUtils', () => ({
-  createAndroidRipple: () => ({ color: 'rgba(0,0,0,0.1)' }),
-  createPadding: () => ({}),
+  toggleFeedback: jest.fn(),
 }));
 
 describe('SettingsCard', () => {
@@ -51,15 +43,15 @@ describe('SettingsCard', () => {
   });
 
   describe('Rendering', () => {
-    test('renders with icon and label', () => {
-      const { getByText } = render(
+    test('renders with icon and label', async () => {
+      const { getByText } = await render(
         <SettingsCard icon="settings" label="Settings" onPress={mockOnPress} />,
       );
       expect(getByText('Settings')).toBeTruthy();
     });
 
-    test('renders with subtitle when provided', () => {
-      const { getByText } = render(
+    test('renders with subtitle when provided', async () => {
+      const { getByText } = await render(
         <SettingsCard
           icon="settings"
           label="Settings"
@@ -73,8 +65,24 @@ describe('SettingsCard', () => {
   });
 
   describe('Right Side Variants', () => {
-    test('renders a chevron for rightType="chevron"', () => {
-      const { getByTestId } = render(
+    test('a switch is announced with the line under its label', async () => {
+      const { getByLabelText } = await render(
+        <SettingsCard
+          icon="mic"
+          label="Speak the answer"
+          subtitle="Downloading 43%"
+          rightType="toggle"
+          toggleValue
+          onToggleChange={mockOnToggleChange}
+        />,
+      );
+      expect(getByLabelText('Speak the answer. Downloading 43%').props.accessibilityRole).toBe(
+        'switch',
+      );
+    });
+
+    test('renders a chevron for rightType="chevron"', async () => {
+      const { getByTestId } = await render(
         <SettingsCard icon="settings" label="Settings" rightType="chevron" onPress={mockOnPress} />,
       );
       expect(getByTestId('mock-icon-chevron-forward').props.name).toBe('chevron-forward');
@@ -83,16 +91,20 @@ describe('SettingsCard', () => {
     // An omitted rightType used to fall through to the chevron, so "Signed in
     // as" (a static row) and "Remove voice model" (an alert, like Sign out and
     // Reset, which pass "none") both promised a destination they don't have.
-    test('draws no affordance when rightType is omitted', () => {
-      const { queryByTestId } = render(
-        <SettingsCard icon="person-circle" label="Signed in as" subtitle="me@example.com" />,
+    test('draws no affordance when rightType is omitted', async () => {
+      const { queryByTestId } = await render(
+        <SettingsCard
+          icon="person-circle-outline"
+          label="Signed in as"
+          subtitle="me@example.com"
+        />,
       );
       expect(queryByTestId('mock-icon-chevron-forward')).toBeNull();
       expect(queryByTestId('mock-icon-open-outline')).toBeNull();
     });
 
-    test('renders text with chevron', () => {
-      const { getByText } = render(
+    test('renders text with chevron', async () => {
+      const { getByText } = await render(
         <SettingsCard
           icon="language"
           label="Language"
@@ -104,8 +116,8 @@ describe('SettingsCard', () => {
       expect(getByText('English')).toBeTruthy();
     });
 
-    test('renders a labeled toggle switch with its checked state', () => {
-      const { getByLabelText } = render(
+    test('renders a labeled toggle switch with its checked state', async () => {
+      const { getByLabelText } = await render(
         <SettingsCard
           icon="notifications"
           label="Notifications"
@@ -114,16 +126,19 @@ describe('SettingsCard', () => {
           onToggleChange={mockOnToggleChange}
         />,
       );
-      expect(getByLabelText('Notifications').props.accessibilityState).toEqual({ checked: true });
+      expect(getByLabelText('Notifications').props.accessibilityState).toEqual({
+        checked: true,
+        disabled: false,
+      });
     });
 
-    test('renders custom component', () => {
+    test('renders custom component', async () => {
       const { View, Text } = require('react-native');
       const CustomComponent = <Text testID="custom">Custom</Text>;
 
-      const { getByTestId } = render(
+      const { getByTestId } = await render(
         <SettingsCard
-          icon="star"
+          icon="star-outline"
           label="Custom"
           rightType="custom"
           rightComponent={CustomComponent}
@@ -132,8 +147,8 @@ describe('SettingsCard', () => {
       expect(getByTestId('custom')).toBeTruthy();
     });
 
-    test('renders without right element when type is none', () => {
-      const { queryByTestId } = render(
+    test('renders without right element when type is none', async () => {
+      const { queryByTestId } = await render(
         <SettingsCard
           icon="information-circle"
           label="About"
@@ -147,15 +162,15 @@ describe('SettingsCard', () => {
   });
 
   describe('Text Color Variants', () => {
-    test('renders default text color', () => {
-      const { getByText } = render(
+    test('renders default text color', async () => {
+      const { getByText } = await render(
         <SettingsCard icon="settings" label="Settings" textColor="default" onPress={mockOnPress} />,
       );
       expect(getByText('Settings')).toBeTruthy();
     });
 
-    test('renders error text color', () => {
-      const { getByText } = render(
+    test('renders error text color', async () => {
+      const { getByText } = await render(
         <SettingsCard
           icon="trash"
           label="Delete Account"
@@ -168,17 +183,17 @@ describe('SettingsCard', () => {
   });
 
   describe('Interactions', () => {
-    test('calls onPress when card is pressed', () => {
-      const { getByText } = render(
+    test('calls onPress when card is pressed', async () => {
+      const { getByText } = await render(
         <SettingsCard icon="settings" label="Settings" onPress={mockOnPress} />,
       );
 
-      fireEvent.press(getByText('Settings'));
+      await fireEvent.press(getByText('Settings'));
       expect(mockOnPress).toHaveBeenCalledTimes(1);
     });
 
-    test('calls onToggleChange when toggle is switched', () => {
-      const { getByLabelText } = render(
+    test('calls onToggleChange when toggle is switched', async () => {
+      const { getByLabelText } = await render(
         <SettingsCard
           icon="notifications"
           label="Notifications"
@@ -187,14 +202,14 @@ describe('SettingsCard', () => {
           onToggleChange={mockOnToggleChange}
         />,
       );
-      fireEvent.press(getByLabelText('Notifications'));
+      await fireEvent.press(getByLabelText('Notifications'));
       expect(mockOnToggleChange).toHaveBeenCalledTimes(1);
       expect(mockOnToggleChange).toHaveBeenCalledWith(true);
     });
 
-    test('flips the switch from anywhere on the row, with the selection haptic', () => {
-      const { selectionFeedback } = require('@/utils/haptics');
-      const { getByLabelText, getByTestId } = render(
+    test('flips the switch from anywhere on the row, with the haptic after the change', async () => {
+      const { toggleFeedback } = require('@/utils/haptics');
+      const { getByLabelText, getByTestId } = await render(
         <SettingsCard
           icon="notifications"
           label="Notifications"
@@ -210,16 +225,21 @@ describe('SettingsCard', () => {
         getByTestId('native-switch', { includeHiddenElements: true }).props.nativeSwitchValue,
       ).toBe(true);
 
-      fireEvent.press(getByLabelText('Notifications'));
+      await fireEvent.press(getByLabelText('Notifications'));
 
       expect(mockOnToggleChange).toHaveBeenCalledWith(false);
-      expect(selectionFeedback).toHaveBeenCalledTimes(1);
+      expect(toggleFeedback).toHaveBeenCalledTimes(1);
+      expect(toggleFeedback).toHaveBeenCalledWith(false);
+      // After, or turning haptics on would be silent and turning them off felt.
+      expect(mockOnToggleChange.mock.invocationCallOrder[0]).toBeLessThan(
+        toggleFeedback.mock.invocationCallOrder[0],
+      );
     });
   });
 
   describe('Custom Styling', () => {
-    test('accepts custom background color', () => {
-      const { toJSON } = render(
+    test('accepts custom background color', async () => {
+      const { toJSON } = await render(
         <SettingsCard
           icon="settings"
           label="Settings"
@@ -230,8 +250,8 @@ describe('SettingsCard', () => {
       expect(JSON.stringify(toJSON())).toContain('"backgroundColor":"#FF0000"');
     });
 
-    test('accepts custom icon color', () => {
-      const { getByTestId } = render(
+    test('accepts custom icon color', async () => {
+      const { getByTestId } = await render(
         <SettingsCard icon="settings" label="Settings" iconColor="#00FF00" onPress={mockOnPress} />,
       );
       expect(getByTestId('mock-icon-settings').props.color).toBe('#00FF00');

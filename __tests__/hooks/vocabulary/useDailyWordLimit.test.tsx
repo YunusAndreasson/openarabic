@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import React from 'react';
 import { Provider } from 'react-redux';
 
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { useDailyWordLimit } from '@/hooks/vocabulary/useDailyWordLimit';
 import { setupTestStore, type TestRootState } from '@/__tests__/helpers/testStore';
 
@@ -78,15 +79,15 @@ describe('useDailyWordLimit', () => {
   );
 
   describe('Initialization', () => {
-    test('returns dailyWordLimit from Redux store', () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+    test('returns dailyWordLimit from Redux store', async () => {
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       // Default store is created with dailyWordLimit: 10
       expect(result.current.dailyWordLimit).toBe(10);
     });
 
-    test('hook exposes expected interface', () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+    test('hook exposes expected interface', async () => {
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       expect(typeof result.current.dailyWordLimit).toBe('number');
       expect(typeof result.current.getDailyWordCount).toBe('function');
@@ -102,16 +103,24 @@ describe('useDailyWordLimit', () => {
 
   describe('getDailyWordCount', () => {
     test('returns 0 for fresh day', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const count = await result.current.getDailyWordCount();
       expect(count).toBe(0);
     });
 
+    test('recovers from a malformed stored count on the same day', async () => {
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
+      await result.current.getDailyWordCount();
+      mockStorage[STORAGE_KEYS.DAILY_WORD_COUNT] = 'NaN';
+      expect(await result.current.incrementDailyWordCount()).toBe(true);
+      expect(await result.current.getDailyWordCount()).toBe(1);
+    });
+
     test('returns 0 on storage errors', async () => {
       mockGetItem.mockRejectedValueOnce(new Error('Storage error'));
 
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const count = await result.current.getDailyWordCount();
       expect(count).toBe(0);
@@ -120,7 +129,7 @@ describe('useDailyWordLimit', () => {
 
   describe('incrementDailyWordCount', () => {
     test('returns true when under limit', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const success = await result.current.incrementDailyWordCount();
       expect(success).toBeTruthy();
@@ -131,16 +140,31 @@ describe('useDailyWordLimit', () => {
       const unlimitedWrapper = ({ children }: { children: React.ReactNode }) => (
         <Provider store={unlimitedStore}>{children}</Provider>
       );
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
       expect(result.current.dailyWordLimit).toBe(0);
-
-      const success = await result.current.incrementDailyWordCount();
+      const success = await result.current.incrementDailyWordCount('reader');
       expect(success).toBeTruthy();
+      expect(await result.current.getDailyWordCount()).toBe(1);
+      await result.current.decrementDailyWordCount('reader');
+      expect(await result.current.getDailyWordCount()).toBe(0);
+    });
+
+    test('caps a bulk add in one write and preserves a pending reader reservation', async () => {
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
+      await result.current.incrementDailyWordCount('reader');
+      mockSetItem.mockClear();
+
+      await result.current.incrementDailyWordCount({ addedCount: 10 });
+
+      expect(mockSetItem).toHaveBeenCalledTimes(1);
+      expect(await result.current.getDailyWordCount()).toBe(10);
+      await result.current.decrementDailyWordCount('reader');
+      expect(await result.current.getDailyWordCount()).toBe(9);
     });
 
     test('serializes concurrent reservations at the configured ceiling', async () => {
-      const { result: first } = renderHook(() => useDailyWordLimit(), { wrapper });
-      const { result: second } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result: first } = await renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result: second } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const reservations = await Promise.all(
         Array.from({ length: 12 }, (_, index) =>
@@ -153,7 +177,7 @@ describe('useDailyWordLimit', () => {
     });
 
     test('continues processing after a queued storage failure', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
       mockSetItem.mockRejectedValueOnce(new Error('storage unavailable'));
 
       await expect(result.current.incrementDailyWordCount()).resolves.toBe(false);
@@ -162,13 +186,29 @@ describe('useDailyWordLimit', () => {
     });
   });
 
+  test('a reserved reader slot survives restart at the daily limit and can be released only once', async () => {
+    mockStore = createTestStore(1);
+    const first = await renderHook(() => useDailyWordLimit(), { wrapper });
+    expect(await first.result.current.incrementDailyWordCount('operation')).toBe(true);
+    await first.unmount();
+    const next = await renderHook(() => useDailyWordLimit(), { wrapper });
+    expect(await next.result.current.canAddWord('operation')).toBe(true);
+    expect(await next.result.current.canAddWord('other')).toBe(false);
+    expect(await next.result.current.incrementDailyWordCount('operation')).toBe(true);
+    expect(await next.result.current.getDailyWordCount()).toBe(1);
+    await next.result.current.decrementDailyWordCount('other');
+    expect(await next.result.current.getDailyWordCount()).toBe(1);
+    await next.result.current.decrementDailyWordCount('operation');
+    await next.result.current.decrementDailyWordCount('operation');
+    expect(await next.result.current.getDailyWordCount()).toBe(0);
+  });
   describe('canAddWord', () => {
     test('returns true when unlimited', async () => {
       const unlimitedStore = createTestStore(0);
       const unlimitedWrapper = ({ children }: { children: React.ReactNode }) => (
         <Provider store={unlimitedStore}>{children}</Provider>
       );
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
       expect(result.current.dailyWordLimit).toBe(0);
 
       const canAdd = await result.current.canAddWord();
@@ -176,7 +216,7 @@ describe('useDailyWordLimit', () => {
     });
 
     test('returns true when under limit', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const canAdd = await result.current.canAddWord();
       expect(canAdd).toBeTruthy();
@@ -185,7 +225,7 @@ describe('useDailyWordLimit', () => {
 
   describe('getRemainingWords', () => {
     test('returns full limit when no words added', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const remaining = await result.current.getRemainingWords();
       expect(remaining).toBe(10);
@@ -198,7 +238,7 @@ describe('useDailyWordLimit', () => {
       const unlimitedWrapper = ({ children }: { children: React.ReactNode }) => (
         <Provider store={unlimitedStore}>{children}</Provider>
       );
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
       expect(result.current.dailyWordLimit).toBe(0);
 
       const approaching = await result.current.isApproachingLimit();
@@ -206,7 +246,7 @@ describe('useDailyWordLimit', () => {
     });
 
     test('returns false when under 80% threshold', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const approaching = await result.current.isApproachingLimit();
       expect(approaching).toBeFalsy();
@@ -215,7 +255,7 @@ describe('useDailyWordLimit', () => {
 
   describe('resetDailyWordCount', () => {
     test('clears storage without throwing', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       await expect(result.current.resetDailyWordCount()).resolves.not.toThrow();
     });
@@ -223,7 +263,7 @@ describe('useDailyWordLimit', () => {
     test('handles storage errors silently', async () => {
       mockRemoveItem.mockRejectedValueOnce(new Error('Storage error'));
 
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       await expect(result.current.resetDailyWordCount()).resolves.not.toThrow();
     });
@@ -234,7 +274,7 @@ describe('useDailyWordLimit', () => {
     // leave the daily counter permanently incremented — a same-day
     // add-then-remove should net to zero words spent against today's cap.
     test('releases a slot for a word added earlier today', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       await result.current.incrementDailyWordCount();
       expect(await result.current.getDailyWordCount()).toBe(1);
@@ -247,7 +287,7 @@ describe('useDailyWordLimit', () => {
     // Removing an OLDER word must never refund a slot it never used against
     // today's count — only a same-day add-then-remove nets to zero.
     test('does not release a slot for a word added on a previous day', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       await result.current.incrementDailyWordCount();
       expect(await result.current.getDailyWordCount()).toBe(1);
@@ -259,7 +299,7 @@ describe('useDailyWordLimit', () => {
     });
 
     test('does nothing for a null or invalid created_at', async () => {
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       await result.current.incrementDailyWordCount();
       expect(await result.current.getDailyWordCount()).toBe(1);
@@ -280,7 +320,7 @@ describe('useDailyWordLimit', () => {
 
     test('keeps the full ceiling while warming up (too little recall data)', async () => {
       seedRecall(2, 1); // only 3 trials < MIN_TRIALS
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const info = await result.current.getEffectiveLimitInfo();
       expect(info.status).toBe('warming-up');
@@ -289,7 +329,7 @@ describe('useDailyWordLimit', () => {
 
     test('gives the full ceiling when recent recall is on target', async () => {
       seedRecall(24, 1); // 25 trials, 96% recall ≥ target → full
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const info = await result.current.getEffectiveLimitInfo();
       expect(info.status).toBe('full');
@@ -298,7 +338,7 @@ describe('useDailyWordLimit', () => {
 
     test('pauses new words when recent recall is struggling', async () => {
       seedRecall(5, 20); // 25 trials, 20% recall → well under target → paused
-      const { result } = renderHook(() => useDailyWordLimit(), { wrapper });
+      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
 
       const info = await result.current.getEffectiveLimitInfo();
       expect(info.status).toBe('paused');

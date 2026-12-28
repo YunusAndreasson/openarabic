@@ -1,6 +1,8 @@
 import { PrimingCard } from '@/components/common';
 
 import { STRINGS } from '@/constants/strings';
+import { voiceDownloadMegabytes } from '@/services/voiceModelStore';
+import { fillTemplate } from '@/utils/fillTemplate';
 
 interface VoicePrimingCardProps {
   onAccept: () => void;
@@ -18,7 +20,7 @@ interface VoicePrimingCardProps {
 export const VoicePrimingCard = ({ onAccept, onDecline }: VoicePrimingCardProps) => (
   <PrimingCard
     acceptLabel={STRINGS.VOICE_PRIMING_ACCEPT}
-    body={STRINGS.VOICE_PRIMING_BODY}
+    body={fillTemplate(STRINGS.VOICE_PRIMING_BODY, { size: voiceDownloadMegabytes() })}
     declineLabel={STRINGS.VOICE_PRIMING_DECLINE}
     emphasis="flagship"
     title={STRINGS.VOICE_PRIMING_TITLE}

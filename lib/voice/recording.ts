@@ -700,6 +700,32 @@ export function forgetMicPermissionRefusal(): void {
   if (permissionDecision === false) permissionDecision = null;
 }
 
+/**
+ * Is the OS dialog up right now? On Android it pauses the activity, which React
+ * Native reports as `background` — the same event as leaving the app. Anything
+ * that reacts to leaving has to tell the two apart, or answering the dialog
+ * tears down the very recording it was asked for.
+ */
+export function isMicPermissionPending(): boolean {
+  return permissionRequestInFlight !== null;
+}
+
+/**
+ * Ask again after a refusal, where the OS still allows it: Android shows its
+ * dialog a second time, and that is where "Enable microphone" should lead.
+ *
+ * Resolves `false` when nobody was asked — iOS, or an Android refusal that is
+ * final — and only Settings can help.
+ */
+export async function askForMicPermissionAgain(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  // On Android 'Denied' means refused once. A final refusal reads 'Undetermined'.
+  if ((await AudioManager.checkRecordingPermissions()) !== 'Denied') return false;
+  forgetMicPermissionRefusal();
+  await ensureMicPermission();
+  return true;
+}
+
 /** Set once the OS has answered; a denied tap must not immediately prompt a
  * second time when the capture-open path performs its own permission check. */
 let permissionDecision: boolean | null = null;
@@ -716,21 +742,23 @@ export function __resetMicPermissionForTests(): void {
  * for prompts, capture for answers, from one category so neither has to take it
  * from the other mid-card.
  *
- * `iosAllowHaptics` is load-bearing rather than cosmetic. iOS silences haptics
+ * `allowHaptics` is load-bearing rather than cosmetic. iOS silences haptics
  * while a session is record-capable, and that window is now the entire review
  * instead of one card's recording — so without it the swipe detent tick, the
  * grade feedback and the reveal tap all go dead on iOS for the whole session.
  */
 function configureVoiceSessionOptions(config: RecordingConfig): void {
   if (Platform.OS !== 'ios') return;
-  AudioManager.setAudioSessionOptions({
-    iosCategory: 'playAndRecord',
-    iosMode: config.iosRawMode ? 'measurement' : IOS_SESSION_MODE,
-    // No Bluetooth HFP: a connected headset would route the mic to an
-    // ~8 kHz narrowband channel and strip the consonant cues Parakeet
-    // needs. Force the full-band built-in mic.
-    iosOptions: ['defaultToSpeaker'],
-    iosAllowHaptics: true,
+  AudioManager.setSystemOptions({
+    ios: {
+      category: 'playAndRecord',
+      mode: config.iosRawMode ? 'measurement' : IOS_SESSION_MODE,
+      // No Bluetooth HFP: a connected headset would route the mic to an
+      // ~8 kHz narrowband channel and strip the consonant cues Parakeet
+      // needs. Force the full-band built-in mic.
+      options: ['defaultToSpeaker'],
+      allowHaptics: true,
+    },
   });
 }
 
@@ -988,7 +1016,20 @@ export class VoiceCaptureSession {
 
     // Idle until a card asks for it. Buffers are discarded either way (see
     // handleBuffer), so this is a power optimisation rather than the guarantee.
-    recorder.pause();
+    await recorder.pause();
+  }
+
+  // Some Android native builds return void here despite the Promise signature.
+  // Await accepts both and also routes synchronous throws through the same
+  // diagnostics. The first-buffer watchdog still owns recovery on resume.
+  private async setCaptureState(action: 'pause' | 'resume'): Promise<void> {
+    const end = diagSpan(`mic.window.${action}`);
+    try {
+      await this.recorder?.[action]();
+      end();
+    } catch (error) {
+      end({ failed: true, message: toError(error).message });
+    }
   }
 
   /**
@@ -1057,9 +1098,7 @@ export class VoiceCaptureSession {
 
     this.windowOpen = true;
 
-    const endResume = diagSpan('mic.window.resume');
-    this.recorder?.resume();
-    endResume();
+    void this.setCaptureState('resume');
 
     // Safety net: if no buffers arrive (the audio engine stopped, an
     // interruption we didn't see, a route change) the maxDuration check inside
@@ -1293,9 +1332,9 @@ export class VoiceCaptureSession {
       // buffer that slips through before the pause lands is discarded.
       const recorder = this.recorder;
       void Promise.resolve().then(() => {
-        const endPause = diagSpan('mic.window.pause');
-        recorder?.pause();
-        endPause();
+        // A new window or teardown may have taken ownership in the meantime.
+        if (this.windowOpen || recorder !== this.recorder) return;
+        return this.setCaptureState('pause');
       });
     }
 

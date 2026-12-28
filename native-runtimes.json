@@ -1,0 +1,137 @@
+{
+  "blocked": [
+    "1448.5.10",
+    "1448.5.11",
+    "1448.6.13"
+  ],
+  "runtimes": {
+    "1448.5.12": {
+      "ios": "3f0b84444153bc1689e08ea0dc21cb7d5884d573",
+      "android": "f25912dfb1c4bf202a79b07c3493a25b97963b06"
+    },
+    "1448.6.11": {
+      "ios": "2bf345a44db5d86983ab897ff43427db6287ea25",
+      "android": "a321452c291d6369ad469cec8018d82664d71823"
+    },
+    "1448.6.12": {
+      "ios": "86fb4c16067561408219732d1813f84d5d28fa94",
+      "android": "779f679287d1157d1f3db2b23efb651ab964ed21"
+    },
+    "1448.6.14": {
+      "ios": "96f34be750bfced1f224b48432aa43eb8b7fa9e7",
+      "android": "13e45cfc62be9846270702df58ea50418b9c87fc"
+    },
+    "1448.6.15": {
+      "ios": "3f43de99e48fbd20815383130b574091a6ee2f75",
+      "android": "9ef9872700c594164a3f2137db3dc9e9769ea6fb"
+    },
+    "1448.6.16": {
+      "ios": "2b705f6b3d5f077de9555c9903352fd8037bad04",
+      "android": "8f332ede6ac6ae9eab4bf960acaa5eb0ab3c474b"
+    },
+    "1448.6.17": {
+      "ios": "77fbce6ea313fe9b18d0166080758d07ac026914",
+      "android": "be2d19212728b77b00d51604cbc69ecd64554e57"
+    },
+    "1448.6.18": {
+      "ios": "6c9a77d40a2055dce9c0e7851ede4594f4749797",
+      "android": "998ea00c55e17bf14e73ee3f0f37f7b2269c3bb9"
+    },
+    "1448.6.19": {
+      "ios": "97399b11aec309f0f1d892bc620e7e9475f2e194",
+      "android": "9d1fd42734592d40ef9f04a22a590769c3c9c96a"
+    },
+    "1448.6.20": {
+      "ios": "221035f4cada8d1a9774bc4eb5d1ed2c0649a2dc",
+      "android": "eb7104ea2a8e5e4564f73611b6a2c2c0ebf4b843"
+    },
+    "1448.6.21": {
+      "ios": "9697fe2b9289bd13988a024a9bf2613569c7871c",
+      "android": "2ca2761a5ffd7f3c88dd169ec0068ab719e06c66"
+    },
+    "1448.6.22": {
+      "ios": "9e713b09c1cd6b16a5e8184b382b9fba2ddab1b8",
+      "android": "7249d9b953021cdee1ad99f51a635c68ad3c37c7"
+    },
+    "1448.6.23": {
+      "ios": "ac8959d07ae40de6fae4632215ec23e75237f5d4",
+      "android": "ba2ca30e946da9b24f44f788277ba2bb82c65596"
+    },
+    "1448.6.24": {
+      "ios": "2dc28f6cec98bbcc5046c7946960133fa1738282",
+      "android": "a45c449d6248d0f29684f248fdeb31bcbbb37ac0"
+    },
+    "1448.6.29": {
+      "ios": "0b8bf1da61b40f6f628d241b21ff93fe9421c0a1",
+      "android": "99587b8a223b70185828b93db739bef5ed5e267f"
+    },
+    "1448.6.31": {
+      "ios": "5ea73a0c9d994a6e87bba73b740454e3876eae2e",
+      "android": "7c6f4f965a7e296e3fbd54f684d0cd31ed5a3def"
+    },
+    "1448.6.32": {
+      "ios": "ef59f1fd944d51b2b658e0c0bb4f7f2ba9540819",
+      "android": "49894fbecfc6a20554a17c3b47bb88726891737b"
+    },
+    "1448.6.33": {
+      "ios": "892246fb86667fd6168f4eb3e5ef1ca7091703cf",
+      "android": "b61ed5b92b142a0aaceae58aae79e1e4966ff6fc"
+    },
+    "1448.6.34": {
+      "ios": "9771565a0520940c30a928bfd278124aacb87acc",
+      "android": "efa7658d54b1571ce1a1bf7277b1ecafdb531f76"
+    },
+    "1448.6.35": {
+      "ios": "d0b03e0d7f31f189886be804e7c33dd37c18cd2a",
+      "android": "a10b65a6c3671fcb9dd505ab24f02ce807bb1333"
+    },
+    "1448.6.36": {
+      "ios": "4e0517b992afd17372c046535a4a1f75d6a85942",
+      "android": "44d797d20013182d3c03de9068f256cd89b37a6c"
+    },
+    "1448.6.37": {
+      "ios": "21567e3731799d3956e693423b64e0d163508659",
+      "android": "b8f3431bd8775c79e3240a9a0cfea5cfe871d36b"
+    },
+    "1448.6.38": {
+      "ios": "d6fac2f0507dfeff2d3304b4b1257f5315e3f968",
+      "android": "0f47c48cd104432d5de66a2ead84a2c04eda9946"
+    },
+    "1448.6.39": {
+      "ios": "3aa4a498bd645e02968b4e26fae409bd7bd896e9",
+      "android": "b9eef1bb69ca4573b84d2f90bb0e55e1a0595a3b"
+    },
+    "1448.6.40": {
+      "ios": "68185d3c11453919ce2d50d9770fa42f500a1c0a",
+      "android": "580eaf49026767690ec67988723f3cc68fcae228"
+    },
+    "1448.6.41": {
+      "ios": "e3b8beacbe745b6bbf7d5a62e314aa73f287c20e",
+      "android": "463963723a2da7adadc872f277cb01939880fd2f"
+    },
+    "1448.6.42": {
+      "ios": "9e0889ba88c02b274daf9f7d44d556dc88f10dec",
+      "android": "d65521d510664998a857891431e135024a611763"
+    },
+    "1448.6.43": {
+      "ios": "d66b43ebfeb5ccc8d435a6cf36652bb936663906",
+      "android": "2609b801168434f64ac2027c6105e4ef231dc53a"
+    },
+    "1448.6.44": {
+      "ios": "967c23996c04d58750245a73174fd275d840dd91",
+      "android": "d744b469e040c96bd92878538a70d6f6226de11c"
+    },
+    "1448.6.45": {
+      "ios": "ce7c6f0691b6da46c857310095a3ea428bc1a7aa",
+      "android": "1dec64b6d386f2fe7bb343c7a40ede2a9a90a896"
+    },
+    "1448.6.46": {
+      "ios": "4ce76ee5ea7ec8b0f4e66e3ac1d47b00eaac6178",
+      "android": "568894afc4ac1de38262d3bc20e2f72fbedb3a6b"
+    },
+    "1448.6.47": {
+      "ios": "796a38cea25144dd816c848a8e8de32900d22248",
+      "android": "c0b9c8d633dbeb46ee0499681b80249985a52904"
+    }
+  }
+}

@@ -3,23 +3,23 @@ import type { ViewInstance } from 'react-native';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { ThemedText } from '@/components/primitives/ThemedText';
+import { ColoredGloss } from '@/components/common/ColoredGloss';
 import { TIMING_CONSTANTS } from '@/constants/animation';
-import { FONTS } from '@/constants/fonts';
+import { STRINGS } from '@/constants/strings';
 import { getElevation } from '@/constants/elevation';
-import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
+import { LAYOUT } from '@/constants/layout';
 import { PRESS_ANIMATION_BUTTON } from '@/hooks/animations';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
-import { useArabicWordAnalysis } from '@/hooks/vocabulary';
 import type { WordTooltipProps } from '@/types/ui/modal.types';
-import { generateColorCodedSegments } from '@/utils/colorCodedTextUtils';
+import { analyzeWord } from '@/utils/arabicGrammar/analyzeWord';
+import { isInkTint } from '@/utils/colorUtils';
 import {
   TOOLTIP_CONSTANTS,
   calculateTooltipDimensions,
   type TooltipLayout,
 } from '@/utils/positioningUtils';
-import { cleanWordText } from '@/utils/stringUtils';
+import { cleanGloss, cleanWordText } from '@/utils/stringUtils';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -56,10 +56,7 @@ const STATIC_STYLES = StyleSheet.create({
     flex: 1,
   },
   singleLineText: {
-    fontSize: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM,
-    fontFamily: FONTS.ENGLISH,
     textAlign: 'center',
-    lineHeight: LAYOUT.TYPOGRAPHY.SCALE.MEDIUM * LINE_HEIGHT_MULTIPLIERS.NORMAL,
     includeFontPadding: false,
     textAlignVertical: 'center',
     flexShrink: 0,
@@ -75,6 +72,8 @@ const STATIC_STYLES = StyleSheet.create({
 
 const CONTAINER_STYLE = {
   ...STATIC_STYLES.overlay,
+  // Placed by `left` over the word it belongs to, in every phone language.
+  direction: 'ltr' as const,
   zIndex: TOOLTIP_CONSTANTS.Z_INDEX,
 };
 
@@ -94,7 +93,7 @@ export function WordTooltip({
   onOpenWordDetails,
 }: WordTooltipProps) {
   const colors = useColors();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const containerRef = useRef<ViewInstance>(null);
   const [containerOffset, setContainerOffset] = useState({ x: 0, y: 0 });
 
@@ -117,25 +116,7 @@ export function WordTooltip({
     animationOptions: PRESS_ANIMATION_BUTTON,
   });
 
-  // Clean text by removing punctuation for display
-  const cleanedText = cleanWordText(text);
-  const cleanedArabicWord = cleanWordText(arabicWord || '');
-
-  // Arabic word analysis for English color-coding
-  const { formattedAnalysis, analysis } = useArabicWordAnalysis(
-    cleanedArabicWord,
-    cleanedText,
-    !!(cleanedArabicWord && cleanedText),
-  );
-
-  // React Compiler auto-memoizes these derivations
-  const coloredSegments = generateColorCodedSegments({
-    text: cleanedText,
-    formattedAnalysis,
-    analysis,
-    colors,
-    defaultColor: colors.text,
-  });
+  const analysis = analyzeWord(cleanWordText(arabicWord || ''), cleanGloss(text));
 
   const dimensions = (() => {
     if (!layout) return DEFAULT_DIMENSIONS;
@@ -149,14 +130,16 @@ export function WordTooltip({
       height: layout.height,
     };
 
-    const displayedText = coloredSegments.map(s => s.text).join('');
-    return calculateTooltipDimensions(adjustedLayout, displayedText, false, undefined, windowWidth);
+    return calculateTooltipDimensions(adjustedLayout, analysis.english, windowWidth, fontScale);
   })();
 
   // `TOOLTIP_CONSTANTS.HEIGHT` already is the touch-target floor, and the
   // positioning math above placed the bubble against it — flooring again here
   // is what let the rendered box outgrow the box it was positioned as.
   const effectiveHeight = dimensions.tooltipHeight;
+  // It covers running text. On the neutral page a card is one faint step up, so
+  // there it takes the step the mini player has.
+  const surface = isInkTint(colors) ? colors.elevation2 : colors.elevation1;
   const dynamicStyles = {
     tooltip: {
       ...STATIC_STYLES.tooltip,
@@ -164,19 +147,19 @@ export function WordTooltip({
       left: dimensions.tooltipLeft,
       width: dimensions.tooltipWidth,
       height: effectiveHeight,
-      backgroundColor: colors.elevation1,
+      backgroundColor: surface,
       borderColor: colors.border,
       zIndex: TOOLTIP_CONSTANTS.Z_INDEX + 1,
       ...getElevation(colors, 'MODAL'),
     },
     arrow: {
       ...STATIC_STYLES.arrow,
-      left: dimensions.arrowLeft,
+      left: dimensions.arrowLeft - TOOLTIP_CONSTANTS.ARROW_SIZE,
       top: effectiveHeight,
       borderTopWidth: TOOLTIP_CONSTANTS.ARROW_SIZE,
       borderLeftWidth: TOOLTIP_CONSTANTS.ARROW_SIZE,
       borderRightWidth: TOOLTIP_CONSTANTS.ARROW_SIZE,
-      borderTopColor: colors.elevation1,
+      borderTopColor: surface,
       borderLeftColor: colors.transparent,
       borderRightColor: colors.transparent,
     },
@@ -193,6 +176,9 @@ export function WordTooltip({
     >
       <Animated.View entering={ENTER_ANIMATION} style={dynamicStyles.tooltip} testID="word-tooltip">
         <AnimatedPressable
+          accessibilityRole={onOpenWordDetails ? 'button' : 'text'}
+          accessibilityLabel={analysis.english}
+          accessibilityHint={onOpenWordDetails ? STRINGS.OPEN_WORD_DETAILS_HINT : undefined}
           onPress={handlePress}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
@@ -201,17 +187,7 @@ export function WordTooltip({
           style={[STATIC_STYLES.contentContainer, animatedStyle]}
         >
           <View style={STATIC_STYLES.textContainer}>
-            <ThemedText skipDefaultColor style={STATIC_STYLES.singleLineText}>
-              {coloredSegments.map(segment => (
-                <ThemedText
-                  key={segment.key}
-                  skipDefaultColor
-                  style={[STATIC_STYLES.singleLineText, { color: segment.color }]}
-                >
-                  {segment.text}
-                </ThemedText>
-              ))}
-            </ThemedText>
+            <ColoredGloss analysis={analysis} style={STATIC_STYLES.singleLineText} />
           </View>
         </AnimatedPressable>
         <View style={dynamicStyles.arrow} />

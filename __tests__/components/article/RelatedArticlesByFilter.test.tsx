@@ -92,34 +92,37 @@ describe('RelatedArticlesByFilter', () => {
     jest.clearAllMocks();
   });
 
-  test('gives each card the gesture-handler Pressable', () => {
+  test('gives each card the gesture-handler Pressable', async () => {
     // The reader wraps its whole content in a gesture-handler Pressable to
     // dismiss the word tooltip. An RNGH ancestor wins the gesture arena against
     // descendants on the JS responder system, so a card built on react-native's
     // Pressable silently took no taps at all.
-    renderSection();
+    await renderSection();
 
     expect(mockPlaylistItemCard).toHaveBeenCalledTimes(1);
     expect(firstCardProps().PressableComponent).toBe(GestureHandlerPressable);
   });
 
-  test('pushes the next article rather than popping the reader first', () => {
+  test('pushes the next article rather than popping the reader first', async () => {
     // article/[id] is a plain pushed screen, not a modal. The old handler called
     // router.back() and pushed 100ms later, which popped the reader to Explore
     // and raced a push into the pop animation.
-    renderSection();
+    await renderSection();
 
     (firstCardProps().onPress as () => void)();
 
     expect(mockBack).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/article/[id]', params: { id: 42 } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/article/[id]',
+      params: { id: 42, source: 'related' },
+    });
   });
 
   // The one list a learner goes from one text straight to the next was the one
   // that never warmed the next text's cache; every other article list did.
-  test('warms the next article on press-in, like every other article list', () => {
-    renderSection();
+  test('warms the next article on press-in, like every other article list', async () => {
+    await renderSection();
 
     (firstCardProps().onPressIn as () => void)();
 
@@ -128,25 +131,25 @@ describe('RelatedArticlesByFilter', () => {
 
   // Under "More from Ibn Kathīr" every card used to say "Ibn Kathīr", and under
   // "More in Tafsīr" every card said "Tafsīr".
-  test('leaves the author off the cards under "More from {author}"', () => {
-    renderSection('author');
+  test('leaves the author off the cards under "More from {author}"', async () => {
+    await renderSection('author');
 
     const subtitle = String(firstCardProps().secondaryText);
     expect(subtitle).toMatch(/Tafs/i);
-    expect(subtitle).toMatch(/2 min$/);
+    expect(subtitle).toMatch(/2\u00A0min$/);
     expect(subtitle).not.toMatch(/Kath/);
   });
 
-  test('leaves the category off the cards under "More in {category}"', () => {
-    renderSection('category');
+  test('leaves the category off the cards under "More in {category}"', async () => {
+    await renderSection('category');
 
     const subtitle = String(firstCardProps().secondaryText);
     expect(subtitle).toMatch(/Kath/);
     expect(subtitle).not.toMatch(/Tafs/i);
   });
 
-  test('renders nothing for an empty list', () => {
-    const { toJSON } = renderSection('author', []);
+  test('renders nothing for an empty list', async () => {
+    const { toJSON } = await renderSection('author', []);
 
     expect(toJSON()).toBeNull();
     expect(mockPlaylistItemCard).not.toHaveBeenCalled();

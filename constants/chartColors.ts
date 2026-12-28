@@ -6,7 +6,7 @@ import { mixColors } from '@/utils/colorUtils';
 /**
  * Unified Chart Color System for Vocabulary Analytics
  *
- * - One vivid azure accent (`chartAccent`) carries all data ink: lines,
+ * - One accent (`chartAccent`) carries all data ink: lines,
  *   points, sparklines, cursors. Status colors (success/info/warning/error)
  *   appear only where color means good/bad (gauge fill, retention zones).
  * - Separation comes from crisp geometry and low-opacity washes,
@@ -33,7 +33,7 @@ export const CHART_OPACITY = {
  *
  * Mixed, never alpha-washed. An alpha wash composites toward whatever is behind
  * it, which on the dark theme is near-black — so the track turns into a smudge
- * instead of a lighter azure, and on sepia (whose accent clamps to a much lower
+ * instead of a lighter fill, and on sepia (whose accent clamps to a much lower
  * chroma against warm paper) it disappears entirely.
  *
  * The rule used to be written out at three call sites, against three different
@@ -62,7 +62,7 @@ export const getChartColors = (colors: ThemeColors): ChartColors => {
     // Chart UI elements - optimized for data visualization contrast
     ui: {
       grid: colors.chartGrid, // Consistent subtle grid lines
-      accent: colors.chartAccent, // Vivid azure for interactive elements
+      accent: colors.chartAccent, // Data ink and interactive elements
       dataLine: colors.chartAccent, // All data lines use the chart accent
       threshold: colors.chartThreshold, // Reference lines for targets
     },

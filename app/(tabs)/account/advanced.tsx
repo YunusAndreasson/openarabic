@@ -1,5 +1,5 @@
 /**
- * Advanced (voice grading) developer settings. Surfaces the Parakeet model
+ * Advanced (voice grading) developer settings. Surfaces the current voice model
  * load state and the recording knobs that otherwise only live in
  * DEFAULT_RECORDING_CONFIG, so quiet-capture issues (notably iOS raw mode) can
  * be A/B tested on-device without a rebuild. No sliders — toggles only.
@@ -20,8 +20,8 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { SettingsCard, SettingsSection } from '@/components/account';
 import { useVoiceGrading } from '@/components/providers';
-import { ScreenScaffold, SectionLabel } from '@/components/common';
-import { PulsatingLoader } from '@/components/ui';
+import { ScreenScaffold } from '@/components/common';
+import { Spinner } from '@/components/ui';
 import { LAYOUT } from '@/constants/layout';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
@@ -39,13 +39,9 @@ import {
   setVoiceIosRawMode,
 } from '@/store/settingsSlice';
 
-type StatusColor = 'success' | 'error' | 'tint' | 'textTertiary';
+type StatusColor = 'error' | 'tint' | 'textTertiary';
 
-/**
- * Inline loader sized to sit beside a single line of `body` text in the status
- * row — `PulsatingLoader`'s own 48pt default is a screen-filling size. It
- * reserves room for its own pulse, so the row is 24pt tall for a 20pt circle.
- */
+/** Sized to sit beside a single line of `body` text in the status row. */
 const STATUS_LOADER_SIZE = LAYOUT.BUTTON.ICON_SIZE.MEDIUM;
 
 const AdvancedScreen = () => {
@@ -58,11 +54,11 @@ const AdvancedScreen = () => {
   const iosRawMode = useAppSelectorShallow(selectVoiceIosRawMode);
   const debugEnabled = useAppSelectorShallow(selectVoiceDebugEnabled);
 
-  // Shares `voiceReadiness` with the Practice row and the review screen, so the
-  // three cannot drift apart again. This screen keeps the raw error string,
-  // though — it is the developer surface, and the exact library message is the
-  // whole reason to open it.
-  const modelStatus = useMemo<{ label: string; color: StatusColor; spinner: boolean }>(() => {
+  const modelStatus = useMemo<{
+    label: string;
+    color: StatusColor;
+    spinner: boolean;
+  } | null>(() => {
     const readiness = voiceReadiness({
       voiceEnabled: voice.enabled,
       micDenied: false,
@@ -73,16 +69,16 @@ const AdvancedScreen = () => {
       case 'off':
         return { label: STRINGS.ADVANCED_MODEL_VOICE_OFF, color: 'textTertiary', spinner: false };
       case 'ready':
-      // This section reports the MODEL, and bytes-on-disk is what "Ready" means
-      // here. Whether a recognizer is currently resident in RAM is the review
-      // screen's business, not this row's.
       case 'model-ready':
-        return { label: STRINGS.ADVANCED_MODEL_READY, color: 'success', spinner: false };
+        return null;
       case 'waiting-wifi':
         return { label: STRINGS.ADVANCED_MODEL_WAITING_WIFI, color: 'tint', spinner: false };
       case 'failed':
         return {
-          label: voice.error ?? model.error ?? readiness.reason,
+          label:
+            readiness.reason === 'disk-space'
+              ? STRINGS.SPEAK_ANSWER_NO_SPACE_SUBTITLE
+              : STRINGS.SPEAK_ANSWER_ERROR_SUBTITLE,
           color: 'error',
           spinner: false,
         };
@@ -120,14 +116,12 @@ const AdvancedScreen = () => {
   const handleIosRaw = useMemo(() => makeToggleHandler(setVoiceIosRawMode), [makeToggleHandler]);
   const handleDebug = useMemo(() => makeToggleHandler(setVoiceDebugEnabled), [makeToggleHandler]);
 
-  const modelRight = (
+  const modelRight = modelStatus && (
     <View style={styles.statusRight}>
       {/* Decorative: the label beside it already states the model's status, so
           a second focus stop announcing a generic "Loading…" would say less
           than the text next to it. */}
-      {modelStatus.spinner && (
-        <PulsatingLoader size={STATUS_LOADER_SIZE} accessibilityLabel={null} />
-      )}
+      {modelStatus.spinner && <Spinner size={STATUS_LOADER_SIZE} accessibilityLabel={null} />}
       <ThemedText type="body" colorName={modelStatus.color} style={styles.statusText}>
         {modelStatus.label}
       </ThemedText>
@@ -138,8 +132,8 @@ const AdvancedScreen = () => {
     <ScreenScaffold>
       <SettingsSection title={STRINGS.ADVANCED_MODELS_SECTION}>
         <SettingsCard
-          icon="mic"
-          label={STRINGS.ADVANCED_MODEL_PARAKEET}
+          icon="mic-outline"
+          label={model.qwen ? STRINGS.ADVANCED_MODEL_QWEN : STRINGS.ADVANCED_MODEL_PARAKEET}
           rightType="custom"
           rightComponent={modelRight}
         />
@@ -147,7 +141,7 @@ const AdvancedScreen = () => {
 
       <SettingsSection title={STRINGS.ADVANCED_RECORDING_SECTION}>
         <SettingsCard
-          icon="ear"
+          icon="ear-outline"
           label={STRINGS.ADVANCED_ENERGY_GATE}
           subtitle={STRINGS.ADVANCED_ENERGY_GATE_SUBTITLE}
           rightType="toggle"
@@ -185,7 +179,9 @@ const AdvancedScreen = () => {
         />
       </SettingsSection>
 
-      <SectionLabel title={STRINGS.ADVANCED_DEBUG_FOOTER} style={styles.footer} />
+      <ThemedText type="caption" style={styles.footer}>
+        {STRINGS.ADVANCED_DEBUG_FOOTER}
+      </ThemedText>
     </ScreenScaffold>
   );
 };

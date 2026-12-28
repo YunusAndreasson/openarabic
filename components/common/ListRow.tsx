@@ -1,15 +1,25 @@
-import type { ComponentType, ReactNode } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Pressable as RNPressable, StyleSheet, View } from 'react-native';
 
+import { LIST_PRESS_DELAY_MS } from '@/constants/animation';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
-import { useButtonPress, type HapticType } from '@/hooks/ui/useButtonPress';
+import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { PressableLikeProps } from '@/types/ui/base.types';
+import { pressedWash } from '@/utils/colorUtils';
 
-interface ListRowProps {
+interface ListRowProps extends Pick<
+  PressableLikeProps,
+  'accessibilityActions' | 'onAccessibilityAction'
+> {
   children: ReactNode;
-  /** Makes the row pressable. Omit for a static row. */
+  /**
+   * Makes the row pressable. Omit for a static row.
+   *
+   * Silent: a row opens a page, a sheet or a question, and what comes of it
+   * gives its own haptic (see utils/haptics).
+   */
   onPress?: () => void;
   /**
    * Draw a hairline rule under the row.
@@ -21,12 +31,6 @@ interface ListRowProps {
   divider?: boolean;
   /** Vertical breathing room (default: 'MEDIUM'). */
   density?: 'compact' | 'comfortable';
-  /**
-   * Haptic weight on press. Defaults to 'none' — a row that navigates is not
-   * an event. Pass 'selection' for a row that *does* something, especially
-   * something destructive.
-   */
-  hapticType?: HapticType;
   accessibilityLabel?: string;
   accessibilityRole?: 'button' | 'link';
   style?: StyleProp<ViewStyle>;
@@ -54,14 +58,16 @@ export const ListRow = ({
   onPress,
   divider = false,
   density = 'comfortable',
-  hapticType = 'none',
   accessibilityLabel,
+  accessibilityActions,
+  onAccessibilityAction,
   accessibilityRole = 'button',
   style,
   PressableComponent = RNPressable,
 }: ListRowProps) => {
   const colors = useColors();
-  const { handlePress, rippleConfig } = useButtonPress({ onPress, hapticType });
+  const { handlePress } = useButtonPress({ onPress });
+  const [pressed, setPressed] = useState(false);
 
   const rowStyle = [
     styles.row,
@@ -94,12 +100,20 @@ export const ListRow = ({
     <PressableComponent
       accessibilityLabel={accessibilityLabel}
       accessibilityRole={accessibilityRole}
-      android_ripple={rippleConfig}
-      // The ripple is Android-only; without a pressed fill an iOS row gave no
-      // sign it was touched.
-      style={({ pressed }) => [rowStyle, pressed && { backgroundColor: colors.elevation2 }]}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
+      style={rowStyle}
+      {...(PressableComponent === RNPressable && { unstable_pressDelay: LIST_PRESS_DELAY_MS })}
       onPress={handlePress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
     >
+      {/* The highlight reaches past the row's content on both sides, so a press
+          lights a padded row instead of a box cut flush to the first letter. It
+          answers on both platforms, which is why there is no ripple. */}
+      {pressed ? (
+        <View style={[styles.highlight, { backgroundColor: pressedWash(colors.text) }]} />
+      ) : null}
       {children}
     </PressableComponent>
   );
@@ -110,6 +124,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: LAYOUT.SPACING.MEDIUM,
+  },
+  highlight: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: LAYOUT.BORDER_RADIUS.SMALL,
+    left: -LAYOUT.SPACING.SMALL,
+    right: -LAYOUT.SPACING.SMALL,
   },
   comfortable: {
     paddingVertical: LAYOUT.SPACING.MEDIUM,

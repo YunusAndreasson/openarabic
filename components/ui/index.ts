@@ -14,6 +14,7 @@
  */
 
 export { BrandedBottomSheet } from './BrandedBottomSheet';
+export { ChoiceBar } from './ChoiceBar';
 export { CloseButton } from './CloseButton';
 export { DisclosureChevron } from './DisclosureChevron';
 export { EnhancedImage } from './EnhancedImage';
@@ -22,15 +23,14 @@ export { GlyphButton } from './GlyphButton';
 // consumers live inside components/ui and components/providers, which must import
 // by direct path (see the cycle note above).
 export { GlassIconButton } from './GlassIconButton';
-export { HeaderTextButton } from './HeaderTextButton';
+export { HeaderPrimaryAction } from './HeaderPrimaryAction';
 export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { IconButton } from './IconButton';
-export { PulsatingLoader } from './PulsatingLoader';
+export { Spinner } from './Spinner';
 export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedControlOption } from './SegmentedControl';
 export { SettingsPicker } from './SettingsPicker';
 export { TextLink } from './TextLink';
-export { TimePicker } from './TimePicker';
 export { Toggle } from './Toggle';
 export { TransparentHeaderButton } from './TransparentHeaderButton';

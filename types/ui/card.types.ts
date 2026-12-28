@@ -41,8 +41,16 @@ export interface BaseCardProps extends Omit<BaseComponentProps, 'loading'> {
    * @default false
    */
   bordered?: boolean;
-  /** Additional styling for the content container */
+  /** Inner padding and child layout. Keep these here so the entire surface
+   * remains tappable; `style` is for the outer surface and external layout. */
   contentStyle?: StyleProp<ViewStyle>;
+  /**
+   * How the card answers a finger. `scale` is a free-standing card giving way.
+   * `highlight` is for a row inside a grouped surface, where a shrinking row
+   * would tear away from its neighbours: the fill lifts and nothing moves.
+   * @default 'scale'
+   */
+  pressFeedback?: 'scale' | 'highlight';
   /**
    * Pressable implementation. Defaults to react-native's.
    *

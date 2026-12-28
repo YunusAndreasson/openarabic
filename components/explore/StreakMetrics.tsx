@@ -9,10 +9,8 @@ interface StreakMetricsProps {
 }
 
 export const StreakMetrics = memo<StreakMetricsProps>(({ metrics }) => {
-  // Current / Longest / Total are three readings of the same quantity, so they
-  // stay in one ink — colouring them apart implied a distinction that isn't
-  // there. (Colour on a MetricCard is now reserved for values that mean
-  // good/bad, e.g. memory health on the practice screen.)
+  // Longest and Total are records, so they stay in body ink. The current streak
+  // is the one of the three still running, and is lit while it is.
   //
   // Numbers, not strings: MetricCard formats a number (1,000), and a value
   // handed over as `.toString()` skipped that and read "1000".
@@ -22,6 +20,7 @@ export const StreakMetrics = memo<StreakMetricsProps>(({ metrics }) => {
         id: 'current',
         value: metrics.currentStreak,
         label: STRINGS.STUDY_STREAK_CURRENT,
+        live: metrics.currentStreak > 0,
       },
       {
         id: 'longest',

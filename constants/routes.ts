@@ -1,6 +1,9 @@
 import type { NativeStackNavigationOptions } from 'expo-router';
 
 export const ROUTE_PATHS = {
+  WIDGET_GUIDE: '/widget-guide',
+  WIDGET_SETTINGS: '/widget-settings',
+  FIRST_PAGE: '/first-page',
   AUTH: '/auth',
   AUTH_SIGN_IN: '/auth/sign-in',
   AUTH_SIGN_UP: '/auth/sign-up',
@@ -10,8 +13,14 @@ export const ROUTE_PATHS = {
   EXPLORE_SEARCH: '/(tabs)/explore/search',
   /** The category list. Open it through `getCategoryFilterRoute`. */
   EXPLORE_FILTER: '/(tabs)/explore/filter',
+  DICTIONARY: '/dictionary',
+  DICTIONARY_WORD: '/dictionary/word',
+  READ_LATER: '/(tabs)/explore/read-later',
   PRACTICE_TAB: '/(tabs)/practice',
   ACCOUNT: '/(tabs)/account',
+  ACCOUNT_PROFILE: '/(tabs)/account/profile',
+  ACCOUNT_STORAGE: '/(tabs)/account/storage',
+  ACCOUNT_ABOUT: '/(tabs)/account/about',
   ACCOUNT_HELP: '/(tabs)/account/help',
   ACCOUNT_FONT_SELECTOR: '/(tabs)/account/FontSelector',
   ACCOUNT_DELETE_ACCOUNT: '/(tabs)/account/DeleteAccount',
@@ -22,11 +31,7 @@ export const ROUTE_PATHS = {
   LEGAL: '/(tabs)/account/legal',
 
   PRACTICE_DICTIONARY: '/(tabs)/practice/dictionary',
-  /**
-   * Word detail. Lives inside the practice stack (not at the root) so it pushes
-   * within the dictionary's modal instead of presenting behind it. Open it
-   * through `getPracticeWordRoute`.
-   */
+  /** Saved word detail in the Practice stack. Open through getPracticeWordRoute. */
   PRACTICE_WORD: '/(tabs)/practice/word',
   PRACTICE_DUE_WORDS: '/due-words',
   PRACTICE_MEMORY_RETENTION: '/memory-retention',
@@ -40,7 +45,8 @@ export const ROUTE_PATHS = {
    */
   WORD_DETAIL: '/word-detail',
 
-  SLEEP_TIMER: '/sleep-timer',
+  /** Speed, audio language and sleep timer, opened from the player. */
+  PLAYBACK: '/playback',
 
   /** The article reader, root-level so it presents over any tab. Open it through `getArticleRoute`. */
   ARTICLE: '/article/[id]',
@@ -56,18 +62,15 @@ type SheetDetents = NonNullable<NativeStackNavigationOptions['sheetAllowedDetent
 /**
  * Every root-level `formSheet` route, by screen name, with its detents.
  *
- * The one list of which routes are sheets. `app/_layout.tsx` declares a
- * `createSheetOptions` screen for each entry, and the root MiniPlayer stands
- * down while one is open (`SHEET_ROUTE_PATHS`). Those used to be two lists kept
- * by hand, and `review-depth` reached the layout but not the MiniPlayer's, so
- * on Android the MiniPlayer drew over the "Reviews done" sheet.
+ * The one list of which routes are sheets: `app/_layout.tsx` declares a
+ * `createSheetOptions` screen for each entry.
  *
  * See `createSheetOptions` for what `'fitToContents'` requires of a screen.
  */
 export const SHEET_ROUTES = {
-  'sleep-timer': [0.4],
-  // These four fit their contents: fixed-height charts, or a handful of rows,
+  // These fit their contents: fixed-height charts, or a handful of rows,
   // under a short header — no scrolling.
+  playback: 'fitToContents',
   'due-words': 'fitToContents',
   'memory-retention': 'fitToContents',
   'study-streak': 'fitToContents',
@@ -84,8 +87,3 @@ export const SHEET_ROUTES = {
   // that requires.
   'word-detail': [0.6, 1],
 } satisfies Readonly<Record<string, SheetDetents>>;
-
-/** The sheets' pathnames, as `usePathname` reports them. */
-export const SHEET_ROUTE_PATHS: ReadonlySet<string> = new Set(
-  Object.keys(SHEET_ROUTES).map(name => `/${name}`),
-);

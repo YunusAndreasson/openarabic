@@ -84,6 +84,11 @@ scripts/output/
 
 # Native build directories
 android/
+!modules/word-widget/android/
+!__tests__/native/widget-host/android/
+/modules/word-widget/android/build/
+/modules/word-widget/android/.gradle/
+/modules/word-widget/android/.cxx/
 
 # Cloudflare Wrangler cache (admin-dashboard)
 admin-dashboard/.wrangler/
@@ -141,3 +146,8 @@ google-service-account.json
 assets/images/articles/
 translate/data/images/
 admin-dashboard/public/books/
+
+/audit/__pycache__/
+
+# Raw image takes, about 4.5 GB. The galleries, picks, prompts and scripts beside them are tracked.
+output/imagegen/*/takes*/

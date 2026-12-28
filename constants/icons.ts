@@ -47,6 +47,10 @@ export const ICON_SYMBOLS = {
   },
   book: { ios: 'book.fill', android: { name: 'menu_book', codepoint: 0xea19, filled: true } },
   'book-outline': { ios: 'book', android: { name: 'menu_book', codepoint: 0xea19, filled: false } },
+  bookmark: {
+    ios: 'bookmark.fill',
+    android: { name: 'bookmark', codepoint: 0xe866, filled: true },
+  },
   'bookmark-outline': {
     ios: 'bookmark',
     android: { name: 'bookmark', codepoint: 0xe866, filled: false },
@@ -56,9 +60,9 @@ export const ICON_SYMBOLS = {
     ios: 'camera.fill',
     android: { name: 'photo_camera', codepoint: 0xe412, filled: true },
   },
-  'chatbubble-ellipses': {
-    ios: 'ellipsis.bubble.fill',
-    android: { name: 'sms', codepoint: 0xe625, filled: true },
+  'chatbubble-ellipses-outline': {
+    ios: 'ellipsis.bubble',
+    android: { name: 'sms', codepoint: 0xe625, filled: false },
   },
   'checkmark-circle': {
     ios: 'checkmark.circle.fill',
@@ -80,6 +84,10 @@ export const ICON_SYMBOLS = {
     ios: 'chevron.down',
     android: { name: 'expand_more', codepoint: 0xe5cf, filled: false },
   },
+  'chevron-expand': {
+    ios: 'chevron.up.chevron.down',
+    android: { name: 'unfold_more', codepoint: 0xe5d7, filled: false },
+  },
   'chevron-forward': {
     ios: 'chevron.forward',
     android: { name: 'chevron_right', codepoint: 0xe5cc, filled: false },
@@ -98,36 +106,42 @@ export const ICON_SYMBOLS = {
     ios: 'icloud.slash',
     android: { name: 'cloud_off', codepoint: 0xe2c1, filled: false },
   },
-  'color-palette': {
-    ios: 'paintpalette.fill',
-    android: { name: 'palette', codepoint: 0xe40a, filled: true },
+  'color-palette-outline': {
+    ios: 'paintpalette',
+    android: { name: 'palette', codepoint: 0xe40a, filled: false },
   },
   compass: { ios: 'safari.fill', android: { name: 'explore', codepoint: 0xe87a, filled: true } },
   'compass-outline': {
     ios: 'safari',
     android: { name: 'explore', codepoint: 0xe87a, filled: false },
   },
-  construct: {
-    ios: 'wrench.and.screwdriver.fill',
-    android: { name: 'construction', codepoint: 0xea3c, filled: true },
+  'construct-outline': {
+    ios: 'wrench.and.screwdriver',
+    android: { name: 'construction', codepoint: 0xea3c, filled: false },
   },
-  'document-text': {
-    ios: 'doc.text.fill',
-    android: { name: 'description', codepoint: 0xe873, filled: true },
+  'document-text-outline': {
+    ios: 'doc.text',
+    android: { name: 'description', codepoint: 0xe873, filled: false },
   },
-  documents: {
-    ios: 'doc.on.doc.fill',
-    android: { name: 'file_copy', codepoint: 0xe173, filled: true },
+  'documents-outline': {
+    ios: 'doc.on.doc',
+    android: { name: 'file_copy', codepoint: 0xe173, filled: false },
   },
   ear: { ios: 'ear.fill', android: { name: 'hearing', codepoint: 0xe023, filled: true } },
+  'ear-outline': { ios: 'ear', android: { name: 'hearing', codepoint: 0xe023, filled: false } },
   'ellipse-outline': {
     ios: 'circle',
     android: { name: 'radio_button_unchecked', codepoint: 0xe836, filled: false },
   },
   eye: { ios: 'eye.fill', android: { name: 'visibility', codepoint: 0xe8f4, filled: true } },
+  'eye-outline': { ios: 'eye', android: { name: 'visibility', codepoint: 0xe8f4, filled: false } },
   'eye-off': {
     ios: 'eye.slash.fill',
     android: { name: 'visibility_off', codepoint: 0xe8f5, filled: true },
+  },
+  'eye-off-outline': {
+    ios: 'eye.slash',
+    android: { name: 'visibility_off', codepoint: 0xe8f5, filled: false },
   },
   flame: {
     ios: 'flame.fill',
@@ -150,9 +164,9 @@ export const ICON_SYMBOLS = {
     ios: 'headphones',
     android: { name: 'headphones', codepoint: 0xf01f, filled: false },
   },
-  'help-circle': {
-    ios: 'questionmark.circle.fill',
-    android: { name: 'help', codepoint: 0xe887, filled: true },
+  'help-circle-outline': {
+    ios: 'questionmark.circle',
+    android: { name: 'help', codepoint: 0xe887, filled: false },
   },
   'hourglass-outline': {
     ios: 'hourglass',
@@ -163,6 +177,10 @@ export const ICON_SYMBOLS = {
     ios: 'infinity',
     android: { name: 'all_inclusive', codepoint: 0xeb3d, filled: false },
   },
+  'information-circle-outline': {
+    ios: 'info.circle',
+    android: { name: 'info', codepoint: 0xe88e, filled: false },
+  },
   'information-circle': {
     ios: 'info.circle.fill',
     android: { name: 'info', codepoint: 0xe88e, filled: true },
@@ -172,29 +190,35 @@ export const ICON_SYMBOLS = {
     ios: 'square.stack.3d.up',
     android: { name: 'layers', codepoint: 0xe53b, filled: false },
   },
-  leaf: { ios: 'leaf.fill', android: { name: 'eco', codepoint: 0xea35, filled: true } },
+  'leaf-outline': { ios: 'leaf', android: { name: 'eco', codepoint: 0xea35, filled: false } },
   'library-outline': {
     ios: 'books.vertical',
     android: { name: 'library_books', codepoint: 0xe02f, filled: false },
   },
   'lock-closed': { ios: 'lock.fill', android: { name: 'lock', codepoint: 0xe897, filled: true } },
+  'lock-closed-outline': {
+    ios: 'lock',
+    android: { name: 'lock', codepoint: 0xe897, filled: false },
+  },
   'log-out': {
     ios: 'rectangle.portrait.and.arrow.right',
     android: { name: 'logout', codepoint: 0xe9ba, filled: false },
   },
   'logo-apple': { ios: 'apple.logo', android: null },
   'logo-facebook': { ios: null, android: null },
-  'logo-google': { ios: null, android: null },
   'logo-instagram': { ios: null, android: null },
   'logo-x': { ios: null, android: null },
-  mail: { ios: 'envelope.fill', android: { name: 'mail', codepoint: 0xe158, filled: true } },
   'mail-outline': { ios: 'envelope', android: { name: 'mail', codepoint: 0xe158, filled: false } },
   mic: { ios: 'mic.fill', android: { name: 'mic', codepoint: 0xe029, filled: true } },
   'mic-outline': { ios: 'mic', android: { name: 'mic', codepoint: 0xe029, filled: false } },
-  moon: { ios: 'moon.fill', android: { name: 'dark_mode', codepoint: 0xe51c, filled: true } },
+  'moon-outline': { ios: 'moon', android: { name: 'dark_mode', codepoint: 0xe51c, filled: false } },
   notifications: {
     ios: 'bell.fill',
     android: { name: 'notifications', codepoint: 0xe7f4, filled: true },
+  },
+  'notifications-outline': {
+    ios: 'bell',
+    android: { name: 'notifications', codepoint: 0xe7f4, filled: false },
   },
   'open-outline': {
     ios: 'arrow.up.right.square',
@@ -209,9 +233,9 @@ export const ICON_SYMBOLS = {
     android: { name: 'tune', codepoint: 0xe429, filled: false },
   },
   pencil: { ios: 'pencil', android: { name: 'edit', codepoint: 0xe3c9, filled: false } },
-  'person-circle': {
-    ios: 'person.crop.circle.fill',
-    android: { name: 'account_circle', codepoint: 0xe853, filled: true },
+  'person-circle-outline': {
+    ios: 'person.crop.circle',
+    android: { name: 'account_circle', codepoint: 0xe853, filled: false },
   },
   'phone-portrait-outline': {
     ios: 'iphone.radiowaves.left.and.right',
@@ -248,9 +272,13 @@ export const ICON_SYMBOLS = {
     ios: 'gearshape',
     android: { name: 'settings', codepoint: 0xe8b8, filled: false },
   },
-  'shield-checkmark': {
-    ios: 'checkmark.shield.fill',
-    android: { name: 'verified_user', codepoint: 0xe8e8, filled: true },
+  'share-outline': {
+    ios: 'square.and.arrow.up',
+    android: { name: 'share', codepoint: 0xe80d, filled: false },
+  },
+  'shield-checkmark-outline': {
+    ios: 'checkmark.shield',
+    android: { name: 'verified_user', codepoint: 0xe8e8, filled: false },
   },
   shuffle: { ios: 'shuffle', android: { name: 'shuffle', codepoint: 0xe043, filled: false } },
   'sparkles-outline': {
@@ -258,10 +286,12 @@ export const ICON_SYMBOLS = {
     android: { name: 'auto_awesome', codepoint: 0xe65f, filled: false },
   },
   speedometer: { ios: 'speedometer', android: { name: 'speed', codepoint: 0xe9e4, filled: false } },
-  star: { ios: 'star.fill', android: { name: 'star', codepoint: 0xe838, filled: true } },
   'star-outline': { ios: 'star', android: { name: 'star', codepoint: 0xe838, filled: false } },
   stop: { ios: 'stop.fill', android: { name: 'stop', codepoint: 0xe047, filled: true } },
-  sunny: { ios: 'sun.max.fill', android: { name: 'light_mode', codepoint: 0xe518, filled: true } },
+  'sunny-outline': {
+    ios: 'sun.max',
+    android: { name: 'light_mode', codepoint: 0xe518, filled: false },
+  },
   text: { ios: 'textformat', android: { name: 'text_fields', codepoint: 0xe262, filled: false } },
   time: { ios: 'clock.fill', android: { name: 'schedule', codepoint: 0xe8b5, filled: true } },
   'time-outline': { ios: 'clock', android: { name: 'schedule', codepoint: 0xe8b5, filled: false } },
@@ -283,6 +313,10 @@ export const ICON_SYMBOLS = {
   'volume-high': {
     ios: 'speaker.wave.3.fill',
     android: { name: 'volume_up', codepoint: 0xe050, filled: true },
+  },
+  'volume-high-outline': {
+    ios: 'speaker.wave.3',
+    android: { name: 'volume_up', codepoint: 0xe050, filled: false },
   },
   warning: {
     ios: 'exclamationmark.triangle.fill',

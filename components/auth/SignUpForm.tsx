@@ -1,14 +1,13 @@
-import { router } from 'expo-router';
 import type { JSX } from 'react';
-import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthCredentialFields } from './AuthFormInputs';
 import { AuthSwitchPrompt } from './AuthSwitchPrompt';
+import { ConfirmationSent } from './ConfirmationSent';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 import { ThemedButton } from '@/components/primitives/ThemedButton';
 import { LAYOUT } from '@/constants/layout';
-import { ROUTE_PATHS } from '@/constants/routes';
+import type { StartReaderAuth } from '@/services/readerSaveAuth';
 import { STRINGS } from '@/constants/strings';
 import { useAuthFormFields } from '@/hooks/auth/useAuthFormFields';
 
@@ -16,23 +15,40 @@ import { useAuthFormFields } from '@/hooks/auth/useAuthFormFields';
  * Sign Up Form Component
  *
  * Dedicated form for creating a new account with email and password.
- * Used on the /auth/sign-up screen.
+ * Email registration step in the account modal.
  *
  * Features:
  * - Email and password inputs with validation
  * - Password strength meter
  * - Link to sign in screen
+ * - "Check your email" in place of the form once the account waits on its link
  * - Loading states
  * - Error handling
  */
-export function SignUpForm(): JSX.Element {
-  const fields = useAuthFormFields();
-  const { password, passwordError, loading, signUpWithEmail } = fields;
+export function SignUpForm({
+  onSignIn,
+  startAttempt,
+}: { onSignIn?: () => void; startAttempt?: StartReaderAuth } = {}): JSX.Element {
+  const fields = useAuthFormFields(true, startAttempt);
+  const {
+    password,
+    passwordError,
+    loading,
+    confirmationSentTo,
+    changeEmailAddress,
+    signUpWithEmail,
+  } = fields;
 
-  // dismissTo, not push — see SignInForm: the cross-links must not stack.
-  const handleSignIn = useCallback(() => {
-    router.dismissTo(ROUTE_PATHS.AUTH_SIGN_IN);
-  }, []);
+  // The account waits on the emailed link, so there is nothing left to do here.
+  if (confirmationSentTo) {
+    return (
+      <ConfirmationSent
+        email={confirmationSentTo}
+        onChangeAddress={changeEmailAddress}
+        onSignIn={onSignIn}
+      />
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -50,6 +66,7 @@ export function SignUpForm(): JSX.Element {
         disabled={loading}
         loading={loading}
         fullWidth
+        allowTitleWrap
         style={styles.button}
         title={STRINGS.CREATE_ACCOUNT}
         testID="create-account-button"
@@ -57,13 +74,16 @@ export function SignUpForm(): JSX.Element {
         onPress={() => void signUpWithEmail()}
       />
 
-      <AuthSwitchPrompt
-        prompt={STRINGS.ALREADY_HAVE_ACCOUNT}
-        label={STRINGS.SIGN_IN}
-        accessibilityLabel="Go to sign in"
-        testID="navigate-to-sign-in-link"
-        onPress={handleSignIn}
-      />
+      {onSignIn && (
+        <AuthSwitchPrompt
+          disabled={loading}
+          prompt={STRINGS.ALREADY_HAVE_ACCOUNT}
+          label={STRINGS.SIGN_IN}
+          accessibilityLabel="Go to sign in"
+          testID="navigate-to-sign-in-link"
+          onPress={onSignIn}
+        />
+      )}
     </View>
   );
 }

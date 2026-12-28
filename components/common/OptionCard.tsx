@@ -1,10 +1,18 @@
 import { BaseCard } from '@/components/common/BaseCard';
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { LAYOUT } from '@/constants/layout';
+import { Icon } from '@/components/ui/Icon';
+import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
+import { isInkTint, mixColors } from '@/utils/colorUtils';
+import { selectionFeedback } from '@/utils/haptics';
+
+/** Tint in the chosen card's fill. Mixed, not alpha: a wash vanishes at night. */
+const SELECTED_TINT = 0.16;
+/** An ink tint lifts the fill from its first percent; the white outline does the rest. */
+const SELECTED_INK_TINT = 0.06;
 
 interface OptionCardProps {
   children: ReactNode;
@@ -13,17 +21,13 @@ interface OptionCardProps {
   /** Spoken name — include the subtitle, since selection is the whole point. */
   accessibilityLabel: string;
   style?: StyleProp<ViewStyle>;
+  /** Padding and layout inside the touch target. */
+  contentStyle?: StyleProp<ViewStyle>;
 }
 
 /**
- * A selectable card in a one-of-N list — a theme, an Arabic typeface.
- *
- * The settings picker and the font selector each built this from `BaseCard`
- * with the same selected/unselected border-and-fill logic, differing only in
- * the *unselected* surface (`elevation2` vs `card`). That difference was not a
- * decision, and it made the same control read as two different components
- * depending on which screen you opened. `elevation2` wins: these lists appear
- * inside sheets, where `card` is barely distinguishable from the sheet itself.
+ * A one-of-N choice. The shared mark communicates selection without relying
+ * on colour; padding belongs inside the pressable so the whole card responds.
  */
 export const OptionCard = ({
   children,
@@ -31,32 +35,65 @@ export const OptionCard = ({
   onPress,
   accessibilityLabel,
   style,
+  contentStyle,
 }: OptionCardProps) => {
   const colors = useColors();
+  // Like the app's other choices, and only when the choice changes.
+  const handlePress = () => {
+    if (!selected) selectionFeedback();
+    onPress();
+  };
 
   return (
     <BaseCard
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
+      elevation="none"
+      contentStyle={[styles.content, contentStyle]}
       style={[
         styles.card,
         {
-          backgroundColor: selected ? colors.tintBackground : colors.elevation2,
-          borderColor: selected ? colors.tint : colors.borderOverlay,
+          backgroundColor: selected
+            ? mixColors(
+                colors.elevation2,
+                colors.tint,
+                isInkTint(colors) ? SELECTED_INK_TINT : SELECTED_TINT,
+              )
+            : colors.elevation2,
+          borderColor: selected ? colors.tint : colors.elevation2,
         },
         style,
       ]}
-      onPress={onPress}
+      onPress={handlePress}
     >
-      {children}
+      <View style={styles.body}>{children}</View>
+      <Icon
+        accessible={false}
+        importantForAccessibility="no"
+        name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+        color={selected ? colors.tint : colors.textTertiary}
+        size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+      />
     </BaseCard>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
+    borderRadius: LAYOUT.BORDER_RADIUS.CONTROL,
     borderWidth: LAYOUT.BORDER.WIDTH.NORMAL,
+  },
+  content: {
+    minHeight: MIN_TOUCH_TARGET.MEDIUM,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: LAYOUT.SPACING.SMALL,
+    padding: LAYOUT.CARD.PADDING.COMPACT,
+  },
+  body: {
+    flex: 1,
+    minWidth: 0,
   },
 });
 

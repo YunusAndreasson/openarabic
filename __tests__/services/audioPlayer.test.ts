@@ -65,6 +65,7 @@ jest.mock('@/utils/transitionSound', () => ({
 }));
 
 // Import mocked modules
+import NetInfo from '@react-native-community/netinfo';
 import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
 import { AppState } from 'react-native';
 import { isArticleAudioPaused } from '@/hooks/audio/articleAudioStatus';
@@ -82,6 +83,7 @@ const mockPlayTransitionSound = jest.mocked(playTransitionSound);
 // Import service AFTER mocks
 import type { AudioStatus } from '@/services/audioPlayer';
 import { articleId } from '@/__tests__/helpers/ids';
+import { createNetInfoStateMock } from '@/__tests__/helpers/serviceMocks';
 import { STRINGS } from '@/constants/strings';
 import type { AudioPlayer } from 'expo-audio';
 
@@ -106,9 +108,11 @@ describe('audioPlayer service', () => {
   type StatusListener = (status: PlayerStatus) => void;
 
   let mockPlayer: {
+    setPlaybackRate: jest.Mock<(rate: number) => void>;
     play: jest.Mock<() => void>;
     pause: jest.Mock<() => void>;
     remove: jest.Mock<() => void>;
+    release: jest.Mock<() => void>;
     replace: jest.Mock<(source: unknown) => void>;
     seekTo: jest.Mock<(seconds: number) => Promise<void>>;
     addListener: jest.Mock<(event: string, callback: StatusListener) => { remove: () => void }>;
@@ -148,8 +152,10 @@ describe('audioPlayer service', () => {
     let statusCallback: StatusListener | null = null;
     mockPlayer = {
       play: jest.fn(),
+      setPlaybackRate: jest.fn(),
       pause: jest.fn(),
       remove: jest.fn(),
+      release: jest.fn(),
       replace: jest.fn(),
       seekTo: jest.fn(async (..._args: unknown[]) => undefined),
       setActiveForLockScreen: jest.fn(),
@@ -216,6 +222,35 @@ describe('audioPlayer service', () => {
   });
 
   describe('Single Track Playback', () => {
+    test('applies listening speed to the current and next article while word clips use their native default', async () => {
+      audioService.setArticlePlaybackRate(0.75);
+      expect(await audioService.play(testTrack)).toBe(true);
+      expect(mockPlayer.setPlaybackRate).toHaveBeenLastCalledWith(0.75);
+
+      audioService.setArticlePlaybackRate(1.25);
+      expect(mockPlayer.setPlaybackRate).toHaveBeenLastCalledWith(1.25);
+      mockPlayer.setPlaybackRate.mockClear();
+
+      expect(
+        await audioService.play({ id: 'word-1', audioUrl: testTrack.audioUrl, title: 'Word' }),
+      ).toBe(true);
+      audioService.setArticlePlaybackRate(1.5);
+      expect(mockPlayer.setPlaybackRate).not.toHaveBeenCalled();
+
+      expect(await audioService.play(testTrack2)).toBe(true);
+      expect(mockPlayer.setPlaybackRate).toHaveBeenLastCalledWith(1.5);
+    });
+
+    test('a rejected rate change leaves the article playable and keeps the preference for the next track', async () => {
+      audioService.setArticlePlaybackRate(0.75);
+      mockPlayer.setPlaybackRate.mockImplementationOnce(() => {
+        throw new Error('player unavailable');
+      });
+      expect(await audioService.play(testTrack)).toBe(true);
+      expect(await audioService.play(testTrack2)).toBe(true);
+      expect(mockPlayer.setPlaybackRate.mock.calls).toEqual([[0.75], [0.75]]);
+    });
+
     test('should play audio track successfully', async () => {
       const success = await audioService.play(testTrack);
 
@@ -425,6 +460,71 @@ describe('audioPlayer service', () => {
       expect(success).toBeTruthy();
     });
 
+    test('bounds repeated creation failures across tracks and reports a cause once', async () => {
+      const now = jest.spyOn(Date, 'now').mockReturnValue(100_000);
+      mockCreateAudioPlayer.mockImplementation(() => {
+        throw new Error('ISession.getController() on a null object reference');
+      });
+
+      for (let i = 0; i < 63; i++) await audioService.play(testTrack);
+      expect(mockCreateAudioPlayer).toHaveBeenCalledTimes(1);
+      now.mockReturnValue(101_000);
+      await audioService.playPlaylist([testTrack2]);
+      expect(mockCreateAudioPlayer).toHaveBeenCalledTimes(2);
+      now.mockReturnValue(102_000);
+      await audioService.play(testTrack);
+      expect(mockCreateAudioPlayer).toHaveBeenCalledTimes(2);
+      now.mockReturnValue(110_000);
+      await audioService.play(testTrack);
+      now.mockReturnValue(169_000);
+      await audioService.play(testTrack);
+      expect(mockCreateAudioPlayer).toHaveBeenCalledTimes(3);
+      // One a minute from here on, never none: whatever ran out can come back.
+      now.mockReturnValue(170_000);
+      await audioService.play(testTrack);
+      expect(mockCreateAudioPlayer).toHaveBeenCalledTimes(4);
+      expect(mockHandleError).toHaveBeenCalledTimes(1);
+      expect(mockHandleError).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          showToast: true,
+          toastMessage: STRINGS.AUDIO_PLAYER_UNAVAILABLE,
+        }),
+      );
+    });
+
+    test('a recovered constructor resets the delay but retains the session reporting history', async () => {
+      const now = jest.spyOn(Date, 'now').mockReturnValue(100_000);
+      const fail = () => {
+        throw new Error('MediaSession refused');
+      };
+      mockCreateAudioPlayer.mockImplementationOnce(fail);
+      expect(await audioService.play(testTrack)).toBe(false);
+      now.mockReturnValue(102_000);
+      expect(await audioService.play(testTrack2)).toBe(true);
+      mockCreateAudioPlayer.mockImplementationOnce(fail);
+      expect(await audioService.play(testTrack)).toBe(false);
+      expect(mockHandleError).toHaveBeenLastCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          captureSentry: false,
+          showToast: true,
+        }),
+      );
+      now.mockReturnValue(104_000);
+      mockCreateAudioPlayer.mockImplementationOnce(() => {
+        throw new Error('Different failure');
+      });
+      expect(await audioService.play(testTrack)).toBe(false);
+      expect(mockHandleError).toHaveBeenLastCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          captureSentry: true,
+          showToast: false,
+        }),
+      );
+    });
+
     test('does not retry when the native player cannot be constructed', async () => {
       // Android rejects the AudioPlayer constructor when the platform
       // MediaSession comes back null; it then rejects for every subsequent
@@ -613,6 +713,49 @@ describe('audioPlayer service', () => {
       // The track is published too, so the MiniPlayer can render immediately
       // with its title and artwork instead of waiting for playback.
       expect(trackSeenWhileLoading).toBe(testTrack.id);
+    });
+
+    describe('the other audio language, chosen while an article plays', () => {
+      const inArabic = [testTrack, testTrack2].map(track => ({
+        ...track,
+        audioUrl: track.audioUrl.replace('.mp3', '-ar.mp3'),
+        sourceUrl: track.audioUrl.replace('.mp3', '-ar.mp3'),
+      }));
+
+      test('carries on from the same share of the article', async () => {
+        await audioService.playPlaylist([testTrack, testTrack2]);
+        mockPlayer.addListener.mock.calls[0]?.[1]({ currentTime: 30, duration: 120 });
+        Object.assign(mockPlayer, { duration: 80 });
+        mockPlayer.play.mockClear();
+
+        await audioService.replaceQueueSources(inArabic);
+
+        expect(String(mockCreateAudioPlayer.mock.lastCall?.[0])).toContain('audio1-ar.mp3');
+        expect(mockPlayer.seekTo).toHaveBeenLastCalledWith(20);
+        expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+        expect(audioService.getQueue()).toEqual(inArabic);
+      });
+
+      test('leaves a paused article paused', async () => {
+        await audioService.playPlaylist([testTrack, testTrack2]);
+        await audioService.pause();
+        mockPlayer.play.mockClear();
+
+        await audioService.replaceQueueSources(inArabic);
+
+        expect(mockPlayer.play).not.toHaveBeenCalled();
+        expect(audioService.getStatus()).toMatchObject({ playing: false, isLoaded: true });
+      });
+
+      test('does nothing once another queue has taken over', async () => {
+        await audioService.playPlaylist([testTrack3]);
+        mockCreateAudioPlayer.mockClear();
+
+        await audioService.replaceQueueSources(inArabic);
+
+        expect(mockCreateAudioPlayer).not.toHaveBeenCalled();
+        expect(audioService.getQueue()).toEqual([testTrack3]);
+      });
     });
 
     test('should return false for empty playlist', async () => {
@@ -957,6 +1100,30 @@ describe('audioPlayer service', () => {
   });
 
   describe('Edge Cases', () => {
+    test('recovers from iOS OSStatus -50 by configuring a minimal mode before activation', async () => {
+      mockSetAudioModeAsync.mockRejectedValueOnce(new Error('OSStatus error -50.'));
+      expect(await audioService.play(testTrack)).toBe(true);
+      expect(mockSetAudioModeAsync.mock.calls[1]?.[0]).toEqual({
+        playsInSilentMode: true,
+        interruptionMode: 'doNotMix',
+      });
+      expect(mockSetAudioModeAsync.mock.invocationCallOrder[1]).toBeLessThan(
+        mockSetIsAudioActiveAsync.mock.invocationCallOrder[0]!,
+      );
+      expect(mockHandleError).not.toHaveBeenCalled();
+    });
+
+    test('falls back to the ambient mode only when iOS rejects plain playback too', async () => {
+      mockSetAudioModeAsync
+        .mockRejectedValueOnce(new Error('OSStatus error -50.'))
+        .mockRejectedValueOnce(new Error('OSStatus error -50.'));
+      expect(await audioService.play(testTrack)).toBe(true);
+      expect(mockSetAudioModeAsync.mock.calls[2]?.[0]).toEqual({
+        playsInSilentMode: false,
+        interruptionMode: 'doNotMix',
+      });
+    });
+
     test('should handle preconfigureAudioSession before first play', async () => {
       await audioService.preconfigureAudioSession();
 
@@ -1105,6 +1272,10 @@ describe('audioPlayer service', () => {
         expect.objectContaining({
           showToast: true,
           toastMessage: STRINGS.FAILED_TO_LOAD_AUDIO_TRACKS,
+          // The track's own failure was reported; the stop is only its
+          // consequence (OPENARABIC-TE).
+          captureSentry: false,
+          networkFailure: false,
         }),
       );
     });
@@ -1178,6 +1349,22 @@ describe('audioPlayer service', () => {
       expect(isArticleAudioPaused(status)).toBe(true);
     });
 
+    test('a pause while the source loads can be taken back', async () => {
+      const { player, emit, isWaitingForReady } = createLoadingPlayer();
+      mockCreateAudioPlayer.mockReturnValueOnce(player as unknown as AudioPlayer);
+      const started = audioService.playPlaylist([testTrack]);
+      await flushUntil(isWaitingForReady);
+
+      await audioService.togglePause();
+      expect(isArticleAudioPaused(audioService.getStatus())).toBe(true);
+      await audioService.togglePause();
+      expect(isArticleAudioPaused(audioService.getStatus())).toBe(false);
+      emit({ isLoaded: true, playbackState: 'ready' });
+
+      expect(await started).toBe(true);
+      expect(player.play).toHaveBeenCalledTimes(1);
+    });
+
     test('resuming a track paused during its load starts it and takes the lock screen', async () => {
       const { player, emit, isWaitingForReady } = createLoadingPlayer();
       mockCreateAudioPlayer.mockReturnValueOnce(player as unknown as AudioPlayer);
@@ -1209,6 +1396,101 @@ describe('audioPlayer service', () => {
 
       expect(await audioService.togglePause()).toBe(true);
       expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('A stream that cannot arrive', () => {
+    /** A player whose source never loads: no ready event, never `isLoaded`. */
+    const neverReadyPlayer = () => ({
+      ...mockPlayer,
+      addListener: jest.fn((..._args: unknown[]) => ({ remove: jest.fn() })),
+    });
+
+    /** A player the native side fails because the device is offline. */
+    const offlinePlayer = () => ({
+      ...mockPlayer,
+      addListener: jest.fn((event: string, callback: StatusListener) => {
+        if (event === 'playbackStatusUpdate') {
+          process.nextTick(() =>
+            callback({
+              isLoaded: false,
+              error: 'The Internet connection appears to be offline.',
+            }),
+          );
+        }
+        return { remove: jest.fn() };
+      }),
+    });
+
+    // OPENARABIC-NF, -P3: offline, the cache hands the player the remote URL,
+    // and it times out waiting for bytes that cannot come.
+    test('a remote source that never became ready is the connection, not a Sentry error', async () => {
+      mockCreateAudioPlayer.mockReturnValue(neverReadyPlayer() as unknown as AudioPlayer);
+      mockHandleError.mockClear();
+
+      expect(await audioService.play(testTrack, { readyTimeoutMs: 10 })).toBe(false);
+
+      expect(mockHandleError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'Player ready timeout - audio may be corrupted or unavailable',
+        }),
+        expect.objectContaining({ showToast: false, networkFailure: true }),
+      );
+    });
+
+    test('a cached file that never became ready is still reported', async () => {
+      mockCreateAudioPlayer.mockReturnValue(neverReadyPlayer() as unknown as AudioPlayer);
+      mockHandleError.mockClear();
+
+      const cachedTrack = { ...testTrack, audioUrl: 'file:///cache/audio1.mp3' };
+      expect(await audioService.play(cachedTrack, { readyTimeoutMs: 10 })).toBe(false);
+
+      expect(mockHandleError).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({ networkFailure: false }),
+      );
+    });
+
+    test('a native network error on a stream is the connection too', async () => {
+      mockCreateAudioPlayer.mockReturnValue(offlinePlayer() as unknown as AudioPlayer);
+      mockHandleError.mockClear();
+
+      expect(await audioService.playPlaylist([testTrack, testTrack2])).toBe(false);
+
+      expect(mockHandleError).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'SourceLoadError' }),
+        expect.objectContaining({ networkFailure: true }),
+      );
+      // The stop toast says it was the connection, and is no Sentry event.
+      expect(mockHandleError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'Playlist stopped after repeated track playback failures',
+        }),
+        expect.objectContaining({ showToast: true, captureSentry: false, networkFailure: true }),
+      );
+    });
+
+    test('offline, the rest of the streamed tracks are skipped instead of each timing out', async () => {
+      await audioService.playPlaylist([testTrack, testTrack2, testTrack3]);
+      const firstPlayerListener = mockPlayer.addListener.mock.calls[0]?.[1];
+      mockCreateAudioPlayer.mockClear();
+      mockCreateAudioPlayer.mockReturnValue(offlinePlayer() as unknown as AudioPlayer);
+      jest.mocked(NetInfo.fetch).mockResolvedValue(createNetInfoStateMock(false));
+      mockHandleError.mockClear();
+
+      // Track 1 ends; track 2's stream fails offline; track 3 is never tried.
+      firstPlayerListener?.({ didJustFinish: true });
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      expect(mockCreateAudioPlayer).toHaveBeenCalledTimes(1);
+      expect(mockCreateAudioPlayer).toHaveBeenCalledWith(testTrack2.audioUrl, expect.anything());
+      expect(audioService.getPlaylistInfo().isPlaylistMode).toBeFalsy();
+      expect(mockHandleError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'Playlist stopped after repeated track playback failures',
+        }),
+        expect.objectContaining({ networkFailure: true }),
+      );
     });
   });
 
@@ -1319,6 +1601,203 @@ describe('audioPlayer service', () => {
 
       expect(audioService.getStatus().queue).toBeNull();
     });
+  });
+
+  /** A player of its own, so a test can tell which one was touched. */
+  function createReadyPlayer() {
+    const listeners: StatusListener[] = [];
+    const player = {
+      ...mockPlayer,
+      isLoaded: true,
+      play: jest.fn(),
+      pause: jest.fn(),
+      remove: jest.fn(),
+      release: jest.fn(),
+      seekTo: jest.fn(async (..._args: unknown[]) => undefined),
+      clearLockScreenControls: jest.fn(),
+      addListener: jest.fn((_event: string, callback: StatusListener) => {
+        listeners.push(callback);
+        return { remove: () => void listeners.splice(listeners.indexOf(callback), 1) };
+      }),
+    };
+    mockCreateAudioPlayer.mockReturnValueOnce(player as unknown as AudioPlayer);
+    return {
+      player,
+      emit: (status: PlayerStatus) => [...listeners].forEach(listener => listener(status)),
+    };
+  }
+
+  describe('Other apps keep their sound', () => {
+    test('opening the app and returning to it never activate the audio session', async () => {
+      const addEventListener = jest.mocked(AppState.addEventListener);
+      addEventListener.mockReturnValue({ remove: jest.fn() });
+
+      await audioService.preconfigureAudioSession();
+      addEventListener.mock.calls[0]?.[1]('active');
+      await new Promise(resolve => setImmediate(resolve));
+
+      expect(mockSetAudioModeAsync).toHaveBeenCalledTimes(2);
+      expect(mockSetIsAudioActiveAsync).not.toHaveBeenCalled();
+    });
+
+    test('leaving the app with an article paused does not take the session back', async () => {
+      const addEventListener = jest.mocked(AppState.addEventListener);
+      addEventListener.mockReturnValue({ remove: jest.fn() });
+      const { emit } = createReadyPlayer();
+      await audioService.playPlaylist([testTrack]);
+      audioService.pause();
+      emit({ playing: false, isLoaded: true, isBuffering: false });
+      mockSetIsAudioActiveAsync.mockClear();
+
+      addEventListener.mock.calls[0]?.[1]('background');
+      await new Promise(resolve => setImmediate(resolve));
+
+      expect(mockSetIsAudioActiveAsync).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Releasing players', () => {
+    test('a finished clip is released when the next one starts', async () => {
+      const word: EnhancedAudioTrack = { id: 'word-1', audioUrl: 'file:///w.mp3', title: 'w' };
+      const first = createReadyPlayer();
+      createReadyPlayer();
+      await audioService.play(word);
+      await audioService.play({ ...word, id: 'word-2' });
+
+      expect(first.player.release).toHaveBeenCalledTimes(1);
+    });
+
+    test('a queue track is kept until the next one has the lock screen', async () => {
+      const [first, second, third] = [
+        createReadyPlayer(),
+        createReadyPlayer(),
+        createReadyPlayer(),
+      ];
+      await audioService.playPlaylist([testTrack]);
+      await audioService.playPlaylist([testTrack2]);
+      // Releasing the owner of the lock-screen entry removes the entry.
+      expect(first.player.remove).toHaveBeenCalledTimes(1);
+      expect(first.player.release).not.toHaveBeenCalled();
+
+      await audioService.playPlaylist([testTrack3]);
+      expect(first.player.release).toHaveBeenCalledTimes(1);
+      expect(second.player.release).not.toHaveBeenCalled();
+
+      await audioService.stop();
+      expect(second.player.release).toHaveBeenCalledTimes(1);
+      expect(third.player.release).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('A stream that breaks off', () => {
+    test('holds the article where it stopped, and resuming starts from there', async () => {
+      const broken = createReadyPlayer();
+      await audioService.playPlaylist([testTrack]);
+      broken.emit({ playing: true, isLoaded: true, currentTime: 42, duration: 300 });
+      broken.emit({ playing: false, isLoaded: false, error: 'Source error', currentTime: 42 });
+
+      const held = audioService.getStatus();
+      expect(isArticleAudioPaused(held)).toBe(true);
+      expect(held.currentTime).toBe(42);
+
+      const next = createReadyPlayer();
+      expect(await audioService.togglePause()).toBe(true);
+      expect(next.player.seekTo).toHaveBeenCalledWith(42);
+      expect(next.player.play).toHaveBeenCalledTimes(1);
+      expect(audioService.getStatus().currentTime).toBe(42);
+    });
+
+    test('says so without another wait while still offline, and keeps the place', async () => {
+      const broken = createReadyPlayer();
+      await audioService.playPlaylist([testTrack]);
+      broken.emit({ playing: true, isLoaded: true, currentTime: 42, duration: 300 });
+      broken.emit({ playing: false, isLoaded: false, error: 'Source error' });
+      mockCreateAudioPlayer.mockClear();
+      mockHandleError.mockClear();
+      jest.mocked(NetInfo.fetch).mockResolvedValue(createNetInfoStateMock(false));
+
+      expect(await audioService.resume()).toBe(false);
+      expect(mockCreateAudioPlayer).not.toHaveBeenCalled();
+      expect(mockHandleError).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({ networkFailure: true }),
+      );
+      expect(audioService.getStatus().currentTime).toBe(42);
+    });
+  });
+
+  test('a broken-off article survives a failed retry and still resumes in place', async () => {
+    const broken = createReadyPlayer();
+    await audioService.playPlaylist([testTrack]);
+    broken.emit({ playing: true, isLoaded: true, currentTime: 42, duration: 300 });
+    broken.emit({ playing: false, isLoaded: false, error: 'Source error' });
+
+    mockCreateAudioPlayer.mockImplementationOnce(() => {
+      throw new Error('no player');
+    });
+    expect(await audioService.togglePause()).toBe(false);
+    const held = audioService.getStatus();
+    expect(held.currentTrack?.id).toBe(testTrack.id);
+    expect(isArticleAudioPaused(held)).toBe(true);
+    expect(held.currentTime).toBe(42);
+
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 120_000);
+    const next = createReadyPlayer();
+    expect(await audioService.togglePause()).toBe(true);
+    expect(next.player.seekTo).toHaveBeenCalledWith(42);
+    expect(next.player.play).toHaveBeenCalledTimes(1);
+  });
+
+  describe('A word over an article', () => {
+    test('pauses the article for the word and carries on after it', async () => {
+      const article = createReadyPlayer();
+      await audioService.playPlaylist([testTrack]);
+      article.emit({ playing: true, isLoaded: true, currentTime: 42 });
+      article.player.play.mockClear();
+
+      const clip = createReadyPlayer();
+      const played = audioService.playOverArticle('file:///w.mp3');
+      await new Promise(resolve => setTimeout(resolve, 40));
+      expect(article.player.pause).toHaveBeenCalledTimes(1);
+      expect(clip.player.play).toHaveBeenCalledTimes(1);
+      article.emit({ playing: false, isLoaded: true, currentTime: 42 });
+
+      clip.emit({ didJustFinish: true });
+      await played;
+      expect(clip.player.release).toHaveBeenCalledTimes(1);
+      expect(article.player.play).toHaveBeenCalledTimes(1);
+      expect(article.player.remove).not.toHaveBeenCalled();
+    });
+
+    test('leaves a paused article paused', async () => {
+      const article = createReadyPlayer();
+      await audioService.playPlaylist([testTrack]);
+      audioService.pause();
+      article.emit({ playing: false, isLoaded: true, currentTime: 42 });
+      article.player.play.mockClear();
+
+      const clip = createReadyPlayer();
+      const played = audioService.playOverArticle('file:///w.mp3');
+      await new Promise(resolve => setTimeout(resolve, 40));
+      clip.emit({ didJustFinish: true });
+      await played;
+
+      expect(article.player.play).not.toHaveBeenCalled();
+      expect(audioService.getStatus().currentTrack?.id).toBe(testTrack.id);
+    });
+  });
+
+  test('a queued track cached since the list was built plays from disk', async () => {
+    const getCachedPath = jest
+      .spyOn(audioCache, 'getCachedPath')
+      .mockResolvedValue('file:///cache/a.mp3');
+    await audioService.playPlaylist([{ ...testTrack, sourceUrl: testTrack.audioUrl }]);
+
+    expect(getCachedPath).toHaveBeenCalledWith(testTrack.audioUrl);
+    expect(mockCreateAudioPlayer).toHaveBeenLastCalledWith(
+      'file:///cache/a.mp3',
+      expect.anything(),
+    );
   });
 
   test('registers its AppState listener once, however often the session is reconfigured', async () => {

@@ -10,6 +10,7 @@ import {
   createFsmnVoiceActivityDetector,
   download,
   type FsmnVoiceActivityDetector,
+  setTelemetryEnabled,
 } from 'react-native-executorch';
 
 import { useSpeechGate } from '@/hooks/voice/useSpeechGate';
@@ -18,6 +19,7 @@ import { voiceBreadcrumb } from '@/utils/errorHandling';
 jest.mock('react-native-executorch', () => ({
   createFsmnVoiceActivityDetector: jest.fn(),
   download: jest.fn(),
+  setTelemetryEnabled: jest.fn(),
   models: { voiceActivityDetection: { FSMN_VAD: { DEFAULT: { modelPath: 'https://model.pte' } } } },
 }));
 jest.mock('@/utils/errorHandling', () => ({ voiceBreadcrumb: jest.fn() }));
@@ -41,13 +43,13 @@ beforeEach(() => {
 });
 
 async function renderLoadedGate() {
-  const rendered = renderHook(() => useSpeechGate({ enabled: true }));
+  const rendered = await renderHook(() => useSpeechGate({ enabled: true }));
   await waitFor(() => expect(rendered.result.current.isReady).toBe(true));
   return rendered;
 }
 
-it('fetches nothing while voice is off', () => {
-  const { result } = renderHook(() => useSpeechGate({ enabled: false }));
+it('fetches nothing while voice is off', async () => {
+  const { result } = await renderHook(() => useSpeechGate({ enabled: false }));
 
   expect(download).not.toHaveBeenCalled();
   expect(result.current.isReady).toBe(false);
@@ -65,6 +67,15 @@ it('downloads the model and builds the detector from the local copy', async () =
   expect(result.current.gate.isReady).toBe(true);
 });
 
+it("opts out of the library's download analytics before the first download", async () => {
+  await renderLoadedGate();
+
+  expect(setTelemetryEnabled).toHaveBeenCalledWith(false);
+  expect(jest.mocked(setTelemetryEnabled).mock.invocationCallOrder[0]).toBeLessThan(
+    jest.mocked(download).mock.invocationCallOrder[0]!,
+  );
+});
+
 it('reports speech starting and stopping from the buffers it is fed', async () => {
   const { result } = await renderLoadedGate();
   detector.detectVoiceOnStream
@@ -72,7 +83,7 @@ it('reports speech starting and stopping from the buffers it is fed', async () =
     .mockReturnValueOnce('speechStart')
     .mockReturnValueOnce('speechEnd');
 
-  act(() => result.current.gate.start(handlers));
+  await act(() => result.current.gate.start(handlers));
   // A window always opens on a clean detector, never the last one's audio.
   expect(detector.resetStream).toHaveBeenCalledTimes(1);
 
@@ -89,11 +100,12 @@ it('goes quiet once the window is stopped', async () => {
   const { result } = await renderLoadedGate();
   detector.detectVoiceOnStream.mockReturnValue('speechStart');
 
-  act(() => result.current.gate.start(handlers));
+  await act(() => result.current.gate.start(handlers));
   result.current.gate.stop();
   result.current.gate.insert(buffer);
 
   expect(handlers.onSpeechBegin).not.toHaveBeenCalled();
+  expect(detector.detectVoiceOnStream).not.toHaveBeenCalled();
   expect(detector.resetStream).toHaveBeenCalledTimes(2);
 });
 
@@ -103,13 +115,13 @@ it('lets a detector failure through, so the recorder can fall back', async () =>
     throw new Error('RESOURCE_BUSY');
   });
 
-  act(() => result.current.gate.start(handlers));
+  await act(() => result.current.gate.start(handlers));
   expect(() => result.current.gate.insert(buffer)).toThrow('RESOURCE_BUSY');
 });
 
 it('stays on the energy gate, with a breadcrumb, when the model cannot load', async () => {
   jest.mocked(download).mockRejectedValue(new Error('offline'));
-  const { result } = renderHook(() => useSpeechGate({ enabled: true }));
+  const { result } = await renderHook(() => useSpeechGate({ enabled: true }));
 
   await waitFor(() =>
     expect(voiceBreadcrumb).toHaveBeenCalledWith(
@@ -122,13 +134,13 @@ it('stays on the energy gate, with a breadcrumb, when the model cannot load', as
 });
 
 it('releases the detector when voice is switched off', async () => {
-  const { result, rerender } = renderHook(
+  const { result, rerender } = await renderHook(
     (props: { enabled: boolean }) => useSpeechGate({ enabled: props.enabled }),
     { initialProps: { enabled: true } },
   );
   await waitFor(() => expect(result.current.isReady).toBe(true));
 
-  rerender({ enabled: false });
+  await rerender({ enabled: false });
 
   expect(detector.dispose).toHaveBeenCalledTimes(1);
   expect(result.current.isReady).toBe(false);
@@ -142,14 +154,25 @@ it('disposes a detector that finishes loading after it is no longer wanted', asy
       finish = resolve;
     }),
   );
-  const { unmount } = renderHook(() => useSpeechGate({ enabled: true }));
+  const { unmount } = await renderHook(() => useSpeechGate({ enabled: true }));
   await waitFor(() => expect(createFsmnVoiceActivityDetector).toHaveBeenCalled());
 
-  unmount();
+  await unmount();
   await act(async () => {
     finish(detector as unknown as FsmnVoiceActivityDetector);
     await Promise.resolve();
   });
 
   expect(detector.dispose).toHaveBeenCalledTimes(1);
+});
+
+it('does not construct a native module when a cached download resolves after unmount', async () => {
+  const { promise, resolve } = Promise.withResolvers<{ modelPath: string }>();
+  jest.mocked(download).mockReturnValue(promise);
+  const { unmount } = await renderHook(() => useSpeechGate({ enabled: true }));
+  await unmount();
+  await act(async () => {
+    resolve({ modelPath: '/local/model.pte' });
+  });
+  expect(createFsmnVoiceActivityDetector).not.toHaveBeenCalled();
 });

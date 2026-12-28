@@ -1,43 +1,9 @@
 import { COMPLETION_THRESHOLD } from '@/constants/layout';
-import type { Article } from '@/types/articles.types';
+import type { Article, ArticleRootIndex } from '@/types/articles.types';
 import type { RootId } from '@/types/branded.types';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { shuffleArray } from '@/utils/list';
 import { getArticleProgressPercentage, type ReadingProgressLookup } from '@/utils/progressUtils';
-import { generateStorageUrl } from '@/utils/storageUtils';
-
-/**
- * Common props extracted from an Article for use with ArticleCard component.
- * This eliminates repetitive prop mapping across multiple components.
- */
-export interface ArticleCardBaseProps {
-  imageUrl: string;
-  summary: string;
-  title: string;
-}
-
-/**
- * Builds the common props for ArticleCard from an Article object.
- * Eliminates duplicated prop mapping across FeaturedSection, HorizontalArticleSlider, etc.
- *
- * @param article - The article to extract props from
- * @returns Common props ready to spread into ArticleCard
- *
- * @example
- * ```tsx
- * <ArticleCard
- *   article={article}
- *   {...buildArticleCardProps(article)}
- * />
- * ```
- */
-export function buildArticleCardProps(article: Article): ArticleCardBaseProps {
-  return {
-    imageUrl: generateStorageUrl('images', article.image_url),
-    summary: String(article.summary),
-    title: article.title,
-  };
-}
 
 /**
  * Keep the first article for each non-empty image URL. Articles without an
@@ -141,8 +107,8 @@ function buildProgressCache(
  * 3. any unread article, shortest first
  * 4. all articles, least progress first
  *
- * Used by the Getting Started rail, the welcome intro CTA, and the
- * Get Started checklist so they always have somewhere to send the user.
+ * Used by the first launch and by the next step on Explore, so they always have
+ * somewhere to send the learner.
  */
 export function pickStarterArticles(
   articles: Article[],
@@ -155,14 +121,16 @@ export function pickStarterArticles(
 
   const unread = articles.filter(article => (progressCache.get(article.id) ?? 0) === 0);
 
-  const tiers: Article[][] = [
-    unread.filter(article => article.difficulty_level <= 2),
-    unread.filter(article => article.difficulty_level <= 3),
-    [...unread].sort((a, b) => a.article_sentences.length - b.article_sentences.length),
-    [...articles].sort((a, b) => (progressCache.get(a.id) ?? 0) - (progressCache.get(b.id) ?? 0)),
-  ];
-
-  const picked = tiers.find(tier => tier.length > 0) ?? [];
+  // Only sort a fallback when the easier tiers are empty.
+  let picked = unread.filter(article => article.difficulty_level <= 2);
+  if (!picked.length) picked = unread.filter(article => article.difficulty_level <= 3);
+  if (!picked.length) {
+    picked = unread.length
+      ? unread.sort((a, b) => a.article_sentences.length - b.article_sentences.length)
+      : [...articles].sort(
+          (a, b) => (progressCache.get(a.id) ?? 0) - (progressCache.get(b.id) ?? 0),
+        );
+  }
   return picked.slice(0, max).map(article => ({
     article,
     progress: progressCache.get(article.id) ?? 0,
@@ -210,13 +178,19 @@ function filterArticlesByWordSet(
   articles: Article[],
   wordRootIds: Set<RootId>,
   limit: number,
+  roots?: ArticleRootIndex,
 ): Article[] {
   // Build index once: O(articles × sentences × words)
-  const articleRootIdIndex = buildArticleRootIdIndex(articles);
+  const articleRootIdIndex = roots ? undefined : buildArticleRootIdIndex(articles);
 
   // Count matching words per article: O(articles × unique_roots_per_article)
   const articlesWithWordCount = articles.map(article => {
-    const articleRootIds = articleRootIdIndex.get(article.id);
+    if (roots) {
+      let wordCount = 0;
+      for (const id of roots[article.id] ?? []) if (wordRootIds.has(id)) wordCount++;
+      return { article, wordCount };
+    }
+    const articleRootIds = articleRootIdIndex?.get(article.id);
     if (!articleRootIds) {
       return { article, wordCount: 0 };
     }
@@ -241,7 +215,9 @@ function filterArticlesByWordSet(
 export function filterArticlesContainingRoots(
   articles: Article[],
   rootIds: ReadonlySet<number>,
+  roots?: ArticleRootIndex,
 ): Article[] {
+  if (roots) return articles.filter(article => roots[article.id]?.some(id => rootIds.has(id)));
   return articles.filter(article =>
     article.article_sentences.some(sentence =>
       sentence.sentence_words?.some(word => rootIds.has(word.root_id)),
@@ -260,13 +236,14 @@ export function getArticlesByDueWords(
   articles: Article[],
   dueWords: StudyWord[],
   limit = 10,
+  roots?: ArticleRootIndex,
 ): Article[] {
   if (!articles.length || !dueWords.length) return [];
 
   // Get the root IDs of due words
   const dueWordRootIds = new Set(dueWords.map(word => word.root_id));
 
-  return filterArticlesByWordSet(articles, dueWordRootIds, limit);
+  return filterArticlesByWordSet(articles, dueWordRootIds, limit, roots);
 }
 
 /**

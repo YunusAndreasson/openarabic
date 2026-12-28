@@ -84,7 +84,7 @@ const LEVEL_TIMING = { duration: TIMING_CONSTANTS.MIC_LEVEL_SMOOTHING } as const
  * Plays under Reduce Motion too. It breathes opacity only, which is the
  * substitution the setting asks for rather than motion it removes (see
  * `useMotionStyle`). Dropping it left a still grey row of stubs, which says
- * nothing is happening — the same reasoning PulsatingLoader documents.
+ * nothing is happening — the same reasoning Spinner documents.
  */
 const OPENING_PULSE = breatheStyle(
   { opacity: LAYOUT.OPACITY.MEDIUM },
@@ -149,9 +149,9 @@ export const VoiceListeningIndicator = ({ state, level }: VoiceListeningIndicato
   });
 
   // Grading is over in a beat and the bars are frozen through it, so they step
-  // back to the neutral the rest of the card's chrome uses; live is the tint,
+  // back to the neutral the rest of the card's chrome uses; live is lit,
   // which is the only place on this face that colour means "you".
-  const barColor = isLive ? colors.tint : colors.secondaryText;
+  const barColor = isLive ? colors.live : colors.secondaryText;
   const caption = isLive
     ? STRINGS.VOICE_LISTENING
     : state === 'grading'
@@ -170,11 +170,7 @@ export const VoiceListeningIndicator = ({ state, level }: VoiceListeningIndicato
           <VoiceBar key={bar.id} level={smoothed} weight={bar.weight} color={barColor} />
         ))}
       </Animated.View>
-      {caption ? (
-        <ThemedText type="caption" colorName="textTertiary">
-          {caption}
-        </ThemedText>
-      ) : null}
+      {caption ? <ThemedText type="caption">{caption}</ThemedText> : null}
     </View>
   );
 };

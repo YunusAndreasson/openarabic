@@ -1,3 +1,9 @@
+import type * as PreviewModule from '@/components/dev/DesignPreview';
+import { registerAccountStorageReset } from '@/services/accountLifecycle';
+import { AccountTeardownGate } from '@/components/providers/AccountTeardownGate';
+import { PaintedThemeProvider } from '@/components/providers/PaintedTheme';
+import { RootToastProvider } from '@/components/providers/RootToastProvider';
+import { resetAccountPersistence } from '@/store/resetAccountPersistence';
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import * as Sentry from '@sentry/react-native';
 import {
@@ -8,7 +14,7 @@ import {
   onlineManager,
 } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { isRunningInExpoGo } from 'expo';
 import { useFonts } from 'expo-font';
 import {
   DarkTheme,
@@ -16,6 +22,7 @@ import {
   Stack,
   ThemeProvider as NavigationThemeProvider,
   useNavigationContainerRef,
+  type NativeStackNavigationOptions,
 } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -35,24 +42,34 @@ import nastaliqFont from '@/assets/fonts/Nastaliq.ttf';
 import notoSansFont from '@/assets/fonts/NotoSans.ttf';
 import scheherazadeFont from '@/assets/fonts/Scheherazade.ttf';
 import interRegular from '@/assets/fonts/Inter-Regular.ttf';
+import interMedium from '@/assets/fonts/Inter-Medium.ttf';
 import interSemiBold from '@/assets/fonts/Inter-SemiBold.ttf';
 import interBold from '@/assets/fonts/Inter-Bold.ttf';
+import interDisplayBold from '@/assets/fonts/InterDisplay-Bold.ttf';
 import { AudioErrorBoundary, GlobalMiniPlayer } from '@/components/audio';
-import { AppErrorFallback, ScreenErrorFallback } from '@/components/common';
+import { ScreenErrorFallback } from '@/components/common';
+import { RootErrorFallback } from '@/components/common/RootErrorFallback';
+import { AlertDialogHost } from '@/components/ui/AlertDialog';
+import { TabSheetHost } from '@/components/ui/TabSheet';
 import {
   AuthProvider,
   FSRSDataProvider,
-  ToastProvider,
   TutorialProvider,
   VoiceGradingProvider,
 } from '@/components/providers';
+import { FONTS } from '@/constants/fonts';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { TIMING_CONSTANTS } from '@/constants/animation';
 import { QUERY_DEFAULTS, studyStreakQueries } from '@/constants/queries';
 import { ROUTE_PATHS, SHEET_ROUTES } from '@/constants/routes';
+import { STRINGS } from '@/constants/strings';
+import { useAnalyticsSuperProperties } from '@/hooks/app/useAnalyticsSuperProperties';
+import { GuestLibraryImport } from '@/hooks/app/useGuestLibraryImport';
 import { useAppBadge } from '@/hooks/app/useAppBadge';
-import { useUpdateReady } from '@/hooks/app/useUpdateReady';
+import { useAppOpenTracking } from '@/hooks/app/useAppOpenTracking';
+import { useScreenViewTracking } from '@/hooks/app/useScreenViewTracking';
 import { useNotificationResponseRouting } from '@/hooks/notifications/useNotificationResponseRouting';
+import { useWordWidgetSync } from '@/hooks/app/useWordWidgetSync';
 import { useSmartNotifications } from '@/hooks/notifications/useSmartNotifications';
 import { useAppPreloader } from '@/hooks/app/useAppPreloader';
 import { GlobalAudioStateProvider } from '@/hooks/audio/useGlobalAudioState';
@@ -66,29 +83,93 @@ import { analytics } from '@/services/analytics';
 import { simpleAudioService } from '@/services/audioPlayer';
 import { registerBackgroundTasks, unregisterBackgroundTasks } from '@/services/backgroundTasks';
 import { cleanupNotifications, initializeNotifications } from '@/services/notificationService';
+import { useAppSelector } from '@/store/hooks';
+import { selectArticlePlaybackRate } from '@/store/settingsSlice';
 import { persistor, store } from '@/store/store';
-import { handleError } from '@/utils/errorHandling';
+import {
+  handleError,
+  isDroppedSentryEvent,
+  sanitizeSentryEvent,
+  sentryReportingOptions,
+} from '@/utils/errorHandling';
 import { registerMutationDefaults } from '@/utils/mutationDefaults';
-import { createNavigationOptions, createSheetOptions } from '@/utils/navigation';
-import { flushPersistedQueryCache, PERSISTENCE_OPTIONS } from '@/utils/queryPersistence';
+import type { ThemeColors } from '@/types/ui/theme.types';
+import { createNavigationOptions, createSheetOptions, renderCloseButton } from '@/utils/navigation';
+import {
+  flushPersistedQueryCache,
+  invalidateQueryPersistence,
+  PERSISTENCE_OPTIONS,
+} from '@/utils/queryPersistence';
 import { reportQueryFailure } from '@/utils/queryMeta';
 import { retryWhileOnline } from '@/utils/queryRetry';
-import { flushPendingSheetNavigation } from '@/utils/sheetNavigation';
 
-// The tabs, the auth group and the password reset all fade. Declared here
+// The tabs and password reset fade. Declared here
 // rather than from inside a page, where an animation set by <Stack.Screen
 // options> only applies after the screen has mounted. Their headers are
 // already hidden by the root screen options.
+export const unstable_settings = { anchor: '(tabs)' };
+
 const FADE_ROUTE_OPTIONS = { animation: 'fade' } as const;
-const ROOT_SCREEN_LISTENERS = {
-  transitionEnd: (event: { data: { closing: boolean } }) => {
-    if (event.data.closing) flushPendingSheetNavigation();
-  },
+/*
+ * Tapped on its cover, the reader lies clear over the page that cover is on, and
+ * brings itself in (`useCoverArrival`): the photograph travels while the page
+ * around it fades. Faded in as a whole, it showed the photograph twice until the
+ * fade was over. The reader asks for the fade once it is in, for the way out.
+ */
+const OVER_PAGE_ROUTE_OPTIONS = {
+  presentation: 'transparentModal',
+  animation: 'none',
+  // The stack gives every other screen the page colour.
+  contentStyle: { backgroundColor: 'transparent' },
+} as const;
+const hasCoverFrom = (params: object | undefined) =>
+  !!params && 'coverFrom' in params && typeof params.coverFrom === 'string';
+const readerOptions =
+  (colors: ThemeColors) =>
+  ({ route }: { route: { params?: object } }) =>
+    createNavigationOptions(colors, {
+      headerShown: false,
+      /*
+       * Full screen, not the app's usual pageSheet — the reader
+       * is the one modal that hosts a bottom sheet.
+       *
+       * iOS drives a pageSheet's interactive dismissal from any
+       * scroll view inside it, so dragging the word card down
+       * dragged the article with it. `gestureEnabled: false`
+       * does NOT fix that: on `presentation: 'modal'` it blocks
+       * only the final dismissal and leaves the modal tracking
+       * the finger and springing back
+       * (software-mansion/react-native-screens#1410, open since
+       * 2022). That matches the report exactly — "both pull down
+       * like the finger is pulling both".
+       *
+       * `fullScreenModal` is `UIModalPresentationFullScreen`,
+       * which has no dismissal gesture to conflict with, and neither
+       * does `transparentModal` (`UIModalPresentationOverFullScreen`). The
+       * conflict cannot be suppressed on a pageSheet, so the
+       * reader stops being one.
+       *
+       * Costs the swipe-down exit and the inset card look;
+       * `CloseButton` and the Android back gesture are
+       * unaffected, and Android falls back to `modal` anyway.
+       * `gestureEnabled` stays false to state the intent if the
+       * presentation is ever changed back.
+       */
+      presentation: 'fullScreenModal',
+      gestureEnabled: false,
+      ...(hasCoverFrom(route.params) && OVER_PAGE_ROUTE_OPTIONS),
+    });
+
+// A page of its own on both platforms. As a full-height form sheet, Android
+// cleared the status bar twice: once for the sheet, once for the header in it.
+const AUTH_ROUTE_OPTIONS: NativeStackNavigationOptions = {
+  presentation: 'modal',
+  ...(Platform.OS === 'android' && { animation: 'slide_from_bottom' }),
 };
 
 // The expo-font config plugin (app.json) embeds all fonts natively on both
-// platforms, so useFonts gets an empty map that resolves immediately and the
-// splash-hide path skips a redundant font resolve.
+// platforms, so useFonts only gets the one font no binary has yet (see
+// UPDATE_FONT_MAP).
 //   iOS     — string entries register under their PostScript names, which are
 //             exactly the names the app references.
 //   Android — the `android.fonts` object entries register under the declared
@@ -101,7 +182,7 @@ const ROOT_SCREEN_LISTENERS = {
 //
 // NOTE: this is an app.json plugin change, so it only takes effect after a
 // native rebuild — an OTA alone will ship the narrowed flag without the fonts.
-const NEEDS_RUNTIME_FONTS = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+const NEEDS_RUNTIME_FONTS = isRunningInExpoGo();
 
 const RUNTIME_FONT_MAP = {
   'NotoSansArabic-Regular': notoSansFont,
@@ -110,19 +191,32 @@ const RUNTIME_FONT_MAP = {
   'ScheherazadeNew-Regular': scheherazadeFont,
   'NotoNastaliqUrdu-Regular': nastaliqFont,
   'Inter-Regular': interRegular,
+  'Inter-Medium': interMedium,
   'Inter-SemiBold': interSemiBold,
   'Inter-Bold': interBold,
+  'InterDisplay-Bold': interDisplayBold,
 };
 
-// Keep the splash screen visible while we fetch resources.
-// Returns a promise; a rejection here would be an unhandled rejection at startup
-// (and the splash is hidden explicitly once resources resolve regardless).
-SplashScreen.preventAutoHideAsync().catch(() => {
-  // Splash already hidden / unavailable — nothing to recover.
-});
+// Newer than the oldest binary on this runtime, so the update carries them and they
+// load behind the splash. `useFonts` skips a font the binary already has: once
+// app.json embeds these with the next native change, the entries can go.
+const UPDATE_FONT_MAP = {
+  'Inter-Medium': interMedium,
+  'InterDisplay-Bold': interDisplayBold,
+};
 
-// Smooth fade-out transition when hiding the splash screen
-SplashScreen.setOptions({ fade: true, duration: 400 });
+// Every Inter file is registered as weight 400, so asking for more would embolden
+// it twice. Header titles take `medium`.
+const ANDROID_NAVIGATION_FONTS = {
+  regular: { fontFamily: FONTS.ENGLISH, fontWeight: '400' },
+  medium: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
+  bold: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
+  heavy: { fontFamily: FONTS.ENGLISH_SEMIBOLD, fontWeight: '400' },
+} as const;
+
+// Protect the local account restore. The native surface matches the default dark theme.
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+SplashScreen.setOptions({ fade: false, duration: 0 });
 
 // Sync React Query online status with device connectivity
 //
@@ -183,7 +277,8 @@ const queryClient = new QueryClient({
     mutations: {
       retry: retryWhileOnline(QUERY_DEFAULTS.MUTATION_MAX_RETRIES),
       networkMode: 'online',
-      gcTime: 0, // Don't cache mutation results
+      // Use TanStack's default. A paused, unobserved mutation reschedules
+      // its GC timer until settlement; zero makes it spin while offline.
     },
   },
 });
@@ -192,6 +287,12 @@ const queryClient = new QueryClient({
 // sees a rehydrated mutation — see registerMutationDefaults' own comment for
 // why a mutation resumed with no registered default fails outright.
 registerMutationDefaults(queryClient);
+registerAccountStorageReset(async deletedOwner => {
+  invalidateQueryPersistence();
+  await queryClient.cancelQueries();
+  queryClient.clear();
+  await resetAccountPersistence(deletedOwner);
+});
 
 // A mutation paused offline (networkMode 'online') is dehydrated with the rest
 // of the persisted cache on app close. Without resuming it here, it stays
@@ -203,9 +304,9 @@ registerMutationDefaults(queryClient);
 // first real NetInfo signal arrives, and that arrives asynchronously — a
 // cold start reliably wins this race, restoring and resuming before the
 // bridge round trip resolves. Resuming against that stale "online" default
-// on a connection that isn't genuinely up yet fails the mutation outright,
-// and with `gcTime: 0` on mutations it is garbage-collected the moment it
-// settles — gone before the real connection comes up moments later. A fresh,
+// on a connection that isn't genuinely up yet fails the mutation outright, and a
+// failed mutation is never resumed: the write is gone before the real
+// connection comes up moments later. A fresh,
 // awaited check closes that window; if it turns out we're still offline the
 // mutation simply stays paused, exactly as intended.
 const resumePausedMutationsOnRestore = (): void => {
@@ -228,32 +329,18 @@ const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 // Initialize Sentry with production config
 Sentry.init({
   dsn: sentryDsn,
-  integrations: [
-    navigationIntegration,
-    Sentry.feedbackIntegration({
-      // User-friendly configuration for issue reporting
-      colorScheme: 'system', // Match app theme (light/dark)
-      enableScreenshot: false, // Disable screenshot for now (troubleshooting)
-      isEmailRequired: false, // Email is optional (we can pre-fill from auth)
-      isNameRequired: false, // Name is optional
-      showEmail: true, // Show email field
-      showName: true, // Show name field
-      formTitle: 'Report an Issue',
-      submitButtonLabel: 'Send Report',
-      messagePlaceholder: 'What happened? How can we help?',
-      // Additional context (user email, app version, etc.) will be added via setContext() when widget opens
-    }),
-  ],
+  integrations: [navigationIntegration],
   // Only enable if a DSN is available, and never in development: a dev build
   // reports against the same project as the store build, so a Fast Refresh
   // artifact on the workstation emulator lands in the issue list next to real
   // user crashes and reads exactly like one (OPEAN-ARABIC-S7 was a local
   // emulator, not a user). Local failures are already visible in Metro.
-  enabled: !!sentryDsn && !__DEV__,
+  ...sentryReportingOptions(sentryDsn, __DEV__),
   tracesSampleRate: __DEV__ ? 1.0 : 0.1, // Sample everything in dev; 10% in production (Sentry guidance: don't ship 1.0)
-  attachScreenshot: true, // Helps debug UI crashes
+  // No screenshots: a crash screen can show the reader's email or what they study,
+  // and the privacy policy says reports carry no screen content.
+  attachScreenshot: false,
   debug: false, // Disable Sentry debug logging for performance
-  enableNative: true, // CRITICAL: Enable native crash reporting
   enableNativeCrashHandling: true, // Catch native crashes
   enableAutoSessionTracking: true, // Track sessions
   // iOS 15+: forward the OS's own MetricKit diagnostics — CPU-exception,
@@ -262,7 +349,15 @@ Sentry.init({
   // (the voice watchdog termination behind build 274 was one).
   enableMetricKit: true,
 
-  beforeSend(event) {
+  beforeSend(event, hint) {
+    // A request that got no answer, captured around handleError (a direct
+    // captureException, an unhandled rejection): dropped like handleError
+    // drops it, as a breadcrumb.
+    if (isDroppedSentryEvent(event.level, hint.originalException, event.exception?.values))
+      return null;
+
+    sanitizeSentryEvent(event);
+
     // Add environment diagnostic context to all events
     const skiaGpu = getSkiaGpuContext();
     event.contexts = {
@@ -294,7 +389,6 @@ function AppContent() {
   // A stored null theme reads as the default, Dark, through selectTheme — so
   // there is nothing to normalise into the store on launch any more.
   const isDark = useIsDarkMode();
-  const [appReady, setAppReady] = useState(false);
   const [initialSessionStartedAt] = useState(() => Date.now());
   const activeSessionStartedAt = useRef(initialSessionStartedAt);
   const backgroundedTime = useRef<number | null>(null);
@@ -302,9 +396,19 @@ function AppContent() {
   const { isLoading: isAuthLoading, session } = useAuth();
   const userId = session?.user?.id;
   const navigationRef = useNavigationContainerRef();
+  const playbackRate = useAppSelector(selectArticlePlaybackRate);
+  useEffect(() => {
+    simpleAudioService.setArticlePlaybackRate(playbackRate);
+  }, [playbackRate]);
 
-  // Runtime font load for Expo Go + Android — see RUNTIME_FONT_MAP above
-  const [fontsLoaded, fontError] = useFonts(NEEDS_RUNTIME_FONTS ? RUNTIME_FONT_MAP : {});
+  // Development and store builds already have the other fonts on both platforms.
+  const [fontsLoaded, fontError] = useFonts(
+    NEEDS_RUNTIME_FONTS ? RUNTIME_FONT_MAP : UPDATE_FONT_MAP,
+  );
+
+  // Auth loading only covers initial session resolution. Explore can render cached
+  // content or its own loading and offline states while the preload runs.
+  const appReady = !isAuthLoading && (fontsLoaded || !!fontError);
 
   // A font failure must not strand the user on the splash screen forever, so
   // it is reported and then treated as resolved — the app falls back to system
@@ -325,10 +429,8 @@ function AppContent() {
   // App badge management - monitors due words and updates app icon badge
   useAppBadge();
 
-  // Says so when an OTA bundle has downloaded and is waiting for the next launch
-  useUpdateReady();
-
   // Smart SRS reminders - keeps the scheduled notification plan in sync with FSRS state
+  useWordWidgetSync(navigationRef);
   useSmartNotifications();
 
   // Smart due words calculator - refreshes data when app becomes active
@@ -349,17 +451,17 @@ function AppContent() {
   // Configure Android navigation bar button style (background is transparent in
   // edge-to-edge mode). Own effect with isDark in deps so bar contrast follows
   // theme changes — kept separate from the session effect below, whose
-  // analytics.identify / audio-session work must not re-run on a theme switch.
+  // audio-session work must not re-run on a theme switch.
   useEffect(() => {
-    if (!appReady || isAuthLoading) return;
+    if (!appReady) return;
 
     if (Platform.OS === 'android') {
       NavigationBar.setStyle(isDark ? 'light' : 'dark');
     }
-  }, [appReady, isAuthLoading, isDark]);
+  }, [appReady, isDark]);
 
   useEffect(() => {
-    if (!appReady || isAuthLoading) return;
+    if (!appReady) return;
 
     // Pre-configure audio session for background playback (call service directly to avoid subscribing to audio state).
     // configureAudioSession() REJECTS when iOS refuses to activate the session —
@@ -370,22 +472,7 @@ function AppContent() {
     simpleAudioService.preconfigureAudioSession().catch(() => {
       // Pre-warm only — the playback path retries and owns real error reporting.
     });
-
-    const identifyUser = async () => {
-      if (userId) {
-        try {
-          await analytics.identify(userId, {
-            last_active: new Date().toISOString(),
-          });
-        } catch (err) {
-          // Silently ignore analytics errors
-          void handleError(err, { showToast: false });
-        }
-      }
-    };
-
-    void identifyUser();
-  }, [userId, appReady, isAuthLoading]);
+  }, [appReady]);
 
   const colors = useColors();
 
@@ -395,64 +482,57 @@ function AppContent() {
   // `headerStyle.backgroundColor` unset and inherit the right color — which in
   // turn keeps scrollEdgeAppearance at the iOS default (transparent) so the bar
   // fades from transparent to opaque as content scrolls under the large title.
+  //
+  // Android's header titles are drawn from `fonts`, which is Roboto by default.
+  // iOS keeps the system face its large titles are built around.
   const navigationTheme = useMemo(() => {
     const baseTheme = isDark ? DarkTheme : DefaultTheme;
     return {
       ...baseTheme,
+      fonts: Platform.OS === 'android' ? ANDROID_NAVIGATION_FONTS : baseTheme.fonts,
       colors: {
         ...baseTheme.colors,
         primary: colors.tint,
         card: colors.background,
         background: colors.background,
+        text: colors.text,
       },
     };
-  }, [isDark, colors.tint, colors.background]);
+  }, [isDark, colors.tint, colors.background, colors.text]);
 
   // Handle preloading app data - start when auth is ready
   useEffect(() => {
-    if (!isAuthLoading && !isLoaded && !hasTriggeredPreload.current) {
+    if (userId && !isAuthLoading && !isLoaded && !hasTriggeredPreload.current) {
       hasTriggeredPreload.current = true;
       preloadAppData().catch(() => {
         // Preload errors are already logged in the preloader
       });
     }
-  }, [isAuthLoading, isLoaded, preloadAppData]);
+  }, [userId, isAuthLoading, isLoaded, preloadAppData]);
 
-  // Wait for all resources before setting appReady
+  // Run after the navigator commits, including when a font failed to load.
   useEffect(() => {
-    // Fonts must be loaded (for Expo Go and runtime loading). A load failure
-    // still counts as resolved — see the fontError effect above.
-    const fontsAreReady = fontsLoaded || !!fontError;
+    if (appReady) SplashScreen.hide();
+  }, [appReady]);
 
-    // Auth must be fully resolved (not loading anymore)
-    const authIsReady = !isAuthLoading;
+  // Every event carries these; registered before App Opened goes out below.
+  useAnalyticsSuperProperties({ appReady, signedIn: !!session });
 
-    // Critical content must be loaded (articles, categories, etc.)
-    const contentIsReady = isLoaded;
+  // App Opened (and First Open) once the learner can see the app. After a
+  // background launch, the session starts at that open, not at the launch.
+  useAppOpenTracking(
+    appReady,
+    () => {
+      activeSessionStartedAt.current = Date.now();
+    },
+    session?.user?.id,
+  );
 
-    // CRITICAL: Require fonts AND auth AND content to be ready
-    // This prevents janky behavior from showing UI before resources are available
-    // Once ready, never set back to false (prevents unmounting during refresh)
-    if (fontsAreReady && authIsReady && contentIsReady && !appReady) {
-      // Latching transition tied to async resource readiness (fonts/auth/content)
-      // and bundled side effects (splash hide, analytics). Derived state can't
-      // express the one-shot side-effect chain without re-firing.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAppReady(true);
-
-      // Hide splash screen when app is ready
-      SplashScreen.hide();
-
-      // Track app opened event
-      void analytics.track(ANALYTICS_EVENTS.APP_OPENED, {
-        timestamp: new Date().toISOString(),
-      });
-    }
-  }, [fontsLoaded, fontError, isAuthLoading, isLoaded, appReady]);
+  useScreenViewTracking(appReady);
 
   // Initialize notifications when app is ready (Expo best practice)
   useEffect(() => {
-    if (appReady) {
+    if (appReady && userId) {
       const initializeAppServices = async () => {
         try {
           await initializeNotifications();
@@ -464,7 +544,7 @@ function AppContent() {
 
       void initializeAppServices();
     }
-  }, [appReady]);
+  }, [appReady, userId]);
 
   // Notification taps — the one that launched the app, then every later one —
   // open their screen once the navigator is up.
@@ -507,7 +587,7 @@ function AppContent() {
       // (FSRS grade, saved word) otherwise only survives that if the cache
       // persister's 1s throttle had already fired on its own; this forces an
       // immediate, unthrottled write of whatever is pending right now.
-      void flushPersistedQueryCache(queryClient).catch(error => {
+      void flushPersistedQueryCache(queryClient).catch((error: unknown) => {
         void handleError(error, {
           showToast: false,
           analyticsEventName: 'Persist_Query_Cache_On_Background_Error',
@@ -524,12 +604,14 @@ function AppContent() {
     backgroundedTime.current = null;
     activeSessionStartedAt.current = Date.now();
 
+    // NetInfo can miss network changes while the app is suspended.
+    void NetInfo.refresh().catch(() => undefined);
     const resumedUserId = userId;
 
     if (resumeRefreshTimer.current) clearTimeout(resumeRefreshTimer.current);
     resumeRefreshTimer.current = setTimeout(() => {
       resumeRefreshTimer.current = null;
-      void preloadAppData();
+      if (resumedUserId) void preloadAppData();
 
       // The streak is date-derived, but its query opts out of every automatic
       // refetch (refetchOnMount and refetchOnWindowFocus are both false) and
@@ -553,20 +635,13 @@ function AppContent() {
     };
   }, []);
 
-  // Auth-gated navigation is handled declaratively below via <Stack.Protected>
-  // guards on the route groups. Guarded routes stay registered; while a guard
-  // fails they render a redirect to the group's `redirectTo`, so a guard flip
-  // and a deep link into the other group both land where app/index.tsx would
-  // send them — no imperative router.replace needed.
-
   const containerStyle = useMemo(
     () => [styles.container, { backgroundColor: colors.background }],
     [colors.background],
   );
   const rootScreenOptions = useMemo(
     () => ({
-      // Every root screen hides its header, so no other header option here
-      // would ever apply.
+      // The reader and tabs own their headers. Reference screens opt in.
       headerShown: false,
       contentStyle: { backgroundColor: colors.background },
     }),
@@ -584,93 +659,70 @@ function AppContent() {
     <NavigationThemeProvider value={navigationTheme}>
       <View style={containerStyle}>
         <FSRSDataProvider userId={session?.user?.id}>
-          <VoiceGradingProvider>
+          <VoiceGradingProvider signedIn={isAuthenticated}>
             <GlobalAudioStateProvider>
+              <GuestLibraryImport owner={userId} />
               <Stack
                 screenOptions={rootScreenOptions}
                 // A screen that throws is replaced by this on its own, instead of the
                 // root boundary replacing the whole app. The tabs carry their own.
                 unstable_screenErrorBoundary={ScreenErrorFallback}
-                // Opportunistic, not the mechanism — see `sheetNavigation`.
-                //
-                // A sheet that navigates somewhere on its way out cannot present
-                // until its own dismissal finishes, and `transitionEnd` with
-                // `closing: true` is exactly that moment. Measured on Android,
-                // though, it never arrives: the closing screen leaves JS state
-                // before the native transition ends, so its listeners are gone
-                // by the time the event would be delivered (the opening
-                // `closing: false` does fire, which is how we know this is wired
-                // and not silent). iOS may deliver it, and if it does the
-                // navigation happens on that frame instead of on the backstop
-                // timer. Flushing on ANY closing transition is safe: the queue is
-                // only ever filled immediately before a dismissal.
-                screenListeners={ROOT_SCREEN_LISTENERS}
               >
-                {/* Authenticated routes — on sign-out these redirect to auth */}
-                <Stack.Protected guard={isAuthenticated} redirectTo={ROUTE_PATHS.AUTH}>
-                  {/* Animation re-enabled after Stack.Protected migration. The
-                      previous `animation: 'none'` worked around a black-screen
-                      bug caused by imperative router.replace racing with mount.
-                      Declarative guards mount directly into the right route, so
-                      the race is gone — fade matches the auth screen for a
-                      symmetric sign-in / sign-out transition. */}
-                  <Stack.Screen name="(tabs)" options={FADE_ROUTE_OPTIONS} />
-                  <Stack.Screen
-                    name="article/[id]"
-                    options={createNavigationOptions(colors, {
-                      headerShown: false,
-                      /*
-                       * Full screen, not the app's usual pageSheet — the reader
-                       * is the one modal that hosts a bottom sheet.
-                       *
-                       * iOS drives a pageSheet's interactive dismissal from any
-                       * scroll view inside it, so dragging the word card down
-                       * dragged the article with it. `gestureEnabled: false`
-                       * does NOT fix that: on `presentation: 'modal'` it blocks
-                       * only the final dismissal and leaves the modal tracking
-                       * the finger and springing back
-                       * (software-mansion/react-native-screens#1410, open since
-                       * 2022). That matches the report exactly — "both pull down
-                       * like the finger is pulling both".
-                       *
-                       * `fullScreenModal` is `UIModalPresentationFullScreen`,
-                       * which has no dismissal gesture to conflict with. The
-                       * conflict cannot be suppressed on a pageSheet, so the
-                       * reader stops being one.
-                       *
-                       * Costs the swipe-down exit and the inset card look;
-                       * `CloseButton` and the Android back gesture are
-                       * unaffected, and Android falls back to `modal` anyway.
-                       * `gestureEnabled` stays false to state the intent if the
-                       * presentation is ever changed back.
-                       */
-                      presentation: 'fullScreenModal',
-                      gestureEnabled: false,
-                    })}
-                  />
+                <Stack.Screen name="first-page" />
+                <Stack.Screen name="(tabs)" options={FADE_ROUTE_OPTIONS} />
+                <Stack.Screen name="article/[id]" options={readerOptions(colors)} />
+                <Stack.Screen
+                  name="dictionary"
+                  options={createNavigationOptions(colors, {
+                    presentation: 'fullScreenModal',
+                    gestureEnabled: false,
+                  })}
+                />
+                <Stack.Screen
+                  name="widget-settings"
+                  options={createNavigationOptions(colors, {
+                    headerShown: true,
+                    title: STRINGS.SETTINGS,
+                  })}
+                />
+                <Stack.Screen
+                  name="widget-guide"
+                  options={createNavigationOptions(colors, {
+                    presentation: 'modal',
+                    headerShown: true,
+                    title: STRINGS.HOME_WIDGET,
+                    headerRight: renderCloseButton,
+                  })}
+                />
+
+                <Stack.Protected guard={isAuthenticated} redirectTo={ROUTE_PATHS.PRACTICE_TAB}>
                   <Stack.Screen
                     name="review"
                     options={createNavigationOptions(colors, {
+                      presentation: 'modal',
                       headerShown: false,
                     })}
                   />
-                  {/* The form sheets, from the one table that also tells the
-                      MiniPlayer to stand down (SHEET_ROUTES). Stack.Protected
+                  {/* The form sheets, from one table (SHEET_ROUTES). Stack.Protected
                       walks its children with Children.forEach, so the array
                       flattens like any other children. */}
-                  {Object.entries(SHEET_ROUTES).map(([name, detents]) => (
-                    <Stack.Screen
-                      key={name}
-                      name={name}
-                      options={createSheetOptions(colors, detents)}
-                    />
-                  ))}
+                  {Object.entries(SHEET_ROUTES)
+                    .filter(([name]) => name !== 'playback')
+                    .map(([name, detents]) => (
+                      <Stack.Screen
+                        key={name}
+                        name={name}
+                        options={createSheetOptions(colors, detents)}
+                      />
+                    ))}
                 </Stack.Protected>
 
-                {/* Unauthenticated routes — on sign-in auth redirects to Explore */}
-                <Stack.Protected guard={!isAuthenticated} redirectTo={ROUTE_PATHS.EXPLORE_TAB}>
-                  <Stack.Screen name="auth" options={FADE_ROUTE_OPTIONS} />
-                </Stack.Protected>
+                <Stack.Screen
+                  name="playback"
+                  options={createSheetOptions(colors, SHEET_ROUTES.playback)}
+                />
+
+                <Stack.Screen name="auth" options={AUTH_ROUTE_OPTIONS} />
 
                 {/* Unguarded: a reset link opens it signed in or signed out */}
                 <Stack.Screen name="reset-password" options={FADE_ROUTE_OPTIONS} />
@@ -680,6 +732,9 @@ function AppContent() {
 
               {/* Audio overlays are isolated to prevent root re-renders on audio ticks */}
               <AudioOverlays />
+              <TabSheetHost />
+              <AlertDialogHost />
+              {DesignPreview && <DesignPreview />}
 
               <StatusBar style={isDark ? 'light' : 'dark'} />
             </GlobalAudioStateProvider>
@@ -688,10 +743,6 @@ function AppContent() {
       </View>
     </NavigationThemeProvider>
   );
-}
-
-interface FallbackProps {
-  readonly error: unknown;
 }
 
 const styles = StyleSheet.create({
@@ -711,38 +762,46 @@ const AudioOverlays = memo(function AudioOverlays() {
   );
 });
 
-const ErrorFallback = memo(function ErrorFallback({ error }: FallbackProps) {
-  return <AppErrorFallback error={error} showDetails roomy />;
-});
+// No route or fixture imports in release bundles.
+const DesignPreview =
+  __DEV__ && process.env.NODE_ENV !== 'test'
+    ? (require('@/components/dev/DesignPreview') as typeof PreviewModule).DesignPreview
+    : null;
 
 const PERSIST_GATE_LOADING = <View />;
-const renderSentryFallback = ({ error }: FallbackProps) => <ErrorFallback error={error} />;
+const renderSentryFallback = (caught: { resetError: () => void }) => (
+  <RootErrorFallback resetError={caught.resetError} />
+);
 
 export default Sentry.wrap(function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.gestureRoot}>
       <Provider store={store}>
         <PersistGate loading={PERSIST_GATE_LOADING} persistor={persistor}>
-          <PersistQueryClientProvider
-            client={queryClient}
-            persistOptions={PERSISTENCE_OPTIONS}
-            onSuccess={resumePausedMutationsOnRestore}
-          >
-            <AuthProvider>
-              {/* initialMetrics seeds the insets synchronously from the native side,
-                  so the first frame is laid out with real safe areas instead of
-                  zeros that get corrected a frame later. */}
-              <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-                <TutorialProvider>
-                  <ToastProvider>
-                    <Sentry.ErrorBoundary fallback={renderSentryFallback}>
-                      <AppContent />
-                    </Sentry.ErrorBoundary>
-                  </ToastProvider>
-                </TutorialProvider>
-              </SafeAreaProvider>
-            </AuthProvider>
-          </PersistQueryClientProvider>
+          <PaintedThemeProvider>
+            <AccountTeardownGate>
+              <PersistQueryClientProvider
+                client={queryClient}
+                persistOptions={PERSISTENCE_OPTIONS}
+                onSuccess={resumePausedMutationsOnRestore}
+              >
+                <AuthProvider>
+                  {/* initialMetrics seeds the insets synchronously from the native side,
+                    so the first frame is laid out with real safe areas instead of
+                    zeros that get corrected a frame later. */}
+                  <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+                    <TutorialProvider>
+                      <RootToastProvider>
+                        <Sentry.ErrorBoundary fallback={renderSentryFallback}>
+                          <AppContent />
+                        </Sentry.ErrorBoundary>
+                      </RootToastProvider>
+                    </TutorialProvider>
+                  </SafeAreaProvider>
+                </AuthProvider>
+              </PersistQueryClientProvider>
+            </AccountTeardownGate>
+          </PaintedThemeProvider>
         </PersistGate>
       </Provider>
     </GestureHandlerRootView>

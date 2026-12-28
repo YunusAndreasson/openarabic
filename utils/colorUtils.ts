@@ -51,8 +51,9 @@ export const withAlpha = (hexColor: string, alpha: number): string => {
   return `${hexColor}${alphaHex}`;
 };
 
-// Create RGB converter once for performance
+// Create the converters once for performance
 const toRgb = converter('rgb');
+const toOklch = converter('oklch');
 
 /**
  * Create an rgba color string from a hex color and opacity
@@ -94,7 +95,7 @@ export function withOpacity(hex: string, opacity: number): string {
  *
  * That distinction matters on a dark theme. A hue laid over the near-black page
  * background at a low alpha collapses toward black whatever the hue was — 15%
- * of amber over `#040D07` is an olive-brown, not amber. Blended into an
+ * of amber over the near-black page is a brown, not amber. Blended into an
  * elevation surface at the same weight, the hue still reads as itself.
  *
  * @param base - Hex color underneath (typically an elevation surface)
@@ -140,18 +141,30 @@ export function mixColors(base: string, overlay: string, amount: number): string
  * an elevation surface instead keeps each hue itself and lifts the control off
  * the page as a surface.
  *
- * The border stays alpha deliberately — it composites over the control's own
- * opaque fill, so it reads as a stronger edge of the same hue rather than
- * washing out. It is what carries the colour at rest.
+ * The fill carries the colour on its own. It used to be edged in a stronger
+ * step of the same hue as well, which drew a quiet button louder than the
+ * filled one beside it.
  */
 const TONAL_SURFACE = {
   /** Hue mixed into the elevation surface for the resting fill. */
   FILL: 0.22,
   /** Same mix, deeper, so a press reads without changing the control's shape. */
   FILL_PRESSED: 0.35,
-  /** Hue over the resting fill. */
-  BORDER: 0.35,
+  /**
+   * The same two steps for a hue that is a white or a grey. A colour needs weight
+   * to be seen as itself; a neutral is a step of lightness from the first percent,
+   * and at 22% it was the heaviest plate on the page.
+   */
+  NEUTRAL_FILL: 0.14,
+  NEUTRAL_FILL_PRESSED: 0.22,
+  /** Body ink mixed into the hue for the label that sits on the fill. */
+  INK: 0.4,
 } as const;
+
+/** Chroma under which a colour is a white or a grey to the eye. */
+const NEUTRAL_CHROMA = 0.02;
+
+const isNeutral = (color: string): boolean => (toOklch(color)?.c ?? 0) < NEUTRAL_CHROMA;
 
 /**
  * Resolve a tonal control surface for a hue against an elevation surface.
@@ -165,14 +178,110 @@ export function tonalSurface(
   hue: string,
   pressed = false,
 ): { backgroundColor: string; borderColor: string } {
-  return {
-    backgroundColor: mixColors(
-      surface,
-      hue,
-      pressed ? TONAL_SURFACE.FILL_PRESSED : TONAL_SURFACE.FILL,
-    ),
-    borderColor: withAlpha(hue, TONAL_SURFACE.BORDER),
-  };
+  const [rest, down] = isNeutral(hue)
+    ? [TONAL_SURFACE.NEUTRAL_FILL, TONAL_SURFACE.NEUTRAL_FILL_PRESSED]
+    : [TONAL_SURFACE.FILL, TONAL_SURFACE.FILL_PRESSED];
+  const fill = mixColors(surface, hue, pressed ? down : rest);
+  // The border keeps the box metrics of the other variants without showing.
+  return { backgroundColor: fill, borderColor: fill };
+}
+
+/** Body ink in the rule around a control that has no fill of its own to show. */
+const CONTROL_OUTLINE_INK = 0.16;
+/** Body ink in the fill of a control that cannot be used. */
+const DISABLED_FILL_INK = 0.08;
+
+/**
+ * The resting outline of a field or an outlined button. Drawn from the ink, not
+ * from `border`: that token is tuned for rules between rows, and on the paper
+ * themes it is too pale to hold the shape of a control.
+ */
+export function controlOutline(ink: string): string {
+  return withAlpha(ink, CONTROL_OUTLINE_INK);
+}
+
+/**
+ * The fill of an unavailable control. A wash of the ink, so the shape shows by
+ * the same step on a page, a card or a sheet, whatever colour each one is.
+ */
+export function disabledFill(ink: string): string {
+  return withAlpha(ink, DISABLED_FILL_INK);
+}
+
+/** Body ink laid over a neutral surface while it is pressed. */
+const PRESSED_SURFACE_INK = 0.07;
+
+/**
+ * The press highlight for a row or any neutral surface. A wash of the ink rather
+ * than the next elevation: on the light theme a card and the level above it are
+ * the same white, so stepping up a level showed nothing.
+ */
+export function pressedWash(ink: string): string {
+  return withAlpha(ink, PRESSED_SURFACE_INK);
+}
+
+/** The same press, resolved opaque for a surface that casts a shadow. */
+export function pressedSurface(surface: string, ink: string): string {
+  return mixColors(surface, ink, PRESSED_SURFACE_INK);
+}
+
+/**
+ * True where the theme's tint is its body ink, as in Dark: an action is then the
+ * brightest thing on the page rather than a coloured one. A component that marks
+ * something by tinting its text has to mark it by shape there as well.
+ */
+export function isInkTint(colors: { tint: string; text: string }): boolean {
+  return colors.tint === colors.text;
+}
+
+/** Tint in the chosen one of a set. An ink tint shows from its first percent. */
+const SELECTED_TINT = 0.16;
+const SELECTED_INK_TINT = 0.1;
+
+/** The fill of the chosen item among others on `elevation2`. */
+export function selectedFill(colors: { elevation2: string; tint: string; text: string }): string {
+  return mixColors(
+    colors.elevation2,
+    colors.tint,
+    isInkTint(colors) ? SELECTED_INK_TINT : SELECTED_TINT,
+  );
+}
+
+/** Body ink mixed into a solid fill while it is pressed. */
+const PRESSED_INK = 0.16;
+/** Black mixed into a fill that is the body ink already, which cannot brighten. */
+const PRESSED_INK_FILL = 0.18;
+
+/**
+ * The pressed state of a solid fill. Body ink is light in the dark theme and
+ * dark in the other two, so a pressed control brightens at night and deepens on
+ * paper, and its label gains contrast either way. Fading the whole control
+ * instead dims the label with it.
+ *
+ * A fill in the ink itself (`isInkTint`) has nowhere brighter to go, so it dims a
+ * step: 17.8:1 under its label goes to 11.9:1.
+ */
+export function pressedFill(hue: string, ink: string): string {
+  return hue === ink
+    ? mixColors(hue, '#000000', PRESSED_INK_FILL)
+    : mixColors(hue, ink, PRESSED_INK);
+}
+
+/**
+ * The label ink for a tonal control surface.
+ *
+ * Not the bare hue. A fill that is 22% hue has, by construction, less contrast
+ * against that hue than the surface it was mixed from: a tinted label on its
+ * own tonal fill measured 3.5–3.7:1 in the light and sepia themes, and a
+ * destructive one 3.7:1 in dark, all under the 4.5:1 a 16pt label needs. Mixing
+ * the theme's body ink into the hue keeps the colour and clears AA resting
+ * (≥5.6:1) and pressed (≥4.6:1) in every theme, for both tones.
+ *
+ * @param hue - The control's colour, as passed to `tonalSurface`
+ * @param ink - The theme's body text colour (`colors.text`)
+ */
+export function tonalInk(hue: string, ink: string): string {
+  return mixColors(hue, ink, TONAL_SURFACE.INK);
 }
 
 // =============================================================================

@@ -1,46 +1,15 @@
-/**
- * Theme options offered by the appearance picker.
- *
- * This is data, not a component — it lived at `components/ui/ThemePicker.tsx`,
- * a `.tsx` file containing no JSX.
- */
+/** The themes offered in Settings, in the words both the row and its menu use. */
 
-import type { SettingsPickerOption } from '@/components/ui/SettingsPicker';
-import { Theme } from '@/constants/colors';
+import { SYSTEM_THEME, Theme, type ThemeChoice } from '@/constants/colors';
 import { STRINGS } from '@/constants/strings';
 
-type ThemeOption = SettingsPickerOption<Theme>;
-
-export const THEME_OPTIONS: ThemeOption[] = [
-  {
-    id: Theme.Light,
-    title: STRINGS.THEME_BIRCHES,
-    subtitle: STRINGS.THEME_SUBTITLE_LIGHT,
-    icon: 'sunny',
-  },
-  {
-    id: Theme.Dark,
-    title: STRINGS.THEME_MIDNIGHT,
-    subtitle: STRINGS.THEME_SUBTITLE_DARK,
-    icon: 'moon',
-  },
-  {
-    id: Theme.Sepia,
-    title: STRINGS.THEME_AUTUMN,
-    subtitle: STRINGS.THEME_SUBTITLE_SEPIA,
-    icon: 'leaf',
-  },
-];
-
-/**
- * What the settings row says the current theme is.
- *
- * The poetic names stay in the picker, where each has a subtitle to explain it.
- * On the row there is no such room, and "Birches in Spring" never told anyone
- * whether tapping it would take them light or dark.
- */
-export const THEME_MODE_LABELS: Record<Theme, string> = {
+export const THEME_MODE_LABELS: Record<ThemeChoice, string> = {
+  [SYSTEM_THEME]: STRINGS.THEME_MODE_SYSTEM,
   [Theme.Light]: STRINGS.THEME_MODE_LIGHT,
   [Theme.Dark]: STRINGS.THEME_MODE_DARK,
   [Theme.Sepia]: STRINGS.THEME_MODE_SEPIA,
 };
+
+const THEME_ORDER: readonly ThemeChoice[] = [SYSTEM_THEME, Theme.Light, Theme.Dark, Theme.Sepia];
+
+export const THEME_OPTIONS = THEME_ORDER.map(id => ({ id, title: THEME_MODE_LABELS[id] }));

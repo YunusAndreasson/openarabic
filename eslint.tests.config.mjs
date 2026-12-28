@@ -27,10 +27,10 @@ export default defineConfig([
       // the assertion after it, a `waitFor` doing more than one job (so it can
       // pass on the wrong assertion), cleanup/lifecycle ordering, a Promise
       // handed to `fireEvent` instead of awaited. ---
-      'testing-library/await-async-events': ['error', { eventModule: 'userEvent' }],
+      // RNTL 14: fireEvent is async like userEvent, so both must be awaited.
+      'testing-library/await-async-events': ['error', { eventModule: ['fireEvent', 'userEvent'] }],
       'testing-library/await-async-queries': 'error',
       'testing-library/await-async-utils': 'error',
-      'testing-library/no-await-sync-events': ['error', { eventModules: ['fire-event'] }],
       'testing-library/no-await-sync-queries': 'error',
       'testing-library/no-container': 'error',
       'testing-library/no-debugging-utils': 'error',

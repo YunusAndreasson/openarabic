@@ -1,30 +1,17 @@
 import type { JSX, ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/primitives/ThemedText';
 import { KEYBOARD_AWARE_SCROLL_PROPS, ThemedView } from '@/components/primitives/ThemedView';
-import { AUTH_CONTENT_MAX_WIDTH_RATIO, LAYOUT } from '@/constants/layout';
+import { AUTH_CONTENT_MAX_WIDTH, LAYOUT } from '@/constants/layout';
 
 interface AuthScreenShellProps {
-  /** The line under the header explaining what this screen is for. */
-  subtitle: string;
   children: ReactNode;
 }
 
 /**
- * The frame both email auth screens sit in: a keyboard-aware scroll view, a
- * centred subtitle, and a form column capped at 90% of the screen width.
- *
- * `sign-in.tsx` and `sign-up.tsx` were byte-identical across all 71 lines
- * except three tokens — the form they rendered, the subtitle string, and the
- * component name — including both `StyleSheet.create` blocks. Scoped to
- * `components/auth` rather than promoted to a shared primitive: the padding
- * here is tuned for a headerless auth screen and is not what a tab screen or a
- * sheet wants.
+ * Keyboard-aware scroll view and centered form column for the email step.
  */
-export function AuthScreenShell({ subtitle, children }: AuthScreenShellProps): JSX.Element {
-  const { width } = useWindowDimensions();
-
+export function AuthScreenShell({ children }: AuthScreenShellProps): JSX.Element {
   return (
     <ThemedView
       scrollable
@@ -34,13 +21,7 @@ export function AuthScreenShell({ subtitle, children }: AuthScreenShellProps): J
       scrollViewProps={KEYBOARD_AWARE_SCROLL_PROPS}
     >
       <View style={styles.content}>
-        <ThemedText align="center" type="body" colorName="secondaryText" style={styles.subtitle}>
-          {subtitle}
-        </ThemedText>
-
-        <View style={[styles.formContainer, { maxWidth: width * AUTH_CONTENT_MAX_WIDTH_RATIO }]}>
-          {children}
-        </View>
+        <View style={styles.formContainer}>{children}</View>
       </View>
     </ThemedView>
   );
@@ -56,16 +37,14 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     marginBottom: LAYOUT.SPACING.XLARGE,
+    maxWidth: AUTH_CONTENT_MAX_WIDTH,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
     width: '100%',
   },
   scrollContent: {
     flexGrow: 1,
     paddingBottom: LAYOUT.SPACING.XXLARGE,
     paddingTop: LAYOUT.SPACING.XXXLARGE,
-  },
-  subtitle: {
-    marginBottom: LAYOUT.SPACING.XLARGE,
-    paddingHorizontal: LAYOUT.SPACING.LARGE,
   },
 });
 

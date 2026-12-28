@@ -1,18 +1,12 @@
-import { GlyphButton } from '@/components/ui';
 import { memo, useMemo } from 'react';
 import type { LayoutRectangle, StyleProp, ViewStyle } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
-import { BaseCard } from '@/components/common';
 import { ThemedText } from '@/components/primitives/ThemedText';
-// Gesture-handler's: this card sits inside the reader's tap detector, which
-// left a react-native close button here doing nothing at all.
-import { ReaderPressable } from '@/components/article/ReaderPressable';
 import { SkiaSentenceWords } from '@/components/article/SkiaSentenceWords';
 import { FONTS } from '@/constants/fonts';
 import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
-import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
 import type { RootId } from '@/types/branded.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
@@ -30,12 +24,14 @@ export interface ArticleSentenceProps {
   onWordLongPress?: (word: SentenceWord, layout?: LayoutRectangle) => void;
   colors: ThemeColors;
   containerStyle?: StyleProp<ViewStyle>;
-  showTutorialCard?: boolean;
-  onDismissTutorial?: () => void;
+  /** Pulse the marker under the first word, for a reader who has not tapped one yet */
+  highlightFirstWord?: boolean;
   /** SharedValue tracking the active word ID — dims that word without re-rendering other sentences */
   activeWordIdSV?: SharedValue<string | number | null>;
   /** Root ID to highlight as target word (used in dictionary sentence examples) */
   highlightRootId?: RootId | null;
+  /** How wide the sentence will be, where the page knows: its words then need no measuring first. */
+  width?: number;
   /** Screen-level selection snapshot; avoids per-word query subscriptions. */
   selectedRootIds?: ReadonlySet<number>;
 }
@@ -56,10 +52,10 @@ export const areArticleSentencePropsEqual = (
     previous.onWordLongPress !== next.onWordLongPress ||
     previous.colors !== next.colors ||
     previous.containerStyle !== next.containerStyle ||
-    previous.showTutorialCard !== next.showTutorialCard ||
-    previous.onDismissTutorial !== next.onDismissTutorial ||
+    previous.highlightFirstWord !== next.highlightFirstWord ||
     previous.activeWordIdSV !== next.activeWordIdSV ||
-    previous.highlightRootId !== next.highlightRootId
+    previous.highlightRootId !== next.highlightRootId ||
+    previous.width !== next.width
   ) {
     return false;
   }
@@ -87,10 +83,10 @@ const ArticleSentenceInternal = function ArticleSentence({
   onWordLongPress,
   colors: propColors,
   containerStyle,
-  showTutorialCard = false,
-  onDismissTutorial,
+  highlightFirstWord = false,
   activeWordIdSV,
   highlightRootId,
+  width,
   selectedRootIds,
 }: ArticleSentenceProps) {
   const defaultColors = useColors();
@@ -109,40 +105,23 @@ const ArticleSentenceInternal = function ArticleSentence({
 
   return (
     <View style={[styles.container, containerStyle]}>
-      {/* The word-tap hint, ABOVE the first sentence pair. It used to sit
-          between the first English line and its Arabic, splitting a
-          translation from the text it translates, and as a tint-filled card
-          with bold white type it was the loudest thing on the reading surface.
-          Now an ordinary card in the body's own quiet register: the pulsing
-          marker on the first word is what points, this only explains it. */}
-      {showTutorialCard && (
-        <BaseCard style={styles.tutorialCard} contentStyle={styles.tutorialCardContent}>
-          <ThemedText colorName="secondaryText" style={styles.tutorialText} type="body">
-            {STRINGS.TUTORIAL_WORD_TAP_CTA}
-          </ThemedText>
-
-          {onDismissTutorial && (
-            <GlyphButton
-              accessibilityLabel={STRINGS.ONBOARDING_SKIP}
-              icon="close"
-              PressableComponent={ReaderPressable}
-              onPress={onDismissTutorial}
-            />
-          )}
-        </BaseCard>
-      )}
-
       {sentence.english && <ThemedText style={englishTextStyle}>{sentence.english}</ThemedText>}
 
-      <SkiaSentenceWords
-        words={words}
-        onWordPress={onWordPress}
-        onWordLongPress={onWordLongPress}
-        highlightFirstWord={showTutorialCard}
-        activeWordIdSV={activeWordIdSV}
-        highlightRootId={highlightRootId}
-        selectedRootIds={selectedRootIds}
-      />
+      {(words.length > 0 || sentence.arabic) && (
+        <View style={styles.arabic}>
+          <SkiaSentenceWords
+            words={words}
+            arabic={sentence.arabic}
+            onWordPress={onWordPress}
+            onWordLongPress={onWordLongPress}
+            highlightFirstWord={highlightFirstWord}
+            activeWordIdSV={activeWordIdSV}
+            highlightRootId={highlightRootId}
+            width={width === undefined ? undefined : width - 2 * LAYOUT.SCREEN_HORIZONTAL_PADDING}
+            selectedRootIds={selectedRootIds}
+          />
+        </View>
+      )}
     </View>
   );
 };
@@ -151,30 +130,21 @@ ArticleSentenceInternal.displayName = 'ArticleSentence';
 
 export const ArticleSentence = memo(ArticleSentenceInternal, areArticleSentencePropsEqual);
 
+/** Between one sentence's Arabic and the next one's English. */
+const PAIR_GAP = LAYOUT.SPACING.XXLARGE;
+
 const styles = StyleSheet.create({
+  // An Arabic line keeps headroom for its marks, which the first line under the
+  // English reads as extra space between the two.
+  arabic: { marginTop: -LAYOUT.SPACING.TINY },
   container: {
     marginVertical: 0,
     overflow: 'visible',
   },
   englishText: {
     fontFamily: FONTS.ENGLISH,
-    paddingTop: LAYOUT.SPACING.XXLARGE, // More separation from previous Arabic sentence
-    paddingBottom: LAYOUT.SPACING.TINY, // Small gap before its Arabic text
-    paddingHorizontal: LAYOUT.SPACING.MEDIUM,
-  },
-  // BaseCard supplies the radius, surface and elevation; this is the card's
-  // margin. Inset like the sentence text it sits above.
-  tutorialCard: {
-    marginHorizontal: LAYOUT.SPACING.MEDIUM,
-    marginTop: LAYOUT.SPACING.SMALL,
-  },
-  tutorialCardContent: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: LAYOUT.SPACING.MEDIUM,
-    padding: LAYOUT.SPACING.MEDIUM,
-  },
-  tutorialText: {
-    flex: 1,
+    // Over twice the gap to its own Arabic below, so a pair reads as one thing.
+    paddingTop: PAIR_GAP,
+    paddingHorizontal: LAYOUT.SCREEN_HORIZONTAL_PADDING,
   },
 });
