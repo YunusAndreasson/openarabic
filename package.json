@@ -1,6 +1,6 @@
 {
   "name": "OpenArabic",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "version": "1448.7.13+298",
   "description": "Read the classics in Arabic: the OpenArabic app for iPhone and Android.",
   "license": "MIT",
