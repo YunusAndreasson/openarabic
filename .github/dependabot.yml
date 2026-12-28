@@ -8,6 +8,8 @@ updates:
   # the reasons in scripts/update-deps.sh.
   - package-ecosystem: npm
     directory: /
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     ignore:
@@ -59,6 +61,8 @@ updates:
         patterns: ['*']
   - package-ecosystem: npm
     directory: /admin-dashboard
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     groups:
@@ -66,6 +70,8 @@ updates:
         patterns: ['*']
   - package-ecosystem: npm
     directory: /social
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     groups:
@@ -73,6 +79,8 @@ updates:
         patterns: ['*']
   - package-ecosystem: uv
     directory: /translate
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     groups:
@@ -80,6 +88,8 @@ updates:
         patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     groups:
