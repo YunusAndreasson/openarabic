@@ -2,7 +2,6 @@ node_modules
 .expo
 dist
 *.log
-admin-dashboard
 translate
 publish
 social

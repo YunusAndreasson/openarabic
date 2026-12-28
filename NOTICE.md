@@ -7,15 +7,13 @@ content and media below, which you may not copy or redistribute on its terms.
 
 - The OpenArabic name and mark, and the images made from them:
   `assets/images/`, `brand/`,
-  `store-listing/`, `social/assets/oaLogo.png`, and
-  `admin-dashboard/public/oaLogo.png` and `og.png`.
+  `store-listing/` and `social/assets/oaLogo.png`.
 - The interface sound in `assets/sounds/`.
-- The social card and screenshots in `.github/readme/`, and the screenshots in
-  `admin-dashboard/public/screenshots/`.
+- The social card and screenshots in `.github/readme/`.
 - Translations and generated texts: the English texts in
   `translate/0_inbox_en/`, the al-Fawāʾid translation in
   `translate/data/fawaid/output/translation_opus.jsonl`,
-  the dictionary entries in `admin-dashboard/lib/word-enrichment.ts`, and the
+  the dictionary entries in `translate/word_enrichment/word-enrichment.ts`, and the
   words and glosses in `social/*.json`. The app's articles, translations and
   audio are served from its database under the terms shown in the app. The
   bundled first-page excerpt from Ṣayd al-Khāṭir by Ibn al-Jawzī, its English
@@ -32,11 +30,8 @@ content and media below, which you may not copy or redistribute on its terms.
   the Arabic sentences in `__tests__/fixtures/` come from the app's texts.
 - The English Qurʾān verses quoted in the al-Fawāʾid translation are the
   Saheeh International translation.
-- The App Store and Google Play badges in `admin-dashboard/public/badges/` are
-  Apple's and Google's.
 - Fonts under the [SIL Open Font License 1.1](https://openfontlicense.org):
   Amiri, Inter, DigitalKhatt New Madina, Noto Nastaliq Urdu, Noto Sans Arabic
-  and Scheherazade New in `assets/fonts/`, `social/assets/fonts/` and
-  `admin-dashboard/public/fonts/`, and Amiri and EB Garamond in
-  `translate/data/fawaid/fonts/`. Their copyright notices and the license text
-  are in `assets/fonts/OFL.txt`.
+  and Scheherazade New in `assets/fonts/` and `social/assets/fonts/`, and Amiri
+  and EB Garamond in `translate/data/fawaid/fonts/`. Their copyright notices and
+  the license text are in `assets/fonts/OFL.txt`.

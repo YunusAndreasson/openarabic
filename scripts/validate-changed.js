@@ -56,7 +56,7 @@ function hasExtension(file, extensions) {
 // the tests typecheck and eslint.tests.config.mjs (added as separate tasks
 // below), not the main ESLint run.
 function isExcludedFile(file) {
-  const excludedPaths = ['admin-dashboard/', 'translate/', '__tests__/', 'scripts/'];
+  const excludedPaths = ['translate/', '__tests__/', 'scripts/'];
   return excludedPaths.some(prefix => file.startsWith(prefix));
 }
 

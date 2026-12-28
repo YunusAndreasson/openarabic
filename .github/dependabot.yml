@@ -60,15 +60,6 @@ updates:
       app:
         patterns: ['*']
   - package-ecosystem: npm
-    directory: /admin-dashboard
-    cooldown:
-      default-days: 7
-    schedule:
-      interval: weekly
-    groups:
-      admin-dashboard:
-        patterns: ['*']
-  - package-ecosystem: npm
     directory: /social
     cooldown:
       default-days: 7

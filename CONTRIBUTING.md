@@ -18,8 +18,8 @@ Before a pull request:
 - Text a user reads goes in `constants/strings.ts`, and colours, spacing and
   type sizes come from `constants/colors.ts` and `constants/layout.ts`.
 - `types/database.types.ts` is generated; don't edit it by hand.
-- A change in `admin-dashboard/`, `translate/` or `social/` follows that
-  directory's own README or CLAUDE.md.
+- A change in `translate/` or `social/` follows that directory's own README or
+  CLAUDE.md.
 - One change per pull request, with a commit message in the repository's
   style: `fix(auth): …`, `feat: …`, `refactor(ui): …`, `docs: …`.
 

@@ -32,7 +32,6 @@ In scope:
 - the app in this repository, and the over-the-air updates it receives
 - the database's row-level security policies and functions, in
   `supabase/migrations/`
-- the admin panel in `admin-dashboard/`
 - this repository's workflows
 
 Out of scope: the website at openarabic.io, which has its own repository

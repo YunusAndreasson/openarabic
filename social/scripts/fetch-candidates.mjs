@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Fetch candidate "word of the day" entries from the OpenArabic DB, ranked by
 // real in-article usage — the same signal the public /dictionary hub uses
-// (admin-dashboard/lib/word-pages.ts: count sentence_words per root_id, then
-// join back to roots). READ-ONLY: only SELECTs against roots + sentence_words.
+// (count sentence_words per root_id, then join back to roots). READ-ONLY: only SELECTs against roots + sentence_words.
 //
 // Excludes any root_id already in queue.json or posted-log.json, applies a
 // minimum-usage floor, and prints the top-N as JSON for the word-picker skill

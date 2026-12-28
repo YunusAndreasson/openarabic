@@ -1,8 +1,8 @@
-"""Materialise verified enrichments into the committed Next.js store.
+"""Materialise verified enrichments into the committed TypeScript store.
 
 Reads word_enrichment/verified.jsonl and writes
-admin-dashboard/lib/word-enrichment.ts — a typed `Record<number, WordEnrichment>`
-keyed by root id, exactly like lib/al-fawaid-content.ts. This is the ONLY file
+translate/word_enrichment/word-enrichment.ts — a typed `Record<number, WordEnrichment>`
+keyed by root id. This is the ONLY file
 that leaves the (git-ignored) pipeline; nothing is written to the database.
 
 Word-family members are resolved to internal `/word/...` links when their Arabic
@@ -23,7 +23,7 @@ from word_enrichment import lexicon, sql_seed
 
 BASE = Path(__file__).resolve().parent
 IN = BASE / "verified.jsonl"
-OUT = BASE.parent.parent / "admin-dashboard" / "lib" / "word-enrichment.ts"
+OUT = BASE / "word-enrichment.ts"
 
 SQL_OUT = BASE / "seed_root_enrichment.sql"
 JSON_OUT = BASE / "seed_root_enrichment.json"
@@ -100,7 +100,7 @@ def _norm_meaning(text: str) -> str:
 
 
 def slugify(text: str) -> str:
-    """Mirror admin-dashboard/lib/slugify.ts slugifyText."""
+    """Lowercase ASCII hyphen slug, as in the website's word links."""
     return _NONALNUM.sub("-", text.lower()).strip("-")
 
 

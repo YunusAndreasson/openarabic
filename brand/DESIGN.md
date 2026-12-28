@@ -276,13 +276,12 @@ old `oaLogo.png`'s mean outer diameter (770.2 px). Using the icon framing
 | `mark-on-light.png`          | black ring, transparent, icon framing                                                            |
 | `favicon.png`                | white ring on black, `D = 0.77 C`: opaque, since a white ring is lost on a light browser tab     |
 | `apple-icon.png`             | white ring on black, **opaque**: iOS puts no background behind an apple-touch-icon               |
-| `logo-web-sage.png`          | the green ring. `assets/images/oaLogo.png` and `admin-dashboard/public/oaLogo.png` are this file |
-| `favicon-sage.png`           | the green favicon, for `admin-dashboard/app/icon.png`                                            |
-| `apple-icon-sage.png`        | the green touch icon, for `admin-dashboard/app/apple-icon.png`                                   |
+| `logo-web-sage.png`          | the green ring. `assets/images/oaLogo.png` is this file                                        |
+| `favicon-sage.png`           | the green favicon, for light sites                                                               |
+| `apple-icon-sage.png`        | the green touch icon, for light sites                                                            |
 
 `assets/images/oaLogo.png` stays green because only the app's Light and Sepia themes
-draw it in its own colour; Dark tints it with its ink. `admin-dashboard/` is still a
-light site and keeps the green set, including the hand-composed `og.png`.
+draw it in its own colour; Dark tints it with its ink.
 
 `social/lib/card.mjs` composes the footer lockup from its PNG on `#0A0909`, so a card
 and the app icon side by side are the same surface. Preview a change to either with

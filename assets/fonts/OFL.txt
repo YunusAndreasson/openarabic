@@ -1,5 +1,5 @@
-The fonts in assets/fonts/, social/assets/fonts/, admin-dashboard/public/fonts/
-and translate/data/fawaid/fonts/ are copies of these typefaces:
+The fonts in assets/fonts/, social/assets/fonts/ and
+translate/data/fawaid/fonts/ are copies of these typefaces:
 
 Amiri: Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri).
 Inter: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter).

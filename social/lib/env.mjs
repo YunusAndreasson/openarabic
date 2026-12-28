@@ -41,7 +41,7 @@ for (const [k, v] of Object.entries(DEFAULTS)) {
 
 export const env = process.env
 
-/** Lowercase ASCII hyphen slug (mirrors admin-dashboard/lib/slugify.ts). */
+/** Lowercase ASCII hyphen slug (as in the website's word links). */
 export const slugifyText = (text) =>
   String(text ?? '')
     .toLowerCase()

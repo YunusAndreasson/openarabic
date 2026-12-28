@@ -194,7 +194,7 @@ def build(variant: str) -> None:
     png(compose(variant, d_ios, INK, PAGE), f'{out}/apple-icon.png')
 
     # The green set, for surfaces that are still light: the app's paper themes
-    # (assets/images/oaLogo.png) and admin-dashboard.
+    # (assets/images/oaLogo.png).
     png(compose(variant, D_WEB, SAGE, None), f'{out}/logo-web-sage.png')
     png(compose(variant, D_FAVICON, SAGE, None), f'{out}/favicon-sage.png', size=512)
     png(compose(variant, d_ios, SAGE, SAGE_PAPER), f'{out}/apple-icon-sage.png')

@@ -461,7 +461,7 @@ export default defineConfig([
       'no-restricted-syntax': [
         'error',
         {
-          selector: String.raw`:matches(ImportDeclaration,ExportNamedDeclaration,ExportAllDeclaration)[source.value=/^(@|\.\.?)(\/\.\.)*\/(admin-dashboard|translate|social|publish|brand|store-listing)(\/|$)/]`,
+          selector: String.raw`:matches(ImportDeclaration,ExportNamedDeclaration,ExportAllDeclaration)[source.value=/^(@|\.\.?)(\/\.\.)*\/(translate|social|publish|brand|store-listing)(\/|$)/]`,
           message: 'Keep mobile imports within the app.',
         },
         {
