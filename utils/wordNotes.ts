@@ -1,0 +1,190 @@
+import { State } from 'ts-fsrs';
+
+import { CRITICAL_RETRIEVABILITY_THRESHOLD } from '@/constants/fsrs';
+import type { ArticleSentence } from '@/types/articles.types';
+import type { RootId } from '@/types/branded.types';
+import type { SentenceWord, StudyWord } from '@/types/vocabulary.types';
+import { MILLISECONDS_PER_DAY, timestampMs } from '@/utils/dateTimeUtils';
+import { wordRetrievability } from '@/utils/fsrsScheduler';
+import { sentencePieces } from '@/utils/sentencePieces';
+import { isMasteredWord } from '@/utils/wordClassification';
+
+/**
+ * The small words that hold a sentence together: in, from, that, he. A note on each
+ * would bury the words worth learning, and a tap still gives their meaning.
+ */
+const SMALL_WORD_TYPES: ReadonlySet<string> = new Set([
+  'preposition',
+  'particle',
+  'conjunction',
+  'pronoun',
+  'relative pronoun',
+  'demonstrative pronoun',
+  'interjection',
+]);
+
+type NotedWord = Pick<SentenceWord, 'root_id' | 'word_form' | 'english' | 'root' | 'word_type'>;
+
+type Dictionary = NonNullable<SentenceWord['root']>;
+
+/** What a reader knows. Decided once when a text opens, so the page stays still. */
+export interface KnownWords {
+  roots: ReadonlySet<number>;
+  /** The same words by their bare letters, for entries stored more than once. */
+  spellings: ReadonlyMap<string, readonly Dictionary[]>;
+}
+
+const MARK = /[\u064B-\u0652\u0670]/u;
+const SUKUN = '\u0652';
+const TATWEEL = /\u0640/gu;
+
+/** Each letter with its marks. The last one's follow the grammar, so they are left out. */
+function lettersOf(word: string): { letter: string; marks: string }[] {
+  const letters: { letter: string; marks: string }[] = [];
+  for (const character of word.replace(TATWEEL, '').replace(/ٱ/gu, 'ا').trim()) {
+    const last = letters.at(-1);
+    if (MARK.test(character)) {
+      // A sukun says that there is no vowel, which a bare letter says too.
+      if (last && character !== SUKUN) last.marks += character;
+    } else letters.push({ letter: character, marks: '' });
+  }
+  const last = letters.at(-1);
+  if (last) last.marks = '';
+  return letters;
+}
+
+const bareSpelling = (word: string): string =>
+  lettersOf(word)
+    .map(({ letter }) => letter)
+    .join('');
+
+const sorted = (marks: string): string => Array.from(marks).sort().join('');
+
+/** نَوَاة and نَوَاةٌ, not مَنْ and مِنْ: no letter carries one vowel here and another there. */
+function sameVowels(a: string, b: string): boolean {
+  const others = lettersOf(b);
+  return lettersOf(a).every(({ marks }, index) => {
+    const other = others[index]?.marks ?? '';
+    return !marks || !other || sorted(marks) === sorted(other);
+  });
+}
+
+const meaningWords = (meaning: string): string[] =>
+  meaning
+    .toLowerCase()
+    .split(/[^\p{L}]+/u)
+    .filter(word => word.length > 2);
+
+/** English that only shows the Arabic word's form. */
+const GRAMMAR_WORDS: ReadonlySet<string> = new Set(
+  'the and his her its their him them they she you your with for from who that this was were are has have had did not let will what one upon into out off all any'.split(
+    ' ',
+  ),
+);
+
+/** Four letters are enough to bring "strike" and "strikes" together. */
+const meaningStems = (gloss: string): Set<string> =>
+  new Set(
+    meaningWords(gloss)
+      .filter(word => !GRAMMAR_WORDS.has(word))
+      .map(word => word.slice(0, 4)),
+  );
+
+function shareMeaning(a: string | null, b: string | null): boolean {
+  const words = new Set(meaningWords(a ?? ''));
+  return meaningWords(b ?? '').some(word => words.has(word));
+}
+
+/**
+ * The dictionary holds some words several times: نَوَاةٌ and نَوَاة, seed and seed.
+ * A word learned as one is known as the other. Letters, vowels and meaning all have
+ * to agree, because a missing note costs more than a needless one.
+ */
+const isSameEntry = (a: Dictionary, b: Dictionary): boolean =>
+  sameVowels(a.letters, b.letters) && shareMeaning(a.meaning, b.meaning);
+
+/** Holding at least some days, and not long overdue: what is forgotten gets its note back. */
+export function isRemembered(word: StudyWord, now: number): boolean {
+  if (word.fsrs_state !== State.Review || !isMasteredWord(word)) return false;
+  const reviewed = timestampMs(word.fsrs_last_review);
+  if (!Number.isFinite(reviewed)) return false;
+  const days = Math.max(0, (now - reviewed) / MILLISECONDS_PER_DAY);
+  return wordRetrievability(word, days) >= CRITICAL_RETRIEVABILITY_THRESHOLD;
+}
+
+/** What the practice list says its owner remembers at `now`. */
+export function knownWords(studied: readonly StudyWord[], now: number): KnownWords {
+  const remembered = studied.filter(word => isRemembered(word, now));
+  const spellings = new Map<string, Dictionary[]>();
+  for (const { root } of remembered) {
+    if (!root) continue;
+    const bare = bareSpelling(root.letters);
+    spellings.set(bare, [...(spellings.get(bare) ?? []), root]);
+  }
+  return { roots: new Set(remembered.map(word => word.root_id)), spellings };
+}
+
+function isKnown({ root_id, root }: NotedWord, known: KnownWords): boolean {
+  if (known.roots.has(root_id)) return true;
+  if (!root || known.spellings.size === 0) return false;
+  return !!known.spellings.get(bareSpelling(root.letters))?.some(entry => isSameEntry(entry, root));
+}
+
+const isSmallWord = ({ word_type }: NotedWord): boolean =>
+  !!word_type && SMALL_WORD_TYPES.has(word_type.name);
+
+export interface TextNotes {
+  /** By sentence, in the order they are read. A sentence without notes has an empty list. */
+  bySentence: ReadonlyMap<number, readonly SentenceWord[]>;
+  /** Different words in the text, the small ones left out. */
+  words: number;
+  /** How many of those the reader knows. */
+  known: number;
+  /** Sentences with nothing to note. */
+  bare: number;
+}
+
+/**
+ * The words of a text its reader doesn't know, each noted where it first comes.
+ *
+ * A word is noted again when it returns with another meaning: نَفْس is "himself" in one
+ * sentence and "soul" in the next.
+ *
+ * @param told - Words the reader has said they know, by root
+ */
+export function notesForText(
+  sentences: readonly ArticleSentence[],
+  known: KnownWords,
+  told: ReadonlySet<number>,
+): TextNotes {
+  const met = new Map<RootId, boolean>();
+  const noted = new Map<RootId, Set<string>[]>();
+  const bySentence = new Map<number, readonly SentenceWord[]>();
+  let bare = 0;
+
+  for (const sentence of [...sentences].sort((a, b) => a.position - b.position)) {
+    const words = [...(sentence.sentence_words ?? [])].sort((a, b) => a.position - b.position);
+    const notes: SentenceWord[] = [];
+    for (const { word } of sentencePieces(words, sentence.arabic)) {
+      if (!word?.root_id || isSmallWord(word)) continue;
+      const isKnownWord = met.get(word.root_id) ?? (told.has(word.root_id) || isKnown(word, known));
+      met.set(word.root_id, isKnownWord);
+      if (isKnownWord || !word.english) continue;
+      const meaning = meaningStems(word.english);
+      const earlier = noted.get(word.root_id);
+      // "He said" and "they said" are one meaning. Two glosses without a word in common are two.
+      if (earlier && (!meaning.size || earlier.some(one => !one.isDisjointFrom(meaning)))) continue;
+      noted.set(word.root_id, [...(earlier ?? []), meaning]);
+      notes.push(word);
+    }
+    if (notes.length === 0) bare += 1;
+    bySentence.set(sentence.id, notes);
+  }
+
+  return {
+    bySentence,
+    bare,
+    words: met.size,
+    known: [...met.values()].filter(Boolean).length,
+  };
+}

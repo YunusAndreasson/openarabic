@@ -36,6 +36,7 @@ import { TutorialId } from '@/constants/tutorials';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useArticleListen } from '@/hooks/articles/useArticleListen';
 import { useArticleScreen } from '@/hooks/articles/useArticleScreen';
+import { useWordNotes } from '@/hooks/articles/useWordNotes';
 import { useCoverArrival, type CoverArrival } from '@/hooks/articles/useCoverArrival';
 import { useFirstWordMeaning } from '@/hooks/articles/useFirstWordMeaning';
 import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
@@ -110,6 +111,7 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
     showWordTooltip,
     handleCloseTooltip,
     handleOpenWordDetails,
+    handleNotePress,
     handleAddWordToStudy,
     handleFlashListLoad,
   } = useArticleScreen({
@@ -124,6 +126,14 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
   // The photograph, title and summary are in the catalogue the learner came from,
   // so the text opens on them at once and its sentences follow.
   const shownArticle = article ?? (isLoadingArticle ? listedArticle : undefined);
+
+  const {
+    mode,
+    text: textNotes,
+    notesOf,
+    isEnglishShown,
+    toggleEnglish,
+  } = useWordNotes(hasArrived ? article?.article_sentences : undefined);
 
   const completed = pendingSave?.phase === 'saved' || pendingSave?.phase === 'existing';
   const handledWordTarget = useRef<string | undefined>(undefined);
@@ -263,10 +273,19 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
           activeWordIdSV={activeWordIdSV}
           width={columnWidth}
           selectedRootIds={selectedWordIds}
+          notes={notesOf(item.id)}
+          isEnglishShown={isEnglishShown(item.id)}
+          onToggleEnglish={toggleEnglish}
+          onNotePress={handleNotePress}
+          number={index + 1}
         />
       );
     },
     [
+      notesOf,
+      isEnglishShown,
+      toggleEnglish,
+      handleNotePress,
       sentenceWordsMap,
       colors,
       handleWordPressWithTutorial,
@@ -299,6 +318,8 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
     return {
       article: shownArticle,
       coverArrival,
+      textNotes,
+      readerEnglish: mode,
       sortedSentences,
       renderSentenceItem,
       handleScroll,
@@ -315,6 +336,8 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
   }, [
     shownArticle,
     coverArrival,
+    textNotes,
+    mode,
     sortedSentences,
     renderSentenceItem,
     handleScroll,

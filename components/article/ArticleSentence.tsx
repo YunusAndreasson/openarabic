@@ -3,6 +3,7 @@ import type { LayoutRectangle, StyleProp, ViewStyle } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
+import { SentenceEnglish } from '@/components/article/SentenceEnglish';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { SkiaSentenceWords } from '@/components/article/SkiaSentenceWords';
 import { FONTS } from '@/constants/fonts';
@@ -34,6 +35,16 @@ export interface ArticleSentenceProps {
   width?: number;
   /** Screen-level selection snapshot; avoids per-word query subscriptions. */
   selectedRootIds?: ReadonlySet<number>;
+  /**
+   * The words to explain under the Arabic, where the reader has put the translation
+   * away. Without it the translation stands over the sentence.
+   */
+  notes?: readonly SentenceWord[];
+  isEnglishShown?: boolean;
+  onToggleEnglish?: (sentenceId: number) => void;
+  onNotePress?: (word: SentenceWord) => void;
+  /** Its place in the text, from 1: what a screen reader calls it. */
+  number?: number;
 }
 
 /**
@@ -55,7 +66,12 @@ export const areArticleSentencePropsEqual = (
     previous.highlightFirstWord !== next.highlightFirstWord ||
     previous.activeWordIdSV !== next.activeWordIdSV ||
     previous.highlightRootId !== next.highlightRootId ||
-    previous.width !== next.width
+    previous.width !== next.width ||
+    previous.notes !== next.notes ||
+    previous.isEnglishShown !== next.isEnglishShown ||
+    previous.onToggleEnglish !== next.onToggleEnglish ||
+    previous.onNotePress !== next.onNotePress ||
+    previous.number !== next.number
   ) {
     return false;
   }
@@ -88,6 +104,11 @@ const ArticleSentenceInternal = function ArticleSentence({
   highlightRootId,
   width,
   selectedRootIds,
+  notes,
+  isEnglishShown = false,
+  onToggleEnglish,
+  onNotePress,
+  number = 1,
 }: ArticleSentenceProps) {
   const defaultColors = useColors();
   const colors = propColors || defaultColors;
@@ -105,10 +126,12 @@ const ArticleSentenceInternal = function ArticleSentence({
 
   return (
     <View style={[styles.container, containerStyle]}>
-      {sentence.english && <ThemedText style={englishTextStyle}>{sentence.english}</ThemedText>}
+      {!notes && sentence.english && (
+        <ThemedText style={englishTextStyle}>{sentence.english}</ThemedText>
+      )}
 
       {(words.length > 0 || sentence.arabic) && (
-        <View style={styles.arabic}>
+        <View style={notes ? styles.arabicFirst : styles.arabic}>
           <SkiaSentenceWords
             words={words}
             arabic={sentence.arabic}
@@ -121,6 +144,17 @@ const ArticleSentenceInternal = function ArticleSentence({
             selectedRootIds={selectedRootIds}
           />
         </View>
+      )}
+
+      {notes && (
+        <SentenceEnglish
+          english={sentence.english}
+          notes={notes}
+          number={number}
+          isShown={isEnglishShown}
+          onToggle={() => onToggleEnglish?.(Number(sentence.id))}
+          onNotePress={onNotePress}
+        />
       )}
     </View>
   );
@@ -137,6 +171,8 @@ const styles = StyleSheet.create({
   // An Arabic line keeps headroom for its marks, which the first line under the
   // English reads as extra space between the two.
   arabic: { marginTop: -LAYOUT.SPACING.TINY },
+  // With no English over it, the Arabic itself opens the sentence.
+  arabicFirst: { paddingTop: LAYOUT.SPACING.LARGE },
   container: {
     marginVertical: 0,
     overflow: 'visible',

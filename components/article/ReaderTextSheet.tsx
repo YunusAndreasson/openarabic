@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ArabicSizeSlider } from '@/components/account/ArabicSizeSlider';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { BrandedBottomSheet } from '@/components/ui';
+import { ChoiceBar } from '@/components/ui/ChoiceBar';
 import { SheetBottomInset } from '@/components/ui/BrandedBottomSheet';
 import type { ArabicFontOption } from '@/constants/arabicFontOptions';
 import { getArabicTextStyle, LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
@@ -11,6 +12,8 @@ import { STRINGS } from '@/constants/strings';
 import { useArabicFontSelector } from '@/hooks/account/useArabicFontSelector';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress } from '@/hooks/ui/useButtonPress';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { selectReaderEnglish, setReaderEnglish, type ReaderEnglish } from '@/store/settingsSlice';
 import { selectedFill } from '@/utils/colorUtils';
 
 import { ReaderPressable } from './ReaderPressable';
@@ -21,12 +24,14 @@ interface ReaderTextSheetProps {
 }
 
 /**
- * Reading size and face, over the text they change. The article stays undimmed
+ * Reading size, face and how much English, over the text they change. The article stays undimmed
  * behind it, because the article is the preview.
  */
 export function ReaderTextSheet({ isVisible, onClose }: ReaderTextSheetProps) {
   const { selectedFont, selectedFontSize, fontOptions, selectFont, setFontSize } =
     useArabicFontSelector();
+  const english = useAppSelector(selectReaderEnglish);
+  const dispatch = useAppDispatch();
 
   return (
     <BrandedBottomSheet clearBackdrop isVisible={isVisible} onClose={onClose}>
@@ -50,11 +55,33 @@ export function ReaderTextSheet({ isVisible, onClose }: ReaderTextSheetProps) {
             />
           ))}
         </ScrollView>
+        <View style={styles.english}>
+          <ThemedText type="overline">{STRINGS.READER_ENGLISH}</ThemedText>
+          <ChoiceBar
+            accessibilityLabel={STRINGS.READER_ENGLISH}
+            choices={ENGLISH_CHOICES}
+            value={english}
+            onChange={choice => dispatch(setReaderEnglish(choice))}
+          />
+          <ThemedText type="caption">{ENGLISH_HINTS[english]}</ThemedText>
+        </View>
         <SheetBottomInset />
       </BottomSheetView>
     </BrandedBottomSheet>
   );
 }
+
+const ENGLISH_CHOICES: readonly { value: ReaderEnglish; label: string }[] = [
+  { value: 'full', label: STRINGS.READER_ENGLISH_FULL },
+  { value: 'notes', label: STRINGS.READER_ENGLISH_NOTES },
+  { value: 'tap', label: STRINGS.READER_ENGLISH_TAP },
+];
+
+const ENGLISH_HINTS: Record<ReaderEnglish, string> = {
+  full: STRINGS.READER_ENGLISH_FULL_HINT,
+  notes: STRINGS.READER_ENGLISH_NOTES_HINT,
+  tap: STRINGS.READER_ENGLISH_TAP_HINT,
+};
 
 /** One word with a joined letter, a tail and its vowels: enough to tell the faces apart. */
 const FACE_SAMPLE = 'كِتَابِي';
@@ -108,6 +135,11 @@ const styles = StyleSheet.create({
   faces: {
     gap: LAYOUT.SPACING.SMALL,
     paddingHorizontal: LAYOUT.SPACING.LARGE,
+  },
+  english: {
+    gap: LAYOUT.SPACING.SMALL,
+    paddingHorizontal: LAYOUT.SPACING.LARGE,
+    paddingTop: LAYOUT.SPACING.XLARGE,
   },
   face: {
     alignItems: 'center',

@@ -15,7 +15,16 @@ import type { ReminderTime } from '@/types/notifications.types';
 // and the resolver that narrows a persisted name back onto it.
 export type { ArabicFontName };
 
+/**
+ * How much English the reader shows: a translation over every sentence, notes on the
+ * words not yet learned, or nothing until it is asked for.
+ */
+export type ReaderEnglish = 'full' | 'notes' | 'tap';
+
 export interface SettingsState {
+  readerEnglish: ReaderEnglish;
+  /** Words the reader said they know, by root. They get no notes. The learner's, not the device's. */
+  toldRootIds: number[];
   reminderTime: ReminderTime;
   arabicFont: ArabicFontName;
   arabicFontSize: number;
@@ -38,6 +47,8 @@ export interface SettingsState {
 }
 
 const initialState: SettingsState = {
+  readerEnglish: 'full',
+  toldRootIds: [],
   reminderTime: {
     hour: 19, // 7 PM default
     minute: 0,
@@ -64,6 +75,7 @@ const initialState: SettingsState = {
 /** Reading, listening and interface choices belong to this installation. */
 export function deviceSettings(state: SettingsState = initialState): SettingsState {
   const {
+    readerEnglish,
     arabicFont,
     arabicFontSize,
     audioLanguagePreference,
@@ -74,6 +86,7 @@ export function deviceSettings(state: SettingsState = initialState): SettingsSta
   } = state;
   return {
     ...initialState,
+    readerEnglish,
     arabicFont,
     arabicFontSize,
     audioLanguagePreference,
@@ -109,6 +122,14 @@ const settingsSlice = createSlice({
     },
     setArabicFontSize: (state, action: PayloadAction<number>) => {
       state.arabicFontSize = clampArabicFontSize(action.payload);
+    },
+    setReaderEnglish: (state, action: PayloadAction<ReaderEnglish>) => {
+      state.readerEnglish = action.payload;
+    },
+    wordTold: (state, action: PayloadAction<{ rootId: number; known: boolean }>) => {
+      const { rootId, known } = action.payload;
+      const others = state.toldRootIds.filter(id => id !== rootId);
+      state.toldRootIds = known ? [...others, rootId] : others;
     },
     setAudioLanguagePreference: (state, action: PayloadAction<AudioLanguage>) => {
       state.audioLanguagePreference = action.payload;
@@ -243,6 +264,19 @@ export const selectArabicFontSize = (state: {
   settings: { arabicFontSize?: number | null };
 }): number => clampArabicFontSize(state.settings.arabicFontSize);
 
+export const selectReaderEnglish = (state: {
+  settings?: { readerEnglish?: unknown };
+}): ReaderEnglish => {
+  const readerEnglish = state.settings?.readerEnglish;
+  return readerEnglish === 'notes' || readerEnglish === 'tap' ? readerEnglish : 'full';
+};
+
+const NO_ROOTS: readonly number[] = [];
+
+export const selectToldRootIds = (state: {
+  settings?: { toldRootIds?: readonly number[] };
+}): readonly number[] => state.settings?.toldRootIds ?? NO_ROOTS;
+
 export const selectArticlePlaybackRate = (state: { settings: { articlePlaybackRate?: unknown } }) =>
   resolveArticlePlaybackRate(state.settings.articlePlaybackRate);
 
@@ -269,6 +303,8 @@ export const {
   reminderClockSet,
   setArabicFont,
   setArabicFontSize,
+  setReaderEnglish,
+  wordTold,
   setAudioLanguagePreference,
   setArticlePlaybackRate,
   setDailyWordLimit,

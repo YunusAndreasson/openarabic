@@ -21,6 +21,7 @@ import { useReadingProgress } from '@/hooks/articles/useReadingProgress';
 import { useAuth } from '@/hooks/auth/useAuth';
 import type { ArticleId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
+import type { SentenceWord } from '@/types/vocabulary.types';
 import { stopNonPlaylistAudioSafely } from '@/utils/audioUtils';
 import { handleError } from '@/utils/errorHandling';
 import { markOnboardingStep } from '@/utils/onboardingStorage';
@@ -136,6 +137,14 @@ export function useArticleScreen({
     handleRootPress,
     refetchStudyWords,
   });
+
+  // A note opens its word: the reading, the root, and "I know this word".
+  const { open: openWord } = wordDetailsModal;
+  const handleNotePress = (note: SentenceWord) => {
+    handleCloseTooltip();
+    const word = sentenceWordsMap.get(note.sentence_id)?.find(({ id: own }) => own === note.id);
+    openWord(word ?? note);
+  };
 
   useArticleRootsPrefetch(wordDetailsModal.isVisible ? articleId : undefined, sentenceWordsMap);
 
@@ -387,6 +396,7 @@ export function useArticleScreen({
     showWordTooltip,
     handleCloseTooltip,
     handleOpenWordDetails,
+    handleNotePress,
     handleAddWordToStudy,
     handleFlashListLoad,
   };

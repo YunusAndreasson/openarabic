@@ -111,6 +111,15 @@ jest.mock('@/components/providers', () => ({
 }));
 
 jest.mock('@/hooks/articles/useArticleListen', () => ({ useArticleListen: () => ({}) }));
+jest.mock('@/hooks/articles/useWordNotes', () => ({
+  useWordNotes: () => ({
+    mode: 'full',
+    text: undefined,
+    notesOf: () => undefined,
+    isEnglishShown: () => false,
+    toggleEnglish: jest.fn(),
+  }),
+}));
 jest.mock('@/hooks/articles/useArticleScreen', () => ({
   useArticleScreen: () => ({ ...mockReader, selectedWordIds: mockSelected.useValue() }),
 }));
