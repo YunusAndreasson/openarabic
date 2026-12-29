@@ -31,6 +31,7 @@ export function EnhancedImage({
       style={[styles.container, { backgroundColor: placeholderColor ?? colors.elevation2 }, style]}
     >
       <Image
+        accessibilityIgnoresInvertColors
         allowDownscaling
         blurRadius={blurRadius}
         cachePolicy="memory-disk"

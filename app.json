@@ -19,6 +19,7 @@
       "deploymentTarget": "17.0",
       "appStoreUrl": "https://apps.apple.com/app/openarabic/id1594031029",
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:openarabic.io"],
       "entitlements": {
         "com.apple.developer.applesignin": ["Default"]
       },
@@ -123,6 +124,17 @@
       },
       "package": "com.edenmind.OpenArabic",
       "versionCode": 298,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "openarabic.io", "pathPrefix": "/read/" },
+            { "scheme": "https", "host": "openarabic.io", "pathPrefix": "/word/" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "permissions": [
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.WAKE_LOCK",
@@ -372,6 +384,15 @@
       ],
       "./plugins/withWordWidgetResources",
       [
+        "./plugins/with-android-backup-rules.js",
+        {
+          "never": [
+            { "domain": "file", "path": "sherpa-onnx" },
+            { "domain": "external", "path": "react-native-executorch" }
+          ]
+        }
+      ],
+      [
         "expo-widgets",
         {
           "enableAndroid": true,
@@ -440,7 +461,7 @@
       }
     },
     "owner": "edenmind",
-    "runtimeVersion": "1448.6.49",
+    "runtimeVersion": "1448.6.51",
     "updates": {
       "url": "https://u.expo.dev/644480e0-3ac0-4ce6-b6ca-b950f62ca438",
       "enableBsdiffPatchSupport": true,

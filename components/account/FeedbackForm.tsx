@@ -134,6 +134,7 @@ export const FeedbackForm = memo(() => {
       {screenshotUri ? (
         <View style={styles.screenshotPreview}>
           <Image
+            accessibilityIgnoresInvertColors
             source={{ uri: screenshotUri }}
             style={styles.screenshotImage}
             contentFit="cover"
