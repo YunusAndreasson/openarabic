@@ -30,6 +30,9 @@ export const LIKENESS = phrases(
   'similar to',
   'as if',
 );
+/** كَأَنَّ "as if", in its two parts. */
+export const AS = phrases('as', 'like');
+export const IF = phrases('if', 'though', 'that');
 const PLACES = phrases(
   'between', 'among', 'amongst', 'amid', 'after', 'before', 'above', 'over', 'on top of', 'under',
   'underneath', 'beneath', 'below', 'behind', 'beyond', 'around', 'about', 'near', 'beside', 'toward',
@@ -41,17 +44,22 @@ export const PURPOSE = phrases(
 ); // prettier-ignore
 /** The commanding لِـ: لِيَتَأَمَّلْ "let him reflect". */
 export const COMMAND = phrases('let', 'may', 'should', 'must');
-export const EMPHASIS = phrases('surely', 'indeed', 'certainly', 'truly', 'verily', 'definitely');
+export const EMPHASIS = phrases(
+  'surely', 'indeed', 'certainly', 'truly', 'verily', 'definitely', 'would', 'would have', 'would surely',
+); // prettier-ignore
 export const FUTURE = phrases('will', 'shall', 'going to');
 /** What the ending of the second of two nouns says: بَابُ الْبَيْتِ "the door of the house". */
 export const OF = phrases('of');
 export const OATH = phrases('by');
 export const THE = phrases('the');
+/** The article of what is here now: الدُّنْيَا "this world". */
+export const THIS = phrases('this');
+export const NOW = /^(?:يوم|ليل[ةت]|ساع[ةت]|سن[ةت]|عام|شهر|دنيا|زمان|عصر)$/;
 /** The article where a name keeps it: "al-Hasan", "ash-Shafi'i". */
 export const TRANSLITERATED_ARTICLE = /^(al|ar|an|as|ash|at|ath|ad|adh|az)$/;
 
 export const CONJUNCTIONS: Record<string, Phrases> = {
-  و: phrases('and', 'but', 'while', 'when', 'or', 'nor', 'also', 'though', 'although', 'since', 'yet'),
+  و: phrases('and', 'but', 'while', 'when', 'or', 'nor', 'also', 'though', 'although', 'since', 'yet', 'even'),
   ف: phrases(
     'so', 'then', 'and', 'and so', 'and then', 'so then', 'then so', 'thus', 'therefore', 'hence', 'for',
     'but', 'because', 'consequently', 'whereupon', 'thereupon',
@@ -68,7 +76,7 @@ const NOT = [
   'not', 'no', 'nor', 'never', 'neither', 'none', 'nothing', 'without', 'cannot', 'there is no',
   'do not', 'does not', 'did not', 'will not', 'shall not', 'would not', 'should not', 'must not',
   'has not', 'have not', 'had not', 'is not', 'are not', 'was not', 'were not', 'can not', 'could not',
-  "don't", "doesn't", "didn't", "won't", "can't", "isn't", "aren't", "wasn't", "weren't",
+  'am not', "don't", "doesn't", "didn't", "won't", "can't", "isn't", "aren't", "wasn't", "weren't",
   "couldn't", "wouldn't", "shouldn't", "haven't", "hasn't", "hadn't",
 ]; // prettier-ignore
 
@@ -212,6 +220,8 @@ const NOT_WORDS = phrases(...NOT);
 const particle = (at: [number, number], ...english: string[]) =>
   ({ role: 'particle', at, english: phrases(...english) }) as const;
 const negation = (at: [number, number]) => ({ role: 'negation', at, english: NOT_WORDS }) as const;
+const joined = (at: [number, number], ...english: string[]) =>
+  ({ role: 'preposition', at, english: phrases(...english) }) as const;
 
 /** Small words written as one, by the letters each keeps in it: لَوْلَا is "if" and "not". */
 export const COMPOUNDS: Record<
@@ -221,9 +231,50 @@ export const COMPOUNDS: Record<
   لولا: [particle([0, 2], 'if'), negation([2, 4])],
   ألا: [particle([0, 1], 'that', 'to', 'so that'), negation([1, 3])],
   ئلا: [particle([0, 1], 'that'), negation([1, 3])],
+  لكي: [joined([0, 1], 'so', 'in order'), particle([1, 3], 'that', 'to')],
+  كلما: [
+    { role: 'number', at: [0, 2], english: phrases('every', 'each') },
+    particle([2, 4], 'time', 'time that'),
+  ],
+  هكذا: [joined([0, 2], 'like', 'in'), particle([2, 4], 'this', 'that')],
+  كأنما: [joined([0, 1], 'as'), particle([1, 5], 'if', 'though')],
+  هذان: [
+    particle([0, 2], 'these', 'those'),
+    { role: 'number', at: [2, 4], english: phrases('two') },
+  ],
+  هذين: [
+    particle([0, 2], 'these', 'those'),
+    { role: 'number', at: [2, 4], english: phrases('two') },
+  ],
   // The doubled م stands for the "O" of يَا.
   اللهم: [particle([4, 5], 'o', 'oh')],
 };
+
+/** What stands on the article in الَّذِي "the one who", by its letters. */
+export const RELATIVES: Record<
+  string,
+  readonly { role: GrammarRole; size: number; english: Phrases }[]
+> = (() => {
+  const who = (size: number, ...one: string[]) => {
+    const words = ['who', 'whom', 'whose', 'that', 'which', 'what'];
+    const all = [...one.flatMap(o => words.map(w => `${o} ${w}`)), ...one, ...words];
+    return { role: 'particle', size, english: phrases(...all) } as const;
+  };
+  const many = { role: 'number', size: 2, english: phrases('ones', 'people') } as const;
+  const two = { role: 'number', size: 2, english: phrases('two') } as const;
+  return {
+    ذي: [who(2, 'one', 'thing')],
+    تي: [who(2, 'one', 'ones', 'thing', 'things')],
+    ذين: [who(1), many],
+    لذان: [who(2), two],
+    لذين: [who(2), two],
+    لتان: [who(2), two],
+    لتين: [who(2), two],
+    لاتي: [who(4, 'ones')],
+    لائي: [who(4, 'ones')],
+    لواتي: [who(5, 'ones')],
+  };
+})();
 
 /** By first letter. A hamza is often left out, so أن and إن are found under a bare alef too. */
 export const SMALL_WORDS: ReadonlyMap<string, readonly SmallWord[]> = (() => {
@@ -263,7 +314,14 @@ const pronoun = (
   subject: phrases(...subject),
 });
 
-const THEY_TWO = ['the two of them', 'both of them', 'two of them', 'them both', 'them two'];
+const THEY_TWO = [
+  'the two of them',
+  'both of them',
+  'two of them',
+  'them both',
+  'them two',
+  'the two',
+];
 
 /** The attached pronouns, longest first. */
 export const PRONOUNS: readonly { text: string; english: PronounEnglish }[] = [
@@ -280,6 +338,9 @@ export const PRONOUNS: readonly { text: string; english: PronounEnglish }[] = [
   { text: 'ك', english: pronoun(['your', 'yours'], ['yourself'], ['you'], []) },
   { text: 'ي', english: pronoun(['my', 'mine'], ['me', 'myself'], [], ['i']) },
 ]; // prettier-ignore
+
+/** What a last kasra stands for where the ي is left out: رَبِّ "my Lord", فَاعْبُدُونِ "worship Me". */
+export const MY = phrases('my', 'me');
 
 /** Who a present-tense verb's opening letter stands for, with no ending after it. */
 export const PRESENT_SUBJECT: Record<string, Phrases> = {
@@ -307,7 +368,11 @@ export const PASSIVE = phrases(
   'was', 'were', 'is', 'are', 'am', 'be', 'been', 'being', 'has been', 'have been', 'had been',
 ); // prettier-ignore
 /** What the accusative says of how, when or why: لَيْلًا "at night", خَوْفًا "in fear". */
-export const ADVERB = phrases('in', 'as', 'for', 'at', 'on', 'by', 'with', 'out of', 'from');
+export const ADVERB = phrases(
+  'in', 'as', 'for', 'at', 'on', 'by', 'with', 'out of', 'from', 'while',
+); // prettier-ignore
+/** What it says of someone who is doing something: قَائِمًا "while standing". */
+export const WHILE = phrases('while');
 /** What إِذْ points to in حِينَئِذٍ, and what مَا asks in لِمَ. */
 export const THAT_TIME = phrases('that');
 export const WHAT = phrases('what');

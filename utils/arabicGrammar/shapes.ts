@@ -279,6 +279,79 @@ export function belonging(
   return dual || ALWAYS_KASRA.test(text) ? undefined : [[end - 1, end]];
 }
 
+/** Names and shapes that take a fatḥa where others take the kasra of "of": أَهْلِ مَكَّةَ. */
+export function belongingInFatha(
+  letters: readonly Letter[],
+  start: number,
+  end: number,
+): Ranges | undefined {
+  const text = spell(letters.slice(start, end));
+  // Of the five nouns that are written with a long vowel: ابْنُ أَبِي طَالِبٍ.
+  if (/^(?:أبي|أخي|ذي)$/.test(text)) return [[end - 1, end]];
+  return accusative(letters, start, end);
+}
+
+/** The fatḥa of a noun with no tanwīn, as in يَوْمَ "on the day". The one of ـِينَ is always there. */
+export function accusative(
+  letters: readonly Letter[],
+  start: number,
+  end: number,
+): Ranges | undefined {
+  const text = spell(letters.slice(start, end));
+  if (
+    letters[end - 1]?.vowel !== 'a' ||
+    /^(?:[وف]?ال|[مع]م$|فيم$|لم$|ثم$)|.{2}[ويا]ن$/.test(text)
+  ) {
+    return undefined;
+  }
+  return end - start > 1 ? [[end - 1, end]] : undefined;
+}
+
+/** The ت that turns a verb on its doer: تَجَمَّلَ, اغْتَسَلَ "he washed himself", تَحَابُّوا "one another". */
+export function reflexive(
+  letters: readonly Letter[],
+  start: number,
+  end: number,
+  present: boolean,
+): Ranges | undefined {
+  const word = letters.slice(start, end);
+  const at = (index: number): Ranges => [[start + index, start + index + 1]];
+  // يَتَطَهَّرُ, and its past تَطَهَّرَ or order تَطَهَّرْ.
+  if (present && word[1]?.char === 'ت' && word[1].vowel === 'a' && word.length > 4) return at(1);
+  const doubled = word[2]?.double || word[2]?.char === 'ا';
+  if (word[0]?.char === 'ت' && word[0].vowel === 'a' && doubled && word.length > 3) return at(0);
+  // اِغْتَسَلَ and يَغْتَسِلُ: the ت stands after the first letter of the root.
+  const [first, second, infix, next] = word;
+  if (infix?.char !== 'ت' || infix.vowel !== 'a' || !sounds(second, 'o') || !next) return undefined;
+  if (!present && first?.char !== 'ا') return undefined;
+  // يَفْتَحُ "he opens" has a ت of its own, with one letter after it and an ending.
+  const long = word.length > 4 && (/[ai]/.test(next.vowel) || next.char === 'ا');
+  return long || next.double || (next.vowel === 'i' && !present) ? at(2) : undefined;
+}
+
+/** What makes "be clear" into "make clear": the doubled letter of بَيَّنَ, the أَ of أَضْحَكَ. */
+export function causing(
+  letters: readonly Letter[],
+  start: number,
+  end: number,
+  present: boolean,
+): Ranges | undefined {
+  const word = letters.slice(start, end);
+  const middle = present ? 2 : 1;
+  const [a, b, c] = word;
+  if (!a || !b || !c) return undefined;
+  const after = word[middle + 1];
+  // يُحِبُّ and رَدَّتْ double their last root letter, and have no other after it.
+  const isRoot = !!after && !(after.char === 'ت' && after.vowel === 'o') && after.char !== 'و';
+  const opens = present ? a.vowel === 'u' : a.char !== 'أ';
+  if (word[middle]?.double && opens && word[middle - 1]?.vowel === 'a' && isRoot) {
+    return [[start + middle, start + middle + 1]];
+  }
+  // أَضْحَكَ, and أَقَامَ with its weak middle letter.
+  const past = (sounds(b, 'o') && c.vowel === 'a') || (b.vowel === 'a' && c.char === 'ا');
+  return past && a.char === 'أ' && a.vowel === 'a' ? [[start, start + 1]] : undefined;
+}
+
 /** The سْتَ of اسْتَغْفَرَ, which makes "forgive" into "ask for forgiveness". */
 export function asking(letters: readonly Letter[], start: number, end: number): Ranges | undefined {
   const text = spell(letters.slice(start, end));

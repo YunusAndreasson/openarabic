@@ -14,14 +14,15 @@ One colour for each job, wherever the part stands in the word. The words the app
 
 | Job | Arabic | Write |
 |---|---|---|
-| The, a | الـ, لـ after لِ · tanwīn: رَجُلٌ, رَجُلٍ, رَجُلًا | "the". If English leaves it out ("of truth"), leave it out: the app adds "[the]" · "a", "an" |
-| Joining word | وَ, فَـ | and, while, but, or · so, then, thus, for |
-| Preposition | بِـ, لِـ, كَـ, فِي, مِنْ, عَنْ, عَلَى, إِلَى, بَيْنَ, بَعْدَ … · the kasra of الْبَيْتِ · the tanwīn of لَيْلًا, سِرًّا · the oath in وَالسَّمَاءِ | with, by, in · to, for, so that · like, as · in · from, of · about · on, upon · to · between · after … · "of" · at, in, for, as, -ly · by |
+| The, a | الـ, لـ after لِ · tanwīn: رَجُلٌ, رَجُلٍ, رَجُلًا | "the". If English leaves it out ("of truth"), leave it out: the app adds "[the]". "this" in الدُّنْيَا "this world" · "a", "an", "some", "any", and the "one" of "one day" |
+| Joining word | وَ, فَـ | and, while, but, or, even · so, then, thus, for |
+| Preposition | بِـ, لِـ, كَـ, فِي, مِنْ, عَنْ, عَلَى, إِلَى, بَيْنَ, بَعْدَ … · the kasra of الْبَيْتِ, the fatḥa of مَكَّةَ, the ي of أَبِي · the tanwīn of لَيْلًا, سِرًّا, قَائِمًا and the fatḥa of يَوْمَ · the oath in وَالسَّمَاءِ | with, by, in · to, for, so that · like, as · in · from, of · about · on, upon · to · between · after … · "of" · at, in, on, for, as, while, -ly · by |
 | Who does it | يَـ, تَـ, أَ, نَـ, ـتُ, ـتَ, ـتْ, ـنَا, ـُوا, يَـ…ـُونَ, هُوَ … · the fatḥa of كَتَبَ · the ا of كَاتِب, the مُ of مُؤْمِن | he, she, it, I, you, we, they · he, it · -er, -or, "one who" |
-| Attached pronoun | ـهُ, ـهَا, ـهُمْ, ـكَ, ـنَا, ـي, ـنِي … | his, him, her, it, their, them, your, you, our, us, my, me |
-| How many, how much | ـُونَ, ـِينَ, ـَات · أَصْحَاب, قُلُوب and other plurals inside the word · ـَانِ, ـَيْنِ · أَكْبَر · كُلّ, بَعْض | the English plural in -s · "two" · -er, -est, more, most · every, all, some |
+| Attached pronoun | ـهُ, ـهَا, ـهُمْ, ـكَ, ـنَا, ـي, ـنِي … · the kasra of رَبِّ, where the ي is left out | his, him, her, it, their, them, your, you, our, us, my, me |
+| The doer is also the one it is done to | the ت of اغْتَسَلَ, تَزَيَّنَ, يَتَحَاسَدُونَ (the pronoun's colour) | himself, themselves · each other, one another, together |
+| How many, how much | ـُونَ, ـِينَ, ـَات · أَصْحَاب, قُلُوب and other plurals inside the word · ـَانِ, ـَيْنِ, the يْ of يَدَيْهِ, the last ا of هُمَا, كُمَا, تُمَا · أَكْبَر · كُلّ, بَعْض | the English plural in -s · "two", "both" ("on them both") · -er, -est, more, most · every, all, some |
 | Negation | لَا, لَمْ, لَنْ, مَا, لَيْسَ | not, no, do not, did not, will not |
-| Helper word | سَـ, إِنَّ, أَنَّ, قَدْ, أَ, هَذَا, مَا, مَنْ … · the vowel of كُتِبَ, يُكْتَبُ · the مَـ…ـو of مَذْكُور | will · indeed · that · already, had · do, is (a question) · this · what · who · was, is (done to it) · -ed |
+| Helper word | سَـ, إِنَّ, أَنَّ, قَدْ, أَ, هَذَا, مَا, مَنْ … · the vowel of كُتِبَ, يُكْتَبُ · the مَـ…ـو of مَذْكُور · the ذِي of الَّذِي · the doubled letter of بَيَّنَ, the أَ of أَضْحَكَ | will · indeed · that · already, had · do, is (a question) · this · what · who · was, is (done to it) · -ed · "one who", with الـ as "the" · made ("he made clear") |
 
 ## How to write a gloss
 
@@ -52,6 +53,8 @@ A passive verb keeps its "was" or "is": كُتِبَ "it was written", يُقَ�
 | (بَابُ) الْبَيْتِ | the house | of the house |
 | الصَّابِرِينَ | the patient | the patient ones |
 
+A describing word right after an indefinite noun can take "a … one": رَجُلٌ "a man" + صَالِحٌ "a righteous one". Leave it plain anywhere else.
+
 **Small words name their pronoun.**
 
 | Arabic | Not | But |
@@ -61,6 +64,9 @@ A passive verb keeps its "was" or "is": كُتِبَ "it was written", يُقَ�
 | لَهُمْ | to | for them |
 | فَإِنَّهُ | indeed | for indeed he |
 | وَهَذَا | this | and this |
+| الَّذِي (after a noun it stands for) | who | the one who |
+| لَسْتُ | not | I am not |
+| كُلَّمَا | whenever | every time |
 
 ## Rules
 
@@ -68,11 +74,12 @@ A passive verb keeps its "was" or "is": كُتِبَ "it was written", يُقَ�
 2. Use the plainest English: "he", not "one"; "his book", not "the book of him".
 3. Keep to 2–4 words, and never more than 5.
 4. Put the parts in natural English order. They don't have to follow the Arabic.
-5. Give a word with tanwīn its "a" when English would: رَجُلٌ "a man", but عِلْمٌ "knowledge", كَبِيرٌ "big". No "the" on a word without ال, and never type the brackets of "[the]" yourself.
+5. Give a word with tanwīn its "a" when English would: رَجُلٌ "a man", but عِلْمٌ "knowledge". "some" or "any" is right where the sentence means it: مَاءً "some water", لَا … شَيْئًا "anything". No "the" on a word without ال, and never type the brackets of "[the]" yourself.
 6. The second of two nouns that belong together starts with "of" when the two glosses then read well one after the other: بَابُ "door" + الْبَيْتِ "of the house". So does a noun joined to it with وَ: "of worry" + وَالْحُزْنِ "and of sorrow". Not after a verb, a preposition or a number.
 7. Contractions are fine: "he'll write", "don't know".
 8. Write "Allah", not "God". Leave names as they are.
-9. Leave a word alone if it has only one part: هُوَ "he", إِنَّ "indeed".
+9. Write "made …" or "himself" only where English says it so and the form adds it: بَيَّنَ "he made clear", but عَلَّمَ "he taught" and تَكَلَّمَ "he spoke".
+10. Leave a word alone if it has only one part: هُوَ "he", إِنَّ "indeed".
 
 ## Letters that aren't a part
 
@@ -94,7 +101,7 @@ The spelling counts too. "I" is أ with its hamza: اكتب "I write" isn't colo
 node scripts/benchmark-coloring.mjs
 ```
 
-This colours every word in the database and reports any whose text it changed or whose colours don't pair. `__tests__/fixtures/coloredWords.ts` holds almost 600 words with the colours they must have.
+This colours every word in the database and reports any whose text it changed or whose colours don't pair. `__tests__/fixtures/coloredWords.ts` holds more than 700 words with the colours they must have.
 
 ## Output format for batch review
 

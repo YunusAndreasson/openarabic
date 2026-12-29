@@ -2,7 +2,7 @@
  * English grammar written inside a word: the "-s" of "hearts", the "-er" of "greater"
  * and of "believer", the "him" of "himself". Arabic has a part of its own for each.
  */
-import { type Gloss, phrases, type Span } from './gloss';
+import { type Gloss, isGrammarOnly, phrases, type Span } from './gloss';
 
 const list = (words: string) => new Set(words.split(' '));
 
@@ -14,7 +14,7 @@ const NOT_PLURAL = list(
 ); // prettier-ignore
 /** They end in "er" or "or" without naming who does something. */
 const NOT_DOER = list(
-  'father mother brother sister daughter water matter other another rather whether together never ever ' +
+  'father mother brother sister daughter water matter other another rather whether together never ever forever ' +
     'however whenever wherever whoever whatever after under over order number letter power prayer ' +
     'silver manner offer answer winter summer dinner finger shoulder corner river leather weather ' +
     'favor honor error terror horror color floor door poor neighbor labor humor minor major anger ' +
@@ -44,7 +44,11 @@ const ASK = phrases(
   'seek', 'seeks', 'sought', 'seeking', 'ask for', 'asks for', 'asked for', 'asking for', 'ask', 'asks',
   'asked', 'asking', 'request', 'requests', 'requested', 'requesting',
 ); // prettier-ignore
-const INDEFINITE = phrases('a', 'an');
+const INDEFINITE = phrases('a', 'an', 'some', 'any');
+/** "anything", "someone": what the tanwīn adds to "thing" and "one". */
+const ANY_ONE = /^(any|some)(?:thing|one|body|times)$/;
+/** "one day" says no more than "a day". */
+const TIMES = /^(?:day|night|time|year|hour|morning|evening|month|week)$/;
 
 /** Letters at the end of a word, not counting the `after` that follow them. */
 const ending = (gloss: Gloss, index: number, size: number, after = 0): Span | undefined => {
@@ -152,8 +156,18 @@ export function claimManner(gloss: Gloss): Span | undefined {
 
 export const claimAsking = (gloss: Gloss): Span | undefined => gloss.claim(ASK);
 
-export const claimIndefinite = (gloss: Gloss): Span | undefined =>
-  gloss.claim(INDEFINITE, 0, gloss.opening);
+/** What the tanwīn says: the "a" of "a man", the "some" of "some water", the "any" of "anything". */
+export function claimIndefinite(gloss: Gloss): Span | undefined {
+  const article = gloss.claim(INDEFINITE, 0, gloss.opening);
+  if (article) return article;
+  const last = gloss.tokens.length - 1;
+  const any = ANY_ONE.exec(gloss.word(last))?.[1];
+  if (any) return gloss.takeLetters(last, 0, any.length);
+  const { opening } = gloss;
+  return TIMES.test(gloss.word(opening)) && gloss.word(opening - 1) === 'one'
+    ? gloss.claim(ONE, opening - 1, opening)
+    : undefined;
+}
 
 /** The "him" of "himself", where Arabic writes "his self": نَفْسُهُ. */
 export function claimSelf(gloss: Gloss, isPronoun: (word: string) => boolean): Span | undefined {
@@ -200,4 +214,26 @@ export function withoutEnding(stem: string, taken: string): string {
   if (/(?:([bdgmnprt])\1|troll)$/.test(stem)) return stem.slice(0, -1);
   const silent = SILENT_E.test(stem) && !NO_SILENT_E.test(stem);
   return silent || SHORT.test(stem) ? `${stem}e` : stem;
+}
+
+const HIMSELF = phrases(
+  'himself', 'herself', 'itself', 'themselves', 'yourself', 'yourselves', 'myself', 'ourselves',
+  'each other', 'one another', 'together',
+); // prettier-ignore
+/** "he washed himself", "they love one another": what the added ت says of اغْتَسَلَ, يَتَحَابُّونَ. */
+export const claimHimself = (gloss: Gloss): Span | undefined => gloss.claim(HIMSELF);
+
+const MADE = phrases(
+  'made', 'make', 'makes', 'making', 'caused', 'causes', 'cause', 'call', 'calls', 'called',
+  'declare', 'declares', 'declared', 'consider', 'considers', 'considered',
+); // prettier-ignore
+/** What follows is a thing done, not a thing brought about: "he calls to prayer", "he made a mistake". */
+const NOT_MADE = /^(?:\w+ (?:to|for|out|upon|up)|ma[dk]\w* an?)$/;
+/** "he made clear": what the doubled letter of بَيَّنَ adds to "clear", which has to be there. */
+export function claimMade(gloss: Gloss): Span | undefined {
+  const at = gloss.tokens.findIndex((token, i) => gloss.isFree(i) && MADE.has(token.word));
+  const rest = gloss.tokens.slice(at + 1).some(token => !isGrammarOnly(token.word));
+  return at >= 0 && rest && !NOT_MADE.test(`${gloss.word(at)} ${gloss.word(at + 1)}`)
+    ? gloss.claim(MADE, at, at + 1)
+    : undefined;
 }

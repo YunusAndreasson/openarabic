@@ -114,8 +114,8 @@ describe('getWordParts', () => {
   });
 
   test.each([
-    ['وَاجِبَاتٌ', 'some duties', 'some duty', '-s'],
-    ['ظُلُمَاتٌ', 'some darknesses', 'some darkness', '-es'],
+    ['وَاجِبَاتٌ', 'great duties', 'great duty', '-s'],
+    ['ظُلُمَاتٌ', 'deep darknesses', 'deep darkness', '-es'],
   ])('leaves a whole English word when the plural is off %s', (arabic, english, stem, ending) => {
     expect(named(arabic, english).map(part => part[1])).toEqual([stem, ending]);
   });
