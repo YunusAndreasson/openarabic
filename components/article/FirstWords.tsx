@@ -26,14 +26,13 @@ interface FirstWordsProps {
 /**
  * The words worth learning before this text, folded away until asked for.
  *
- * Chosen once: a word that was just saved stays in the list, with the others, instead of
- * making room for a sixth.
+ * A word that was just saved stays in the list, with the others, instead of making room
+ * for a sixth. One the reader says they know leaves it.
  */
 export function FirstWords({ recurring, savedRootIds, onSaveWord }: FirstWordsProps) {
   const colors = useColors();
-  const [words] = useState(() =>
-    recurring.filter(({ root_id }) => !savedRootIds.has(root_id)).slice(0, MAX_WORDS),
-  );
+  const [savedAtStart] = useState(savedRootIds);
+  const words = recurring.filter(({ root_id }) => !savedAtStart.has(root_id)).slice(0, MAX_WORDS);
   const [isOpen, setIsOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   if (words.length < MIN_WORDS) return null;

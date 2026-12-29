@@ -42,3 +42,14 @@ test('is not there when nearly all of them are in practice already', async () =>
   );
   expect(screen.queryByText('Words to learn first')).toBeNull();
 });
+
+test('a word told as known leaves the list, and one just saved stays', async () => {
+  const list = (recurring: SentenceWord[], saved: ReadonlySet<number>) => (
+    <FirstWords recurring={recurring} savedRootIds={saved} onSaveWord={jest.fn()} />
+  );
+  const { rerender } = await renderWithProviders(list(words.slice(0, 5), NONE));
+  await fireEvent.press(screen.getByText('Words to learn first'));
+  await rerender(list(words.slice(1, 5), new Set([3])));
+  expect(screen.queryByText('one')).toBeNull();
+  expect(screen.getByText('three')).toBeTruthy();
+});

@@ -113,6 +113,7 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
     handleOpenWordDetails,
     handleNotePress,
     handleSaveTextWord,
+    restoringPosition,
     handleAddWordToStudy,
     handleFlashListLoad,
   } = useArticleScreen({
@@ -207,11 +208,12 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
     completeTutorial(TutorialId.WORD_TAP);
   }, [isWordTapNew, completeTutorial]);
 
-  // Off while a card is up: its bubble would open behind it.
+  // Off while a card is up: its bubble would open behind it. Off for a text that opens
+  // further down too: measured as the page moves away, it stood over another word.
   const firstSentence = sortedSentences[0];
   const lookForFirstWord = useFirstWordMeaning({
     word:
-      isWordTapNew && firstSentence && !wordDetailsModal.isVisible
+      isWordTapNew && firstSentence && !restoringPosition && !wordDetailsModal.isVisible
         ? sentenceWordsMap.get(firstSentence.id)?.[0]
         : undefined,
     onShow: showWordTooltip,

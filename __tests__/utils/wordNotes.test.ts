@@ -129,4 +129,17 @@ describe('the notes under a text', () => {
     const { recurring } = notesForText(text, NOBODY, new Set([5]));
     expect(recurring.map(({ root_id }) => root_id)).toEqual([1, 3]);
   });
+
+  it('list a word once when the dictionary has it as one and as many', () => {
+    const verses = [word('آيَات', 'verses', 1), word('آيَة', 'verse', 2), word('بَاب', 'door', 3)];
+    const text = [sentence(1, verses), sentence(2, verses)];
+    const { recurring } = notesForText(text, NOBODY, new Set());
+    expect(recurring.map(({ root_id }) => root_id)).toEqual([1, 3]);
+  });
+
+  it('explain a name once when the dictionary has it twice', () => {
+    const text = [sentence(1, [word('عُمَيْرٍ', 'Umair', 1)]), sentence(2, [word('عُمَيْرٌ', 'Umair', 2)])];
+    const { bySentence } = notesForText(text, NOBODY, new Set());
+    expect([...bySentence.values()].map(notes => notes.length)).toEqual([1, 0]);
+  });
 });

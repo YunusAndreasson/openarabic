@@ -154,6 +154,17 @@ export interface TextNotes {
  *
  * @param told - Words the reader has said they know, by root
  */
+/** "Verse" and "verses" are two entries in the dictionary, and one word to learn. */
+function oneOfEachMeaning(words: readonly SentenceWord[]): SentenceWord[] {
+  const taken: Set<string>[] = [];
+  return words.filter(word => {
+    const meaning = meaningStems(word.root?.meaning ?? word.english);
+    if (taken.some(one => !one.isDisjointFrom(meaning))) return false;
+    taken.push(meaning);
+    return true;
+  });
+}
+
 export function notesForText(
   sentences: readonly ArticleSentence[],
   known: KnownWords,
@@ -161,7 +172,8 @@ export function notesForText(
 ): TextNotes {
   const met = new Map<RootId, boolean>();
   const uses = new Map<RootId, { word: SentenceWord; count: number }>();
-  const noted = new Map<RootId, Set<string>[]>();
+  // By entry and by spelling: some words have more than one entry.
+  const noted = new Map<RootId | string, Set<string>[]>();
   const bySentence = new Map<number, readonly SentenceWord[]>();
   let bare = 0;
 
@@ -177,10 +189,16 @@ export function notesForText(
       if (use) use.count += 1;
       else uses.set(word.root_id, { word, count: 1 });
       const meaning = meaningStems(word.english);
-      const earlier = noted.get(word.root_id);
+      const spelling = bareSpelling(word.word_form);
+      const earlier = [...(noted.get(word.root_id) ?? []), ...(noted.get(spelling) ?? [])];
       // "He said" and "they said" are one meaning. Two glosses without a word in common are two.
-      if (earlier && (!meaning.size || earlier.some(one => !one.isDisjointFrom(meaning)))) continue;
-      noted.set(word.root_id, [...(earlier ?? []), meaning]);
+      if (
+        earlier.length > 0 &&
+        (!meaning.size || earlier.some(one => !one.isDisjointFrom(meaning)))
+      )
+        continue;
+      noted.set(word.root_id, [...earlier, meaning]);
+      noted.set(spelling, [...earlier, meaning]);
       notes.push(word);
     }
     if (notes.length === 0) bare += 1;
@@ -192,9 +210,11 @@ export function notesForText(
     bare,
     words: met.size,
     known: [...met.values()].filter(Boolean).length,
-    recurring: [...uses.values()]
-      .filter(({ count }) => count > 1)
-      .sort((a, b) => b.count - a.count)
-      .map(({ word }) => word),
+    recurring: oneOfEachMeaning(
+      [...uses.values()]
+        .filter(({ count }) => count > 1)
+        .sort((a, b) => b.count - a.count)
+        .map(({ word }) => word),
+    ),
   };
 }

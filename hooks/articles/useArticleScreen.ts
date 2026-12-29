@@ -311,6 +311,8 @@ export function useArticleScreen({
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           if (readerHasDragged.current) return;
+          // Opened over the first word, it would stay where that was while the page moves.
+          handleCloseTooltip();
           try {
             void scrollViewRef.current?.scrollToIndex({
               index: targetIndex,
@@ -344,6 +346,7 @@ export function useArticleScreen({
     targetSentenceId,
     initialLastSentenceRead,
     readerTopClearance,
+    handleCloseTooltip,
   ]);
 
   // Refetch on app state change — useEffectEvent keeps the listener stable so
@@ -402,6 +405,8 @@ export function useArticleScreen({
     handleOpenWordDetails,
     handleNotePress,
     handleSaveTextWord,
+    /** The page moves by itself to a sentence further down. */
+    restoringPosition,
     handleAddWordToStudy,
     handleFlashListLoad,
   };
