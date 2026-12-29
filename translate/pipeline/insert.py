@@ -40,6 +40,7 @@ from utils.storage import (
     get_supabase_client,
 )
 from utils.validation import (
+    validate_article_data,
     validate_batch_before_processing,
     validate_batch_no_placeholder_data,
 )
@@ -140,6 +141,8 @@ def process_json_file(file_path: str, category_id: int | None = None) -> int:
             f"Article already exists with ID {existing_article_id} and audio URL: {existing_audio_url}"
         )
         return existing_article_id
+
+    validate_article_data(data)
 
     # Match an image to this article using the catalog
     from utils.image_matcher import match_image

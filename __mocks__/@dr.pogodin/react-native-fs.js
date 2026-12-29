@@ -13,4 +13,5 @@ module.exports = {
   hash: jest.fn(),
   unlink: jest.fn(),
   stat: jest.fn(),
+  getFSInfo: jest.fn(),
 };

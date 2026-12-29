@@ -12,16 +12,16 @@ import * as voiceModelStore from '@/services/voiceModelStore';
 jest.mock('@/services/voiceModelStore', () => ({
   requestVoiceModel: jest.fn(),
   pauseVoicePrefetch: jest.fn(),
-  probeVoiceModel: jest.fn(),
+  resumeVoiceModel: jest.fn(),
 }));
 
 describe('useVoiceModelPrefetch', () => {
   const requestVoiceModel = voiceModelStore.requestVoiceModel as unknown as jest.Mock;
-  const probeVoiceModel = voiceModelStore.probeVoiceModel as unknown as jest.Mock;
+  const resumeVoiceModel = voiceModelStore.resumeVoiceModel as unknown as jest.Mock;
 
   beforeEach(() => {
     requestVoiceModel.mockResolvedValue({ state: 'ready' });
-    probeVoiceModel.mockResolvedValue({ state: 'ready' });
+    resumeVoiceModel.mockResolvedValue(undefined);
   });
 
   it('does not fetch while inactive', async () => {
@@ -62,10 +62,10 @@ describe('useVoiceModelPrefetch', () => {
     expect(requestVoiceModel).not.toHaveBeenCalled();
   });
 
-  it('re-probes the disk when the app comes back to the foreground', async () => {
+  it('looks again when the app comes back to the foreground', async () => {
     // The transfer is an OS background task and can finish — or, on iOS, finish
     // after the process was killed — while we were away, in which case our
-    // in-memory state still says "downloading". A probe is one exists() call.
+    // in-memory state still says "downloading".
     // A plain import, not `jest.requireActual`: the latter hands back a separate
     // module instance from the one the hook subscribed on, so the spy sees
     // nothing. Same trap as `jest.requireMock` in the service mocks.
@@ -80,13 +80,13 @@ describe('useVoiceModelPrefetch', () => {
     const handler = addEventListener.mock.calls.find(([event]) => event === 'change')?.[1];
     expect(handler).toBeDefined();
 
-    probeVoiceModel.mockClear();
+    resumeVoiceModel.mockClear();
     handler?.('active');
-    expect(probeVoiceModel).toHaveBeenCalledTimes(1);
+    expect(resumeVoiceModel).toHaveBeenCalledTimes(1);
 
     // Backgrounding is not a reason to probe — nothing has changed yet.
-    probeVoiceModel.mockClear();
+    resumeVoiceModel.mockClear();
     handler?.('background');
-    expect(probeVoiceModel).not.toHaveBeenCalled();
+    expect(resumeVoiceModel).not.toHaveBeenCalled();
   });
 });

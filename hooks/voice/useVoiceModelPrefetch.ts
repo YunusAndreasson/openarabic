@@ -11,7 +11,11 @@
 import { useEffect } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { pauseVoicePrefetch, probeVoiceModel, requestVoiceModel } from '@/services/voiceModelStore';
+import {
+  pauseVoicePrefetch,
+  requestVoiceModel,
+  resumeVoiceModel,
+} from '@/services/voiceModelStore';
 
 export function useVoiceModelPrefetch({ active }: { active: boolean }): void {
   useEffect(() => {
@@ -24,12 +28,12 @@ export function useVoiceModelPrefetch({ active }: { active: boolean }): void {
   // A transfer can complete while the app is suspended (it is an OS background
   // task). On iOS the process can even be terminated first, in which case the
   // library's `done` handler never ran and our in-memory state still says
-  // "downloading". Check the cache again when the app returns to the foreground.
+  // "downloading". Coming back is also when a failed download gets another try.
   useEffect(() => {
     if (!active) return;
     const subscription = AppState.addEventListener('change', (next: AppStateStatus) => {
       if (next !== 'active') return;
-      void probeVoiceModel();
+      void resumeVoiceModel();
     });
     return () => {
       subscription.remove();

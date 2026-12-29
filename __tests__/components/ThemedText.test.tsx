@@ -313,11 +313,15 @@ describe('ThemedText', () => {
   });
 
   describe('Text Properties', () => {
-    test('applies custom weight override', async () => {
-      const { getByText } = await render(<ThemedText weight="bold">Bold weight</ThemedText>);
+    test.each([
+      ['normal', 'Inter-Regular'],
+      ['medium', 'Inter-Medium'],
+      ['semibold', 'Inter-SemiBold'],
+      ['bold', 'Inter-Bold'],
+    ] as const)('weight %s has a face of its own', async (weight, fontFamily) => {
+      const { getByText } = await render(<ThemedText weight={weight}>Weight</ThemedText>);
 
-      const element = getByText('Bold weight');
-      expect(element).toHaveStyle({ fontFamily: 'Inter-Bold' });
+      expect(getByText('Weight')).toHaveStyle({ fontFamily });
     });
 
     test('applies text alignment center', async () => {

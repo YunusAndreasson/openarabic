@@ -20,12 +20,8 @@ export type TextTypeName =
   | 'label'
   | 'overline';
 /**
- * Font weight override.
- *
- * There is no `medium`: only Inter Regular, SemiBold and Bold ship (see
- * `assets/fonts/`), so `medium` mapped to Regular — the same face as `normal`.
- * Two names for one weight meant `weight="medium"` silently did nothing at the
- * ten call sites that asked for it.
+ * Font weight override. Each name is an Inter face of its own (`WEIGHT_FONT_MAP`
+ * in ThemedText).
  *
  * Prefer picking a `type` that already carries the weight (`bodyBold`,
  * `heading3`) over overriding it here.

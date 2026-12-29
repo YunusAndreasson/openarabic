@@ -24,8 +24,8 @@
  * being backgrounded and, on iOS, the app being terminated while suspended. In
  * that last case the JS `done` handler never runs in that process; the next
  * launch reattaches via the library's `getIncompleteDownloads`/`resumeDownload`
- * path inside `ensureModel`. That is why `probeVoiceModel()` runs at
- * startup and on resume, and why `requestVoiceModel()` is safe to call again.
+ * path inside `ensureModel`. That is why `requestVoiceModel()` probes the disk at
+ * startup and `resumeVoiceModel()` on resume, and why both are safe to call again.
  *
  * The snapshot reaches React through `useSyncExternalStore` (see
  * `hooks/voice/useVoiceModel.ts`) and never through a getter called in render:
@@ -34,7 +34,14 @@
  * same trap is documented on `ReviewDiagSnapshot` in `utils/reviewDiagnostics.ts`.
  */
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
-import { DocumentDirectoryPath, exists, hash, mkdir, stat } from '@dr.pogodin/react-native-fs';
+import {
+  DocumentDirectoryPath,
+  exists,
+  getFSInfo,
+  hash,
+  mkdir,
+  stat,
+} from '@dr.pogodin/react-native-fs';
 import { Platform } from 'react-native';
 import {
   ModelCategory,
@@ -83,8 +90,8 @@ export type VoiceModelState =
  *
  * `disk-space` exists because the library throws `Insufficient disk space: …`
  * and the app rendered that as "Try again later" — advice that can never work,
- * since waiting does not free disk. It also must not auto-retry: a retry loop
- * against a full disk is pure battery burn.
+ * since waiting does not free disk. It also must not retry until there is room:
+ * a retry loop against a full disk is pure battery burn.
  */
 export type VoiceModelErrorKind = 'disk-space' | 'network' | 'unknown-model' | 'unknown';
 
@@ -145,9 +152,6 @@ let meteredAllowed = false;
 
 /** Lazily attached, and only while something is actually waiting for Wi-Fi. */
 let netInfoUnsubscribe: (() => void) | null = null;
-
-/** Set once a `disk-space` failure is seen, so the Wi-Fi listener cannot retry into it. */
-let blockedUntilExplicitRetry = false;
 
 // Keep the verified legacy model available during a background upgrade.
 let held = false;
@@ -290,7 +294,6 @@ function waitForWifi(reason: VoiceModelRequestReason): void {
   if (netInfoUnsubscribe || prefetchPaused) return;
   netInfoUnsubscribe = NetInfo.addEventListener((state: NetInfoState) => {
     if (!isUnmetered(state)) return;
-    if (blockedUntilExplicitRetry) return;
     stopWaitingForWifi();
     void requestVoiceModel({ reason });
   });
@@ -359,7 +362,22 @@ async function inspectModelOnDisk(): Promise<VoiceModelSnapshot> {
   return store.get();
 }
 
+/** Room for the archive and for the files that come out of it. */
+const PARAKEET_ROOM_BYTES = 250_000_000;
+
+async function hasRoomForParakeet(): Promise<boolean> {
+  try {
+    return (await getFSInfo()).freeSpace >= PARAKEET_ROOM_BYTES;
+  } catch {
+    // Not knowing is no reason to hold the download back.
+    return true;
+  }
+}
+
 async function fetchParakeet(onProgress?: (progress: Progress) => void) {
+  // Ours, because the SDK's own check is a stub that always finds 10 GB free: a
+  // full phone downloaded until the disk gave out.
+  if (!(await hasRoomForParakeet())) throw new Error('Insufficient disk space for Parakeet');
   await excludeModelDirFromBackup();
   let model;
   try {
@@ -454,7 +472,6 @@ export function requestVoiceModel(opts: {
     }
 
     stopWaitingForWifi();
-    blockedUntilExplicitRetry = false;
     function startDownload(modelId: string) {
       const start = Date.now();
       const details = { modelId, upgrading, trigger: opts.reason, metered: !isUnmetered(net) };
@@ -574,9 +591,6 @@ export function requestVoiceModel(opts: {
       finish('failed');
       const errorKind = classifyError(error);
       const { message } = toError(error);
-      // A full disk is not a transient fault. Auto-retrying it burns battery
-      // and can never succeed, so it waits for a deliberate tap.
-      blockedUntilExplicitRetry = errorKind === 'disk-space';
       emit({ state: 'failed', error: message, errorKind });
       // `errorKind`, not the message: free text stays out of Mixpanel.
       void analytics.track(ANALYTICS_EVENTS.VOICE_MODEL_FAILED, {
@@ -585,7 +599,8 @@ export function requestVoiceModel(opts: {
         trigger: opts.reason,
       });
       voiceBreadcrumb('voice.model.fetch.failed', { errorKind, message }, 'warning');
-      if (!blockedUntilExplicitRetry) waitForWifi(opts.reason);
+      // Another network does not empty a full disk: that waits for `resumeVoiceModel`.
+      if (errorKind !== 'disk-space') waitForWifi(opts.reason);
       return store.get();
     }
   };
@@ -609,6 +624,24 @@ export function requestVoiceModel(opts: {
 }
 
 /**
+ * Back in the app: look at the disk again, since a transfer can finish while the
+ * app is away.
+ *
+ * After a failure this is also the learner's retry, as no screen has a button for
+ * it: they have freed the storage Settings asked for, or the server is up again.
+ * Any other failure may only show once everything has been downloaded, so it waits
+ * for the network to change or the next launch.
+ */
+export async function resumeVoiceModel(): Promise<void> {
+  const { state, errorKind } = await probeVoiceModel();
+  if (state !== 'failed') return;
+  const worthTrying =
+    errorKind === 'disk-space' ? await hasRoomForParakeet() : errorKind === 'network';
+  // Voice can be turned off while this looks, and a request would undo that.
+  if (worthTrying && !prefetchPaused) await requestVoiceModel({ reason: 'prefetch' });
+}
+
+/**
  * The cellular escape hatch, from the review screen's "Download over cellular".
  *
  * Deliberately does NOT touch the downloader's native `allowsCellularAccess`
@@ -617,7 +650,6 @@ export function requestVoiceModel(opts: {
  */
 export function allowMeteredVoiceModelDownload(): Promise<VoiceModelSnapshot> {
   meteredAllowed = true;
-  blockedUntilExplicitRetry = false;
   stopWaitingForWifi();
   return requestVoiceModel({ reason: 'user' });
 }
@@ -687,5 +719,4 @@ export function __resetVoiceModelStoreForTests(): void {
   inFlight = null;
   diskProbe = null;
   meteredAllowed = false;
-  blockedUntilExplicitRetry = false;
 }

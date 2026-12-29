@@ -3,11 +3,13 @@ Validation utilities for translation pipeline results.
 """
 
 import logging
+import re
 from collections.abc import Callable
 from typing import Any
 
 from data import TRANSLATION_ERROR_MARKERS
 from data.config import VALIDATION_MAX_RETRIES
+from data.enums import DifficultyLevel
 from data.models import SentenceTranslation, TranslationValidationError
 from data.pipeline_types import (
     TashkeelResults,
@@ -438,6 +440,68 @@ def validate_batch_no_placeholder_data(translations: list[SentenceTranslation]) 
             raise TranslationValidationError(
                 f"Translation {i} (index {translation.index}) contains placeholder data: {e!s}"
             ) from e
+
+
+# Letters that a diacritized copy may spell otherwise: "الى" becomes "إِلَى".
+_SPELLING_VARIANTS = str.maketrans("أإآٱىئؤة", "ااااييوه", "ء")
+
+
+def _bare_words(text: str) -> set[str]:
+    """The words of an Arabic text, without diacritics, marks and punctuation."""
+    # Tatweel, diacritics, dagger alif, Quranic marks and invisible characters sit
+    # inside a word; anything else that isn't a letter ends one.
+    text = re.sub(r"[\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u200B-\u200F]", "", text)
+    text = re.sub(r"[^\u0621-\u064A\u0671]", " ", text)
+    return set(text.translate(_SPELLING_VARIANTS).split())
+
+
+def _is_same_sentence(original: str, tashkeel: str) -> bool:
+    """Whether the tashkeel belongs to the original, judged by the words they share.
+
+    One word in four may differ, since the tashkeel step corrects spelling. More is
+    another sentence, even if both open with "the Messenger of God said".
+    """
+    words, diacritized = _bare_words(original), _bare_words(tashkeel)
+    # Against the shorter one, because "ﷺ" can be written out or abbreviated.
+    shorter = min(len(words), len(diacritized))
+    shared = len(words & diacritized)
+    if shorter and not shared:
+        return False
+    return shorter - shared <= max(1, shorter // 4)
+
+
+def validate_article_data(data: dict[str, Any]) -> None:
+    """
+    Refuse an article for what the models and the batch checks above let through.
+    Runs before the audio is generated, which costs money.
+    """
+    metadata = data["metadata"]
+    problems = [
+        f"Missing {field}"
+        for field in ("title", "summary")
+        if not str(metadata.get(field) or "").strip()
+    ]
+    if metadata.get("difficulty_level") not in list(DifficultyLevel):
+        problems.append(f"No such difficulty level: {metadata.get('difficulty_level')}")
+
+    # A batch that fails is only logged, and leaves its sentences out.
+    missing = (metadata.get("total_units") or 0) - len(data["translations"])
+    if missing > 0:
+        problems.append(f"{missing} sentences were not translated")
+
+    # The tashkeel is what gets published and read aloud, not the original.
+    problems += [
+        f"Translation {i}: the tashkeel belongs to another sentence"
+        for i, translation in enumerate(data["translations"])
+        if not _is_same_sentence(
+            translation.get("original") or "", translation.get("tashkeel") or ""
+        )
+    ]
+
+    if problems:
+        raise TranslationValidationError(
+            "Article cannot be inserted:\n" + "\n".join(problems)
+        )
 
 
 def validate_with_retry(
