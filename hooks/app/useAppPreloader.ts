@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Sentry from '@sentry/react-native';
 import { CancelledError, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
@@ -9,7 +10,7 @@ import {
   PRACTICE_DUE_WORDS_LIMIT,
   readingProgressQueries,
 } from '@/constants/queries';
-import { resumeFirstReview } from '@/services/firstReview';
+import { scopedKey, STORAGE_KEYS } from '@/constants/storageKeys';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { breadcrumb, handleError } from '@/utils/errorHandling';
 import { runWhenIdle } from '@/utils/runWhenIdle';
@@ -21,6 +22,22 @@ const PRELOAD_OPTIONS = { networkMode: 'offlineFirst', retry: false } as const;
 
 /** Rows of the Playlist tab in sight when it opens. */
 const PLAYLIST_FIRST_SCREEN = 10;
+
+/**
+ * A first review left unfinished before it was removed. Its word was saved to
+ * the account before the review began, so nothing here is worth reading.
+ */
+async function dropFirstReview(userId: string): Promise<void> {
+  try {
+    await AsyncStorage.multiRemove(
+      [STORAGE_KEYS.FIRST_REVIEWS, STORAGE_KEYS.REVIEW_REMINDER_DETAIL].map(key =>
+        scopedKey(key, userId),
+      ),
+    );
+  } catch {
+    // The next launch tries again.
+  }
+}
 
 interface AppPreloaderResult {
   isLoaded: boolean;
@@ -42,9 +59,7 @@ export const useAppPreloader = (): AppPreloaderResult => {
     // Lock is handled by preloadAppData, no need to check here
 
     try {
-      // Local, so it costs nothing here: the Practice header knows whether to say
-      // Start or Continue before the tab first opens.
-      if (user?.id) void resumeFirstReview(user.id).catch(() => undefined);
+      if (user?.id) void dropFirstReview(user.id);
 
       // Load the catalog first.
       // `query()` with `staleTime: 'static'` serves an entry that already has

@@ -1,161 +1,58 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { STORAGE_KEYS, accountOwnedStorageKeys } from '@/constants/storageKeys';
 import { beforeEach, expect, jest, test } from '@jest/globals';
+
 import { mockReviewStorage } from '@/__tests__/helpers/reviewStorage';
-import { ANALYTICS_EVENTS as EVENTS } from '@/constants/analytics';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { analytics } from '@/services/analytics';
 import {
-  enterReminderSession,
-  finishIdleReminderSession,
   backgroundReminderSession,
   currentReminderSession,
-  claimReminderOffer,
-  claimReminderRecovery,
-  reminderAction,
-  recordReminderObservation,
+  enterReminderSession,
 } from '@/services/reviewReminderJourney';
 
 jest.mock('@/services/analytics', () => ({
   analytics: { track: jest.fn(), registerSuperProperties: jest.fn() },
 }));
-jest.mock('@/services/analyticsInstall', () => ({
-  loadInstallRecord: async () => ({ installKind: 'new', firstOpenSent: false }),
-}));
 
 const start = +new Date(2026, 10, 23, 12);
-const hour = 3600000;
-const visible = () => true;
-const grant = { full: true, channel: true, raw: '2', canAskAgain: false };
-const metric = () =>
-  jest
-    .mocked(analytics.track)
-    .mock.calls.filter(([name]) => name === EVENTS.FIRST_SESSION_REVIEW_AND_REMINDER);
-async function first() {
-  jest.setSystemTime(start);
-  await enterReminderSession(true, Date.now(), 'a');
-  await claimReminderOffer('a', 'review', currentReminderSession(), start, visible);
-  await reminderAction('a', 'request');
-}
+const minute = 60_000;
+const stored = async () =>
+  JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.REVIEW_REMINDER_JOURNEY)) ?? 'null');
 beforeEach(mockReviewStorage);
 
-test('settings handoff stays in session one; a verified snapshot qualifies once at the boundary', async () => {
-  await first();
-  const original = currentReminderSession();
-  await backgroundReminderSession(start + 100);
-  await enterReminderSession(false, start + 400, 'a');
-  expect(currentReminderSession()).toBe(original);
-  await recordReminderObservation('a', {
-    access: grant,
-    revision: 'r',
-    times: [start + hour],
-    result: 'verified',
-    enabled: true,
-  });
-  expect(metric()).toHaveLength(0);
-  await backgroundReminderSession(start + 1000);
-  await enterReminderSession(false, start + hour, 'a');
-  await enterReminderSession(true, start + 2 * hour, 'a');
-  expect(metric()).toHaveLength(1);
-  expect(metric()[0]?.[1]).toMatchObject({
-    review_session_id: 'review',
-    managed_future_count: 1,
+test('a short trip out of the app stays in the session; a long one or a cold start opens the next', async () => {
+  await enterReminderSession(true, start);
+  const first = currentReminderSession();
+  expect(analytics.registerSuperProperties).toHaveBeenCalledWith({
+    foreground_session_id: first,
     foreground_session_number: 1,
-    full_permission: true,
   });
+
+  await backgroundReminderSession(start + minute);
+  expect(currentReminderSession()).toBeUndefined();
+  await enterReminderSession(false, start + 2 * minute);
+  expect(currentReminderSession()).toBe(first);
+
+  await backgroundReminderSession(start + 3 * minute);
+  await enterReminderSession(false, start + 33 * minute);
+  expect(currentReminderSession()).not.toBe(first);
+  expect(await stored()).toMatchObject({ session: { number: 2 } });
+
+  await enterReminderSession(true, start + 34 * minute);
+  expect(await stored()).toMatchObject({ session: { number: 3 } });
 });
 
-test.each(['restricted', 'empty', 'error', 'disabled'] as const)(
-  'latest %s observation withdraws qualification',
-  async result => {
-    await first();
-    await recordReminderObservation('a', {
-      access: grant,
-      revision: 'r',
-      times: [start + hour],
-      result: 'verified',
-      enabled: true,
-    });
-    await recordReminderObservation('a', {
-      access: grant,
-      revision: 'r',
-      times: [],
-      result,
-      enabled: false,
-    });
-    await enterReminderSession(true, start + hour, 'a');
-    expect(metric()).toHaveLength(0);
-  },
-);
-
-test('a different owner, hidden tab, same day and same session cannot spend the recovery', async () => {
-  await first();
-  await recordReminderObservation('a', {
-    access: { ...grant, full: false },
-    revision: 'r',
-    times: [],
-    result: 'restricted',
-    enabled: false,
-  });
-  expect(await claimReminderRecovery('a', visible)).toBeNull();
-  await enterReminderSession(true, Date.now(), 'a');
-  expect(await claimReminderRecovery('a', visible)).toBeNull();
-  jest.setSystemTime(start + 24 * hour);
-  expect(await claimReminderRecovery('b', visible)).toBeNull();
-  expect(await claimReminderRecovery('a', () => false)).toBeNull();
-  const claims = await Promise.all([
-    claimReminderRecovery('a', visible),
-    claimReminderRecovery('a', visible),
-  ]);
-  expect(claims.filter(Boolean)).toHaveLength(1);
-  await enterReminderSession(true, Date.now(), 'a');
-  expect(await claimReminderRecovery('a', visible)).toBeNull();
-});
-
-test('expiration, sign-out and a grade from an earlier session cannot qualify', async () => {
-  await first();
-  await recordReminderObservation('a', {
-    access: grant,
-    enabled: true,
-    revision: 'r',
-    times: [start + hour],
-    result: 'verified',
-  });
-  await backgroundReminderSession(start + hour);
-  await enterReminderSession(true, start + 2 * hour, 'a');
-  await recordReminderObservation('a', {
-    access: grant,
-    enabled: true,
-    revision: 'new',
-    times: [start + 5 * hour],
-    result: 'verified',
-  });
-  await recordReminderObservation(undefined);
-  await enterReminderSession(true, start + 3 * hour, 'a');
-  expect(metric()).toHaveLength(0);
-});
-
-test('a suspended session is settled once before a later headless cancellation', async () => {
-  await first();
-  await recordReminderObservation('a', {
-    access: grant,
-    enabled: true,
-    revision: 'r',
-    times: [start + 2 * hour],
-    result: 'verified',
-  });
-  await backgroundReminderSession(start);
-  jest.setSystemTime(start + hour);
-  await recordReminderObservation(undefined);
-  await finishIdleReminderSession(Date.now(), 'a');
-  await enterReminderSession(true, Date.now(), 'a');
-  expect(metric()).toHaveLength(1);
-});
-
-test('deletion leaves an anonymous install ledger only', async () => {
-  await first();
-  const install = await AsyncStorage.getItem(STORAGE_KEYS.REVIEW_REMINDER_JOURNEY);
-  expect(JSON.parse(install!)).not.toHaveProperty('offer');
-  expect(JSON.parse(install!)).not.toHaveProperty('firstReviewId');
-  for (const key of accountOwnedStorageKeys('a')) await AsyncStorage.removeItem(key);
-  expect(await claimReminderRecovery('a', visible)).toBeNull();
+test('the count goes on after an update, without what the guided first review kept beside it', async () => {
+  await AsyncStorage.setItem(
+    STORAGE_KEYS.REVIEW_REMINDER_JOURNEY,
+    JSON.stringify({
+      claimed: true,
+      withdrawnAt: start,
+      firstReviewId: 'review',
+      offer: { owner: 'learner', reviewId: 'review', state: 'requested' },
+      session: { id: 'old', number: 7, start, newInstall: true, backgroundAt: start },
+    }),
+  );
+  await enterReminderSession(true, start + minute);
+  expect(await stored()).toEqual({ session: { id: currentReminderSession(), number: 8 } });
 });

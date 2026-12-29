@@ -19,7 +19,6 @@ const mockState = jest.fn<(props: { isLoading: boolean; isEmpty: boolean }) => v
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
   useIsFocused: () => true,
-  useLocalSearchParams: () => ({}),
   useRouter: () => ({ push: jest.fn() }),
 }));
 jest.mock('@tanstack/react-query', () => ({
@@ -37,9 +36,7 @@ jest.mock('@/components/practice', () => ({
   PracticeEmptyState: () => null,
   PracticeStatCards: (props: { totalReviews: number }) => mockCards(props),
 }));
-jest.mock('@/components/practice/FirstReviewReceipt', () => ({ FirstReviewReceipt: () => null }));
 jest.mock('@/components/practice/ReviewButton', () => ({ ReviewButton: () => null }));
-jest.mock('@/components/practice/ReviewReminderPanel', () => ({ ReviewReminderPanel: () => null }));
 jest.mock('@/components/providers', () => ({
   useVoiceGrading: () => ({ acquireEngine: jest.fn(), offerHotwordGlosses: jest.fn() }),
 }));

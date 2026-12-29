@@ -6,12 +6,7 @@ import { analytics } from '@/services/analytics';
 import { loadInstallRecord } from '@/services/analyticsInstall';
 import { startInstallAttribution, trackFirstOpen } from '@/services/installAttribution';
 
-import {
-  enterReminderSession,
-  backgroundReminderSession,
-  finishIdleReminderSession,
-  REMINDER_SESSION_TIMEOUT_MS,
-} from '@/services/reviewReminderJourney';
+import { enterReminderSession, backgroundReminderSession } from '@/services/reviewReminderJourney';
 
 type AppOpenLaunch = 'cold' | 'warm' | 'after_background_launch';
 
@@ -45,29 +40,17 @@ const trackAppOpened = async (
 };
 
 /** A launch counts only while active. An inactive interruption is part of the same session. */
-export function useAppOpenTracking(
-  appReady: boolean,
-  onOpenAfterBackgroundLaunch: () => void,
-  owner?: string,
-) {
+export function useAppOpenTracking(appReady: boolean, onOpenAfterBackgroundLaunch: () => void) {
   const installDateRef = useRef<Promise<void> | null>(null);
-  const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hasOpened = useRef(false);
   const wasBackgrounded = useRef(false);
   const observe = useEffectEvent((state: typeof AppState.currentState) => {
     if (state === 'background') {
       wasBackgrounded.current = true;
-      if (hasOpened.current) {
-        void backgroundReminderSession().catch(() => undefined);
-        clearTimeout(idleTimer.current);
-        idleTimer.current = setTimeout(() => {
-          void finishIdleReminderSession(Date.now(), owner).catch(() => undefined);
-        }, REMINDER_SESSION_TIMEOUT_MS);
-      }
+      if (hasOpened.current) void backgroundReminderSession().catch(() => undefined);
     }
     if (!appReady || state !== 'active' || (hasOpened.current && !wasBackgrounded.current)) return;
 
-    clearTimeout(idleTimer.current);
     const launch = hasOpened.current
       ? 'warm'
       : wasBackgrounded.current
@@ -81,7 +64,7 @@ export function useAppOpenTracking(
       launch,
       Promise.all([
         installDateRef.current,
-        enterReminderSession(launch !== 'warm', Date.now(), owner).catch(() => undefined),
+        enterReminderSession(launch !== 'warm').catch(() => undefined),
       ]).then(() => undefined),
     );
   });
@@ -89,9 +72,6 @@ export function useAppOpenTracking(
   useEffect(() => {
     const subscription = AppState.addEventListener('change', observe);
     observe(AppState.currentState);
-    return () => {
-      subscription.remove();
-      clearTimeout(idleTimer.current);
-    };
+    return () => subscription.remove();
   }, [appReady]);
 }

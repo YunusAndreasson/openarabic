@@ -72,6 +72,6 @@ export async function savePracticeGrade(
   }
 }
 
-export function isObject(data: Json): data is Record<string, Json | undefined> {
+function isObject(data: Json): data is Record<string, Json | undefined> {
   return typeof data === 'object' && data !== null && !Array.isArray(data);
 }

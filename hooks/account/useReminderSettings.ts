@@ -3,11 +3,9 @@ import { Linking } from 'react-native';
 
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { STRINGS } from '@/constants/strings';
-import { useAuth } from '@/hooks/auth/useAuth';
 import { useNotificationPermission } from '@/hooks/notifications/useNotificationPermission';
 import { analytics } from '@/services/analytics';
 import { ensurePermissions } from '@/services/notificationService';
-import { recordSettingsReminderChoice } from '@/services/reviewReminderJourney';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { reminderClockSet, remindersToggled } from '@/store/settingsSlice';
 import { handleError } from '@/utils/errorHandling';
@@ -37,7 +35,6 @@ function showEnableNotificationsAlert(onOpenSettings: () => void): void {
 export const useReminderSettings = () => {
   const dispatch = useAppDispatch();
   const reminderTime = useAppSelector(state => state.settings.reminderTime);
-  const { user } = useAuth();
   const { status, refresh } = useNotificationPermission();
   // Sent to system settings to allow notifications: coming back with them on
   // finishes what the learner asked for.
@@ -75,7 +72,6 @@ export const useReminderSettings = () => {
     }
 
     // useSmartNotifications watches this setting and reschedules the plan.
-    if (user?.id) await recordSettingsReminderChoice(user.id, enabled).catch(() => undefined);
     dispatch(remindersToggled(enabled));
     void analytics.track(ANALYTICS_EVENTS.SMART_REMINDERS_TOGGLED, { enabled });
   };

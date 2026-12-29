@@ -1,4 +1,3 @@
-import type { RootId } from '@/types/branded.types';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
@@ -74,7 +73,6 @@ interface ReviewStateRefs {
 
 interface UseReviewProps {
   source?: 'practice_tab' | 'widget';
-  rootId?: RootId;
   fromRemember?: boolean;
   /**
    * Hands the audio session to playback for the prompt and gives it back
@@ -273,7 +271,6 @@ const TRANSITION_DELAYS = {
 export function useReview({
   source = 'practice_tab',
   fromRemember,
-  rootId,
   setPlaybackPriority,
   isMicStreamOpen,
 }: UseReviewProps = {}): UseReviewReturn {
@@ -469,7 +466,6 @@ export function useReview({
     retryLoad,
     flushPendingWrites,
   } = useFSRS({
-    rootId,
     userId: user?.id,
     onComplete: triggerCompletionTransition,
     sessionCooldownHours: DEFAULT_SESSION_COOLDOWN_HOURS,

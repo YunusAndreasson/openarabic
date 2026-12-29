@@ -9,10 +9,8 @@ import { useColors } from '@/hooks/theme/useColors';
 import { useDebouncedArabicFontSize } from '@/hooks/theme/useDebouncedArabicFontSize';
 import { useSkiaFonts } from '@/hooks/theme/useSkiaFonts';
 import { useSkiaGpuAvailable } from '@/hooks/theme/useSkiaGpuAvailable';
-import type { ReviewCard } from '@/services/firstReview';
 import type { ExampleWord } from '@/services/sentences';
 import type { ColoredSegment } from '@/types/vocabulary.types';
-import type { ThemeColors } from '@/types/ui/theme.types';
 import { layoutSentenceWords, RULE_GAP } from '@/utils/sentenceWordLayout';
 import { buildWordParagraph, measureParagraphCanvas } from '@/utils/skiaParagraphBuilder';
 import { canvasColor } from '@/utils/wideColor';
@@ -27,30 +25,20 @@ type Word = Pick<ExampleWord, 'position' | 'wordForm'> & {
   isTarget?: boolean;
 };
 
-// The first-review journal stores colours by character offset. Whitespace in
-// the original sentence defines the words, including on cards without runs.
-function splitWords(sentence: string, runs: ReviewCard['segments'], colors: ThemeColors): Word[] {
-  return Array.from(sentence.matchAll(/\S+/gu), ({ 0: wordForm, index: position }) => {
-    const end = position + wordForm.length;
-    // The journal writes one run per word segment, with separate space runs.
-    const coloredSegments = runs
-      ?.filter(run => run.offset >= position && run.offset < end)
-      .map(run => ({
-        text: run.text,
-        // A card stored by an older version may name a role that no longer exists.
-        color: (run.role && colors.grammar[run.role]) ?? colors.arabicText,
-      }));
-    return { position, wordForm, coloredSegments };
-  });
+// Whitespace in the original sentence defines the words.
+function splitWords(sentence: string): Word[] {
+  return Array.from(sentence.matchAll(/\S+/gu), ({ 0: wordForm, index: position }) => ({
+    position,
+    wordForm,
+  }));
 }
 
 interface Props {
   sentence: string;
   words?: ExampleWord[];
-  runs?: ReviewCard['segments'];
 }
 
-export function ReviewSentenceWords({ sentence, words, runs }: Props) {
+export function ReviewSentenceWords({ sentence, words }: Props) {
   const colors = useColors();
   const gpuAvailable = useSkiaGpuAvailable();
   const { fontFamily, fontManager } = useSkiaFonts();
@@ -67,7 +55,7 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
     const measured = container.current?.offsetWidth;
     if (measured) setWidth(measured);
   }, []);
-  const tokens = words?.length ? words : splitWords(sentence, runs, colors);
+  const tokens = words?.length ? words : splitWords(sentence);
   // Share one GPU surface across the example. Each word still shapes with its
   // own colours and ink reserve, and the rows use the original centred wrap.
   const painted =

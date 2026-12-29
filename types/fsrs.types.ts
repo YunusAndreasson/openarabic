@@ -60,7 +60,6 @@ export interface GetFSRSWordsOptions {
 }
 
 export interface UseFSRSOptions {
-  rootId?: RootId;
   userId: string | undefined;
   onComplete?: () => void;
   /**

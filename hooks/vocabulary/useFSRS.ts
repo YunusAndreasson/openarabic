@@ -61,7 +61,6 @@ interface FSRSStateTracking {
 // Terse interval labels ("10m"/"4d"): each unit, and how many of it make the next.
 export function useFSRS({
   userId,
-  rootId,
   onComplete,
   sessionCooldownHours: _sessionCooldownHours = DEFAULT_SESSION_COOLDOWN_HOURS,
 }: UseFSRSOptions): UseFSRSResult {
@@ -130,13 +129,11 @@ export function useFSRS({
   // encodes the cooldown, so this never collides with differently-parameterized
   // due consumers. Only the skipToken guard for a missing userId is added here.
   const dueQuery = useQuery({
-    ...gated(id => fsrsQueries.due(id, _sessionCooldownHours, undefined, rootId), userId),
-    ...(rootId && { staleTime: 0, gcTime: 0 }),
-    refetchOnMount: rootId ? 'always' : true,
+    ...gated(id => fsrsQueries.due(id, _sessionCooldownHours), userId),
+    refetchOnMount: true,
   });
 
-  const awaitingRecoveryQueue = !!rootId && (!dueQuery.isFetchedAfterMount || dueQuery.isError);
-  const dueWords = awaitingRecoveryQueue ? undefined : dueQuery.data;
+  const dueWords = dueQuery.data;
   // The queue freezes on its first result. Don't freeze a stale list (even an
   // empty one) while its mount refetch is running. A paused offline read can
   // still use the cached cards, and later refetches never interrupt a session.
@@ -145,8 +142,7 @@ export function useFSRS({
     !isEmpty &&
     !dueQuery.isFetchedAfterMount &&
     dueQuery.isFetching;
-  const isLoading =
-    dueQuery.isLoading || refreshingOnEntry || (awaitingRecoveryQueue && dueQuery.isFetching);
+  const isLoading = dueQuery.isLoading || refreshingOnEntry;
 
   // Helper function to get next available word with proper spacing
   const getNextWordWithSpacing = useCallback((): StudyWord | null => {

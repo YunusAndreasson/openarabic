@@ -238,11 +238,15 @@ export const fsrsQueries = {
    * cooldown window. Outside that window no cooldown is applied, so words in
    * short relearning steps reappear on time.
    */
-  due: (userId: string, sessionCooldownHours?: number, limit?: number, rootId?: RootId) =>
+  due: (userId: string, sessionCooldownHours?: number, limit?: number) =>
     queryOptions({
-      queryKey: rootId
-        ? ([FSRS_BASE_KEY, userId, 'single', rootId] as const)
-        : ([FSRS_BASE_KEY, userId, 'due', sessionCooldownHours ?? null, limit ?? null] as const),
+      queryKey: [
+        FSRS_BASE_KEY,
+        userId,
+        'due',
+        sessionCooldownHours ?? null,
+        limit ?? null,
+      ] as const,
       queryFn: ({ client, signal }) => {
         const recentlyCompleted =
           sessionCooldownHours !== undefined &&
@@ -262,12 +266,7 @@ export const fsrsQueries = {
             },
             managedRequest(signal),
           )
-          .then(rows => {
-            const words = withPendingGrades(client, userId, rows, true);
-            if (!rootId) return words;
-            const preferred = words.find(word => word.root_id === rootId);
-            return preferred ? [preferred] : words;
-          });
+          .then(rows => withPendingGrades(client, userId, rows, true));
       },
       enabled: !!userId,
       ...CACHE_TIMES.SHORT,

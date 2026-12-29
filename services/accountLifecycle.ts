@@ -11,7 +11,6 @@ import { simpleAudioService } from '@/services/audioPlayer';
 import { removeFeedbackScreenshots } from '@/services/feedbackScreenshots';
 import { cancelAccountNotifications } from '@/services/notificationService';
 import { readerSave } from '@/services/readerSave';
-import { purgeReminderDetail } from '@/services/reviewReminderJourney';
 import { supabase } from '@/services/supabase';
 import { clearWordWidget } from '@/services/widgets/publish';
 import { submitPublicWidget } from '@/services/widgets/publicHost';
@@ -59,7 +58,6 @@ export const accountTeardown = createAccountTeardown(
       await resetApplicationState?.(mode === 'delete' ? owner : undefined);
       resetNotificationPromptState();
       await readerSave.clearOwner(owner);
-      await purgeReminderDetail(owner);
       // The learner may sign back in, and only this device knows their streak.
       const keeps = mode === 'delete' ? null : keptStudyDaysKey(owner);
       if (keeps) await setAsideStudyDays(owner);

@@ -1,7 +1,5 @@
 import { GuidedVoiceChoice } from '@/components/review/GuidedVoiceChoice';
-import { FirstReviewScreen } from '@/components/review/FirstReviewScreen';
 import { ReviewSavingState } from '@/components/review/ReviewSavingState';
-import type { RootId } from '@/types/branded.types';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import type { JSX } from 'react';
 import {
@@ -266,12 +264,10 @@ function ReviewDebugHud({
 // Main review content component (only rendered after tutorial is dismissed)
 function ReviewContent({
   fromRemember,
-  dueRoot,
   widget,
 }: {
   widget: boolean;
   fromRemember: boolean;
-  dueRoot?: RootId;
 }): JSX.Element {
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
@@ -322,7 +318,6 @@ function ReviewContent({
     restudying,
     continueFromRestudy,
   } = useReview({
-    rootId: dueRoot,
     source: widget ? 'widget' : 'practice_tab',
     fromRemember,
     setPlaybackPriority: voice.setPlaybackPriority,
@@ -1142,41 +1137,24 @@ const voiceDebugStyles = StyleSheet.create({
 export default function ReviewScreen(): JSX.Element {
   const {
     fromRemember: fromRememberParam,
-    rootId,
-    dueRoot,
     source,
     widget,
     v,
   } = useLocalSearchParams<{
     fromRemember?: string;
-    rootId?: string;
-    dueRoot?: string;
     source?: string;
     widget?: string;
     v?: string;
   }>();
   useWidgetOpenTracking(widget, v);
-  const guidedRoot =
-    Number.isSafeInteger(Number(rootId)) && Number(rootId) > 0
-      ? (Number(rootId) as RootId)
-      : undefined;
   // Its own toasts: iOS lifts this modal above the root's, which would show them underneath.
   return (
     <ToastProvider>
-      {guidedRoot ? (
-        <FirstReviewScreen key={guidedRoot} rootId={guidedRoot} />
-      ) : (
-        <ReviewContent
-          key={`${dueRoot ?? 'all'}:${fromRememberParam ?? ''}:${source ?? ''}`}
-          widget={source === 'widget'}
-          fromRemember={fromRememberParam === 'true'}
-          dueRoot={
-            Number.isSafeInteger(Number(dueRoot)) && Number(dueRoot) > 0
-              ? (Number(dueRoot) as RootId)
-              : undefined
-          }
-        />
-      )}
+      <ReviewContent
+        key={`${fromRememberParam ?? ''}:${source ?? ''}`}
+        widget={source === 'widget'}
+        fromRemember={fromRememberParam === 'true'}
+      />
     </ToastProvider>
   );
 }

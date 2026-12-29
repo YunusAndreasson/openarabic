@@ -527,13 +527,9 @@ function AppContent() {
 
   // App Opened (and First Open) once the learner can see the app. After a
   // background launch, the session starts at that open, not at the launch.
-  useAppOpenTracking(
-    appReady,
-    () => {
-      activeSessionStartedAt.current = Date.now();
-    },
-    session?.user?.id,
-  );
+  useAppOpenTracking(appReady, () => {
+    activeSessionStartedAt.current = Date.now();
+  });
 
   useScreenViewTracking(appReady);
 

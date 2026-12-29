@@ -13,7 +13,7 @@ jest.mock('@/services/analytics', () => ({ analytics: { track: jest.fn() } }));
 
 const mockDispatch = jest.fn();
 let mockRemindersEnabled = false;
-let mockFirstPage = { shown: false };
+let mockFirstPage = { guided: false };
 jest.mock('@/store/hooks', () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelector: (selector: (state: unknown) => unknown) =>
@@ -44,7 +44,6 @@ jest.mock('@/utils/notificationPromptStorage', () => ({
 }));
 
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
-import { persistConfig, PERSIST_VERSION } from '@/store/persistConfig';
 import {
   useNotificationPriming,
   useFirstWordNotificationPriming,
@@ -68,7 +67,7 @@ const promptState = (overrides = {}) => ({
 
 describe('useFirstWordNotificationPriming', () => {
   beforeEach(() => {
-    mockFirstPage = { shown: false };
+    mockFirstPage = { guided: false };
     mockRemindersEnabled = false;
     mockIntroPending = false;
     jest.mocked(loadNotificationPromptState).mockResolvedValue(promptState());
@@ -77,12 +76,8 @@ describe('useFirstWordNotificationPriming', () => {
     jest.mocked(recordFirstWordOffer).mockResolvedValue(undefined);
   });
 
-  test('a signed-out v2 upgrade preserves both eligible reminder offers', async () => {
-    const migrated = await persistConfig.migrate!(
-      { _persist: { version: 2, rehydrated: true } },
-      PERSIST_VERSION,
-    );
-    mockFirstPage = (migrated as unknown as { firstPage: { shown: boolean } }).firstPage;
+  test('a phone from the guided first run, whose own offer is gone, gets both', async () => {
+    mockFirstPage = { guided: true };
     jest
       .mocked(loadNotificationPromptState)
       .mockResolvedValue(promptState({ sessionsCompleted: 5 }));

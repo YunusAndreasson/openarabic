@@ -28,7 +28,12 @@ export const STORAGE_KEYS = {
   WIDGET_COPY: '@openarabic/widget/last-word.v1',
   WIDGET_WORDS: '@openarabic/widget/occurrences.v1',
   WIDGET_OFFERS: '@openarabic/widget/offers.v1',
+  /**
+   * The guided first review of build 285 and its reminder offer. Nothing writes
+   * them any more: the next launch removes them (hooks/app/useAppPreloader).
+   */
   FIRST_REVIEWS: '@openarabic/reader/reviews.v1',
+  REVIEW_REMINDER_DETAIL: '@openarabic/reminders/detail.v1',
   /** What Explore opens on before the server answers — see utils/savedReadingProgress. */
   READING_PROGRESS: '@openarabic/reader/progress.v1',
   READER_SAVE: '@openarabic/reader/pendingSave.v1',
@@ -38,10 +43,10 @@ export const STORAGE_KEYS = {
   AUDIO_CACHE_LEGACY_SWEEP: '@openarabic/audioCache/legacySweepV1',
   /** Id of the account that last signed in here — see utils/accountSwitch. */
   LAST_SIGNED_IN_USER: '@openarabic/auth/lastSignedInUser',
-  /** Install date, install_id and once-per-install flags for analytics — see services/analyticsInstall. */
-  REVIEW_REMINDER_DETAIL: '@openarabic/reminders/detail.v1',
+  /** The foreground session every event carries — see services/reviewReminderJourney. */
   REVIEW_REMINDER_JOURNEY: '@openarabic/reminders/journey.v1',
   ACCOUNT_TEARDOWN: '@openarabic/account/teardown.v1',
+  /** Install date, install_id and once-per-install flags for analytics — see services/analyticsInstall. */
   ANALYTICS_INSTALL: '@openarabic/analytics/install',
 
   TUTORIAL_WELCOME_INTRO: '@openarabic/tutorials/welcomeIntroSeen',

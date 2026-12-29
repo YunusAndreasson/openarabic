@@ -7,11 +7,10 @@ import { createSerialQueue } from '@/utils/createSerialQueue';
 import { toLocalDateString } from '@/utils/dateTimeUtils';
 import { widgetBridge, type Placement } from './native';
 
-export type WidgetSurface = 'receipt' | 'settings' | 'guest_settings';
+export type WidgetSurface = 'settings' | 'guest_settings';
 interface RecordState {
   first: number;
   firstSession: string;
-  choice?: { session: string; channel: 'widget' | 'reminder' };
   seen?: Partial<Record<WidgetSurface, string>>;
   present?: boolean;
   /** Turned down for good, in versions that offered widgets in Settings. */
@@ -46,38 +45,26 @@ export function widgetFirstForeground(session: string, now = Date.now()) {
   });
 }
 export const widgetInstallTime = async () => (await read())?.first ?? Date.now();
-export async function widgetOfferState(surface: WidgetSurface, session?: string) {
+export async function widgetOfferState(session?: string) {
   const r = await read();
-  const later =
-    !!r &&
-    r.firstSession !== session &&
-    toLocalDateString(new Date()) > toLocalDateString(new Date(r.first));
-  const choice = r?.choice?.session === session ? r?.choice?.channel : undefined;
   return {
     show:
       !!widgetBridge &&
       !!r &&
       !r.hidden &&
       !!session &&
-      (surface === 'receipt' ? !r.present && !choice : later),
-    widgetChosen: !!session && choice === 'widget',
+      r.firstSession !== session &&
+      toLocalDateString(new Date()) > toLocalDateString(new Date(r.first)),
     placed: !!r?.present,
   };
 }
-export function recordWidgetChoice(
-  session: string,
-  channel: 'widget' | 'reminder',
-  surface?: WidgetSurface,
-) {
+export function recordWidgetChoice(session: string, surface: WidgetSurface) {
   return queue(async () => {
     const r = await read();
     if (!r) return;
-    r.choice = { session, channel };
-    if (channel === 'widget') {
-      r.guideSession = session;
-      r.guideAt = Date.now();
-      r.guideSurface = surface;
-    }
+    r.guideSession = session;
+    r.guideAt = Date.now();
+    r.guideSurface = surface;
     await write(r);
   });
 }

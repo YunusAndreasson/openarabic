@@ -8,7 +8,7 @@ import type { IntervalLabels, WordConfidence } from '@/types/review.types';
  * How each grade is drawn: its label, and the tone ReviewChoiceRow turns into
  * red, amber or green.
  */
-export const GRADE_PRESENTATION = {
+const GRADE_PRESENTATION = {
   unknown: { label: STRINGS.GRADE_FORGOT, tone: 'negative' },
   vague: { label: STRINGS.GRADE_GUESSED, tone: 'intermediate' },
   known: { label: STRINGS.GRADE_KNEW_IT, tone: 'positive' },

@@ -5,6 +5,6 @@ import { recordWidgetChoice, type WidgetSurface } from '@/services/widgets/place
 
 export function openWidgetGuide(surface: WidgetSurface) {
   const session = currentReminderSession();
-  if (session) void recordWidgetChoice(session, 'widget', surface).catch(() => undefined);
+  if (session) void recordWidgetChoice(session, surface).catch(() => undefined);
   router.push({ pathname: ROUTE_PATHS.WIDGET_GUIDE, params: { surface } });
 }

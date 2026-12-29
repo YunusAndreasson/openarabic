@@ -15,17 +15,14 @@ import {
 jest.mock('@/services/widgets/native', () => ({ widgetBridge: { placement: jest.fn() } }));
 jest.mock('@/services/analytics', () => ({ analytics: { track: jest.fn() } }));
 beforeEach(mockReviewStorage);
-test('the receipt and Settings have independent session/day eligibility; choosing a channel suppresses the other', async () => {
+test('Settings offers the widget from the second day, never in the first session, and counts it once', async () => {
   const day1 = new Date(2026, 10, 23, 10);
   jest.setSystemTime(day1);
   await widgetFirstForeground('first', +day1);
-  expect((await widgetOfferState('receipt', 'first')).show).toBe(true);
-  expect((await widgetOfferState('settings', 'later')).show).toBe(false);
-  await recordWidgetChoice('first', 'reminder');
-  expect((await widgetOfferState('receipt', 'first')).show).toBe(false);
+  expect((await widgetOfferState('later')).show).toBe(false);
   jest.setSystemTime(+day1 + 86400000);
-  expect((await widgetOfferState('settings', 'first')).show).toBe(false);
-  expect((await widgetOfferState('guest_settings', 'later')).show).toBe(true);
+  expect((await widgetOfferState('first')).show).toBe(false);
+  expect((await widgetOfferState('later')).show).toBe(true);
   await Promise.all([
     widgetOfferVisible('settings', 'later'),
     widgetOfferVisible('settings', 'later'),
@@ -41,7 +38,7 @@ test('only an enumerated instance confirms placement, once across duplicate obse
     .mockResolvedValueOnce({ families: [], canPin: true })
     .mockRejectedValueOnce(new Error('unavailable'));
   await observePlacement('s');
-  await recordWidgetChoice('s', 'widget');
+  await recordWidgetChoice('s', 'settings');
   await observePlacement('s');
   expect(analytics.track).not.toHaveBeenCalledWith(E.WIDGET_ADDED_CONFIRMED, expect.anything());
   read.mockResolvedValue({ families: ['home', 'home'], canPin: true });
@@ -67,12 +64,12 @@ test('removal before foreground preserves the first confirmed Android pin withou
     .mock.calls.filter(([e]) => e === E.WIDGET_ADDED_CONFIRMED);
   expect(calls).toHaveLength(1);
   expect(calls[0]?.[1]).toMatchObject({ families: 'compact', observed_at: now });
-  expect((await widgetOfferState('receipt', 's')).placed).toBe(false);
+  expect((await widgetOfferState('s')).placed).toBe(false);
 });
 
 test('suggestions hidden in an earlier version stay hidden through foreground changes and placement updates', async () => {
   await widgetFirstForeground('first', Date.now() - 86400000);
-  expect((await widgetOfferState('settings', 'second')).show).toBe(true);
+  expect((await widgetOfferState('second')).show).toBe(true);
   const stored = (await AsyncStorage.getItem(STORAGE_KEYS.WIDGET_OFFERS)) ?? '';
   await AsyncStorage.setItem(
     STORAGE_KEYS.WIDGET_OFFERS,
@@ -81,7 +78,5 @@ test('suggestions hidden in an earlier version stay hidden through foreground ch
   await widgetFirstForeground('third');
   jest.mocked(widgetBridge!.placement).mockResolvedValue({ families: [], canPin: true });
   await observePlacement('third');
-  for (const surface of ['settings', 'guest_settings', 'receipt'] as const) {
-    expect((await widgetOfferState(surface, 'third')).show).toBe(false);
-  }
+  expect((await widgetOfferState('third')).show).toBe(false);
 });

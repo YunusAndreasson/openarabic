@@ -29,7 +29,7 @@ type Kind = keyof typeof titles;
 
 export default function WidgetGuide() {
   const { surface: entry } = useLocalSearchParams<{ surface?: string }>();
-  const surface = entry === 'receipt' || entry === 'guest_settings' ? entry : 'settings';
+  const surface = entry === 'guest_settings' ? entry : 'settings';
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();

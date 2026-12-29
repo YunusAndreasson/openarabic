@@ -1,15 +1,12 @@
 import { PracticeGate } from '@/components/auth/PracticeGate';
-import { FirstReviewReceipt } from '@/components/practice/FirstReviewReceipt';
-import type { RootId } from '@/types/branded.types';
 import { useQueryClient } from '@tanstack/react-query';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import type { JSX } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ScreenStateHandler } from '@/components/common/ScreenStateHandler';
 import { ReviewButton } from '@/components/practice/ReviewButton';
-import { ReviewReminderPanel } from '@/components/practice/ReviewReminderPanel';
 import { PracticeEmptyState, PracticeStatCards } from '@/components/practice';
 import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
 import { LAYOUT } from '@/constants/layout';
@@ -38,23 +35,9 @@ import { countReviewedToday, isDueWord } from '@/utils/wordClassification';
 const PRACTICE_EMPTY_STATE = <PracticeEmptyState />;
 const REVIEW_BUTTON = <ReviewButton />;
 
-const PRACTICE_DASHBOARD = <PracticeDashboard />;
-
 export default function PracticeScreen(): JSX.Element {
-  const { reviewedRoot } = useLocalSearchParams<{ reviewedRoot?: string }>();
   const { user } = useAuth();
-  const root = Number(reviewedRoot);
-  if (!user) return <PracticeGate />;
-  return Number.isSafeInteger(root) && root > 0 ? (
-    <FirstReviewReceipt
-      key={user.id + '-' + root}
-      owner={user.id}
-      root={root as RootId}
-      fallback={PRACTICE_DASHBOARD}
-    />
-  ) : (
-    PRACTICE_DASHBOARD
-  );
+  return user ? <PracticeDashboard /> : <PracticeGate />;
 }
 function PracticeDashboard(): JSX.Element {
   const { user } = useAuth();
@@ -270,7 +253,6 @@ function PracticeDashboard(): JSX.Element {
         contentContainerStyle={scrollContentStyle}
       >
         <View style={styles.vocabularySection}>
-          {userId && <ReviewReminderPanel key={userId} owner={userId} />}
           <PracticeStatCards
             action={REVIEW_BUTTON}
             dueWords={shown.cost.dueWords}

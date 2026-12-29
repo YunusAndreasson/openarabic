@@ -26,5 +26,5 @@ export interface BundledPassage {
   }[];
 }
 
-/** Local content for the public widget and legacy review receipts. */
+/** Local content for the public widget. */
 export const loadFirstPage = (): BundledPassage => passageFixture;

@@ -7,7 +7,6 @@ export const REMINDER_CHANNEL = 'reminders';
 export interface ReminderAccess {
   full: boolean;
   channel: boolean;
-  canAskAgain: boolean;
   raw: string;
 }
 

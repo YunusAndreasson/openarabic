@@ -14,7 +14,7 @@ import { useColors } from '@/hooks/theme/useColors';
 export type ReviewChoiceTone = 'negative' | 'intermediate' | 'positive' | 'neutral';
 
 /** The theme ink each tone paints with — also what the grades tutorial shows. */
-export const REVIEW_CHOICE_TONE_COLOR = {
+const REVIEW_CHOICE_TONE_COLOR = {
   negative: 'error',
   intermediate: 'warning',
   positive: 'success',

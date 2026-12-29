@@ -296,11 +296,6 @@
       "count": 2
     }
   },
-  "components/practice/ReviewButton.tsx": {
-    "mobile/compiler-memoization": {
-      "count": 2
-    }
-  },
   "components/practice/SortMeter.tsx": {
     "mobile/compiler-memoization": {
       "count": 1

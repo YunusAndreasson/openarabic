@@ -47,7 +47,6 @@ import {
   type ReminderAccess,
   type ReminderObservation,
 } from '@/utils/reviewReminderPlan';
-import { recordReminderObservation } from '@/services/reviewReminderJourney';
 
 import type * as NotificationsModule from 'expo-notifications';
 import type { Href } from 'expo-router';
@@ -327,18 +326,6 @@ export async function cancelAccountNotifications(owner: string) {
     await setAppBadgeCount(0);
   });
 }
-type Observer = (owner: string | undefined, result?: ReminderObservation) => void;
-const observers = new Set<Observer>();
-export function observeReminderPlan(observer: Observer) {
-  observers.add(observer);
-  return () => {
-    observers.delete(observer);
-  };
-}
-async function publishReminder(owner?: string, result?: ReminderObservation) {
-  observers.forEach(observer => observer(owner, result));
-  await recordReminderObservation(owner, result).catch(() => undefined);
-}
 
 /** Cancel all smart-scheduled (and legacy daily) reminders. Never throws. */
 export async function cancelSmartNotifications(): Promise<void> {
@@ -346,7 +333,6 @@ export async function cancelSmartNotifications(): Promise<void> {
   try {
     const notifications = Notifications;
     await planQueue(async () => {
-      await publishReminder();
       await cancelManagedNotifications(notifications);
     });
   } catch (error) {
@@ -383,9 +369,6 @@ async function replaceSmartNotifications(
   if (!Notifications) return 0;
   try {
     await initializeNotifications();
-    // A process can stop between removing yesterday’s plan and verifying the replacement.
-    // Retire the old metric snapshot before the first destructive OS operation.
-    if (tags) await recordReminderObservation(tags.reminderOwner).catch(() => undefined);
     if (current && !(await current())) return 0;
     await cancelManagedNotifications(Notifications);
 
@@ -507,7 +490,6 @@ export function makeReminderPlan(words: StudyWord[], prefs: SmartReminderMirror)
 const unavailable: ReminderAccess = {
   full: false,
   channel: false,
-  canAskAgain: false,
   raw: 'unavailable',
 };
 
@@ -527,7 +509,6 @@ export async function readReminderAccess(): Promise<ReminderAccess> {
     return {
       full,
       channel,
-      canAskAgain: permission.canAskAgain,
       raw:
         Platform.OS === 'ios' ? String(permission.ios?.status ?? 'unavailable') : permission.status,
     };
@@ -536,48 +517,12 @@ export async function readReminderAccess(): Promise<ReminderAccess> {
   }
 }
 
-export async function requestReviewReminder(attemptId: string, source: string) {
-  await initializeNotifications();
-  let access = await readReminderAccess();
-  const prompted = !!Notifications && !access.full && access.canAskAgain;
-  if (Notifications && prompted) {
-    void analytics.track(ANALYTICS_EVENTS.PERMISSION_PROMPT_SHOWN, {
-      permission: 'notifications',
-      primed: false,
-      attempt_id: attemptId,
-      source,
-    });
-    try {
-      await Notifications.requestPermissionsAsync({
-        ios: { allowAlert: true, allowBadge: true, allowSound: true, allowProvisional: false },
-      });
-      access = await readReminderAccess();
-    } catch {
-      access = unavailable;
-    }
-  }
-  void analytics.track(ANALYTICS_EVENTS.PERMISSION_RESULT, {
-    permission: 'notifications',
-    primed: false,
-    prompted,
-    attempt_id: attemptId,
-    source,
-    raw_authorization: access.raw,
-    canAskAgain: access.canAskAgain,
-    granted: access.full,
-    channel_available: access.channel,
-  });
-  registerNotificationsEnabled(access.full && access.channel);
-  return access;
-}
-
 export function syncVerifiedReminderPlan(
   words: StudyWord[],
   prefs: SmartReminderMirror,
   owner: string,
   trigger: string,
   stillCurrent: () => boolean | Promise<boolean> = () => true,
-  enabling = false,
 ): Promise<ReminderObservation> {
   return planQueue(async () => {
     const current = async () => !(await teardownPending()) && (await stillCurrent());
@@ -599,7 +544,6 @@ export function syncVerifiedReminderPlan(
         result.access = access;
         if (!(await current())) return result;
         if (!prefs.enabled || !access.full || !access.channel) {
-          await recordReminderObservation(owner).catch(() => undefined);
           if (
             prefs.enabled &&
             access.raw === String(Notifications.IosAuthorizationStatus.PROVISIONAL) &&
@@ -613,12 +557,11 @@ export function syncVerifiedReminderPlan(
               current,
             );
           } else await cancelManagedNotifications(Notifications);
-          result.result =
-            !prefs.enabled && !enabling
-              ? 'disabled'
-              : access.raw === 'unavailable'
-                ? 'error'
-                : 'restricted';
+          result.result = !prefs.enabled
+            ? 'disabled'
+            : access.raw === 'unavailable'
+              ? 'error'
+              : 'restricted';
         } else {
           const acknowledged = new Set<string>();
           await replaceSmartNotifications(
@@ -649,8 +592,7 @@ export function syncVerifiedReminderPlan(
       } catch {
         result.result = 'error';
       }
-      if (await current()) await publishReminder(owner, result);
-      else {
+      if (!(await current())) {
         // The account, grade or preference changed while the OS write was in flight.
         // Remove only this obsolete revision, including after a headless wake.
         await cancelManagedNotifications(Notifications, { owner, revision }).catch(() => undefined);

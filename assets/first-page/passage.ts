@@ -8,7 +8,7 @@
 // - practice: the occurrence's saved dictionary entry (roots row of
 //   sentence_words.root_id) at export. On 2026-12-25 the database moved some
 //   occurrences to their basic entry, such as كَنْزٍ to 12810. The ids here stay:
-//   a first review saved from this page finds its sentence by them.
+//   a word saved from this page is stored under them.
 // - origin: root_enrichment for root_id 18276.
 // - audio: sentence_words.audio_url per occurrence; the excerpt recording joins
 //   the two sentences' Arabic recordings (article_sentences.audio_url).

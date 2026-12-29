@@ -11,18 +11,18 @@ import {
   type WidgetSurface,
 } from '@/services/widgets/placement';
 
-export function useWidgetOffer(surface: WidgetSurface, eligible = true) {
+export function useWidgetOffer(surface: WidgetSurface) {
   const focused = useIsFocused();
-  const [value, setValue] = useState({ show: false, placed: false, widgetChosen: false });
+  const [value, setValue] = useState({ show: false, placed: false });
   useEffect(() => {
     let live = true;
     async function read() {
       const session = currentReminderSession();
-      if (!widgetBridge || !focused || !eligible || AppState.currentState !== 'active') {
-        if (live) setValue({ show: false, placed: false, widgetChosen: false });
+      if (!widgetBridge || !focused || AppState.currentState !== 'active') {
+        if (live) setValue({ show: false, placed: false });
         return;
       }
-      const next = await widgetOfferState(surface, session);
+      const next = await widgetOfferState(session);
       if (!live) return;
       setValue(next);
       if (next.show && session) void widgetOfferVisible(surface, session).catch(() => undefined);
@@ -30,7 +30,7 @@ export function useWidgetOffer(surface: WidgetSurface, eligible = true) {
     const refresh = () => {
       void read().catch(() => undefined);
     };
-    if (surface !== 'receipt' && focused && eligible && AppState.currentState === 'active')
+    if (focused && AppState.currentState === 'active')
       void observePlacement(currentReminderSession()).catch(() => undefined);
     refresh();
     const stop = observeWidgetOffers(refresh);
@@ -40,6 +40,6 @@ export function useWidgetOffer(surface: WidgetSurface, eligible = true) {
       stop();
       sub.remove();
     };
-  }, [surface, focused, eligible]);
+  }, [surface, focused]);
   return value;
 }

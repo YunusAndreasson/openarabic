@@ -7,7 +7,6 @@ export const STRINGS = {
   GUEST_ACCOUNT_PROMPT: 'Account required to save words',
   TRACK_WORD_SAVED: 'Added to practice',
   TRACK_WORD_EXISTING: 'Already in practice',
-  REVIEW_THIS_WORD: 'Review this word',
   KEEP_READING: 'Keep reading',
   TRACK_WORD_FAILED: 'Couldn’t save this word',
   REVIEW_SAVING: 'Saving your reviews',
@@ -15,7 +14,6 @@ export const STRINGS = {
   REVIEW_UNSAVED_DETAIL: 'Those words are still due in Practice.',
   REVIEW_ANSWER_UNSAVED: 'One answer couldn’t be saved',
   TRACK_WORD_SAVING: 'Saving to practice…',
-  FIRST_PAGE_BACK: 'Back to reading',
   CHECK_YOUR_EMAIL: 'Check your email',
   CHANGE_EMAIL_ADDRESS: 'Change address',
   // Common actions
@@ -30,7 +28,6 @@ export const STRINGS = {
   STUDY_REMINDERS: 'Review reminders',
   /** The phone's own switch is off, so ours cannot be on. */
   REMINDERS_BLOCKED: 'Notifications are off',
-  ONE_WORD_DUE: '1 word due',
   SETTINGS: 'Settings',
   REVIEW: 'Review',
   UNDO: 'Undo',
@@ -38,7 +35,6 @@ export const STRINGS = {
   EDIT: 'Edit',
   WIDGET_TITLE: 'Word in context',
   HOME_WIDGET: 'Home Screen widget',
-  WIDGET_RECEIPT: 'Add a study streak widget',
   WIDGET_STREAK: 'Study streak',
   WIDGET_ADDED: 'Added to Home Screen',
   WIDGET_GUIDE_TITLE: 'Add to Home Screen',
@@ -62,14 +58,6 @@ export const STRINGS = {
     'Find OpenArabic and choose {widget}.',
     'Touch and hold the widget, then drag it to your Home Screen.',
   ],
-  SET_REVIEW_REMINDER: 'Set a review reminder',
-  REVIEW_REMINDER_COPY: (time: string) => `Around ${time}, when words are due.`,
-  REVIEW_REMINDERS_OFF: 'Reminders off',
-  REVIEW_REMINDERS_RETRY: 'Couldn’t confirm reminder.',
-  NEXT_REMINDER: 'Next reminder',
-  REMINDER_AROUND: (day: string, time: string) => `${day} around ${time}`,
-  OPEN_NOTIFICATION_SETTINGS: 'Open notification settings',
-  DISMISS_REMINDER: 'Dismiss',
   REMINDER_TIME: 'Time',
   THEME: 'Theme',
   THEME_MODE_LIGHT: 'Light',
@@ -182,10 +170,6 @@ export const STRINGS = {
   // wrong ("Please" for "place"). Names what was heard so the pass never looks
   // like the app mishearing in the learner's favour without saying so.
   VOICE_NEAR_MATCH_TEMPLATE: (heard: string) => `Heard “${heard}” — counted it`,
-  FIRST_REVIEW_PROMPT: 'What did it mean?',
-  FIRST_REVIEW_AGAIN: 'Try the word again',
-  FIRST_REVIEW_FAILED: 'Couldn’t confirm your review',
-  FIRST_REVIEW_RETRY_HINT: 'Check your connection and try again.',
   FIRST_REVIEW_CONFLICT:
     'This word changed on another device. Review it again with its current schedule.',
   SHOW_ANSWER: 'Show answer',
@@ -713,7 +697,6 @@ export const STRINGS = {
    * falls due tonight is not in it yet.
    */
   DUE_NOW_LABEL: 'Due now',
-  TODAY_ALL_CAUGHT_UP: 'Nothing due',
   /**
    * Says "words", not just "reviewed today", because the number counts unique
    * WORDS whose last review was today — re-asking the same word inside a session
@@ -781,7 +764,6 @@ export const STRINGS = {
   // words") is on the tab badge and the "Due now" card directly below, now
   // that this is a navigation-bar action.
   REVIEW_CTA: 'Start',
-  STREAK_CHART_TODAY_LABEL: 'Today',
   /** The streak calendar, read out. */
   STREAK_CHART_A11Y: 'Practised on {practised} of the last {days} days',
   // Study Streak

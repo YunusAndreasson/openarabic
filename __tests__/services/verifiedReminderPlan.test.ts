@@ -9,7 +9,6 @@ import {
 import {
   syncReminderPlan,
   readReminderAccess,
-  requestReviewReminder,
   syncVerifiedReminderPlan,
 } from '@/services/notificationService';
 
@@ -97,27 +96,6 @@ test.each(['match', 'owner', 'revision', 'time', 'id', 'missing'] as const)(
     expect(request).not.toHaveBeenCalled();
   },
 );
-
-test('only an explicit ask calls the system, then re-reads actual authorization', async () => {
-  Platform.OS = 'ios';
-  check
-    .mockResolvedValueOnce(
-      createPermissionsMock('undetermined', {
-        iosStatus: Notifications.IosAuthorizationStatus.NOT_DETERMINED,
-        canAskAgain: true,
-      }),
-    )
-    .mockResolvedValue(
-      createPermissionsMock('denied', {
-        iosStatus: Notifications.IosAuthorizationStatus.DENIED,
-        canAskAgain: false,
-      }),
-    );
-  expect((await requestReviewReminder('attempt', 'first_completed_review')).full).toBe(false);
-  expect(request).toHaveBeenCalledTimes(1);
-  await requestReviewReminder('another', 'first_completed_review');
-  expect(request).toHaveBeenCalledTimes(1);
-});
 
 test.each([
   'match',
