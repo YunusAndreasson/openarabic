@@ -370,7 +370,7 @@ export const articleQueries = {
       networkMode: 'offlineFirst',
       queryFn: articleId
         ? ({ signal }) =>
-            publicArticleCache.read(`article-${articleId}.json`, () =>
+            publicArticleCache.article(articleId, () =>
               articlesService.getArticleById(articleId, managedRequest(signal)),
             )
         : skipToken,

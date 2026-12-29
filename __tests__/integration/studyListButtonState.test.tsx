@@ -45,7 +45,7 @@ jest.mock('@/services/supabase', () => ({
     },
     from: jest.fn(),
   },
-  checkAuthentication: jest.fn(),
+  signedInUserId: jest.fn(),
 }));
 jest.mock('@/components/providers/ToastProvider', () => ({
   useToast: () => ({
@@ -101,12 +101,8 @@ describe('Study List Button State - Bug Reproduction', () => {
       error: null,
     });
 
-    // Mock checkAuthentication (new centralized auth)
-    const { checkAuthentication } = require('@/services/supabase');
-    (checkAuthentication as jest.Mock).mockResolvedValue({
-      session: { user: { id: mockUserId } },
-      user: { id: mockUserId },
-    });
+    const { signedInUserId } = require('@/services/supabase');
+    (signedInUserId as jest.Mock).mockResolvedValue(mockUserId);
   });
 
   describe('BUG: Add → Remove → Add Again Flow', () => {

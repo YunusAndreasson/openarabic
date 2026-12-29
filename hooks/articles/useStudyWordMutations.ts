@@ -15,7 +15,7 @@ import { STRINGS } from '@/constants/strings';
 import { useDailyWordLimit } from '@/hooks/vocabulary';
 import { analytics } from '@/services/analytics';
 import type { StudyWordMutationResult } from '@/services/studyWordsFSRS';
-import { checkAuthentication } from '@/services/supabase';
+import { signedInUserId } from '@/services/supabase';
 import type { RootId, UserId } from '@/types/branded.types';
 import { ToastType } from '@/types/enums';
 import type { StudyWord, StudyWordIntent } from '@/types/vocabulary.types';
@@ -356,13 +356,9 @@ export const useStudyWordMutations = (
       options?: StudyWordPressOptions,
     ): Promise<boolean | undefined> => {
       try {
-        // Use centralized auth check (handles getSession automatically)
         let currentUserId: string;
         try {
-          const { user } = options?.expectedOwner
-            ? await checkAuthentication(options.expectedOwner)
-            : await checkAuthentication();
-          currentUserId = user.id;
+          currentUserId = await signedInUserId(options?.expectedOwner);
         } catch {
           // No redirect: the Stack.Protected guards own auth navigation. While
           // the app still holds a session they bounce `/auth` to Explore, which

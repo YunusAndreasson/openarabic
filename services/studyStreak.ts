@@ -1,5 +1,5 @@
 import { STRINGS } from '@/constants/strings';
-import { supabase } from '@/services/supabase';
+import { checkAuthentication, supabase } from '@/services/supabase';
 import { parseSupabaseTimestamp, toLocalDateString } from '@/utils/dateTimeUtils';
 import { createServiceErrorConfig } from '@/utils/serviceErrorConfig';
 import { mergeStudyDays } from '@/utils/studyDayLedger';
@@ -223,6 +223,10 @@ export class StudySessionStreakService {
     userId: string,
     request: RequestOptions = {},
   ): Promise<Set<string>> {
+    // Without a usable token the read goes out anonymously, and row security
+    // answers with no rows: a lost streak, as a success.
+    await checkAuthentication(userId);
+
     // Paged rather than a single `.select()`: PostgREST silently truncates an
     // unbounded request at its implicit 1000-row default, which would drop a
     // heavy learner's older reviews out of the streak calculation. Ordered by

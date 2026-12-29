@@ -7,14 +7,23 @@ import { useEffect, useEffectEvent, useState, useMemo, useCallback } from 'react
 
 import { readStoredSession, setupSupabaseAppStateListener, supabase } from '@/services/supabase';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAppDispatch } from '@/store/hooks';
 import { accountSwitched } from '@/store/accountActions';
 import type { AuthResult, UserSession } from '@/types/auth.types';
 import { claimDeviceForAccount } from '@/utils/accountSwitch';
+import { withTimeout } from '@/utils/async';
 import { authBreadcrumb, handleError } from '@/utils/errorHandling';
 import { loadSavedReadingProgress } from '@/utils/savedReadingProgress';
 
 // UserSession and AuthResult types are defined in '@/types/auth.types'
+
+/**
+ * How long the splash waits for the session before the app opens with the one
+ * stored on the device. `getSession` refreshes an expired token first, and
+ * offline that takes about 25 seconds to give up.
+ */
+const SESSION_WAIT_MS = 1500;
 
 function acceptSession(owner: string, signedIn = false) {
   const { accountTeardown } = require('@/services/accountLifecycle') as typeof Lifecycle;
@@ -28,6 +37,7 @@ export function useProvideAuth(): AuthResult {
   // app — which is what keeps `claimDevice`, `initAuth` and the auth
   // subscription below from being torn down and re-created.
   const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
   const expireAccount = useEffectEvent(() => {
     const owner = session?.user?.id;
     if (owner) {
@@ -66,7 +76,13 @@ export function useProvideAuth(): AuthResult {
 
         // Modern supabase-js v2 auto-initializes on first use
         // Auto-refresh is enabled with autoRefreshToken: true in client config
-        const { data, error } = await supabase.auth.getSession();
+        // A refresh still running past the wait arrives as TOKEN_REFRESHED, or
+        // as SIGNED_OUT if the server refuses it.
+        const lookup = supabase.auth.getSession();
+        const { data, error } = await withTimeout(lookup, SESSION_WAIT_MS, async () => {
+          const stored = await readStoredSession().catch(() => null);
+          return stored ? { data: { session: stored }, error: null } : lookup;
+        });
         // An expired token that cannot refresh (offline, auth server down) is
         // not a sign-out. Publishing null showed a signed-in learner the guest
         // app and cancelled their reminders until the next successful refresh.
@@ -179,6 +195,13 @@ export function useProvideAuth(): AuthResult {
               restoreWidgetSession(newSession.user.id);
               setSession(newSession);
               setIsLoading(false);
+              // auth-js repeats a failed refresh's answer for a minute, so what
+              // the screens asked for meanwhile failed even back online.
+              if (event === 'TOKEN_REFRESHED') {
+                void queryClient.invalidateQueries({
+                  predicate: query => query.state.status === 'error',
+                });
+              }
             })
             .catch((error: unknown) => {
               if (isMounted && authEventSeq === eventSeq) {
@@ -196,7 +219,7 @@ export function useProvideAuth(): AuthResult {
       subscription.unsubscribe();
       removeSupabaseListener();
     };
-  }, [initAuth, claimDevice, dispatch]);
+  }, [initAuth, claimDevice, dispatch, queryClient]);
 
   // Memoize the returned object to ensure reference stability
   const authResult = useMemo(

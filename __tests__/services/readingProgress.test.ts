@@ -15,6 +15,7 @@ import { ReadingProgressService } from '@/services/readingProgress';
 import { articleId } from '@/__tests__/helpers/ids';
 
 jest.mock('@/services/supabase', () => ({
+  checkAuthentication: jest.fn(async (..._args: unknown[]) => undefined),
   supabase: {
     from: jest.fn(),
     rpc: jest.fn(),
@@ -24,7 +25,7 @@ jest.mock('@/services/supabase', () => ({
 // Don't mock executeQuery - let it use the real implementation
 // It will call our mocked supabase.from
 
-const { supabase } = require('@/services/supabase');
+const { checkAuthentication, supabase } = require('@/services/supabase');
 const mockRpc = supabase.rpc as unknown as jest.Mock<
   (
     functionName: string,
@@ -72,6 +73,29 @@ beforeEach(() => {
 });
 
 describe('ReadingProgressService', () => {
+  // Sent anonymously, row security answers these with no rows and no error.
+  test.each([
+    ['reading', () => ReadingProgressService.getBulkProgress('user-123')],
+    [
+      'saving',
+      () =>
+        ReadingProgressService.updateProgress({
+          userId: 'user-123',
+          articleId: articleId(1),
+          lastSentenceRead: 1,
+          totalSentences: 10,
+        }),
+    ],
+    ['deleting', () => ReadingProgressService.deleteAllProgress('user-123')],
+  ])('%s progress fails before the request when the session cannot refresh', async (_, call) => {
+    checkAuthentication.mockRejectedValueOnce(new Error('Network request failed'));
+
+    await expect(call()).rejects.toThrow('Network request failed');
+    expect(checkAuthentication).toHaveBeenCalledWith('user-123');
+    expect(supabase.from).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
   describe('updateProgress', () => {
     test('uses the atomic monotonic progress RPC', async () => {
       mockRpc.mockResolvedValue({ data: null, error: null });

@@ -5,6 +5,7 @@ import { persistQueryClientSave, type PersistedClient } from '@tanstack/react-qu
 
 import { PERSISTED_CACHE_MAX_AGE_MS } from '@/constants/queries';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
+import type { StudyWordToggleVariables } from '@/utils/mutationDefaults';
 
 // Constants for better performance and maintainability
 const CACHE_KEY = STORAGE_KEYS.QUERY_CACHE;
@@ -27,11 +28,21 @@ const EXCLUDED_KEYS = new Set([
 ]);
 const EXCLUDED_PATTERNS = new Set(['due', 'cooldown']);
 
+/** Whether a write that was already sent may be sent again after a restart. */
+function isRepeatable({
+  meta,
+  state,
+}: Partial<Pick<Mutation, 'meta'>> & Pick<Mutation, 'state'>): boolean {
+  if (meta?.persistPending !== 'withIntent') return meta?.persistPending === true;
+  const variables = state.variables as Partial<StudyWordToggleVariables> | undefined;
+  return !!(variables?.intent ?? variables?.readerIntent);
+}
+
 // A lost response leaves these idempotent writes safe to repeat. TanStack
 // resumes only paused snapshots, including when the app died mid-transfer.
 function serializeClient(client: PersistedClient): string {
   const mutations = client.clientState.mutations.map(mutation =>
-    mutation.meta?.persistPending
+    isRepeatable(mutation)
       ? { ...mutation, state: { ...mutation.state, isPaused: true, failureReason: null } }
       : mutation,
   );
@@ -113,8 +124,7 @@ export const PERSISTENCE_OPTIONS = {
   dehydrateOptions: {
     shouldDehydrateQuery,
     shouldDehydrateMutation: (mutation: Mutation) =>
-      mutation.state.isPaused ||
-      (mutation.meta?.persistPending === true && mutation.state.status === 'pending'),
+      mutation.state.isPaused || (mutation.state.status === 'pending' && isRepeatable(mutation)),
   },
 } as const;
 

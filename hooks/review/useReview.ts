@@ -65,6 +65,7 @@ import {
 } from '@/utils/reviewDiagnostics';
 import { dismissOrReplace } from '@/utils/sheetNavigation';
 import { generateStorageUrl } from '@/utils/storageUtils';
+import { recordStudyDay } from '@/utils/studyDayLedger';
 
 interface ReviewStateRefs {
   completionTriggered: boolean;
@@ -621,6 +622,9 @@ export function useReview({
           recoverRejectedGrade(updateResult.reason);
           return;
         }
+        // Now, not on the completion screen: offline that screen never shows, and
+        // the server forgets the day once the word is reviewed again.
+        void recordStudyDay();
         // The next prompt can play immediately. Only acknowledged grades
         // enter the session totals, onboarding and adaptive recall signal.
         setUnconfirmed(count => count + 1);

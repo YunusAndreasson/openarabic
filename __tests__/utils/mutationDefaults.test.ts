@@ -45,6 +45,7 @@ import {
   type FSRSGradeVariables,
   type ReadingListVariables,
 } from '@/utils/mutationDefaults';
+import { PERSISTENCE_OPTIONS } from '@/utils/queryPersistence';
 
 const gradeWithReps = (reps: number): FSRSWordUpdate => ({
   fsrs_difficulty: 5,
@@ -264,4 +265,63 @@ test('grades update both cached lists while offline and serialize before confirm
     await write;
     client.clear();
   }
+});
+
+describe('a word or bookmark write restored after a restart', () => {
+  const word = { userId: 'user-1', rootId: 7 as RootId, intent: 'add' as const };
+  const bookmark = { userId: 'user-1', articleId: 3 as ArticleId };
+
+  test.each([
+    [
+      'word',
+      studyWordToggleMutation,
+      word,
+      () => jest.mocked(studyWordsFSRSService.setFSRSStudyRoot),
+      ['fsrs-words', 'user-1'],
+    ],
+    [
+      'bookmark',
+      readingListAddMutation,
+      bookmark,
+      () => jest.mocked(bookmarkService.addToReadingList),
+      ['readingList', 'user-1'],
+    ],
+    [
+      'bookmark removal',
+      readingListRemoveMutation,
+      bookmark,
+      () => jest.mocked(bookmarkService.removeFromReadingList),
+      ['readingList', 'user-1'],
+    ],
+  ] as const)(
+    '%s: outlives a kill in flight and a bad network, then refreshes its list',
+    async (_name, mutation, variables, service, queryKey) => {
+      const write = service() as unknown as jest.Mock<() => Promise<unknown>>;
+      write.mockReset().mockReturnValue(Promise.withResolvers<void>().promise);
+      const killed = createClient();
+      void new MutationObserver<unknown, Error, unknown>(killed, {
+        mutationKey: mutation.mutationKey,
+      }).mutate(variables);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(write).toHaveBeenCalledTimes(1);
+
+      const saved = dehydrate(killed, PERSISTENCE_OPTIONS.dehydrateOptions);
+      expect(saved.mutations).toHaveLength(1);
+      killed.clear();
+
+      // One more failure than the two retries that used to end in silence.
+      write.mockReset();
+      for (let i = 0; i < 3; i++) write.mockRejectedValueOnce(new Error('Network request failed'));
+      write.mockResolvedValue(undefined);
+      const client = new QueryClient({ defaultOptions: { mutations: { retryDelay: 0 } } });
+      registerMutationDefaults(client);
+      hydrate(client, JSON.parse(JSON.stringify(saved)));
+      client.setQueryData(queryKey, []);
+      await client.getMutationCache().getAll()[0]?.continue();
+
+      expect(write).toHaveBeenCalledTimes(4);
+      expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true);
+      client.clear();
+    },
+  );
 });

@@ -6,7 +6,7 @@ import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { readingProgressQueries } from '@/constants/queries';
 import { STRINGS } from '@/constants/strings';
 import { analytics } from '@/services/analytics';
-import { checkAuthentication } from '@/services/supabase';
+import { signedInUserId } from '@/services/supabase';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useAppDispatch } from '@/store/hooks';
 import { guestArticleRemoved, guestArticlesAdded } from '@/store/guestLibrarySlice';
@@ -121,8 +121,7 @@ export const useReadingListMutations = (): ReadingListMutationsResult => {
 
       let userId: string;
       try {
-        const verified = await checkAuthentication(user.id);
-        userId = verified.user.id;
+        userId = await signedInUserId(user.id);
       } catch {
         // No redirect: the Stack.Protected guards own auth navigation. While the
         // app still holds a session they bounce `/auth` to Explore, which dropped

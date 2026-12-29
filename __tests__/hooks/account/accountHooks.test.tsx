@@ -438,6 +438,18 @@ describe('account hooks', () => {
     expect(commitFeedback).toHaveBeenCalledTimes(1);
   });
 
+  // Connected to a network that never answers, a grade is sending, not paused.
+  test('signing out warns about a write that is still being sent', async () => {
+    const answer = Promise.withResolvers<void>();
+    void new MutationObserver(mockQueryClient, { mutationFn: () => answer.promise }).mutate();
+    const { result } = await renderHook(() => useAccountScreen());
+
+    await act(async () => result.current.handleSignOut());
+
+    expect(alertSpy.mock.calls[0]?.[1]).toBe(STRINGS.SIGN_OUT_UNSYNCED);
+    answer.resolve();
+  });
+
   // `queryClient.clear()` emptied the mutation cache as well, so clearing the
   // cache while offline threw away grades and saved words the server had not
   // seen yet — and the persisted copy that would have resumed them on restart.

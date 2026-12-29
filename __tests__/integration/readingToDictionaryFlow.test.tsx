@@ -34,9 +34,7 @@ const mockSetFSRSStudyRoot = jest.fn(async (..._args: unknown[]) => ({
   inStudyList: true,
   changed: true,
 }));
-const mockCheckAuthentication = jest.fn(async (..._args: unknown[]) => ({
-  user: { id: mockUserId },
-}));
+const mockSignedInUserId = jest.fn(async (..._args: unknown[]) => mockUserId);
 const mockCanAddWord = jest.fn(async (..._args: unknown[]) => true);
 const mockIncrementDailyWordCount = jest.fn(async (..._args: unknown[]) => true);
 const mockDecrementDailyWordCount = jest.fn();
@@ -70,7 +68,7 @@ jest.mock('@/services/studyWordsFSRS', () => ({
 }));
 
 jest.mock('@/services/supabase', () => ({
-  checkAuthentication: () => mockCheckAuthentication(),
+  signedInUserId: () => mockSignedInUserId(),
 }));
 
 jest.mock('@/hooks/vocabulary', () => ({
@@ -198,7 +196,7 @@ describe('Reading to Dictionary Flow', () => {
     mockIsInReadingList.mockResolvedValue(false);
     mockGetStudyWords.mockResolvedValue([]);
     mockSetFSRSStudyRoot.mockResolvedValue({ inStudyList: true, changed: true });
-    mockCheckAuthentication.mockResolvedValue({ user: { id: mockUserId } });
+    mockSignedInUserId.mockResolvedValue(mockUserId);
     mockCanAddWord.mockResolvedValue(true);
     mockIncrementDailyWordCount.mockResolvedValue(true);
     mockGetEffectiveLimitInfo.mockResolvedValue({ effective: 10, ceiling: 10, status: 'full' });

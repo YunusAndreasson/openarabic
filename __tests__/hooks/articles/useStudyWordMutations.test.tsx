@@ -30,9 +30,7 @@ import { rootId } from '@/__tests__/helpers/ids';
 // Mock modules at top level
 const mockShowToast = jest.fn();
 const mockRouterReplace = jest.fn();
-const mockCheckAuthentication = jest.fn(async (..._args: unknown[]) => ({
-  user: { id: 'test-user-id' },
-}));
+const mockSignedInUserId = jest.fn(async (..._args: unknown[]) => 'test-user-id');
 const mockToggleFSRSStudyRoot = jest.fn(async (..._args: unknown[]) => true);
 const mockCanAddWord = jest.fn(async (..._args: unknown[]) => true);
 const mockIncrementDailyWordCount = jest.fn(async (..._args: unknown[]) => true);
@@ -58,7 +56,7 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('@/services/supabase', () => ({
-  checkAuthentication: () => mockCheckAuthentication(),
+  signedInUserId: () => mockSignedInUserId(),
 }));
 
 jest.mock('@/services/readerSaveRpc', () => ({
@@ -118,7 +116,7 @@ describe('useStudyWordMutations', () => {
     mockDecrementDailyWordCount.mockResolvedValue(undefined);
     mockDecrementIfAddedToday.mockResolvedValue(undefined);
     mockGetEffectiveLimitInfo.mockResolvedValue({ effective: 10, ceiling: 10, status: 'full' });
-    mockCheckAuthentication.mockResolvedValue({ user: { id: 'test-user-id' } });
+    mockSignedInUserId.mockResolvedValue('test-user-id');
     mockToggleFSRSStudyRoot.mockResolvedValue(true);
   });
 
@@ -172,11 +170,11 @@ describe('useStudyWordMutations', () => {
         await result.current.handleRootPress(1 as RootId);
       });
 
-      expect(mockCheckAuthentication).toHaveBeenCalled();
+      expect(mockSignedInUserId).toHaveBeenCalled();
     });
 
     test('returns undefined and shows toast when not authenticated', async () => {
-      mockCheckAuthentication.mockRejectedValue(new Error('Not authenticated'));
+      mockSignedInUserId.mockRejectedValue(new Error('Not authenticated'));
 
       const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 

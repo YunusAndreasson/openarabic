@@ -28,8 +28,12 @@ export interface AppQueryMeta extends Record<string, unknown> {
 
 /** The mutation counterpart of {@link AppQueryMeta}; the same two switches. */
 export interface AppMutationMeta extends AppQueryMeta {
-  /** The write is idempotent and can be replayed if the response was lost. */
-  persistPending?: boolean;
+  /**
+   * The write is idempotent and can be replayed if the response was lost.
+   * `'withIntent'`: only when its variables say which way it goes; a bare toggle
+   * run twice undoes itself.
+   */
+  persistPending?: boolean | 'withIntent';
 }
 
 declare module '@tanstack/react-query' {

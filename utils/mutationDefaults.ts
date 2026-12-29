@@ -63,7 +63,7 @@ export interface ReadingListVariables {
  * The keys are persisted with paused mutations too, so they never change.
  */
 
-// These two idempotent writes can be replayed even if the server applied a
+// These idempotent writes can be replayed even if the server applied a
 // request whose response was lost. TanStack backs off and pauses on disconnect.
 const durableWriteRetry = (failures: number, error: Error): boolean =>
   isNetworkFailure(error) ||
@@ -159,6 +159,7 @@ export const fsrsGradeMutation = mutationOptions({
 /** Saving or removing a word (`useStudyWordMutations`). */
 export const studyWordToggleMutation = mutationOptions({
   mutationKey: ['study-words', 'toggle'] as const,
+  meta: { persistPending: 'withIntent' },
   scope: { id: 'study-word-toggle' },
   mutationFn: ({ userId, rootId, intent, readerIntent }: StudyWordToggleVariables) =>
     readerIntent
@@ -176,6 +177,7 @@ const READING_LIST_SCOPE = { id: 'reading-list' };
 export const readingListAddMutation = mutationOptions({
   mutationKey: ['readingList', 'add'] as const,
   scope: READING_LIST_SCOPE,
+  meta: { persistPending: true },
   mutationFn: ({ userId, articleId }: ReadingListVariables) =>
     bookmarkService.addToReadingList(userId, articleId, managedRequest()),
 });
@@ -209,6 +211,7 @@ export const guestPlaylistImportMutation = mutationOptions({
 export const readingListRemoveMutation = mutationOptions({
   mutationKey: ['readingList', 'remove'] as const,
   scope: READING_LIST_SCOPE,
+  meta: { persistPending: true },
   mutationFn: ({ userId, articleId }: ReadingListVariables) =>
     bookmarkService.removeFromReadingList(userId, articleId, managedRequest()),
 });
@@ -233,13 +236,32 @@ export function registerMutationDefaults(queryClient: QueryClient): void {
     retry: durableWriteRetry,
   });
   queryClient.setMutationDefaults(fsrsGradeMutation.mutationKey, fsrsGradeMutation);
-  queryClient.setMutationDefaults(studyWordToggleMutation.mutationKey, studyWordToggleMutation);
-  queryClient.setMutationDefaults(readingListAddMutation.mutationKey, readingListAddMutation);
+  // A write resumed after a restart has no hook to refresh the lists it changed.
+  // The hooks bring their own `onSuccess`, which replaces these.
+  queryClient.setMutationDefaults(studyWordToggleMutation.mutationKey, {
+    ...studyWordToggleMutation,
+    retry: durableWriteRetry,
+    onSuccess: (_result, { userId }: StudyWordToggleVariables) => {
+      void fsrsQueries.invalidateAll(queryClient, userId);
+    },
+  });
+  const refreshReadingList = (_result: unknown, { userId }: ReadingListVariables) => {
+    void readingProgressQueries.onListChanged(queryClient, userId);
+  };
+  queryClient.setMutationDefaults(readingListAddMutation.mutationKey, {
+    ...readingListAddMutation,
+    retry: durableWriteRetry,
+    onSuccess: refreshReadingList,
+  });
   queryClient.setMutationDefaults(readingListAddManyMutation.mutationKey, {
     ...readingListAddManyMutation,
     retry: durableWriteRetry,
   });
-  queryClient.setMutationDefaults(readingListRemoveMutation.mutationKey, readingListRemoveMutation);
+  queryClient.setMutationDefaults(readingListRemoveMutation.mutationKey, {
+    ...readingListRemoveMutation,
+    retry: durableWriteRetry,
+    onSuccess: refreshReadingList,
+  });
   queryClient.setMutationDefaults(
     guestPlaylistImportMutation.mutationKey,
     guestPlaylistImportMutation,

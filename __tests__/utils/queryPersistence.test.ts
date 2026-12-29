@@ -76,6 +76,19 @@ describe('Query Persistence', () => {
       }
     });
 
+    test('a word write in flight is persisted only when it says which way it goes', () => {
+      const { shouldDehydrateMutation } = PERSISTENCE_OPTIONS.dehydrateOptions;
+      const inFlight = (variables: object) =>
+        shouldDehydrateMutation({
+          meta: { persistPending: 'withIntent' },
+          state: { status: 'pending', isPaused: false, variables },
+        } as unknown as Parameters<typeof shouldDehydrateMutation>[0]);
+
+      expect(inFlight({ rootId: 7, intent: 'add' })).toBe(true);
+      expect(inFlight({ rootId: 7, readerIntent: 'save-1' })).toBe(true);
+      expect(inFlight({ rootId: 7 })).toBe(false);
+    });
+
     test('should expose public API and be configured with correct options', () => {
       // Public API shape
       expect(typeof (queryPersister as any).persistClient).toBe('function');

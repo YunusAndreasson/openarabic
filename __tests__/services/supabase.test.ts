@@ -8,9 +8,15 @@
  */
 
 import { afterEach, jest } from '@jest/globals';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { SUPABASE_REQUEST_TIMEOUT_MS, SUPABASE_URL } from '@/constants/supabase';
-import { checkAuthentication, fetchWithTimeout, supabase } from '../../services/supabase';
+import {
+  checkAuthentication,
+  fetchWithTimeout,
+  signedInUserId,
+  supabase,
+} from '../../services/supabase';
 import { handleError } from '../../utils/errorHandling';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSessionMock, createUserMock } from '@/__tests__/helpers/serviceMocks';
@@ -26,6 +32,26 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('../../utils/errorHandling', () => ({
   handleError: jest.fn(),
 }));
+
+describe('signedInUserId', () => {
+  const store = (session: unknown) =>
+    jest.mocked(AsyncStorage.getItem).mockResolvedValue(session ? JSON.stringify(session) : null);
+
+  // Offline, `getSession` spends 25 seconds on the refresh and then reports nobody.
+  test('names the signed-in account although its token has expired', async () => {
+    const session = createSessionMock({ user: createUserMock({ id: 'user-1' }) });
+    store({ ...session, expires_at: 1 });
+
+    await expect(signedInUserId()).resolves.toBe('user-1');
+    await expect(signedInUserId('user-1')).resolves.toBe('user-1');
+    await expect(signedInUserId('user-2')).rejects.toThrow('User must be authenticated');
+  });
+
+  test('refuses when nobody is signed in', async () => {
+    store(null);
+    await expect(signedInUserId()).rejects.toThrow('User must be authenticated');
+  });
+});
 
 describe('checkAuthentication', () => {
   // Typed from the client itself: a bare `jest.fn()` is `Mock<UnknownFunction>`

@@ -1,5 +1,5 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
-import { rootId } from '@/__tests__/helpers/ids';
+import { articleId, rootId } from '@/__tests__/helpers/ids';
 import { publicArticleCache } from '@/services/publicArticleCache';
 import { isKnownOffline } from '@/utils/network';
 
@@ -62,4 +62,39 @@ test('an offline reader can use an expired index without renewing it', async () 
   jest.mocked(isKnownOffline).mockResolvedValue(false);
   await publicArticleCache.rootIndex(fetchIndex, 1000);
   expect(fetchIndex).toHaveBeenCalledTimes(2);
+});
+
+describe('a text already on the device', () => {
+  const read = (fetchOnline: () => Promise<string>) =>
+    publicArticleCache.article(articleId(1), fetchOnline);
+  const noAnswer = () => Promise.withResolvers<string>().promise;
+
+  test('opens after a short wait when the network never answers', async () => {
+    await read(async () => 'saved');
+    const opened = read(noAnswer);
+    await jest.advanceTimersByTimeAsync(3000);
+    await expect(opened).resolves.toBe('saved');
+  });
+
+  test('opens when the request fails without an answer', async () => {
+    await read(async () => 'saved');
+    await expect(read(() => Promise.reject(new Error('Network request failed')))).resolves.toBe(
+      'saved',
+    );
+  });
+
+  test('gives way to a newer one, and to an answer that it is gone', async () => {
+    await read(async () => 'saved');
+    await expect(read(async () => 'newer')).resolves.toBe('newer');
+    const gone = Object.assign(new Error('Not found'), { status: 406 });
+    await expect(read(() => Promise.reject(gone))).rejects.toBe(gone);
+  });
+
+  test('a text that is not saved waits for the network', async () => {
+    const answer = Promise.withResolvers<string>();
+    const opened = read(() => answer.promise);
+    await jest.advanceTimersByTimeAsync(3000);
+    answer.resolve('fetched');
+    await expect(opened).resolves.toBe('fetched');
+  });
 });

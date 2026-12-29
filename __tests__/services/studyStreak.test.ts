@@ -17,12 +17,13 @@ import {
 } from '../../services/studyStreak';
 
 jest.mock('@/services/supabase', () => ({
+  checkAuthentication: jest.fn(async (..._args: unknown[]) => undefined),
   supabase: {
     from: jest.fn(),
   },
 }));
 
-const { supabase } = require('@/services/supabase');
+const { checkAuthentication, supabase } = require('@/services/supabase');
 
 // The service filters with `.gt('fsrs_reps', 0)` and pages with `.range()`
 // after `.eq()`, so the mocked terminal value must be chainable (every filter
@@ -563,4 +564,14 @@ describe('StudySessionStreakService', () => {
       expect(eqResult.gt).toHaveBeenCalledWith('fsrs_reps', 0);
     });
   });
+});
+
+test('study days are not read without a usable session, which would answer none', async () => {
+  jest.mocked(supabase.from).mockClear();
+  checkAuthentication.mockRejectedValueOnce(new Error('Network request failed'));
+
+  await expect(StudySessionStreakService.fetchStudyDayKeys('user-123')).rejects.toThrow(
+    'Network request failed',
+  );
+  expect(supabase.from).not.toHaveBeenCalled();
 });

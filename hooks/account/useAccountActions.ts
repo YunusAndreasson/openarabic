@@ -21,11 +21,12 @@ export const useAccountActions = () => {
   const { user } = useAuth();
 
   const handleSignOut = () => {
-    // Sign-out drops writes still waiting for a connection, so say so first.
+    // Sign-out drops writes that have not landed, so say so first. Not only the
+    // paused ones: connected to a dead network, a write is still being retried.
     const unsynced = queryClient
       .getMutationCache()
       .getAll()
-      .some(mutation => mutation.state.isPaused);
+      .some(mutation => mutation.state.status === 'pending');
     showAlert(
       STRINGS.SIGN_OUT,
       unsynced ? STRINGS.SIGN_OUT_UNSYNCED : STRINGS.SIGN_OUT_CONFIRMATION,

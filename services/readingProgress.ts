@@ -1,9 +1,10 @@
 import { STRINGS } from '@/constants/strings';
-import { supabase } from '@/services/supabase';
+import { checkAuthentication, supabase } from '@/services/supabase';
 import type { ArticleId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
 import { createServiceErrorConfig } from '@/utils/serviceErrorConfig';
 import {
+  executeAuthenticatedQuery,
   executeCountQuery,
   executeQuery,
   fetchAllPages,
@@ -59,7 +60,8 @@ export class ReadingProgressService {
     { userId, articleId, lastSentenceRead, totalSentences }: UpdateReadingProgressParams,
     request: RequestOptions = {},
   ): Promise<void> {
-    await executeQuery(
+    await executeAuthenticatedQuery(
+      userId,
       () =>
         supabase.rpc('update_reading_progress_monotonic', {
           p_user_id: userId,
@@ -81,11 +83,16 @@ export class ReadingProgressService {
    *
    * Paged, ordered by `article_id` — unique per user — so no page can repeat or
    * drop a row: PostgREST truncates a response at 1000 rows without saying so.
+   *
+   * Checked first: with a token that could not be refreshed the request goes out
+   * anonymously, and row security answers it with no rows, not an error. That
+   * read as no progress at all, and replaced the copy saved on the device.
    */
   static async getBulkProgress(
     userId: string,
     request: RequestOptions = {},
   ): Promise<Map<ArticleId, ReadingProgress>> {
+    await checkAuthentication(userId);
     const rows = await fetchAllPages(
       (from, to, signal) =>
         supabase
@@ -113,6 +120,9 @@ export class ReadingProgressService {
    * If DELETE is blocked by RLS, falls back to resetting progress to 0
    */
   static async deleteAllProgress(userId: string): Promise<void> {
+    // Anonymously both writes touch no rows and still succeed.
+    await checkAuthentication(userId);
+
     // First attempt: DELETE all rows. Counted, not returned: the rows themselves
     // were only ever read to see whether there were any.
     const deletedCount = await executeCountQuery(

@@ -76,6 +76,21 @@ export async function readStoredSession(): Promise<Session | null> {
 }
 
 /**
+ * The signed-in account's id, without the network: whose a write is, for one
+ * that can wait for a connection. The request itself still goes through
+ * {@link checkAuthentication} when it is sent. Asking that first refused the
+ * write offline, because an expired token cannot be refreshed there.
+ * @throws Error if nobody is signed in, or someone other than `expectedUserId`
+ */
+export async function signedInUserId(expectedUserId?: string): Promise<string> {
+  const id = (await readStoredSession())?.user.id;
+  if (!id || (expectedUserId && id !== expectedUserId)) {
+    throw new Error('User must be authenticated');
+  }
+  return id;
+}
+
+/**
  * Supabase client configuration and initialization
  * Relies on Supabase's built-in session management
  */

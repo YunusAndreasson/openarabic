@@ -2,10 +2,15 @@ import { onlineManager } from '@tanstack/react-query';
 import { Directory, File, Paths } from 'expo-file-system';
 
 import type { Article, ArticleRootIndex } from '@/types/articles.types';
+import type { ArticleId } from '@/types/branded.types';
+import { withTimeout } from '@/utils/async';
 import { isKnownOffline } from '@/utils/network';
+import { isNetworkFailure } from '@/utils/networkErrors';
 
 const DIRECTORY = 'public-articles-v1';
 const RECENT_ARTICLE_LIMIT = 12;
+/** How long a text already on the device waits for a newer one. */
+const SAVED_ARTICLE_WAIT_MS = 3000;
 
 async function readFile<T>(name: string): Promise<T | null> {
   try {
@@ -18,6 +23,27 @@ async function readFile<T>(name: string): Promise<T | null> {
 }
 
 export const publicArticleCache = {
+  /**
+   * One text, from the device if the network does not answer. Connected to
+   * Wi-Fi that has no internet, a saved text used to wait out every retry and
+   * then fail. An answer later than the wait is saved for the next opening.
+   */
+  async article<T>(id: ArticleId, fetchOnline: () => Promise<T>): Promise<T> {
+    const name = `article-${id}.json`;
+    const online = publicArticleCache.read(name, fetchOnline);
+    try {
+      return await withTimeout(
+        online,
+        SAVED_ARTICLE_WAIT_MS,
+        async () => (await readFile<T>(name)) ?? online,
+      );
+    } catch (error) {
+      const saved = isNetworkFailure(error) ? await readFile<T>(name) : null;
+      if (saved === null) throw error;
+      return saved;
+    }
+  },
+
   // Only public IDs enter this file. The current catalog decides which cards
   // can be displayed, even if a text is unpublished before the next refresh.
   async rootIndex(

@@ -25,9 +25,7 @@ import { warningFeedback } from '@/utils/haptics';
 // Mock modules at top level
 const mockRouterReplace = jest.fn();
 const mockShowToast = jest.fn();
-const mockCheckAuthentication = jest.fn(async (..._args: unknown[]) => ({
-  user: { id: 'test-user-id' },
-}));
+const mockSignedInUserId = jest.fn(async (..._args: unknown[]) => 'test-user-id');
 const mockAddToReadingList = jest.fn(async (..._args: unknown[]) => undefined);
 const mockRemoveFromReadingList = jest.fn(async (..._args: unknown[]) => undefined);
 jest.mock('expo-router', () => {
@@ -48,7 +46,7 @@ jest.mock('@/components/providers', () => ({
 jest.mock('@/hooks/auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'test-user-id' } }) }));
 
 jest.mock('@/services/supabase', () => ({
-  checkAuthentication: () => mockCheckAuthentication(),
+  signedInUserId: () => mockSignedInUserId(),
 }));
 
 jest.mock('@/services/bookmark', () => ({
@@ -76,7 +74,7 @@ describe('useReadingListMutations', () => {
     mockStore = setupTestStore();
 
     // Default mock implementations
-    mockCheckAuthentication.mockResolvedValue({ user: { id: 'test-user-id' } });
+    mockSignedInUserId.mockResolvedValue('test-user-id');
     mockAddToReadingList.mockResolvedValue(undefined);
     mockRemoveFromReadingList.mockResolvedValue(undefined);
   });
@@ -109,7 +107,7 @@ describe('useReadingListMutations', () => {
         await result.current.handleToggleReadingList(undefined, false);
       });
 
-      expect(mockCheckAuthentication).not.toHaveBeenCalled();
+      expect(mockSignedInUserId).not.toHaveBeenCalled();
       expect(mockAddToReadingList).not.toHaveBeenCalled();
     });
 
@@ -122,11 +120,11 @@ describe('useReadingListMutations', () => {
         await result.current.handleToggleReadingList(1 as ArticleId, false);
       });
 
-      expect(mockCheckAuthentication).toHaveBeenCalled();
+      expect(mockSignedInUserId).toHaveBeenCalled();
     });
 
     test('keeps the reader in place and asks to sign in when the session check fails', async () => {
-      mockCheckAuthentication.mockRejectedValue(new Error('Not authenticated'));
+      mockSignedInUserId.mockRejectedValue(new Error('Not authenticated'));
 
       const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,

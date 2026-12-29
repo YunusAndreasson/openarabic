@@ -19,6 +19,7 @@ import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { createHookTestWrapper } from '@/__tests__/helpers/hookMocks';
 import { VERDICT } from '@/constants/animation';
 import { useReview } from '@/hooks/review/useReview';
+import { recordStudyDay } from '@/utils/studyDayLedger';
 import {
   createMockWord,
   createWrapper,
@@ -75,6 +76,8 @@ jest.mock('@/utils/storageUtils', () =>
 jest.mock('@/services/supabase', () =>
   require('@/__tests__/helpers/reviewMocks').createReviewSupabaseMock(),
 );
+
+jest.mock('@/utils/studyDayLedger', () => ({ recordStudyDay: jest.fn(async () => undefined) }));
 
 // Get mocked hooks for direct manipulation in tests
 const { useFSRS } = require('@/hooks/vocabulary');
@@ -139,6 +142,25 @@ describe('useReview Hook - Grading', () => {
           isMastered: true,
         });
       });
+    });
+
+    // Offline no grade is confirmed, so the completion screen that used to
+    // record the day never shows.
+    test('records the study day before the grade is confirmed', async () => {
+      jest.mocked(recordStudyDay).mockClear();
+      mocks.mockUpdateWord.mockResolvedValue({
+        status: 'committed',
+        scheduled: createMockWord(),
+        confirmed: Promise.withResolvers<boolean>().promise,
+      });
+      useFSRS.mockReturnValue(fsrsState(mocks, createMockWord()));
+      const { result } = await renderHook(() => useReview(), { wrapper: createWrapper() });
+
+      await act(() => result.current.revealAnswer());
+      await act(() => result.current.grade('known'));
+
+      await waitFor(() => expect(recordStudyDay).toHaveBeenCalledTimes(1));
+      expect(mocks.mockUpdateMetrics).not.toHaveBeenCalled();
     });
 
     test('a forgotten card commits only once, on the tap that leaves the hold', async () => {
