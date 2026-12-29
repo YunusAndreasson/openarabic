@@ -1,6 +1,7 @@
 import { Line, vec } from 'react-native-skia';
 import type { JSX } from 'react';
 import { StyleSheet } from 'react-native';
+import { canvasColor } from '@/utils/wideColor';
 
 interface ChartBaselineProps {
   /** Plot width — the line spans it exactly. */
@@ -32,7 +33,7 @@ export function ChartBaseline({ width, y, color }: ChartBaselineProps): JSX.Elem
     <Line
       p1={vec(0, centre)}
       p2={vec(width, centre)}
-      color={color}
+      color={canvasColor(color)}
       strokeWidth={StyleSheet.hairlineWidth}
       style="stroke"
     />

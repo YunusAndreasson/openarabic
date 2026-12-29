@@ -2,6 +2,7 @@ import { Skia } from 'react-native-skia';
 
 import type { SentenceWord } from '@/types/vocabulary.types';
 import { buildWordParagraph, hasGrammarColour } from '@/utils/skiaParagraphBuilder';
+import { canvasColor } from '@/utils/wideColor';
 
 const COLORS = { text: '#eeeeee', arabicText: '#1a1a1a' };
 const FONTS = {
@@ -48,7 +49,7 @@ describe('buildWordParagraph', () => {
 
     buildWordParagraph({ word: word({}), colors: COLORS, ...FONTS });
 
-    expect(runs).toEqual([{ color: '#1a1a1a', text: 'كِتَاب' }]);
+    expect(runs).toEqual([{ color: canvasColor('#1a1a1a'), text: 'كِتَاب' }]);
   });
 
   test('keeps a single coloured segment coloured when it is the whole word', () => {
@@ -65,7 +66,7 @@ describe('buildWordParagraph', () => {
       ...FONTS,
     });
 
-    expect(runs).toEqual([{ color: '#8fb397', text: 'فَإِذَا' }]);
+    expect(runs).toEqual([{ color: canvasColor('#8fb397'), text: 'فَإِذَا' }]);
   });
 
   test('paints each grammar segment in its own colour', () => {
@@ -85,9 +86,9 @@ describe('buildWordParagraph', () => {
     });
 
     expect(runs).toEqual([
-      { color: '#7c3aed', text: 'وَ' },
-      { color: '#2563eb', text: 'الْ' },
-      { color: '#1a1a1a', text: 'كِتَابُ' },
+      { color: canvasColor('#7c3aed'), text: 'وَ' },
+      { color: canvasColor('#2563eb'), text: 'الْ' },
+      { color: canvasColor('#1a1a1a'), text: 'كِتَابُ' },
     ]);
   });
 
@@ -106,7 +107,7 @@ describe('buildWordParagraph', () => {
       ...FONTS,
     });
 
-    expect(runs).toEqual([{ color: '#1a1a1a', text: 'كِتَاب' }]);
+    expect(runs).toEqual([{ color: canvasColor('#1a1a1a'), text: 'كِتَاب' }]);
   });
 
   // SkiaColoredArabic's caller-chosen ink: it used to build its own copy of
@@ -116,7 +117,7 @@ describe('buildWordParagraph', () => {
 
     buildWordParagraph({ word: word({}), colors: COLORS, plainColor: '#c0ffee', ...FONTS });
 
-    expect(runs).toEqual([{ color: '#c0ffee', text: 'كِتَاب' }]);
+    expect(runs).toEqual([{ color: canvasColor('#c0ffee'), text: 'كِتَاب' }]);
   });
 
   test('a plain colour never repaints the grammar colours', () => {
@@ -132,7 +133,7 @@ describe('buildWordParagraph', () => {
       ...FONTS,
     });
 
-    expect(runs).toEqual([{ color: '#8fb397', text: 'فَإِذَا' }]);
+    expect(runs).toEqual([{ color: canvasColor('#8fb397'), text: 'فَإِذَا' }]);
   });
 
   test('draws the punctuation round a word in the plain colour, not in a grammar colour', () => {
@@ -150,9 +151,9 @@ describe('buildWordParagraph', () => {
     });
 
     expect(runs).toEqual([
-      { color: '#1a1a1a', text: '﴿' },
-      { color: '#8fb397', text: 'فَإِذَا' },
-      { color: '#1a1a1a', text: '؟' },
+      { color: canvasColor('#1a1a1a'), text: '﴿' },
+      { color: canvasColor('#8fb397'), text: 'فَإِذَا' },
+      { color: canvasColor('#1a1a1a'), text: '؟' },
     ]);
   });
 

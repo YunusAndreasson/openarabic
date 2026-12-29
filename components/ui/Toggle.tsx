@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useColors } from '@/hooks/theme/useColors';
 import { useNativeColorScheme } from '@/hooks/theme/useThemeDetection';
+import { canvasColor } from '@/utils/wideColor';
 import type { ToggleProps } from '@/types/ui/form.types';
 
 /**
@@ -34,7 +35,7 @@ export function Toggle({ value, testID }: ToggleProps) {
           isOn={value}
           // `badge`, the tint that carries white: UIKit's thumb is white whatever
           // the track, and the dark theme's own tint is white too.
-          modifiers={[toggleStyle('switch'), labelsHidden(), tint(colors.badge)]}
+          modifiers={[toggleStyle('switch'), labelsHidden(), tint(canvasColor(colors.badge))]}
         />
       </Host>
     </View>

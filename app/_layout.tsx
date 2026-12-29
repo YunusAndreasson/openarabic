@@ -216,7 +216,9 @@ const ANDROID_NAVIGATION_FONTS = {
 
 // Protect the local account restore. The native surface matches the default dark theme.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
-SplashScreen.setOptions({ fade: false, duration: 0 });
+// `duration` is Android's fade from the mark to the app. iOS has nothing to fade: its launch screen
+// is the first screen's own ground (`fade: false`).
+SplashScreen.setOptions({ fade: false, duration: 200 });
 
 // Sync React Query online status with device connectivity
 //

@@ -13,6 +13,7 @@ import Ionicons from '@react-native-vector-icons/ionicons';
 import { SymbolView } from 'expo-symbols';
 
 import { ICON_SYMBOLS } from '@/constants/icons';
+import { canvasColor } from '@/utils/wideColor';
 
 import { DEFAULT_ICON_SIZE, type IconProps } from './iconProps';
 
@@ -27,6 +28,12 @@ export function Icon({ name, size = DEFAULT_ICON_SIZE, color, style, ...viewProp
   }
 
   return (
-    <SymbolView name={{ ios: symbol }} size={size} tintColor={color} style={style} {...viewProps} />
+    <SymbolView
+      name={{ ios: symbol }}
+      size={size}
+      tintColor={typeof color === 'string' ? canvasColor(color) : color}
+      style={style}
+      {...viewProps}
+    />
   );
 }

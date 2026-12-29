@@ -31,6 +31,7 @@ import type {
 import { View, Text, ScrollView, Image } from 'react-native';
 
 import { MOCK_GRAMMAR_COLORS } from '@/__tests__/setup/mockGrammarColors';
+import { Colors } from '@/constants/colors';
 
 // ============================================================================
 // THEME / COLORS MOCKS
@@ -38,9 +39,12 @@ import { MOCK_GRAMMAR_COLORS } from '@/__tests__/setup/mockGrammarColors';
 
 /**
  * Comprehensive mock colors covering all usage across the test suite.
- * Includes: basic colors, grammar colors, elevation colors, state colors.
+ * Includes: basic colors, grammar colors, elevation colors, state colors. Any other token is the
+ * light theme's own, so a component that reads a new one gets a color and not `undefined`.
  */
 const mockColors = {
+  ...Colors.light,
+
   // Basic text colors
   text: '#000000',
   arabicText: '#1a1a1a',

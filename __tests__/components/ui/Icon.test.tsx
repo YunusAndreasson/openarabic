@@ -13,6 +13,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 
 import { ICON_SYMBOLS, MATERIAL_SYMBOL_FONTS } from '@/constants/icons';
+import { canvasColor } from '@/utils/wideColor';
 
 jest.unmock('@/components/ui/Icon');
 
@@ -32,7 +33,8 @@ describe('Icon on iOS', () => {
 
     expect(symbol.props.symbolName).toBe('trash.fill');
     expect(symbol.props.size).toBe(20);
-    expect(symbol.props.tintColor).toBe('#123456');
+    // SF Symbols read sRGB where the text beside them is drawn in Display P3.
+    expect(symbol.props.tintColor).toBe(canvasColor('#123456'));
   });
 
   test('keeps the Ionicons glyph for a brand logo, which has no SF Symbol', async () => {

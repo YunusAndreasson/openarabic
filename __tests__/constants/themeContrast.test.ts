@@ -22,11 +22,13 @@ import {
   converter,
   differenceCiede2000,
   filterDeficiencyDeuter,
+  type P3,
   parse,
+  type Rgb,
   wcagContrast,
 } from 'culori';
 
-import { Colors, type SolidColorName } from '@/constants/colors';
+import { Colors, ContrastColors, type SolidColorName } from '@/constants/colors';
 import type { GrammarRole } from '@/types/ui/theme.types';
 import {
   isInkTint,
@@ -35,6 +37,9 @@ import {
   pressedSurface,
   tonalSurface,
 } from '@/utils/colorUtils';
+import { srgbTwin } from '@/utils/wideColor';
+
+import app from '../../app.json';
 
 const THEMES = Object.entries(Colors);
 
@@ -309,3 +314,78 @@ describe.each(THEMES)('%s control states', (_theme, colors) => {
 function lightness(hex: string): number {
   return 1 / wcagContrast(hex, '#ffffff');
 }
+
+/** iOS reads each token's numbers as Display P3 (`plugins/with-display-p3.js`). */
+const asDrawnOnIos = (hex: string): P3 => {
+  const { r, g, b } = parse(hex) as Rgb;
+  return { mode: 'p3', r, g, b };
+};
+
+describe.each(THEMES)('%s theme in Display P3', (name, colors) => {
+  const ratio = (ink: string, ground: string) =>
+    wcagContrast(asDrawnOnIos(ink), asDrawnOnIos(ground));
+
+  test('every ink and every label still clears AA', () => {
+    const inks = { ...colors.grammar, ...Object.fromEntries(HUE_INKS.map(k => [k, colors[k]])) };
+    const faint = Object.entries(inks).flatMap(([ink, value]) =>
+      HUE_SURFACES.filter(ground => ratio(value, colors[ground]) < AA_BODY_TEXT).map(
+        ground => `${ink} on ${ground}`,
+      ),
+    );
+    const text = TEXT_INKS.flatMap(ink =>
+      TEXT_SURFACES.filter(ground => ratio(colors[ink], colors[ground]) < AA_BODY_TEXT).map(
+        ground => `${ink} on ${ground}`,
+      ),
+    );
+    const labels = ON_FILL_PAIRS.filter(
+      ([label, fill]) => ratio(colors[label], colors[fill]) < AA_BODY_TEXT,
+    );
+    expect([...faint, ...text, ...labels]).toEqual([]);
+  });
+
+  test('the grammar colours are no closer together', () => {
+    const distance = differenceCiede2000();
+    const inks = Object.values(colors.grammar).map(asDrawnOnIos);
+    const least = Math.min(
+      ...inks.flatMap((one, i) => inks.slice(i + 1).map(other => distance(one, other))),
+    );
+    expect(least).toBeGreaterThanOrEqual(14);
+  });
+
+  // Exact inside sRGB. The golden, the green and the teal reach past its edge, where Skia
+  // draws the nearest colour it has: under 5 ΔE2000, against 14 between two roles.
+  test('Skia is handed the colour that Text draws, or the nearest it has', () => {
+    const distance = differenceCiede2000();
+    for (const [role, ink] of Object.entries(colors.grammar)) {
+      expect({ role, same: distance(srgbTwin(ink), asDrawnOnIos(ink)) < 5 }).toEqual({
+        role,
+        same: true,
+      });
+    }
+  });
+
+  test('more contrast is AAA for reading and never quieter than the everyday palette', () => {
+    const stepped = ContrastColors[name as keyof typeof ContrastColors];
+    const quiet = [...TEXT_INKS, ...HUE_INKS, 'border', 'icon', 'chevron'] as const;
+    const short = quiet.flatMap(ink =>
+      HUE_SURFACES.flatMap(ground => {
+        const least = ink === 'border' ? 2.5 : 7;
+        const now = Math.min(
+          wcagContrast(stepped[ink], stepped[ground]),
+          ratio(stepped[ink], stepped[ground]),
+        );
+        const before = wcagContrast(colors[ink], colors[ground]);
+        return now < least || now < before * 0.98 ? [`${ink} on ${ground}: ${now.toFixed(2)}`] : [];
+      }),
+    );
+    const labels = ON_FILL_PAIRS.filter(
+      ([label, fill]) => ratio(stepped[label], stepped[fill]) < AA_BODY_TEXT,
+    );
+    expect([...short, ...labels]).toEqual([]);
+  });
+});
+
+test('the app launches on the page of its default theme, which is dark', () => {
+  const splash = app.expo.plugins.find(plugin => plugin[0] === 'expo-splash-screen')?.[1];
+  expect(splash).toMatchObject({ backgroundColor: Colors.dark.background.toUpperCase() });
+});

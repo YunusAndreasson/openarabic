@@ -10,6 +10,13 @@
  * - Predictable contrast: Easier to calculate WCAG compliance
  * - Future-proof: Can adjust entire palettes by tweaking L/C/H values
  * - Better gradients: Smoother color transitions
+ *
+ * Android draws the resulting numbers as sRGB. iOS draws them in Display P3
+ * (`plugins/with-display-p3.js`): the hues come out richer, the paper and the inks
+ * the same, and the grammar colours a little further apart. A painter that isn't
+ * React Native's own (Skia, an SF Symbol, a SwiftUI tint) reads sRGB there, so it is
+ * handed `canvasColor(token)`. Without it an Arabic word and its English gloss, one
+ * drawn by Skia and one by Text, would no longer be the same colour.
  */
 
 import type { GrammarRole, ThemeColors } from '@/types/ui/theme.types';
@@ -127,7 +134,7 @@ const disabledOKLCH = {
  * lightness a hue is the only thing left to tell two of them apart.
  */
 const semanticOKLCH = {
-  error: { l: 0.568, c: 0.2002, h: 26.4 }, // #D32F2F — 4.60:1 on the page
+  error: { l: 0.557, c: 0.2002, h: 26.4 }, // 4.8:1 on the page, 4.6 as iOS draws it in Display P3
   // The dark three are the theme's only status colours, on a page without any
   // other hue. They need less chroma to be seen there than they did on indigo.
   errorDark: { l: 0.7, c: 0.155, h: 25 }, // Brick — 6.3:1 on a sheet
@@ -292,7 +299,7 @@ const autumnAccentOKLCH = {
  * 120°, which at this lightness is the same colour as the mustard beside it.
  */
 const autumnSemanticOKLCH = {
-  error: { l: 0.5375, c: 0.1438, h: 30.2 }, // 4.60:1 on the page
+  error: { l: 0.53, c: 0.1438, h: 30.2 }, // 4.7:1 on the page, 4.6 as iOS draws it in Display P3
   success: { l: 0.5125, c: 0.105, h: 135 }, // 4.58:1
   warning: { l: 0.5225, c: 0.125, h: 88 }, // 4.61:1
 } as const;
@@ -709,6 +716,79 @@ const sepiaColors: ThemeColors = {
 } as const;
 
 export const Colors = { light: lightColors, dark: darkColors, sepia: sepiaColors } as const;
+
+/**
+ * More Contrast - what steps up when the reader has asked the phone for it
+ * (Increase Contrast on iOS, High contrast text on Android). Only what is quiet by
+ * design: the receding inks, the rules, the resting glyphs, the accent and the
+ * verdicts, each to 7:1 or more. The grammar palette stays: eight colours at 7:1
+ * leave too little lightness between them to tell a word's parts apart.
+ */
+const moreContrast = convertNestedPalette({
+  light: {
+    quiet: { l: 0.36, c: 0.026, h: 164 },
+    receding: { l: 0.42, c: 0.026, h: 160 },
+    rule: { l: 0.65, c: 0.02, h: 162 },
+    tint: { l: 0.41, c: 0.062, h: 156.2 },
+    error: { l: 0.44, c: 0.17, h: 26.4 },
+    success: { l: 0.41, c: 0.1, h: 151.8 },
+    warning: { l: 0.42, c: 0.1, h: 70 },
+  },
+  dark: {
+    quiet: { l: 0.9, c: 0.004, h: 80 },
+    receding: { l: 0.84, c: 0.004, h: 80 },
+    rule: { l: 0.6, c: 0.002, h: 60 },
+    error: { l: 0.8, c: 0.11, h: 25 },
+    success: { l: 0.85, c: 0.11, h: 155 },
+    warning: { l: 0.89, c: 0.1, h: 88 },
+  },
+  sepia: {
+    quiet: { l: 0.32, c: 0.05, h: 50 },
+    receding: { l: 0.39, c: 0.058, h: 52 },
+    rule: { l: 0.64, c: 0.05, h: 65 },
+    tint: { l: 0.41, c: 0.095, h: 58 },
+    error: { l: 0.41, c: 0.13, h: 30.2 },
+    success: { l: 0.39, c: 0.09, h: 135 },
+    warning: { l: 0.4, c: 0.09, h: 80 },
+  },
+} as const);
+
+/** The keys a theme repeats one step under: see `moreContrast`. */
+const stepUp = (base: ThemeColors, up: (typeof moreContrast)[keyof typeof moreContrast]) => ({
+  ...base,
+  subtitleText: up.quiet,
+  secondaryText: up.quiet,
+  englishText: up.quiet,
+  textTertiary: up.receding,
+  subtleLabelText: up.receding,
+  border: up.rule,
+  cardBorder: up.rule,
+  icon: up.receding,
+  chevron: up.receding,
+  tabIconDefault: up.quiet,
+  readingProgressIndicator: up.receding,
+  chartThreshold: up.receding,
+  modalIndicator: up.rule,
+  error: up.error,
+  success: up.success,
+  warning: up.warning,
+});
+
+/** The accent of the two paper themes, in every place it is a solid colour. */
+const accentUp = (accent: string) => ({
+  tint: accent,
+  live: accent,
+  tabIconSelected: accent,
+  tabLabelSelected: accent,
+  badge: accent,
+  progressIndicator: accent,
+});
+
+export const ContrastColors: Record<keyof typeof Colors, ThemeColors> = {
+  light: { ...stepUp(lightColors, moreContrast.light), ...accentUp(moreContrast.light.tint) },
+  dark: stepUp(darkColors, moreContrast.dark),
+  sepia: { ...stepUp(sepiaColors, moreContrast.sepia), ...accentUp(moreContrast.sepia.tint) },
+};
 
 export const Theme = {
   Light: 'light',

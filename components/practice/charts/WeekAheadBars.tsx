@@ -8,10 +8,11 @@ import { TIMING_CONFIG, TIMING_CONSTANTS } from '@/constants/animation';
 // Direct paths rather than through a barrel: these are the only chart parts the
 // practice canvases share, and they are all they need.
 import { useBaselineGrowth } from '@/components/common/charts/useBaselineGrowth';
-import { CHART_OPACITY, getMeterTrackColor, useChartColors } from '@/constants/chartColors';
+import { CHART_OPACITY, getMeterTrackColor, getSkiaChartColors } from '@/constants/chartColors';
 import { useColors } from '@/hooks/theme/useColors';
 import { appendRoundedTopBar, BAR_TOP_RADIUS, columnGeometry } from '@/utils/barChartPath';
 import { withOpacity } from '@/utils/colorUtils';
+import { canvasColor } from '@/utils/wideColor';
 
 import { PracticeCanvas } from './PracticeCanvas';
 
@@ -163,12 +164,14 @@ export function WeekAheadBars({
   height = SPARK_HEIGHT,
   gap = SPARK_GAP,
 }: WeekAheadBarsProps): JSX.Element {
-  const chartColors = useChartColors();
   const colors = useColors();
+  const chartColors = getSkiaChartColors(colors);
   const geometry: WeekBarGeometry = { width, height, gap };
   const emptyDaysPath = buildEmptyDaysPath(counts, geometry);
   // The memory chart's rail, so an empty place looks the same on both cards.
-  const trackColor = getMeterTrackColor(colors.card, chartColors.ui.accent, CHART_OPACITY.ZONE);
+  const trackColor = canvasColor(
+    getMeterTrackColor(colors.card, colors.chartAccent, CHART_OPACITY.ZONE),
+  );
 
   // A primitive signature, because every path object is a fresh identity: an
   // effect keyed on the path itself would set state, re-render, build a new

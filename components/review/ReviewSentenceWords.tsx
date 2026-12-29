@@ -15,6 +15,7 @@ import type { ColoredSegment } from '@/types/vocabulary.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
 import { layoutSentenceWords, RULE_GAP } from '@/utils/sentenceWordLayout';
 import { buildWordParagraph, measureParagraphCanvas } from '@/utils/skiaParagraphBuilder';
+import { canvasColor } from '@/utils/wideColor';
 
 const COLUMN_GAP = LAYOUT.SPACING.TINY + LAYOUT.SPACING.HALF_TINY;
 const ROW_GAP = LAYOUT.SPACING.HALF_TINY;
@@ -136,7 +137,7 @@ export function ReviewSentenceWords({ sentence, words, runs }: Props) {
                     y={box.foot + RULE_GAP}
                     width={Math.max(0, outerWidth - 2 * UNDERLINE_INSET)}
                     height={UNDERLINE_HEIGHT}
-                    color={colors.tint}
+                    color={canvasColor(colors.tint)}
                   />
                 )}
               </Fragment>

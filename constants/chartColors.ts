@@ -2,6 +2,7 @@ import { useColors } from '@/hooks/theme/useColors';
 import type { ThemeColors } from '@/types/ui/theme.types';
 import type { ChartColors } from '@/types/ui/chart.types';
 import { mixColors } from '@/utils/colorUtils';
+import { canvasPalette } from '@/utils/wideColor';
 
 /**
  * Unified Chart Color System for Vocabulary Analytics
@@ -54,10 +55,10 @@ export const getMeterTrackColor = (
 ): string => mixColors(surface, fill, weight);
 
 /**
- * Pure function to get theme-aware chart colors
- * Used by components rendering inside Skia Canvas (no Context access)
+ * Pure function to get theme-aware chart colors, as a View or an SVG takes them.
+ * What is drawn with Skia takes `getSkiaChartColors`.
  */
-export const getChartColors = (colors: ThemeColors): ChartColors => {
+const getChartColors = (colors: ThemeColors): ChartColors => {
   return {
     // Chart UI elements - optimized for data visualization contrast
     ui: {
@@ -75,11 +76,13 @@ export const getChartColors = (colors: ThemeColors): ChartColors => {
   };
 };
 
-/**
- * Hook to get theme-aware chart colors
- * For components outside Skia Canvas (hooks, business logic)
- * Components inside Skia should use getChartColors() directly
- */
+/** The same colors for a Skia canvas, which reads them as sRGB where a View on iOS reads Display P3. */
+export const getSkiaChartColors = (colors: ThemeColors): ChartColors => {
+  const { ui, dataPoint } = getChartColors(colors);
+  return { ui: canvasPalette({ ...ui }), dataPoint: canvasPalette({ ...dataPoint }) };
+};
+
+/** Hook to get theme-aware chart colors for components outside a Skia canvas. */
 export const useChartColors = (): ChartColors => {
   const colors = useColors();
   return getChartColors(colors);

@@ -7,6 +7,7 @@ import {
 } from 'react-native-skia';
 
 import { SKIA_FALLBACK_FAMILY, type SkiaFontFamily } from '@/constants/fonts';
+import { canvasColor } from '@/utils/wideColor';
 import type { ColoredSegment } from '@/types/vocabulary.types';
 
 /** Strut height multiplier for consistent Arabic diacritics spacing */
@@ -66,7 +67,7 @@ const buildParagraphFromSegments = (
 
     for (const segment of segments) {
       builder.pushStyle({
-        color: Skia.Color(segment.color),
+        color: Skia.Color(canvasColor(segment.color)),
         fontFamilies: [fontFamily, SKIA_FALLBACK_FAMILY],
         fontSize,
         // Never spaced: any spacing takes a face's joined marks apart, such as

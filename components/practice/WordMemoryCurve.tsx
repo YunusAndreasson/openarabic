@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useMeasuredWidth } from '@/components/common/charts/useMeasuredWidth';
-import { CHART_OPACITY, getChartColors } from '@/constants/chartColors';
+import { CHART_OPACITY, getSkiaChartColors } from '@/constants/chartColors';
 import { CHART_VISUAL } from '@/constants/chartConstants';
 import { LAYOUT } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
@@ -46,7 +46,7 @@ interface WordMemoryCurveProps {
  */
 export const WordMemoryCurve = memo<WordMemoryCurveProps>(({ curve, accessibilityLabel }) => {
   const colors = useColors();
-  const chartColors = getChartColors(colors);
+  const chartColors = getSkiaChartColors(colors);
   const { ref, onLayout, width } = useMeasuredWidth();
 
   const plotWidth = width ?? 0;

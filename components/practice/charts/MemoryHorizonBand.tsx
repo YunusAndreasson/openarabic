@@ -30,7 +30,7 @@ import { useBaselineGrowth } from '@/components/common/charts/useBaselineGrowth'
 import { useMeasuredWidth } from '@/components/common/charts/useMeasuredWidth';
 import { ThemedText } from '@/components/primitives/ThemedText';
 import { HORIZON_TRAVEL, TIMING_CONFIG } from '@/constants/animation';
-import { CHART_OPACITY, getChartColors, getMeterTrackColor } from '@/constants/chartColors';
+import { CHART_OPACITY, getSkiaChartColors, getMeterTrackColor } from '@/constants/chartColors';
 import { LAYOUT, LINE_HEIGHT_MULTIPLIERS } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
@@ -53,6 +53,7 @@ import {
   TRACK_PATH,
 } from '@/utils/horizonBandPath';
 import { getHorizonFraction, HORIZON_BAND_KEYS, HORIZON_BAND_LABELS } from '@/utils/memoryHorizon';
+import { canvasColor } from '@/utils/wideColor';
 
 import { PracticeCanvas } from './PracticeCanvas';
 
@@ -296,14 +297,16 @@ function HorizonBandCanvasComponent({
   // This component also needs the base card colour. Derive chart tokens from
   // the same palette rather than mounting a second theme subscription through
   // useChartColors().
-  const chartColors = getChartColors(colors);
+  const chartColors = getSkiaChartColors(colors);
 
   // ZONE rather than the default TRACK (0.18 vs 0.16) because sepia's accent
   // clamps to a much lower chroma against warm paper, and at TRACK this rail
   // disappeared there — checked on device across all three themes. It is also
   // the only thing drawn before anything is practised, so it has to carry on its
   // own. Still a step off the card, never a second data colour, and never grey.
-  const trackColor = getMeterTrackColor(colors.card, chartColors.ui.accent, CHART_OPACITY.ZONE);
+  const trackColor = canvasColor(
+    getMeterTrackColor(colors.card, colors.chartAccent, CHART_OPACITY.ZONE),
+  );
 
   const stayerCount = stayers.length;
   const moverCount = movers.length;

@@ -138,6 +138,7 @@
       ]
     },
     "plugins": [
+      "./plugins/with-display-p3.js",
       "expo-router",
       [
         "expo-splash-screen",
@@ -145,6 +146,10 @@
           "ios": {
             "image": "./assets/images/launch-transparent.png",
             "imageWidth": 1
+          },
+          "android": {
+            "image": "./assets/images/adaptive-foreground.png",
+            "imageWidth": 288
           },
           "backgroundColor": "#0A0909"
         }
@@ -435,7 +440,7 @@
       }
     },
     "owner": "edenmind",
-    "runtimeVersion": "1448.6.47",
+    "runtimeVersion": "1448.6.49",
     "updates": {
       "url": "https://u.expo.dev/644480e0-3ac0-4ce6-b6ca-b950f62ca438",
       "enableBsdiffPatchSupport": true,

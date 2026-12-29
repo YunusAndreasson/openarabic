@@ -58,6 +58,7 @@ import {
   WORD_PADDING,
   type SentenceWordMetrics,
 } from '@/utils/sentenceWordLayout';
+import { canvasColor } from '@/utils/wideColor';
 
 /** Widths closer than this are one width: less than a pixel on any screen. */
 const SAME_WIDTH = 0.1;
@@ -476,7 +477,7 @@ function SentenceWordPaint({
           y={markerY}
           width={metrics.width - metrics.inkLeft - metrics.inkRight - sides.left - sides.right}
           height={markerHeight}
-          color={markerColor}
+          color={canvasColor(markerColor)}
           opacity={markerOpacity ?? LAYOUT.OPACITY.FULL}
         />
       )}
