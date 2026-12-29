@@ -185,28 +185,33 @@ const sepiaPureOKLCH = {
  * hues alternate in lightness, which is what is left to go by with red-green colour
  * blindness. Each role keeps one hue in all three themes.
  *
+ * The hues follow the jobs: warm for what belongs to a noun (the, of, the plural),
+ * teal and green for people (he, him), blue for joining, red for "not". "The" is the
+ * most common part and says the least, so it is calm; "not" turns a sentence round,
+ * so it is clear.
+ *
  * All clear AA (4.5:1) as body text, since they paint the gloss as well as the
  * Arabic. `themeContrast.test.ts` holds the contrasts and the distances.
  */
 const grammarOKLCH = {
   article: {
     light: { l: 0.535, c: 0.095, h: 44 },
-    dark: { l: 0.761, c: 0.091, h: 40 },
+    dark: { l: 0.71, c: 0.095, h: 53 },
     sepia: { l: 0.49, c: 0.112, h: 45 },
   },
   preposition: {
     light: { l: 0.541, c: 0.11, h: 94 },
-    dark: { l: 0.72, c: 0.105, h: 86 },
+    dark: { l: 0.81, c: 0.112, h: 94 },
     sepia: { l: 0.519, c: 0.106, h: 97 },
   },
   conjunction: {
     light: { l: 0.54, c: 0.109, h: 256 },
-    dark: { l: 0.65, c: 0.1, h: 242 },
+    dark: { l: 0.665, c: 0.11, h: 243 },
     sepia: { l: 0.52, c: 0.105, h: 254 },
   },
   pronoun: {
     light: { l: 0.526, c: 0.134, h: 149 },
-    dark: { l: 0.67, c: 0.105, h: 142 },
+    dark: { l: 0.67, c: 0.115, h: 146 },
     sepia: { l: 0.503, c: 0.123, h: 153 },
   },
   subject: {
@@ -216,12 +221,12 @@ const grammarOKLCH = {
   },
   number: {
     light: { l: 0.52, c: 0.13, h: 341 },
-    dark: { l: 0.68, c: 0.105, h: 341 },
+    dark: { l: 0.675, c: 0.115, h: 337 },
     sepia: { l: 0.44, c: 0.1, h: 341 },
   },
   negation: {
-    light: { l: 0.47, c: 0.135, h: 20 },
-    dark: { l: 0.64, c: 0.085, h: 22 },
+    light: { l: 0.49, c: 0.165, h: 16 },
+    dark: { l: 0.72, c: 0.135, h: 15 },
     sepia: { l: 0.51, c: 0.15, h: 14 },
   },
   particle: {

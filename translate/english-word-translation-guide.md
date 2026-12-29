@@ -19,9 +19,9 @@ One colour for each job, wherever the part stands in the word. The words the app
 | Preposition | بِـ, لِـ, كَـ, فِي, مِنْ, عَنْ, عَلَى, إِلَى, بَيْنَ, بَعْدَ … · the kasra of الْبَيْتِ · the tanwīn of لَيْلًا, سِرًّا · the oath in وَالسَّمَاءِ | with, by, in · to, for, so that · like, as · in · from, of · about · on, upon · to · between · after … · "of" · at, in, for, as, -ly · by |
 | Who does it | يَـ, تَـ, أَ, نَـ, ـتُ, ـتَ, ـتْ, ـنَا, ـُوا, يَـ…ـُونَ, هُوَ … · the fatḥa of كَتَبَ · the ا of كَاتِب, the مُ of مُؤْمِن | he, she, it, I, you, we, they · he, it · -er, -or, "one who" |
 | Attached pronoun | ـهُ, ـهَا, ـهُمْ, ـكَ, ـنَا, ـي, ـنِي … | his, him, her, it, their, them, your, you, our, us, my, me |
-| How many | ـُونَ, ـِينَ, ـَات · أَصْحَاب, قُلُوب and other plurals inside the word · ـَانِ, ـَيْنِ · أَكْبَر · كُلّ, بَعْض | the English plural in -s · "two" · -er, -est, more, most · every, all, some |
+| How many, how much | ـُونَ, ـِينَ, ـَات · أَصْحَاب, قُلُوب and other plurals inside the word · ـَانِ, ـَيْنِ · أَكْبَر · كُلّ, بَعْض | the English plural in -s · "two" · -er, -est, more, most · every, all, some |
 | Negation | لَا, لَمْ, لَنْ, مَا, لَيْسَ | not, no, do not, did not, will not |
-| Particle | سَـ, إِنَّ, أَنَّ, قَدْ, أَ, هَذَا, مَا, مَنْ … · the vowel of كُتِبَ, يُكْتَبُ · the مَـ…ـو of مَذْكُور | will · indeed · that · already, had · do, is (a question) · this · what · who · was, is (done to it) · -ed |
+| Helper word | سَـ, إِنَّ, أَنَّ, قَدْ, أَ, هَذَا, مَا, مَنْ … · the vowel of كُتِبَ, يُكْتَبُ · the مَـ…ـو of مَذْكُور | will · indeed · that · already, had · do, is (a question) · this · what · who · was, is (done to it) · -ed |
 
 ## How to write a gloss
 
