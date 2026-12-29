@@ -27,6 +27,7 @@ jest.mock('react-native-skia', () => {
 });
 
 import { createTestWord } from '@/__tests__/helpers/fsrsTestHelpers';
+import { DOT_COLUMN_CAP } from '@/utils/horizonBandPath';
 import { useMemoryHorizonDistribution } from '@/hooks/vocabulary/useMemoryHorizonDistribution';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { BIN_COUNT } from '@/utils/horizonBandPath';
@@ -88,7 +89,6 @@ describe('useMemoryHorizonDistribution', () => {
     expect(result.bins).toHaveLength(BIN_COUNT);
     expect(result.bins.reduce((sum, count) => sum + count, 0)).toBe(words.length);
     expect(result.bands.reduce((sum, band) => sum + band.count, 0)).toBe(words.length);
-    expect(result.maxBinCount).toBe(Math.max(...result.bins));
   });
 
   test('bands sort words the way the labels claim', async () => {
@@ -144,8 +144,8 @@ describe('useMemoryHorizonDistribution', () => {
     const result = await render(words);
 
     expect(result.wordsPerDot).toBeGreaterThan(1);
-    expect(Math.ceil(result.maxBinCount / result.wordsPerDot)).toBeLessThanOrEqual(
-      result.maxBinCount,
+    expect(Math.ceil(Math.max(...result.bins) / result.wordsPerDot)).toBeLessThanOrEqual(
+      DOT_COLUMN_CAP,
     );
   });
 

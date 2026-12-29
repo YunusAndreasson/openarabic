@@ -7,7 +7,7 @@ import { PRESS_SCALE } from '@/constants/animation';
 import { getElevation } from '@/constants/elevation';
 import { ICON_BUTTON_SIZES, type IconButtonSize } from '@/constants/iconButton';
 import { useColors } from '@/hooks/theme/useColors';
-import { useButtonPress, type HapticType } from '@/hooks/ui/useButtonPress';
+import { useButtonPress } from '@/hooks/ui/useButtonPress';
 import type { ButtonTone } from '@/types/ui/button.types';
 import { disabledFill, pressedFill } from '@/utils/colorUtils';
 
@@ -56,9 +56,6 @@ interface IconButtonProps {
    */
   tone?: ButtonTone;
 
-  /** Defaults to 'selection'. 'none' for a button whose action gives its own haptic. */
-  hapticType?: HapticType;
-
   /**
    * What the button does, for screen readers. An icon-only control has no
    * text to fall back on, so pass this wherever the icon isn't self-evident.
@@ -80,7 +77,6 @@ export const IconButton = ({
   iconColor,
   iconSize,
   tone = 'default',
-  hapticType = 'selection',
   accessibilityLabel,
 }: IconButtonProps) => {
   const colors = useColors();
@@ -91,7 +87,7 @@ export const IconButton = ({
   const { handlePress, animatedStyle, handlePressIn, handlePressOut } = useButtonPress({
     onPress,
     disabled,
-    hapticType,
+    hapticType: 'selection',
     animationOptions: { scaleAmount: PRESS_SCALE.STRONG },
   });
 

@@ -89,7 +89,7 @@ describe('useGoogleAuth executeSignIn', () => {
       }),
     );
 
-    expect(result).toEqual({ idToken: 'id-token', userInfo: { email: 'a@b.c', name: undefined } });
+    expect(result).toEqual({ idToken: 'id-token', userInfo: { name: undefined } });
   });
 
   it('fails a success that carries no ID token, leaving the email off the trail', async () => {

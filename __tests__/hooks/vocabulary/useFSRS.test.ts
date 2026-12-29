@@ -227,7 +227,6 @@ describe('useFSRS', () => {
       expect(result.current).toHaveProperty('isComplete');
       expect(result.current).toHaveProperty('isLoading');
       expect(result.current).toHaveProperty('updateWord');
-      expect(result.current).toHaveProperty('resetQueue');
       expect(result.current).toHaveProperty('invalidateQueries');
     });
 
@@ -240,17 +239,6 @@ describe('useFSRS', () => {
       );
 
       expect(typeof result.current.updateWord).toBe('function');
-    });
-
-    test('should return resetQueue as a function', async () => {
-      const { result } = await renderHook(() =>
-        useFSRS({
-          userId: 'user-123',
-          onComplete: mockOnComplete,
-        }),
-      );
-
-      expect(typeof result.current.resetQueue).toBe('function');
     });
   });
 
@@ -289,45 +277,6 @@ describe('useFSRS', () => {
       );
 
       expect(result.current.isLoading).toBeFalsy();
-    });
-  });
-
-  describe('Reset queue', () => {
-    test('should reset state when resetQueue is called', async () => {
-      const mockWords = [createMockStudyWord(1)];
-
-      mockUseQuery.mockReturnValue({
-        data: mockWords,
-        isLoading: false,
-        isFetching: false,
-        error: null,
-      } as never);
-
-      const { result } = await renderHook(() =>
-        useFSRS({
-          userId: 'user-123',
-          onComplete: mockOnComplete,
-        }),
-      );
-
-      // Wait for initialization
-      await waitFor(() => {
-        expect(result.current.wordQueue.length).toBeGreaterThanOrEqual(0);
-      });
-
-      // Reset the queue
-      await act(() => {
-        result.current.resetQueue();
-      });
-
-      // resetQueue bumps the session epoch, so the init effect re-runs against
-      // the current due data and a fresh session starts (the "Review N more"
-      // restart path) — progress returns to 0 and the queue is rebuilt.
-      await waitFor(() => {
-        expect(result.current.wordQueue).toHaveLength(1);
-      });
-      expect(result.current.progress).toBe(0);
-      expect(result.current.isComplete).toBeFalsy();
     });
   });
 

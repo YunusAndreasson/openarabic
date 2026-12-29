@@ -9,7 +9,6 @@ import { readingProgressMutation } from '@/utils/mutationDefaults';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { guestProgressAdvanced } from '@/store/guestLibrarySlice';
 import { guestProgressRow, pendingGuestProgress } from '@/utils/guestLibrary';
-import { calculateProgressPercentage } from '@/utils/progressUtils';
 
 interface UseReadingProgressOptions {
   articleId: ArticleId;
@@ -84,7 +83,7 @@ export function useReadingProgress({
     progressLastSentence: progress?.last_sentence_read ?? 0,
   });
 
-  const { mutate, isPending } = useMutation({
+  const { mutate } = useMutation({
     ...readingProgressMutation,
     onSettled: (_result, error, write) => {
       const active = unmountDataRef.current;
@@ -258,23 +257,7 @@ export function useReadingProgress({
   }, [articleId, userId, mutate, dispatch]);
 
   return {
-    progress: progress
-      ? {
-          articleId: progress.article_id,
-          lastSentenceRead: progress.last_sentence_read,
-          totalSentences: progress.total_sentences,
-          progressPercentage: calculateProgressPercentage(
-            progress.last_sentence_read,
-            progress.total_sentences,
-          ),
-          updatedAt: progress.updated_at ?? '',
-        }
-      : null,
-    isLoading,
-    updateProgress,
     scheduleProgressUpdate,
-    isUpdating: isPending,
-    lastSentenceRead: progress?.last_sentence_read ?? 0,
     isInitialProgressReady,
     initialLastSentenceRead,
     hadExistingProgressOnMount: initialLastSentenceRead > 0,

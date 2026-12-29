@@ -42,7 +42,7 @@ import { articlesService } from '@/services/articles';
 import { buildReadingListTracks, READING_LIST_TRACKS_ERROR_REPORT } from '@/services/audioPlaylist';
 import { authorsService } from '@/services/authors';
 import { bookmarkService } from '@/services/bookmark';
-import { readingProgressService } from '@/services/readingProgress';
+import { ReadingProgressService } from '@/services/readingProgress';
 import { dictionaryService } from '@/services/dictionary';
 import { rootEnrichmentService } from '@/services/rootEnrichment';
 import {
@@ -478,7 +478,7 @@ export const readingProgressQueries = {
     queryOptions({
       queryKey: ['reading-progress-bulk', userId] as const,
       queryFn: async ({ signal }) => {
-        const progress = await readingProgressService.getBulkProgress(
+        const progress = await ReadingProgressService.getBulkProgress(
           userId,
           managedRequest(signal),
         );
@@ -568,14 +568,6 @@ export const audioQueries = {
       placeholderData: [],
       meta: { errorReport: READING_LIST_TRACKS_ERROR_REPORT },
     }),
-
-  /**
-   * Invalidate audio tracks
-   * Use after: reading list changes, audio preference changes
-   */
-  invalidateAll: (queryClient: QueryClient, userId: string) => {
-    return queryClient.invalidateQueries({ queryKey: ['enhancedAudioTracks', userId] });
-  },
 } as const;
 
 /**

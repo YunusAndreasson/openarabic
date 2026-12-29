@@ -41,7 +41,6 @@ const mockDecrementDailyWordCount = jest.fn();
 const mockDecrementIfAddedToday = jest.fn();
 const mockGetEffectiveLimitInfo = jest.fn(async (..._args: unknown[]) => ({
   effective: 10,
-  ceiling: 10,
   status: 'full',
 }));
 const mockShowToast = jest.fn();
@@ -73,7 +72,6 @@ jest.mock('@/services/supabase', () => ({
 
 jest.mock('@/hooks/vocabulary', () => ({
   useDailyWordLimit: () => ({
-    dailyWordLimit: 10,
     canAddWord: mockCanAddWord,
     incrementDailyWordCount: mockIncrementDailyWordCount,
     decrementDailyWordCount: mockDecrementDailyWordCount,
@@ -199,7 +197,7 @@ describe('Reading to Dictionary Flow', () => {
     mockSignedInUserId.mockResolvedValue(mockUserId);
     mockCanAddWord.mockResolvedValue(true);
     mockIncrementDailyWordCount.mockResolvedValue(true);
-    mockGetEffectiveLimitInfo.mockResolvedValue({ effective: 10, ceiling: 10, status: 'full' });
+    mockGetEffectiveLimitInfo.mockResolvedValue({ effective: 10, status: 'full' });
   });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (

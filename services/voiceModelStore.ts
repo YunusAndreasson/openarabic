@@ -622,13 +622,6 @@ export function allowMeteredVoiceModelDownload(): Promise<VoiceModelSnapshot> {
   return requestVoiceModel({ reason: 'user' });
 }
 
-/** Explicit retry after a failure the learner has had a chance to fix. */
-export function retryVoiceModel(): Promise<VoiceModelSnapshot> {
-  blockedUntilExplicitRetry = false;
-  if (store.get().state === 'failed') emit({ state: 'absent', error: null, errorKind: null });
-  return requestVoiceModel({ reason: 'user' });
-}
-
 /** What turning voice on would download on this device, in MB. */
 export function voiceDownloadMegabytes(): number {
   return !skipQwen && qwenSource() ? VOICE_DOWNLOAD_MB.QWEN : VOICE_DOWNLOAD_MB.PARAKEET;

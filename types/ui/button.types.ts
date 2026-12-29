@@ -31,21 +31,6 @@ export type ButtonTone = 'default' | 'destructive';
 type ButtonSize = 'large' | 'medium' | 'small';
 
 /**
- * The button's corner treatment. Orthogonal to `size` and `variant`.
- *
- * - `rounded` — the app radius. Every button in a row, every button inside a
- *   card or sheet.
- * - `pill` — fully rounded, reserved for a standalone prominent CTA with no
- *   peers beside it (the pinned tab-screen action, the review screen's reveal
- *   button when it is alone). Two shapes in one row read as two different
- *   controls, so loudness in a row is carried by the fill, not the radius.
- */
-type ButtonShape = 'rounded' | 'pill';
-
-/** Where the icon sits relative to the label. */
-type ButtonIconPosition = 'leading' | 'trailing';
-
-/**
  * Base button props shared across all button variants
  */
 interface BaseButtonProps
@@ -61,8 +46,6 @@ interface BaseButtonProps
   loading?: boolean;
   /** Size variant of the button */
   size?: ButtonSize;
-  /** Corner treatment (default: 'rounded') */
-  shape?: ButtonShape;
   /** Stretch to fill the available width instead of hugging the label */
   fullWidth?: boolean;
   /** Haptic weight fired on press (default: 'selection', the ladder's tier for a plain press) */
@@ -76,8 +59,6 @@ interface BaseButtonProps
 interface ButtonIconProps {
   /** Optional icon name to display alongside the title */
   icon?: IconName;
-  /** Which side of the label the icon sits on (default: 'leading') */
-  iconPosition?: ButtonIconPosition;
 }
 
 /**

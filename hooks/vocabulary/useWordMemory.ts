@@ -13,7 +13,6 @@ import {
   formatHorizon,
   getMemoryHorizonDays,
   getMemoryStage,
-  type MemoryStage,
 } from '@/utils/memoryHorizon';
 
 /** Points sampled along the curve. Enough to read as a curve, cheap to build. */
@@ -36,7 +35,7 @@ const SPAN_MULTIPLIER = 1.6;
 /** Breathing room under the lowest point so the curve doesn't sit on the floor. */
 const FLOOR_PADDING = 0.02;
 
-export interface MemoryCurvePoint {
+interface MemoryCurvePoint {
   /** Days since the last review. */
   days: number;
   /** Predicted recall at that moment, 0–1. */
@@ -58,7 +57,6 @@ export interface MemoryCurve {
 }
 
 export interface WordMemory {
-  stage: MemoryStage;
   /** Days this word currently holds, or null when it has never been practised. */
   horizonDays: number | null;
   /**
@@ -95,16 +93,14 @@ export function useWordMemory(word: StudyWord | undefined, nowMs?: number): Word
   return useMemo(() => {
     if (!word) return null;
 
-    const stage = getMemoryStage(word);
     const horizonDays = getMemoryHorizonDays(word);
     const lastReview = parseSupabaseTimestamp(word.fsrs_last_review);
     const now = nowMs === undefined ? new Date() : new Date(nowMs);
 
     const base: WordMemory = {
-      stage,
       horizonDays,
       summaryLabel: fillTemplate(STRINGS.WORD_MEMORY_SUMMARY, {
-        stage: MEMORY_STAGE_LABELS[stage],
+        stage: MEMORY_STAGE_LABELS[getMemoryStage(word)],
         horizon: formatHorizon(horizonDays),
       }),
       recallNow: null,

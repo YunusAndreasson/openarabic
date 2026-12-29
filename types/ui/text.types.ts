@@ -31,7 +31,7 @@ export type TextTypeName =
  * `heading3`) over overriding it here.
  */
 type TextWeight = 'bold' | 'medium' | 'normal' | 'semibold';
-export type TextAlign = 'center' | 'justify' | 'left' | 'right';
+type TextAlign = 'center' | 'justify' | 'left' | 'right';
 
 /**
  * Props for the ThemedText component

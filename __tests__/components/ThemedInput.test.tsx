@@ -88,23 +88,6 @@ describe('ThemedInput', () => {
     });
   });
 
-  describe('Hint State', () => {
-    test('displays hint message', async () => {
-      const { getByText } = await render(<ThemedInput hint="Enter your email" />);
-
-      expect(getByText('Enter your email')).toBeTruthy();
-    });
-
-    test('error takes precedence over hint', async () => {
-      const { getByText, queryByText } = await render(
-        <ThemedInput error="Error message" hint="Hint message" />,
-      );
-
-      expect(getByText('Error message')).toBeTruthy();
-      expect(queryByText('Hint message')).toBeNull();
-    });
-  });
-
   describe('Icons', () => {
     test('renders the requested left icon', async () => {
       const { getByTestId } = await render(<ThemedInput icon="mail-outline" placeholder="Email" />);

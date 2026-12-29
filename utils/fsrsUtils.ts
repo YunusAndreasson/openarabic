@@ -1,7 +1,4 @@
-import {
-  CRITICAL_RETRIEVABILITY_THRESHOLD,
-  URGENT_RETRIEVABILITY_THRESHOLD,
-} from '@/constants/fsrs';
+import { CRITICAL_RETRIEVABILITY_THRESHOLD } from '@/constants/fsrs';
 import { STRINGS } from '@/constants/strings';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { clamp01, MILLISECONDS_PER_DAY, parseSupabaseTimestamp } from '@/utils/dateTimeUtils';
@@ -14,7 +11,6 @@ export interface RetrievabilityForecast {
   averageRetrievability: number;
   wordCount: number;
   criticalWords: number;
-  urgentWords: number;
 }
 
 export interface DueWordsForecast {
@@ -104,7 +100,7 @@ export function calculateRetrievabilityForecast(
   const dates = generateForecastDates(days, now);
   const buckets = dates
     .filter((_, i) => sampling === 'daily' || i === 0 || i === dates.length - 1)
-    .map(date => ({ date, total: 0, criticalWords: 0, urgentWords: 0 }));
+    .map(date => ({ date, total: 0, criticalWords: 0 }));
   let wordCount = 0;
 
   // Filter to only include words that have actually been reviewed.
@@ -125,16 +121,14 @@ export function calculateRetrievabilityForecast(
       const recall = calculateRetrievability(word, bucket.date, lastReviewDate);
       bucket.total += recall;
       if (recall < CRITICAL_RETRIEVABILITY_THRESHOLD) bucket.criticalWords++;
-      if (recall < URGENT_RETRIEVABILITY_THRESHOLD) bucket.urgentWords++;
     }
   }
 
-  return buckets.map(({ date, total, criticalWords, urgentWords }) => ({
+  return buckets.map(({ date, total, criticalWords }) => ({
     date,
     averageRetrievability: wordCount > 0 ? (total / wordCount) * 100 : 0,
     wordCount,
     criticalWords,
-    urgentWords,
   }));
 }
 

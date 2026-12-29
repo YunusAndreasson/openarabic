@@ -20,13 +20,7 @@ jest.mock('@/utils/errorHandling', () => ({
 }));
 
 import { handleError } from '@/utils/errorHandling';
-import {
-  clearFlag,
-  createJsonStore,
-  decodeFields,
-  readFlag,
-  setFlag,
-} from '@/utils/createJsonStore';
+import { createJsonStore, decodeFields, readFlag, setFlag } from '@/utils/createJsonStore';
 
 interface Counter {
   count: number;
@@ -210,8 +204,5 @@ describe('flags', () => {
     await setFlag('flag');
     expect(mockStore.get('flag')).toBe('true');
     expect(await readFlag('flag')).toBe(true);
-
-    await clearFlag('flag');
-    expect(await readFlag('flag')).toBe(false);
   });
 });

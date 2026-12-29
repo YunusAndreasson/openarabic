@@ -257,12 +257,20 @@ describe('useArticleData', () => {
     });
 
     test('goes away once the library no longer has it', async () => {
-      mockArticlesService.getArticleById.mockRejectedValue(new ArticleNotFoundError(articleId(1)));
+      const answer = Promise.withResolvers<Article>();
+      mockArticlesService.getArticleById.mockReturnValue(answer.promise);
       const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+      await waitFor(() => expect(result.current.sortedSentences).toHaveLength(2));
 
-      await waitFor(() => expect(result.current.isArticleMissing).toBe(true), { timeout: 5000 });
-      expect(result.current.article).toBeUndefined();
+      await act(async () => {
+        answer.reject(new ArticleNotFoundError(articleId(1)));
+        await answer.promise.catch(() => undefined);
+      });
+
+      await waitFor(() => expect(result.current.article).toBeUndefined(), { timeout: 5000 });
       expect(result.current.sortedSentences).toEqual([]);
+      // Gone, which is not a failure to offer a retry for.
+      expect(result.current.isArticleError).toBe(false);
     });
   });
 
@@ -376,7 +384,6 @@ describe('useArticleData', () => {
 
     // The failed request cannot establish whether the article was removed.
     expect(result.current.isArticleError).toBe(true);
-    expect(result.current.isArticleMissing).toBe(false);
   });
 
   test('an uncached offline link can be retried without declaring the article missing', async () => {
@@ -386,7 +393,6 @@ describe('useArticleData', () => {
         wrapper,
       });
       await waitFor(() => expect(result.current.isArticleError).toBe(true));
-      expect(result.current.isArticleMissing).toBe(false);
       expect(mockArticlesService.getArticleById).not.toHaveBeenCalled();
     } finally {
       onlineManager.setOnline(true);
@@ -400,7 +406,6 @@ describe('useArticleData', () => {
     const { result } = await renderHook(() => useArticleData(articleId(2), undefined), { wrapper });
     await waitFor(() => expect(result.current.isLoadingArticle).toBe(false));
     expect(result.current.isArticleError).toBe(true);
-    expect(result.current.isArticleMissing).toBe(false);
   });
 
   test.each([1, 99])(
@@ -417,7 +422,6 @@ describe('useArticleData', () => {
 
       await waitFor(() => expect(result.current.isLoadingArticle).toBe(false), { timeout: 5000 });
 
-      expect(result.current.isArticleMissing).toBe(true);
       expect(result.current.isArticleError).toBe(false);
     },
   );
@@ -432,7 +436,6 @@ describe('useArticleData', () => {
     const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
 
     await waitFor(() => expect(result.current.isArticleError).toBe(true), { timeout: 5000 });
-    expect(result.current.isArticleMissing).toBe(false);
 
     // The retry is in flight: loading again, not still an error
     mockArticlesService.getArticleById.mockReturnValue(new Promise(() => undefined));

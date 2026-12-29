@@ -28,7 +28,6 @@ export interface SentenceWordMetrics extends ParagraphCanvasMetrics {
   boxWidth: number;
   /** Signed: the paint-only ink reserve is cancelled, a constant gap handed back. */
   marginLeft: number;
-  marginRight: number;
   /** What the word takes up on its line: the box plus both margins. */
   outerWidth: number;
 }
@@ -63,13 +62,12 @@ export const measureSentenceWord = (
     ...canvas,
     boxWidth,
     marginLeft,
-    marginRight,
     outerWidth: marginLeft + boxWidth + marginRight,
   };
 };
 
 /** Where a word's box sits in its sentence block, in points from the top-left. */
-export interface PlacedWord {
+interface PlacedWord {
   /** Left edge of the word's box (its margins excluded). */
   x: number;
   /** Top edge of the word's box. */

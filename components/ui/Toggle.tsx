@@ -17,7 +17,7 @@ import type { ToggleProps } from '@/types/ui/form.types';
  * accessibility: a switch that handled its own tap inside a pressable row would
  * see the same touch twice and flip back.
  */
-export function Toggle({ value, testID }: ToggleProps) {
+export function Toggle({ value }: ToggleProps) {
   const colors = useColors();
   // SwiftUI draws in the OS appearance unless the host says otherwise, and the
   // app's theme is its own setting (default Dark).
@@ -28,7 +28,6 @@ export function Toggle({ value, testID }: ToggleProps) {
       style={styles.passive}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      testID={testID}
     >
       <Host colorScheme={colorScheme} matchContents>
         <NativeToggle

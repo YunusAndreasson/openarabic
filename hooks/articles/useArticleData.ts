@@ -43,8 +43,6 @@ interface ArticleDataResult {
   isLoadingArticle: boolean;
   /** The fetch failed, nothing is cached, and the article may well exist: retryable */
   isArticleError: boolean;
-  /** The lookup completed and there was no published article at this ID */
-  isArticleMissing: boolean;
   refetchArticle: () => void;
   isInReadingList: boolean;
   selectedWordIds: Set<number>;
@@ -84,6 +82,7 @@ export const useArticleData = (
     ...articleQueries.savedText(articleId),
     enabled: articleId !== undefined && live === undefined,
   });
+  // The lookup completed and there was no published article at this ID.
   const isArticleMissing = !live && error instanceof ArticleNotFoundError;
   const article = useMemo(() => {
     if (isArticleMissing) return undefined;
@@ -157,7 +156,6 @@ export const useArticleData = (
     listedArticle,
     isLoadingArticle,
     isArticleError,
-    isArticleMissing,
     refetchArticle: () => {
       // A missed handover can leave a query paused on its old network state.
       // refresh() notifies onlineManager; the retry joins any reconnect fetch.

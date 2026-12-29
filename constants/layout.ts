@@ -122,8 +122,6 @@ const TYPOGRAPHY_HIERARCHY = {
   LETTER_SPACING: {
     /** The one lead numeral on a screen, 56pt → −0.035em */
     LEAD: -1.96,
-    /** Large display numerals, 38pt → −0.022em */
-    HERO: -0.84,
     /** heading1, 32pt → −0.028em */
     DISPLAY: -0.9,
     /** body and bodyBold, 16pt → −0.011em */
@@ -322,7 +320,6 @@ export const LAYOUT = {
       XXLARGE: BASE_UNIT * 6, // 24 - bolder heading (2025 trend)
       SCREEN: BASE_UNIT * 7, // 28 - the name of a tab on Android, over the 24pt titles beneath it
       HUGE: BASE_UNIT * 8, // 32 - bolder heading (2025 trend); also the default Arabic size
-      XXHUGE: BASE_UNIT * 9.5, // 38 - bolder heading (2025 trend)
       MASSIVE: BASE_UNIT * 11, // 44 - bolder heading (2025 trend)
       LEAD: BASE_UNIT * 14, // 56 - the one number a screen leads with
     },
@@ -332,9 +329,7 @@ export const LAYOUT = {
   },
 
   Z_INDEX: {
-    CARD: 1,
     HEADER: 2,
-    OVERLAY: 4,
     POPUP: 6,
   },
 
@@ -584,12 +579,12 @@ export const clampArabicFontSize = (size: number | undefined | null): number => 
 /**
  * Size for a single Arabic word shown as the hero of a screen or sheet.
  *
- * Both of these were pinned to XXHUGE, which meant the one setting a learner
+ * Both of these were pinned to 38pt, which meant the one setting a learner
  * has for "make the Arabic bigger" did nothing to the largest Arabic in the
  * app: turn the reading size up to the ceiling and the word screen's headword
  * came back *smaller* than the sentences under it.
  *
- * The multiplier is chosen so the default reading size still lands on XXHUGE,
+ * The multiplier is chosen so the default reading size still lands on 38pt,
  * and the clamp keeps a hero recognisably a hero at the floor without letting
  * it outgrow a single line at the ceiling. Same intent as the review card's
  * `HERO`, which already scales this way.

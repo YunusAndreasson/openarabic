@@ -16,8 +16,6 @@ import { isHardWord } from '@/utils/wordClassification';
 
 interface MultipleFeaturedArticlesResult {
   articles: Article[];
-  type: 'due-words' | 'difficult-words' | 'beginner' | 'random';
-  dueWordRootIds: Set<number>;
 }
 
 interface CachedMultipleSelection {
@@ -116,16 +114,12 @@ export function useMultipleFeaturedArticles(
       const immediateArticles = articlesData.slice(0, MAX_FEATURED_ARTICLES);
       return {
         articles: immediateArticles,
-        type: 'random' as const,
-        dueWordRootIds: new Set<number>(),
       };
     }
 
     // Show loading only if no data at all
     return {
       articles: [],
-      type: 'random',
-      dueWordRootIds: new Set<number>(),
     };
   });
 
@@ -141,8 +135,6 @@ export function useMultipleFeaturedArticles(
     // The fallback every strategy lands on when it has nothing more specific.
     const randomSelection = (): MultipleFeaturedArticlesResult => ({
       articles: getRandomItems(unreadArticles, MAX_FEATURED_ARTICLES),
-      type: 'random',
-      dueWordRootIds: stableDueWordSet,
     });
 
     // Determine the selection strategy and compute the result once
@@ -151,8 +143,6 @@ export function useMultipleFeaturedArticles(
     if (!hasArticles) {
       result = {
         articles: [],
-        type: 'random',
-        dueWordRootIds: new Set<number>(),
       };
     } else if (refreshKey === 0) {
       // For initial load (refreshKey === 0), use intelligent selection
@@ -172,8 +162,6 @@ export function useMultipleFeaturedArticles(
             dueWordArticles.length > 0
               ? {
                   articles: getRandomItems(dueWordArticles, MAX_FEATURED_ARTICLES),
-                  type: 'due-words',
-                  dueWordRootIds: stableDueWordSet,
                 }
               : randomSelection();
         }
@@ -193,8 +181,6 @@ export function useMultipleFeaturedArticles(
             difficultWordArticles.length > 0
               ? {
                   articles: getRandomItems(difficultWordArticles, MAX_FEATURED_ARTICLES),
-                  type: 'difficult-words',
-                  dueWordRootIds: stableDueWordSet,
                 }
               : randomSelection();
         }
@@ -205,8 +191,6 @@ export function useMultipleFeaturedArticles(
             beginnerArticles.length > 0
               ? {
                   articles: getRandomItems(beginnerArticles, MAX_FEATURED_ARTICLES),
-                  type: 'beginner',
-                  dueWordRootIds: stableDueWordSet,
                 }
               : randomSelection();
         }
@@ -228,8 +212,6 @@ export function useMultipleFeaturedArticles(
         // Return cached selection for consistent display
         result = {
           articles: initialSelectionRef.current.articles,
-          type: 'due-words', // Default type for cached
-          dueWordRootIds: stableDueWordSet,
         };
       }
     } else {

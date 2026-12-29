@@ -23,10 +23,6 @@ export interface ProgressBarProps {
    */
   style?: ViewStyle;
   /**
-   * Custom style for the progress fill
-   */
-  fillStyle?: ViewStyle;
-  /**
    * Custom track color for the progress bar.
    * If not provided, uses `colors.progressBackground`.
    */

@@ -208,7 +208,6 @@ export function useGoogleAuth(): UseGoogleAuthReturn {
       return {
         idToken,
         userInfo: {
-          email: user.email,
           name: user.name ?? undefined,
         },
       };

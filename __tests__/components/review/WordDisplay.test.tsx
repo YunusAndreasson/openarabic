@@ -194,17 +194,6 @@ describe('WordDisplay', () => {
     });
   });
 
-  describe('Styling', () => {
-    test('accepts custom style prop', async () => {
-      const { toJSON } = await render(<WordDisplay word="كتب" style={{ marginTop: 20 }} />);
-
-      const root = toJSON();
-      expect(root).not.toBeNull();
-      const style = Array.isArray(root) ? undefined : root?.props.style;
-      expect(style).toEqual(expect.arrayContaining([{ marginTop: 20 }]));
-    });
-  });
-
   describe('Edge Cases', () => {
     test('handles empty word', async () => {
       const { getByTestId } = await render(<WordDisplay word="" />);

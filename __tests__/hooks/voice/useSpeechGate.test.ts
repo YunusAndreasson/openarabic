@@ -44,7 +44,7 @@ beforeEach(() => {
 
 async function renderLoadedGate() {
   const rendered = await renderHook(() => useSpeechGate({ enabled: true }));
-  await waitFor(() => expect(rendered.result.current.isReady).toBe(true));
+  await waitFor(() => expect(rendered.result.current.gate.isReady).toBe(true));
   return rendered;
 }
 
@@ -52,19 +52,18 @@ it('fetches nothing while voice is off', async () => {
   const { result } = await renderHook(() => useSpeechGate({ enabled: false }));
 
   expect(download).not.toHaveBeenCalled();
-  expect(result.current.isReady).toBe(false);
+  expect(result.current.gate.isReady).toBe(false);
   expect(() => result.current.gate.start(handlers)).toThrow('VAD not loaded');
 });
 
 it('downloads the model and builds the detector from the local copy', async () => {
-  const { result } = await renderLoadedGate();
+  await renderLoadedGate();
 
   expect(download).toHaveBeenCalledWith(
     { modelPath: 'https://model.pte' },
     { signal: expect.any(AbortSignal) },
   );
   expect(createFsmnVoiceActivityDetector).toHaveBeenCalledWith({ modelPath: '/local/model.pte' });
-  expect(result.current.gate.isReady).toBe(true);
 });
 
 it("opts out of the library's download analytics before the first download", async () => {
@@ -130,7 +129,7 @@ it('stays on the energy gate, with a breadcrumb, when the model cannot load', as
       'warning',
     ),
   );
-  expect(result.current.isReady).toBe(false);
+  expect(result.current.gate.isReady).toBe(false);
 });
 
 it('releases the detector when voice is switched off', async () => {
@@ -138,12 +137,12 @@ it('releases the detector when voice is switched off', async () => {
     (props: { enabled: boolean }) => useSpeechGate({ enabled: props.enabled }),
     { initialProps: { enabled: true } },
   );
-  await waitFor(() => expect(result.current.isReady).toBe(true));
+  await waitFor(() => expect(result.current.gate.isReady).toBe(true));
 
   await rerender({ enabled: false });
 
   expect(detector.dispose).toHaveBeenCalledTimes(1);
-  expect(result.current.isReady).toBe(false);
+  expect(result.current.gate.isReady).toBe(false);
   expect(() => result.current.gate.insert(buffer)).toThrow('VAD not loaded');
 });
 

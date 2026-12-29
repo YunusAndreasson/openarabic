@@ -114,12 +114,10 @@ export function toWordAudioData(word: StudyWord): WordAudioData | null {
  * Generate an audio track from word data
  * Prefers Arabic audio, falls back to English audio if available
  * @param word - Word data containing audio URLs and metadata
- * @param trackIdPrefix - Optional prefix for the track ID (default: 'word')
  * @returns Audio track or null if no audio URL available
  */
 export async function generateWordAudioTrack(
   word: WordAudioData,
-  trackIdPrefix: string = 'word',
 ): Promise<EnhancedAudioTrack | null> {
   // Only use Arabic audio for vocabulary words
   const audioUrl = generateStorageUrl('audio', word.audio_url);
@@ -138,7 +136,7 @@ export async function generateWordAudioTrack(
     word.letters || word.meaning || word.english || word.word_form || 'Arabic Pronunciation';
 
   const track: EnhancedAudioTrack = {
-    id: `${trackIdPrefix}-${word.id || word.root_id}-ar`,
+    id: `word-${word.id || word.root_id}-ar`,
     audioUrl: cachedAudioUrl,
     title: trackTitle,
   };

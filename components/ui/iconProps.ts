@@ -8,7 +8,7 @@ import type { IconName } from '@/constants/icons';
  * the Android glyph and the brand logos as Text, and RN types ViewStyle and
  * TextStyle incompatibly beyond these.
  */
-export type IconStyle = Pick<
+type IconStyle = Pick<
   ViewStyle,
   | 'margin'
   | 'marginTop'
@@ -41,7 +41,6 @@ export interface IconProps extends AccessibilityProps {
   size?: number;
   color?: ColorValue;
   style?: StyleProp<IconStyle>;
-  testID?: string;
 }
 
 /** The symbol grid both symbol sets are drawn on. */

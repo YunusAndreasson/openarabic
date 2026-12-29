@@ -11,8 +11,6 @@ interface UseArticlesByDueWordsResult {
   articles: Article[];
   roots: ArticleRootIndex | undefined;
   isLoading: boolean;
-  dueWordsCount: number;
-  hasEnoughArticles: boolean; // Flag to determine if we have enough articles (≥1)
   dueWordRootIds: Set<RootId>; // Set of root IDs for words that are due
 }
 
@@ -80,12 +78,6 @@ export function useArticlesByDueWords(
     dueWords.length,
   ]);
 
-  // Flag to determine if we have enough articles with words (≥1)
-  const hasEnoughArticles = limit > 0 && sortedArticles.length >= 1;
-
-  // Count of due words for stats (only actual due words, not fallback)
-  const dueWordsCount = dueWords.length;
-
   const isLoading =
     isLoadingDueWords ||
     (dueWords.length === 0 && isLoadingAllWords) ||
@@ -95,8 +87,6 @@ export function useArticlesByDueWords(
     articles: sortedArticles,
     roots,
     isLoading,
-    dueWordsCount,
-    hasEnoughArticles,
     dueWordRootIds,
   };
 }

@@ -144,7 +144,7 @@ describe('useOAuthProvider', () => {
       const mockModule = { signIn: jest.fn() };
       const signInResult: OAuthSignInResult = {
         idToken: 'test-id-token',
-        userInfo: { email: 'test@example.com', name: 'Test User' },
+        userInfo: { name: 'Test User' },
       };
 
       const config: OAuthProviderConfig = {
@@ -222,27 +222,6 @@ describe('useOAuthProvider', () => {
         }),
       );
       expect(config.executeSignIn).not.toHaveBeenCalled();
-    });
-
-    test('should use custom module not available message', async () => {
-      const config: OAuthProviderConfig = {
-        provider: 'google',
-        loadModule: jest.fn(async (..._args: unknown[]) => {
-          throw new Error('Module not found');
-        }),
-        executeSignIn: jest.fn<OAuthProviderConfig['executeSignIn']>(),
-        moduleNotAvailableMessage: 'Custom error message',
-      };
-
-      const { result } = await renderHook(() => useOAuthProvider(config));
-      await result.current.signIn();
-
-      expect(mockHandleError).toHaveBeenCalledWith(
-        expect.any(Error),
-        expect.objectContaining({
-          toastMessage: expect.stringContaining('Custom error message'),
-        }),
-      );
     });
   });
 

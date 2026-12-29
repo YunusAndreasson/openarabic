@@ -108,12 +108,6 @@ describe('ProgressBar', () => {
       expect(trackStyle(toJSON() as RenderedNode).marginTop).toBe(10);
     });
 
-    test('custom fillStyle prop reaches the fill', async () => {
-      const { toJSON } = await render(<ProgressBar progress={50} fillStyle={{ opacity: 0.8 }} />);
-
-      expect(fillStyle(toJSON() as RenderedNode).opacity).toBe(0.8);
-    });
-
     test('custom backgroundColor overrides the theme track colour', async () => {
       const { toJSON } = await render(<ProgressBar progress={50} backgroundColor="#FF0000" />);
 

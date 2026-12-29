@@ -44,12 +44,6 @@ export type AnimatedCountProps = AnimatedCountAccessibility & {
   style?: StyleProp<TextStyle>;
   colorName?: SolidColorName;
   /**
-   * `0` disables the count-up. Required inside recycled FlashList rows, where a
-   * reused row would otherwise animate from the previous item's value; also the
-   * seam for reduced motion when that lands app-wide.
-   */
-  animationDuration?: 0;
-  /**
    * Text fitting, passed straight through. A count inside a narrow tile needs
    * the same protection a static numeral there has: shrink a little rather than
    * wrap and make the tile taller than its neighbours.
@@ -57,7 +51,6 @@ export type AnimatedCountProps = AnimatedCountAccessibility & {
   numberOfLines?: number;
   adjustsFontSizeToFit?: boolean;
   minimumFontScale?: number;
-  testID?: string;
 };
 
 /**
@@ -83,15 +76,13 @@ export function AnimatedCount({
   type = 'heading1',
   style,
   colorName,
-  animationDuration,
   numberOfLines,
   adjustsFontSizeToFit,
   minimumFontScale,
-  testID,
   accessibilityLabel,
   silent,
 }: AnimatedCountProps): JSX.Element {
-  const isStatic = animationDuration === 0 || placeholder !== undefined;
+  const isStatic = placeholder !== undefined;
 
   const progress = useSharedValue(value);
   const [displayValue, setDisplayValue] = useState(value);
@@ -125,8 +116,7 @@ export function AnimatedCount({
     },
   );
 
-  const shown = isStatic ? value : displayValue;
-  const text = placeholder ?? formatCount(shown);
+  const text = placeholder ?? formatCount(displayValue);
 
   return (
     <ThemedText
@@ -136,7 +126,6 @@ export function AnimatedCount({
       numberOfLines={numberOfLines}
       adjustsFontSizeToFit={adjustsFontSizeToFit}
       minimumFontScale={minimumFontScale}
-      testID={testID}
       // A silent instance defers entirely to the accessible ancestor that
       // describes the whole card; a labelled one announces its settled value.
       accessible={silent ? false : undefined}

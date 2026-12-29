@@ -214,8 +214,6 @@ export const DUE_BACKLOG_ADD_THRESHOLD = 20;
 
 // Spacing and scheduling constants
 export const SPACING_ITERATION_LIMIT = 20;
-// Chart thresholds
-export const URGENT_RETRIEVABILITY_THRESHOLD = 0.5;
 
 // Optimized FSRS configuration.
 // desiredRetention 0.90 is the FSRS default target — roughly 40% fewer reviews

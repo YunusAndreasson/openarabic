@@ -29,8 +29,6 @@ interface ReadingListMutationsResult {
     article?: Article,
   ) => Promise<boolean>;
 
-  addToReadingListMutation: UseMutationResult<void, Error, ReadingListVariables>;
-
   removeFromReadingListMutation: UseMutationResult<void, Error, ReadingListVariables>;
 }
 
@@ -154,7 +152,6 @@ export const useReadingListMutations = (): ReadingListMutationsResult => {
 
   return {
     handleToggleReadingList,
-    addToReadingListMutation,
     removeFromReadingListMutation,
   };
 };

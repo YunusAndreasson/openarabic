@@ -556,7 +556,7 @@
   },
   "hooks/audio/useGlobalAudioState.tsx": {
     "mobile/compiler-memoization": {
-      "count": 8
+      "count": 7
     }
   },
   "hooks/audio/useSleepTimer.ts": {
@@ -617,15 +617,10 @@
   },
   "hooks/playlist/usePlaylistUI.ts": {
     "mobile/compiler-memoization": {
-      "count": 2
-    }
-  },
-  "hooks/practice/useAddCommonWords.ts": {
-    "mobile/compiler-memoization": {
       "count": 1
     }
   },
-  "hooks/practice/useStudyStreak.ts": {
+  "hooks/practice/useAddCommonWords.ts": {
     "mobile/compiler-memoization": {
       "count": 1
     }
@@ -728,7 +723,7 @@
   },
   "hooks/ui/useModalState.ts": {
     "mobile/compiler-memoization": {
-      "count": 3
+      "count": 2
     }
   },
   "hooks/ui/usePressLock.ts": {
@@ -751,7 +746,7 @@
   },
   "hooks/vocabulary/useDailyWordLimit.ts": {
     "mobile/compiler-memoization": {
-      "count": 10
+      "count": 7
     }
   },
   "hooks/vocabulary/useDictionaryList.ts": {
@@ -767,7 +762,7 @@
       "count": 2
     },
     "mobile/compiler-memoization": {
-      "count": 8
+      "count": 7
     },
     "react-hooks/memo-dependencies": {
       "count": 1
@@ -803,7 +798,7 @@
   },
   "hooks/vocabulary/useSmartDueWordsCalculator.ts": {
     "mobile/compiler-memoization": {
-      "count": 2
+      "count": 1
     },
     "react-hooks/exhaustive-deps": {
       "count": 1

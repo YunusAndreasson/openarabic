@@ -35,7 +35,6 @@ jest.mock('@/services/audioPlayer', () => ({
   simpleAudioService: {
     markSleepTimerExpired: jest.fn(),
     getPlaylistInfo: jest.fn(),
-    preconfigureAudioSession: jest.fn(),
     getStatus: jest.fn(),
     subscribe: jest.fn((..._args: unknown[]) => jest.fn()),
     togglePause: jest.fn(async (..._args: unknown[]) => true),
@@ -120,7 +119,6 @@ describe('useGlobalAudioState', () => {
       );
 
       expect(result.current.playing).toBeFalsy();
-      expect(result.current.audioState).toBe('idle');
       expect(result.current.isLoading).toBeFalsy();
       expect(result.current.position).toBe(0);
       expect(result.current.duration).toBe(0);
@@ -235,18 +233,6 @@ describe('useGlobalAudioState', () => {
       });
 
       expect(mockSleepTimer.actions.cancelTimer).toHaveBeenCalled();
-    });
-
-    test('should provide preconfigureAudioSession action', async () => {
-      const { result } = await renderHook(() => useGlobalAudioState(), {
-        wrapper: GlobalAudioStateProvider,
-      });
-
-      await act(async () => {
-        await result.current.preconfigureAudioSession();
-      });
-
-      expect(mockSimpleAudioService.preconfigureAudioSession).toHaveBeenCalled();
     });
   });
 

@@ -47,6 +47,3 @@ export const slugifyText = (text) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-
-/** Canonical openarabic.io word-page path for a dictionary entry. */
-export const wordPagePath = (rootId, meaning) => `/word/${slugifyText(meaning) || 'word'}-${rootId}`

@@ -458,7 +458,7 @@ export type MatchMethod =
  * Everything we are less than certain about pays out at Rating.Hard, which
  * passes the card while pulling it back sooner.
  */
-export type MatchCredit = 'known' | 'vague' | 'unknown';
+type MatchCredit = 'known' | 'vague' | 'unknown';
 
 /**
  * Grammatical scaffolding Parakeet adds to a one-word answer. The model is

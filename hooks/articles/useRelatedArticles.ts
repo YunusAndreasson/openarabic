@@ -6,7 +6,7 @@ import { getArticleProgressPercentage, type ReadingProgressLookup } from '@/util
 
 /** Below this, a text still counts as fresh enough to recommend. */
 const MAX_RECOMMENDED_PROGRESS = 20;
-const DEFAULT_MAX_ARTICLES = 5;
+const MAX_ARTICLES = 5;
 
 const NO_EXCLUSIONS: ReadonlySet<number> = new Set();
 
@@ -17,7 +17,6 @@ interface UseRelatedArticlesOptions {
   filterId: number;
   /** Texts another list on the same screen already shows */
   excludeIds?: ReadonlySet<number>;
-  maxArticles?: number;
 }
 
 interface RelatedArticles {
@@ -41,7 +40,6 @@ export function useRelatedArticles({
   filterType,
   filterId,
   excludeIds = NO_EXCLUSIONS,
-  maxArticles = DEFAULT_MAX_ARTICLES,
 }: UseRelatedArticlesOptions): RelatedArticles {
   const candidates = articlesData.filter(
     article =>
@@ -64,7 +62,7 @@ export function useRelatedArticles({
   );
 
   return {
-    articles: deduplicateArticlesByImage(fresh).slice(0, maxArticles),
+    articles: deduplicateArticlesByImage(fresh).slice(0, MAX_ARTICLES),
     progressMap,
   };
 }

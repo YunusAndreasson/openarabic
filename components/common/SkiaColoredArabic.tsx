@@ -14,16 +14,12 @@ import { buildWordParagraph, measureParagraphCanvas } from '@/utils/skiaParagrap
 interface SkiaColoredArabicProps {
   /** The full word or phrase, used when there is nothing to colour. */
   text: string;
-  /** Per-component colours; when empty the whole string paints in `color`. */
+  /** Per-component colours; when empty the whole string paints in `arabicText`. */
   segments?: Pick<ColoredSegment, 'text' | 'color'>[];
   /** In a wrapping reader row, fit only words wider than the entire row. */
   wordMaxWidth?: number;
-  /** Count both ink overhangs in the width of an edge-bounded word row. */
-  reserveInk?: boolean;
   /** Point size for the glyphs. Defaults to the user's Arabic reading size. */
   fontSize?: number;
-  /** Colour for text with no coloured components. Defaults to `arabicText`. */
-  color?: string;
 }
 
 /**
@@ -43,9 +39,7 @@ const SkiaColoredArabicInternal = function SkiaColoredArabic({
   text,
   segments,
   fontSize: fontSizeOverride,
-  color,
   wordMaxWidth,
-  reserveInk = false,
 }: SkiaColoredArabicProps) {
   const colors = useColors();
   const gpuAvailable = useSkiaGpuAvailable();
@@ -63,7 +57,7 @@ const SkiaColoredArabicInternal = function SkiaColoredArabic({
   // A no-op at the default scale of 1.
   const { fontScale } = useWindowDimensions();
   const fontSize = Math.round((fontSizeOverride ?? readingFontSize) * fontScale);
-  const baseColor = color ?? colors.arabicText;
+  const baseColor = colors.arabicText;
 
   // The reader's own builder: grammar-coloured when a segment carries a
   // colour, one run in `baseColor` otherwise. Null until the shared font
@@ -95,10 +89,10 @@ const SkiaColoredArabicInternal = function SkiaColoredArabic({
     () => ({
       width: canvas.width * scale,
       height: canvas.height * scale,
-      marginLeft: reserveInk ? 0 : -canvas.inkLeft * scale,
-      marginRight: reserveInk ? 0 : -canvas.inkRight * scale,
+      marginLeft: -canvas.inkLeft * scale,
+      marginRight: -canvas.inkRight * scale,
     }),
-    [canvas.width, canvas.height, canvas.inkLeft, canvas.inkRight, scale, reserveInk],
+    [canvas.width, canvas.height, canvas.inkLeft, canvas.inkRight, scale],
   );
 
   // While the font loads or if shaping or the GPU fails, a single

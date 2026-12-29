@@ -24,7 +24,6 @@ export interface TooltipLayout {
   x: number;
   y: number;
   width: number;
-  height: number;
 }
 
 export interface TooltipDimensions {

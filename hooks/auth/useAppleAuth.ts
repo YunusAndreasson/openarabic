@@ -149,7 +149,6 @@ export function useAppleAuth(): UseAppleAuthReturn {
           idToken: credential.identityToken,
           nonce: credential.nonce,
           userInfo: {
-            email: credential.email ?? undefined,
             name: credential.fullName
               ? `${credential.fullName.givenName ?? ''} ${credential.fullName.familyName ?? ''}`.trim()
               : undefined,

@@ -89,7 +89,6 @@ const SAMPLE_BINS = SAMPLE_HORIZONS.reduce<number[]>((bins, days) => {
 const SAMPLE_MEDIAN_DAYS = 17;
 const SAMPLE_MEMORY: MemoryHorizonDistribution = {
   bins: SAMPLE_BINS,
-  maxBinCount: Math.max(...SAMPLE_BINS),
   wordsPerDot: getWordsPerDot(Math.max(...SAMPLE_BINS)),
   bands: tallyBands(SAMPLE_HORIZONS, HORIZON_BAND_KEYS, HORIZON_BAND_LABELS, getHorizonBand),
   medianDays: SAMPLE_MEDIAN_DAYS,

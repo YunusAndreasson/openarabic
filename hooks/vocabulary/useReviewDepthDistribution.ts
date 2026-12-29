@@ -33,8 +33,6 @@ export interface ReviewDepthDistribution {
   maxBandCount: number;
   /** Σ fsrs_reps — the same number the practice tile shows. */
   totalReviews: number;
-  /** Words with at least one review behind them. */
-  reviewedWords: number;
   totalWords: number;
 }
 
@@ -62,7 +60,6 @@ export function useReviewDepthDistribution(studyWords: StudyWord[]): ReviewDepth
         0,
       ),
       totalReviews: reps.reduce((sum, count) => sum + count, 0),
-      reviewedWords: reps.filter(count => count > 0).length,
       totalWords: studyWords.length,
     };
   }, [studyWords]);

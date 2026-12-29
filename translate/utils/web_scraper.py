@@ -4,11 +4,9 @@ This module handles downloading and parsing text content from various sources,
 with special handling for Arabic text platforms like Usul.ai.
 """
 
-import json
 import logging
 import re
 from dataclasses import dataclass
-from typing import Any, cast
 
 import requests
 from bs4 import BeautifulSoup
@@ -80,42 +78,6 @@ def extract_arabic_text(html: str) -> str:
             arabic_lines.append(line)
 
     return "\n\n".join(arabic_lines)
-
-
-def try_extract_json_data(html: str) -> dict[str, Any] | None:
-    """Try to extract structured JSON data from page (for SPAs like Usul.ai).
-
-    Args:
-        html: Raw HTML string
-
-    Returns:
-        Parsed JSON data if found, None otherwise
-    """
-    soup = BeautifulSoup(html, "html.parser")
-
-    # Look for Next.js/Nuxt data scripts
-    for script in soup.find_all("script"):
-        script_text = script.string or ""
-
-        # Next.js __NEXT_DATA__
-        if script.get("id") == "__NEXT_DATA__":
-            try:
-                return cast("dict[str, Any]", json.loads(script_text))
-            except json.JSONDecodeError:
-                continue
-
-        # Look for inline JSON with Arabic content
-        if "pageProps" in script_text or '"content"' in script_text:
-            # Try to extract JSON object
-            try:
-                # Find JSON-like structure
-                match = re.search(r"\{.*\"content\".*\}", script_text, re.DOTALL)
-                if match:
-                    return cast("dict[str, Any]", json.loads(match.group()))
-            except (json.JSONDecodeError, AttributeError):
-                continue
-
-    return None
 
 
 def _extract_page_text(html: str) -> str:

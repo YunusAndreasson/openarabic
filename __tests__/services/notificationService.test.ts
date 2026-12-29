@@ -363,7 +363,7 @@ describe('notificationService', () => {
           fireDate: new Date('2026-07-21T19:00:00'),
           wordCount: 2,
           badgeCount: 6,
-          sampleWord: { rootId: 7, arabic: 'كِتاب', meaning: 'book' },
+          sampleWord: { rootId: 7, arabic: 'كِتاب' },
         }),
       ];
 

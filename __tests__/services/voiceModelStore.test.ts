@@ -20,7 +20,6 @@ import {
   pauseVoicePrefetch,
   probeVoiceModel,
   requestVoiceModel,
-  retryVoiceModel,
   subscribeVoiceModel,
 } from '@/services/voiceModelStore';
 import * as qwen from '@/services/qwenVoice';
@@ -330,7 +329,7 @@ describe('voiceModelStore', () => {
       await requestVoiceModel({ reason: 'prefetch' });
 
       sherpa.download.ensureModel.mockResolvedValue({ localPath: '/mock/model/path' });
-      const snapshot = await retryVoiceModel();
+      const snapshot = await requestVoiceModel({ reason: 'user' });
 
       expect(snapshot.state).toBe('ready');
     });
@@ -509,7 +508,7 @@ describe('voiceModelStore', () => {
       net = installNetInfoMock(createNetInfoStateMock(true, { type: 'cellular' }));
       await requestVoiceModel({ reason: 'prefetch' });
       net = installNetInfoMock(createNetInfoStateMock(true));
-      await retryVoiceModel();
+      await requestVoiceModel({ reason: 'user' });
 
       expect(getVoiceModelSnapshot().state).toBe('ready');
       expect(analytics.track).toHaveBeenCalledWith(

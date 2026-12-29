@@ -15,7 +15,7 @@ import { createPostgrestErrorMock } from '@/__tests__/helpers/serviceMocks';
 import { articleQueries } from '@/constants/queries';
 import { useAppPreloader } from '@/hooks/app/useAppPreloader';
 import { articlesService } from '@/services/articles';
-import { readingProgressService } from '@/services/readingProgress';
+import { ReadingProgressService } from '@/services/readingProgress';
 import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
 import { retryWhileOnline } from '@/utils/queryRetry';
 import { SupabaseRequestError } from '@/utils/supabaseHelpers';
@@ -28,7 +28,7 @@ jest.mock('@/services/articles', () => ({
   articlesService: { getArticles: jest.fn() },
 }));
 jest.mock('@/services/readingProgress', () => ({
-  readingProgressService: { getBulkProgress: jest.fn() },
+  ReadingProgressService: { getBulkProgress: jest.fn() },
 }));
 jest.mock('@/services/studyWordsFSRS', () => ({
   studyWordsFSRSService: { getFSRSWords: jest.fn() },
@@ -59,7 +59,7 @@ describe('useAppPreloader background warmup', () => {
       },
     });
     jest.mocked(articlesService.getArticles).mockImplementation(noConnection);
-    jest.mocked(readingProgressService.getBulkProgress).mockImplementation(noConnection);
+    jest.mocked(ReadingProgressService.getBulkProgress).mockImplementation(noConnection);
     jest.mocked(studyWordsFSRSService.getFSRSWords).mockImplementation(noConnection);
   });
 

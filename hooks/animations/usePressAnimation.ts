@@ -17,7 +17,7 @@ import {
 } from '@/constants/animation';
 import type { AnimatedStyleProp } from '@/types/ui/base.types';
 
-export type PressAnimationType = 'button' | 'card' | 'custom';
+type PressAnimationType = 'button' | 'card' | 'custom';
 
 // ===== STATIC PRESETS - Zero per-render allocations =====
 // Use these instead of inline objects for optimal performance

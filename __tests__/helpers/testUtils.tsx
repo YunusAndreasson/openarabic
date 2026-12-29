@@ -1,5 +1,4 @@
 import { QueryClient } from '@tanstack/react-query';
-import { act } from 'react';
 
 /**
  * Standard QueryClient configuration for tests, one fresh client per test:
@@ -19,21 +18,6 @@ export const createTestQueryClient = () =>
       },
     },
   });
-
-/**
- * Advance timers by a specific amount and flush promises
- * Useful for testing time-based behavior (debouncing, throttling, animations)
- *
- * @example
- * await advanceTimersByTime(3000); // Advance 3 seconds
- */
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
-export const advanceTimersByTime = async (ms: number): Promise<void> => {
-  await act(async () => {
-    jest.advanceTimersByTime(ms);
-    await new Promise(resolve => setImmediate(resolve));
-  });
-};
 
 /** Shape of the callback `measureInWindow` hands its caller. */
 export type MeasureCallback = (

@@ -41,7 +41,6 @@ TRANSLATE_DIR = os.path.join(ROOT_DIR, "2_translate")
 
 # Default file paths (legacy support)
 DEFAULT_INPUT_FILE = os.path.join(ARTICLE_DIR, "input.txt")
-DEFAULT_OUTPUT_FILE = os.path.join(ARTICLE_DIR, "output.json")
 DEFAULT_SPLIT_OUTPUT_FILE = os.path.join(ARTICLE_DIR, "input_split.json")
 
 # Voice configuration
@@ -138,8 +137,6 @@ OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 # deepseek-v4-flash-vision-exp is newer still but experimental and vision-
 # oriented, which is the wrong trade for text lexicography.
 DEEPSEEK_MODEL = "deepseek/deepseek-v4-pro-0813"
-# Same generation, ~15x cheaper, for bulk work where quality has been checked.
-DEEPSEEK_CHEAP_MODEL = "deepseek/deepseek-v4-flash-0731"
 VALIDATION_MAX_RETRIES = 3
 
 # Split phase configuration

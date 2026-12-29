@@ -24,10 +24,6 @@ interface UseSentencesByWordResult {
   sentences: SentenceWithWords[];
   /** Whether the query is currently loading */
   isLoading: boolean;
-  /** Whether the query is currently fetching (including background refetch) */
-  isFetching: boolean;
-  /** Any error that occurred during fetching */
-  error: Error | null;
   loadError: string | undefined;
   retry: () => void;
   /** Whether no sentences were found for this word */
@@ -77,8 +73,6 @@ export function useSentencesByWord({
   return {
     sentences: sentencesWithColors,
     isLoading: query.isLoading,
-    isFetching: query.isFetching,
-    error: query.error,
     loadError: firstLoadError(query, STRINGS.FAILED_TO_LOAD_SENTENCES),
     retry: () => void query.refetch(),
     isEmpty: query.data?.length === 0,

@@ -93,7 +93,9 @@ describe('useAddCommonWords', () => {
       result.current.addWords();
     });
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() =>
+      expect(queryClient.getMutationCache().getAll()[0]?.state.status).toBe('success'),
+    );
 
     expect(mockIncrementDailyWordCount).toHaveBeenCalledTimes(1);
     expect(mockIncrementDailyWordCount).toHaveBeenCalledWith({ addedCount: 4 });
@@ -109,7 +111,9 @@ describe('useAddCommonWords', () => {
     await act(() => {
       result.current.addWords();
     });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() =>
+      expect(queryClient.getMutationCache().getAll()[0]?.state.status).toBe('success'),
+    );
 
     expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.COMMON_WORDS_ADDED, { count: 4 });
     expect(analytics.track).toHaveBeenCalledWith(ANALYTICS_EVENTS.WORD_ADDED_TO_STUDY, {
@@ -130,7 +134,9 @@ describe('useAddCommonWords', () => {
       result.current.addWords();
     });
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() =>
+      expect(queryClient.getMutationCache().getAll()[0]?.state.status).toBe('success'),
+    );
 
     expect(mockIncrementDailyWordCount).not.toHaveBeenCalled();
     // Nothing was saved, so nothing joins the save funnel
@@ -151,7 +157,9 @@ describe('useAddCommonWords', () => {
       result.current.addWords();
     });
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() =>
+      expect(queryClient.getMutationCache().getAll()[0]?.state.status).toBe('success'),
+    );
 
     expect(mockIncrementDailyWordCount).toHaveBeenCalledTimes(1);
     expect(mockIncrementDailyWordCount).toHaveBeenCalledWith({ addedCount: 10 });
@@ -188,7 +196,9 @@ describe('useAddCommonWords', () => {
       result.current.addWords();
     });
 
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() =>
+      expect(queryClient.getMutationCache().getAll()[0]?.state.status).toBe('error'),
+    );
 
     expect(mockIncrementDailyWordCount).not.toHaveBeenCalled();
   });

@@ -41,7 +41,7 @@ export const isHalfRead = (progress: number): boolean =>
   progress > 0 && progress < COMPLETION_THRESHOLD;
 
 /** The two fields a percentage is computed from; every reading-progress row carries them. */
-export interface SentenceProgress {
+interface SentenceProgress {
   last_sentence_read: number;
   total_sentences: number;
 }

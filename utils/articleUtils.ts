@@ -79,11 +79,6 @@ export function getBeginnerArticles(articles: Article[], limit = 20): Article[] 
   return result;
 }
 
-export interface StarterArticlePick {
-  article: Article;
-  progress: number;
-}
-
 /**
  * Each article's progress percentage, computed once so a sort or a filter over
  * the list reads it instead of recomputing per comparison.
@@ -114,7 +109,7 @@ export function pickStarterArticles(
   articles: Article[],
   progressMap: ReadingProgressLookup,
   max = 5,
-): StarterArticlePick[] {
+): Article[] {
   if (articles.length === 0) return [];
 
   const progressCache = buildProgressCache(articles, progressMap);
@@ -131,10 +126,7 @@ export function pickStarterArticles(
           (a, b) => (progressCache.get(a.id) ?? 0) - (progressCache.get(b.id) ?? 0),
         );
   }
-  return picked.slice(0, max).map(article => ({
-    article,
-    progress: progressCache.get(article.id) ?? 0,
-  }));
+  return picked.slice(0, max);
 }
 
 /**
@@ -144,7 +136,7 @@ export function pickStarterArticle(
   articles: Article[],
   progressMap: ReadingProgressLookup,
 ): Article | undefined {
-  return pickStarterArticles(articles, progressMap, 1)[0]?.article;
+  return pickStarterArticles(articles, progressMap, 1)[0];
 }
 
 /**

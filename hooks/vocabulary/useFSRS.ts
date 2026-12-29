@@ -24,7 +24,7 @@ import type {
 import type { IntervalLabels, WordConfidence } from '@/types/review.types';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { handleError } from '@/utils/errorHandling';
-import { gradeWord, previewWordDueDates, wordHoldDays } from '@/utils/fsrsScheduler';
+import { gradeWord, previewWordDueDates } from '@/utils/fsrsScheduler';
 import {
   calculateWordPriority,
   createSpacingState,
@@ -72,9 +72,6 @@ export function useFSRS({
   const [progress, setProgress] = useState<number>(0);
   const [isEmpty, setIsEmpty] = useState<boolean>(false);
   const [isComplete, setIsComplete] = useState<boolean>(false);
-  // Bumped by resetQueue so the init effect re-runs even when the due data's
-  // identity hasn't changed (React Query structural sharing).
-  const [sessionEpoch, setSessionEpoch] = useState<number>(0);
 
   // Consolidated counters in a single ref
   const countersRef = useRef<FSRSCounters>({
@@ -207,16 +204,13 @@ export function useFSRS({
 
     // A completed session must NOT be restarted by a background refetch: the
     // post-completion refetch would otherwise re-init the queue underneath the
-    // completion screen. An explicit resetQueue() re-arms initialization.
+    // completion screen.
     if (stateTrackingRef.current.completionTriggered) {
       return;
     }
 
     // Freeze the live session: once initialized, new dueWords from background
     // refetches (reconnect, invalidation) NEVER re-init and wipe the session.
-    // Re-initialization happens only via resetQueue, which clears
-    // queueInitialized and bumps sessionEpoch so this effect re-runs even when
-    // the due data's identity is unchanged.
     if (stateTrackingRef.current.queueInitialized) {
       return;
     }
@@ -253,7 +247,7 @@ export function useFSRS({
 
       // Set all state in a predictable order. setState is intentional here —
       // queue initialization is gated by the one-shot queueInitialized flag so
-      // it only fires on genuine (re-armed) session starts, not on every render.
+      // it only fires on genuine session starts, not on every render.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setProgress(0);
       setIsEmpty(false);
@@ -300,7 +294,7 @@ export function useFSRS({
       setIsComplete(false);
       backlogRef.current = { words: [], offset: 0 };
     }
-  }, [dueWords, isLoading, onComplete, getNextWordWithSpacing, sessionEpoch]);
+  }, [dueWords, isLoading, onComplete, getNextWordWithSpacing]);
 
   const updateWord = useCallback(
     async (rootId: RootId, confidence: WordConfidence): Promise<FSRSUpdateResult> => {
@@ -564,7 +558,6 @@ export function useFSRS({
 
         return {
           status: 'committed',
-          horizonDays: wordHoldDays(scheduled),
           scheduled,
           confirmed: write,
         };
@@ -625,30 +618,6 @@ export function useFSRS({
     }
   }, []);
 
-  const resetQueue = useCallback(() => {
-    stateTrackingRef.current.queueInitialized = false;
-    setWordQueue([]);
-    setAllSessionWords([]);
-    setCurrentWord(null);
-    setEnrichmentBatches([]);
-    setProgress(0);
-    setIsEmpty(false);
-    setIsComplete(false);
-    // Force the init effect to re-run even when the due data hasn't changed
-    // identity since the last refetch.
-    setSessionEpoch(epoch => epoch + 1);
-    stateTrackingRef.current.completionTriggered = false;
-    stateTrackingRef.current.isProcessingUpdate = false;
-    countersRef.current = {
-      totalWords: 0,
-      finishedWords: 0,
-    };
-    queueRef.current = new PriorityQueue<StudyWord>();
-    spacingQueueRef.current = createSpacingState();
-    drillRef.current = new Map();
-    backlogRef.current = { words: [], offset: 0 };
-  }, []);
-
   // Deliberately NO unmount cleanup that resets the queue. It would reset only
   // this instance's own refs and state, which die with it anyway — and React
   // runs unmount cleanups in declaration order, so it ran BEFORE the consumer's
@@ -675,7 +644,7 @@ export function useFSRS({
   // the session's exit: when the due refetch landed before the screen had
   // finished dismissing, the init effect rebuilt a session underneath it — a
   // different first card and its prompt, or `isEmpty` and a second navigation
-  // on top of the dismiss. Restarting a session is resetQueue's job.
+  // on top of the dismiss.
   const invalidateQueries = useCallback(() => {
     if (!userId) return;
     void fsrsQueries.invalidateAll(queryClient, userId);
@@ -705,7 +674,6 @@ export function useFSRS({
     updateWord,
     previewIntervals,
     invalidateQueries,
-    resetQueue,
     flushPendingWrites,
   };
 }

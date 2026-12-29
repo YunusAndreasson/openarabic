@@ -43,7 +43,7 @@ interface HeaderScrimProps {
  *
  * Solid behind the buttons and soft only below them, as the system's own headers
  * are: a hard edge sliced lines and cards in half. It sits above the scrolling
- * content and below the buttons (Z_INDEX.HEADER < OVERLAY).
+ * content and below the buttons.
  */
 const HeaderScrimInternal = memo<HeaderScrimProps>(({ colors, scrollY, pageTop }) => {
   const insets = useSafeAreaInsets();

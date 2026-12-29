@@ -355,9 +355,6 @@ export const REFUSAL_TOAST_DURATION = 6000;
  * General timing constants for delays, timeouts, and intervals
  */
 export const TIMING_CONSTANTS = {
-  /** Quick delays for UI feedback */
-  QUICK_DELAY: 100,
-
   /** Standard medium delay */
   MEDIUM_DELAY: 300,
 
@@ -375,13 +372,10 @@ export const TIMING_CONSTANTS = {
   /** How long a session's last save may run before the screen says it is saving. */
   REVIEW_SAVING_NOTICE_DELAY: 1500,
 
-  /** Touch interaction delays */
-  LONG_PRESS_DELAY: 500,
-
   /**
-   * Long-press on a reader word: instant save to practice. Shorter than
-   * LONG_PRESS_DELAY on purpose — long enough not to fire during scroll
-   * hesitation, short enough to feel instant (RNGH's default is 500ms).
+   * Long-press on a reader word: instant save to practice. Shorter than the
+   * platforms' 500ms on purpose — long enough not to fire during scroll
+   * hesitation, short enough to feel instant.
    */
   WORD_LONG_PRESS_DELAY: 400,
 

@@ -152,7 +152,7 @@ describe('useFSRSQueries', () => {
   });
 
   describe('Return value', () => {
-    test('should return allWords, dueWords, isLoading, isFetching, and error', async () => {
+    test('should return allWords, dueWords, isLoading and isFetching', async () => {
       mockUseQuery
         .mockReturnValueOnce({
           data: [mockStudyWord],
@@ -179,7 +179,6 @@ describe('useFSRSQueries', () => {
       expect(result.current).toHaveProperty('dueWords');
       expect(result.current).toHaveProperty('isLoading');
       expect(result.current).toHaveProperty('isFetching');
-      expect(result.current).toHaveProperty('error');
     });
 
     test('should return loading true when either query is loading', async () => {
@@ -233,27 +232,6 @@ describe('useFSRSQueries', () => {
 
       expect(result.current.isFetching).toBeTruthy();
     });
-
-    test.each(['all', 'due'])(
-      'returns the original error when the %s query fails',
-      async failedQuery => {
-        const testError = new Error('Test error');
-        mockUseQuery.mockImplementation(
-          ({ queryKey }) =>
-            ({
-              data: undefined,
-              isLoading: false,
-              isFetching: false,
-              isError: queryKey[1] === failedQuery,
-              error: queryKey[1] === failedQuery ? testError : null,
-            }) as never,
-        );
-
-        const { result } = await renderHook(() => useFSRSQueries({ userId: 'user-123' }));
-
-        expect(result.current.error).toBe(testError);
-      },
-    );
   });
 
   describe('Data handling', () => {

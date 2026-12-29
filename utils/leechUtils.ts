@@ -3,13 +3,6 @@ import { State } from 'ts-fsrs';
 import { LEECH_LIST_LIMIT, LEECH_MIN_LAPSES } from '@/constants/fsrs';
 import type { StudyWord } from '@/types/vocabulary.types';
 
-interface RankStrugglingWordsOptions {
-  /** Minimum lapses for a word to qualify (default: LEECH_MIN_LAPSES). */
-  minLapses?: number;
-  /** Maximum number of words to return (default: LEECH_LIST_LIMIT). */
-  limit?: number;
-}
-
 /**
  * Does this word keep tripping the learner up?
  *
@@ -27,19 +20,10 @@ interface RankStrugglingWordsOptions {
  * apply the session cooldown — that gate belongs to the due-words query.
  */
 export function isLeechWord(word: StudyWord): boolean {
-  return meetsLeechBar(word, LEECH_MIN_LAPSES);
-}
-
-/**
- * The leech rule at a given bar. Private so `isLeechWord` can take ONE
- * argument: with an optional `minLapses` second parameter, `.filter(isLeechWord)`
- * handed it the array index, which made every word at index 0 or 1 a leech.
- */
-function meetsLeechBar(word: StudyWord, minLapses: number): boolean {
   return (
     word.fsrs_state !== State.New &&
     (word.fsrs_reps ?? 0) > 0 &&
-    (word.fsrs_lapses ?? 0) >= minLapses
+    (word.fsrs_lapses ?? 0) >= LEECH_MIN_LAPSES
   );
 }
 
@@ -51,19 +35,13 @@ function meetsLeechBar(word: StudyWord, minLapses: number): boolean {
  * Pure and side-effect free so it can be unit-tested and reused on both the
  * dedicated screen and the practice-home count.
  */
-export function rankStrugglingWords(
-  words: readonly StudyWord[],
-  opts: RankStrugglingWordsOptions = {},
-): StudyWord[] {
-  const minLapses = opts.minLapses ?? LEECH_MIN_LAPSES;
-  const limit = opts.limit ?? LEECH_LIST_LIMIT;
-
+export function rankStrugglingWords(words: readonly StudyWord[]): StudyWord[] {
   return words
-    .filter(word => meetsLeechBar(word, minLapses))
+    .filter(isLeechWord)
     .sort(
       (a, b) =>
         (b.fsrs_lapses ?? 0) - (a.fsrs_lapses ?? 0) ||
         (b.fsrs_difficulty ?? 0) - (a.fsrs_difficulty ?? 0),
     )
-    .slice(0, limit);
+    .slice(0, LEECH_LIST_LIMIT);
 }

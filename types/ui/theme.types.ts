@@ -16,7 +16,6 @@ export interface ThemeColors {
   subtleLabelText: string;
 
   tint: string;
-  tintBackground: string;
   /** What is happening now: playing, listening, a streak. Never a control at rest. */
   live: string;
   onTint: string;
@@ -32,7 +31,6 @@ export interface ThemeColors {
   badge: string;
   disabled: string;
   transparent: string;
-  borderOverlay: string;
   shadow: string;
   elevation0: string;
   elevation1: string;

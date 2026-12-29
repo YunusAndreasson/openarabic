@@ -1,13 +1,11 @@
-import type { ComponentType } from 'react';
 import type { AccessibilityState, Insets, StyleProp, ViewStyle } from 'react-native';
-import { Pressable as RNPressable } from 'react-native';
+import { Pressable } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { useColors } from '@/hooks/theme/useColors';
 import { useButtonPress, type UseButtonPressOptions } from '@/hooks/ui/useButtonPress';
-import type { PressableLikeProps } from '@/types/ui/base.types';
 
 /** A press dims the glyph. Nothing scales: a bare glyph has no surface to move. */
 const PRESS_DIM = {
@@ -22,7 +20,6 @@ interface GlyphButtonProps {
   /** What it does. Required: the control is a glyph, with no text to fall back on. */
   accessibilityLabel: string;
   accessibilityState?: AccessibilityState;
-  disabled?: boolean;
   onPress?: () => void;
   /** Defaults to the tertiary ink: the quietest control on its surface. */
   color?: string;
@@ -36,9 +33,6 @@ interface GlyphButtonProps {
   hapticType?: UseButtonPressOptions['hapticType'];
   /** Positioning for the pressable — where the glyph sits in its row. */
   style?: StyleProp<ViewStyle>;
-  /** Pressable implementation. Inside the article reader, pass `ReaderPressable`. */
-  PressableComponent?: ComponentType<PressableLikeProps>;
-  testID?: string;
 }
 
 /**
@@ -55,33 +49,27 @@ export function GlyphButton({
   icon,
   accessibilityLabel,
   accessibilityState,
-  disabled = false,
   onPress,
   color,
   size = LAYOUT.BUTTON.ICON_SIZE.SMALL,
   hitSlop = Math.max(0, (MIN_TOUCH_TARGET.MEDIUM - size) / 2),
   hapticType = 'none',
   style,
-  PressableComponent = RNPressable,
-  testID,
 }: GlyphButtonProps) {
   const colors = useColors();
   const { handlePress, handlePressIn, handlePressOut, animatedStyle } = useButtonPress({
     onPress,
-    disabled,
     hapticType,
     animationOptions: PRESS_DIM,
   });
 
   return (
-    <PressableComponent
+    <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
-      accessibilityState={{ ...accessibilityState, disabled }}
-      disabled={disabled}
+      accessibilityState={accessibilityState}
       hitSlop={hitSlop}
       style={style}
-      testID={testID}
       onPress={handlePress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
@@ -89,6 +77,6 @@ export function GlyphButton({
       <Animated.View style={animatedStyle}>
         <Icon color={color ?? colors.textTertiary} name={icon} size={size} />
       </Animated.View>
-    </PressableComponent>
+    </Pressable>
   );
 }

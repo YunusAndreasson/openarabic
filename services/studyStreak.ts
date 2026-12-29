@@ -15,7 +15,6 @@ const errorConfig = {
 export interface ReadingStreak {
   currentStreak: number;
   longestStreak: number;
-  lastReadingDate: Date | null;
   totalReadingDays: number;
 }
 
@@ -36,7 +35,6 @@ export interface StreakHistoryData {
 const EMPTY_STREAK: ReadingStreak = {
   currentStreak: 0,
   longestStreak: 0,
-  lastReadingDate: null,
   totalReadingDays: 0,
 };
 
@@ -87,7 +85,6 @@ export function calculateStreakFromDayKeys(dayKeys: Set<string>, now = new Date(
   if (dayKeys.size === 0) return { ...EMPTY_STREAK };
 
   const sortedKeys = Array.from(dayKeys).sort();
-  const mostRecentKey = sortedKeys.at(-1) ?? '';
 
   const { todayKey, yesterdayKey } = recentDayKeys(now);
 
@@ -123,7 +120,6 @@ export function calculateStreakFromDayKeys(dayKeys: Set<string>, now = new Date(
   return {
     currentStreak,
     longestStreak,
-    lastReadingDate: parseDayKey(mostRecentKey),
     totalReadingDays: dayKeys.size,
   };
 }

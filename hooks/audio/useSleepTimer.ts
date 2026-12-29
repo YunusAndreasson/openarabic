@@ -5,7 +5,7 @@ import { STRINGS } from '@/constants/strings';
 import { simpleAudioService } from '@/services/audioPlayer';
 import { handleError } from '@/utils/errorHandling';
 
-export interface SleepTimerState {
+interface SleepTimerState {
   isActive: boolean;
   /** Unix timestamp (ms) when the timer expires, or 0 if inactive */
   endTime: number;
@@ -13,7 +13,7 @@ export interface SleepTimerState {
   minutes: number;
 }
 
-export interface SleepTimerActions {
+interface SleepTimerActions {
   startTimer: (minutes: number) => void;
   cancelTimer: () => void;
 }

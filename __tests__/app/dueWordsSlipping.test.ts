@@ -14,19 +14,14 @@ import { buildSlippingSummary } from '@/app/due-words';
 import type { MemoryInsights } from '@/hooks/vocabulary/useMemoryInsights';
 
 const insights = (overrides: Partial<MemoryInsights> = {}): MemoryInsights => ({
-  currentRetrievability: 0,
-  weekRetrievability: 0,
   criticalWords: 0,
   criticalWordsInWeek: 0,
-  recallableWords: 0,
-  measuredWords: 0,
   ...overrides,
 });
 
 describe('buildSlippingSummary', () => {
-  test('says nothing when nothing is slipping, measured or not', () => {
-    expect(buildSlippingSummary(insights({ measuredWords: 0 }))).toBeNull();
-    expect(buildSlippingSummary(insights({ measuredWords: 12 }))).toBeNull();
+  test('says nothing when nothing is slipping', () => {
+    expect(buildSlippingSummary(insights())).toBeNull();
   });
 
   test('names the counts when words are slipping', () => {

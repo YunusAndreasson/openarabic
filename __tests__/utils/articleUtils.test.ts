@@ -305,20 +305,19 @@ describe('articleUtils', () => {
     test('tier 1: prefers unread beginner articles (difficulty ≤ 2)', () => {
       const articles = [makeArticle(1, 4), makeArticle(2, 2), makeArticle(3, 1)];
       const result = pickStarterArticles(articles, new Map());
-      expect(result.map(r => r.article.id)).toEqual([2, 3]);
-      expect(result).toEqual(expect.arrayOf(expect.objectContaining({ progress: 0 })));
+      expect(result.map(article => article.id)).toEqual([2, 3]);
     });
 
     test('tier 2: falls back to unread difficulty ≤ 3 when no beginner articles', () => {
       const articles = [makeArticle(1, 4), makeArticle(2, 3)];
       const result = pickStarterArticles(articles, new Map());
-      expect(result.map(r => r.article.id)).toEqual([2]);
+      expect(result.map(article => article.id)).toEqual([2]);
     });
 
     test('tier 3: falls back to any unread article, shortest first', () => {
       const articles = [makeArticle(1, 5, 10), makeArticle(2, 4, 3)];
       const result = pickStarterArticles(articles, new Map());
-      expect(result.map(r => r.article.id)).toEqual([2, 1]);
+      expect(result.map(article => article.id)).toEqual([2, 1]);
     });
 
     test('tier 4: falls back to all articles by least progress when everything is started', () => {
@@ -328,8 +327,7 @@ describe('articleUtils', () => {
         [2, { last_sentence_read: 9, total_sentences: 100 }], // 10%
       ]);
       const result = pickStarterArticles(articles, progressMap);
-      expect(result.map(r => r.article.id)).toEqual([2, 1]);
-      expect(result[0].progress).toBe(10);
+      expect(result.map(article => article.id)).toEqual([2, 1]);
     });
 
     test('never returns empty for a non-empty catalog', () => {

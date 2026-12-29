@@ -44,34 +44,6 @@ def get_environment_config() -> dict[str, str]:
     }
 
 
-def validate_required_config(required_keys: list[str]) -> bool:
-    """Validate that required configuration keys are present."""
-    config = get_environment_config()
-    missing_keys = [key for key in required_keys if not config.get(key)]
-
-    if missing_keys:
-        raise ValueError(f"Missing required configuration: {', '.join(missing_keys)}")
-
-    return True
-
-
-def get_audio_config() -> dict[str, Any]:
-    """Get consistent audio configuration."""
-    return {
-        "voice_configs": {
-            "arabic_sentence": get_voice_config("arabic_sentence"),
-        },
-        "storage": {
-            "bucket": "audio",
-            "content_type": "audio/mpeg",
-        },
-        "validation": {
-            "min_file_size": 1000,  # 1KB minimum
-            "max_file_size": 10 * 1024 * 1024,  # 10MB maximum
-        },
-    }
-
-
 _supabase_client = None
 
 

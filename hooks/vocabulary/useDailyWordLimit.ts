@@ -192,45 +192,12 @@ export const useDailyWordLimit = () => {
     [getEffectiveLimitInfo, getDailyWordCount, getCurrentDateString],
   );
 
-  const getRemainingWords = useCallback(async (): Promise<number> => {
-    const { effective } = await getEffectiveLimitInfo();
-    if (effective === Infinity) return Infinity;
-
-    const currentCount = await getDailyWordCount();
-    return Math.max(0, effective - currentCount);
-  }, [getEffectiveLimitInfo, getDailyWordCount]);
-
-  // Check if user is approaching their daily limit (80% threshold)
-  const isApproachingLimit = useCallback(async (): Promise<boolean> => {
-    const { effective } = await getEffectiveLimitInfo();
-    if (effective === Infinity) return false;
-
-    const currentCount = await getDailyWordCount();
-    const threshold = Math.ceil(effective * 0.8);
-    return currentCount >= threshold;
-  }, [getEffectiveLimitInfo, getDailyWordCount]);
-
-  const resetDailyWordCount = useCallback(async () => {
-    try {
-      await enqueueDailyCountOperation(async () => {
-        await AsyncStorage.removeItem(DAILY_WORD_COUNT_KEY);
-        await AsyncStorage.removeItem(DAILY_WORD_RESET_KEY);
-      });
-    } catch {
-      // Reset failed - continue silently
-    }
-  }, []);
-
   return {
-    dailyWordLimit,
     getDailyWordCount,
     getEffectiveLimitInfo,
     incrementDailyWordCount,
     decrementDailyWordCount,
     decrementIfAddedToday,
     canAddWord,
-    getRemainingWords,
-    isApproachingLimit,
-    resetDailyWordCount,
   };
 };

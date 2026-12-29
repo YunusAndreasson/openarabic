@@ -72,7 +72,7 @@ export interface UseFSRSOptions {
 }
 
 export type FSRSUpdateResult =
-  | { status: 'committed'; horizonDays: number; scheduled: StudyWord; confirmed: Promise<boolean> }
+  | { status: 'committed'; scheduled: StudyWord; confirmed: Promise<boolean> }
   | {
       status: 'rejected';
       reason: 'unavailable' | 'busy' | 'mismatched-root' | 'scheduler-error';
@@ -117,7 +117,6 @@ export interface UseFSRSResult {
    */
   previewIntervals: (word: StudyWord) => IntervalLabels | null;
   invalidateQueries: () => void;
-  resetQueue: () => void;
   /**
    * Resolves once every backgrounded FSRS write has settled. `updateWord`
    * persists off the critical path so the card advances immediately, so

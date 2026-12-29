@@ -53,7 +53,9 @@ test.each([
 
     await waitFor(() => expect(result.current.hasArticlesAvailable).toBe(true));
     await act(() => result.current.addArticles());
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() =>
+      expect(queryClient.getMutationCache().getAll()[0]?.state.status).toBe('error'),
+    );
     expect(mockShowToast).not.toHaveBeenCalled();
     expect(handleError).toHaveBeenCalledTimes(1);
     expect(handleError).toHaveBeenCalledWith(offline, expectedReport);
@@ -106,6 +108,8 @@ test('a transfer interrupted after an online tap resumes with the original artic
   );
   expect(handleError).not.toHaveBeenCalled();
   onlineManager.setOnline(true);
-  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  await waitFor(() =>
+    expect(queryClient.getMutationCache().getAll()[0]?.state.status).toBe('success'),
+  );
   expect(bookmarkService.addManyToReadingList).toHaveBeenCalledTimes(2);
 });

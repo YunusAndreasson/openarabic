@@ -26,22 +26,3 @@ export const supabaseClient = createClient<Database>(
     },
   },
 );
-
-/**
- * Helper to execute a query with error handling
- */
-export async function executeQuery<T>(
-  queryFn: () => Promise<{ data: T | null; error: Error | null }>,
-): Promise<T> {
-  const { data, error } = await queryFn();
-
-  if (error) {
-    throw new Error(`Supabase query error: ${error.message}`);
-  }
-
-  if (!data) {
-    throw new Error('No data returned from query');
-  }
-
-  return data;
-}

@@ -16,12 +16,6 @@ interface SortMeterProps {
   fraction: number;
   /** Theme key from `getSortMeterColorName` — where the word stands on that magnitude. */
   colorName: SolidColorName;
-  /**
-   * Animate width changes. Off inside a recycled list row: FlashList hands the
-   * row a different word, and an animated meter would slide from the previous
-   * word's length to the new one every time you flick past it.
-   */
-  animated?: boolean;
 }
 
 /**
@@ -46,7 +40,7 @@ interface SortMeterProps {
  * In Dark the length says it alone. Everything around it there is ink, and under
  * the default sort the first screens of the list were a solid column of red.
  */
-export const SortMeter = memo<SortMeterProps>(({ fraction, colorName, animated = false }) => {
+export const SortMeter = memo<SortMeterProps>(({ fraction, colorName }) => {
   const colors = useColors();
   const fillColor = isInkTint(colors) ? colors.chartAccent : colors[colorName];
 
@@ -57,7 +51,9 @@ export const SortMeter = memo<SortMeterProps>(({ fraction, colorName, animated =
   return (
     <View style={styles.container}>
       <ProgressBar
-        animationDuration={animated ? undefined : 0}
+        // FlashList hands a recycled row a different word: an animated meter would
+        // slide from the previous word's length to the new one on every flick.
+        animationDuration={0}
         backgroundColor={trackColor}
         fillColor={fillColor}
         height={LAYOUT.PROGRESS_BAR.HEIGHT}

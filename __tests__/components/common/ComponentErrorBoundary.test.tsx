@@ -8,11 +8,11 @@
  * not capture again.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import * as Sentry from '@sentry/react-native';
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { ComponentErrorBoundary } from '@/components/common/ComponentErrorBoundary';
 import { handleError } from '@/utils/errorHandling';
@@ -31,15 +31,12 @@ const mockHandleError = jest.mocked(handleError);
 const lastScope = () =>
   (Sentry.ErrorBoundary as unknown as { lastScope: { setTag: jest.Mock } }).lastScope;
 
-let shouldThrow = true;
 const Flaky = () => {
-  if (shouldThrow) throw new Error('render failed');
-  return <Text>recovered</Text>;
+  throw new Error('render failed');
 };
 
 describe('ComponentErrorBoundary', () => {
   beforeEach(() => {
-    shouldThrow = true;
     // React logs every caught render error; the noise says nothing here.
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
   });
@@ -76,27 +73,16 @@ describe('ComponentErrorBoundary', () => {
     expect(screen.getByText('audio fallback')).toBeOnTheScreen();
   });
 
-  test('a render-function fallback gets the error and a reset that renders the part again', async () => {
-    const onError = jest.fn();
+  test('a render-function fallback gets the error', async () => {
     await render(
       <ComponentErrorBoundary
         componentName="BottomSheet:word"
-        onError={onError}
-        fallback={({ error, resetError, componentName }) => (
-          <Pressable accessibilityRole="button" onPress={resetError}>
-            <Text>{`${componentName}: ${(error as Error).message}`}</Text>
-          </Pressable>
-        )}
+        fallback={({ error }) => <Text>{(error as Error).message}</Text>}
       >
         <Flaky />
       </ComponentErrorBoundary>,
     );
 
-    expect(onError).toHaveBeenCalledWith(expect.any(Error));
-
-    shouldThrow = false;
-    await fireEvent.press(screen.getByText('BottomSheet:word: render failed'));
-
-    expect(screen.getByText('recovered')).toBeOnTheScreen();
+    expect(screen.getByText('render failed')).toBeOnTheScreen();
   });
 });

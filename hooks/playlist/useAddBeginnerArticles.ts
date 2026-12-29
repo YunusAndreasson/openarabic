@@ -16,15 +16,9 @@ import { readingListAddManyMutation } from '@/utils/mutationDefaults';
 /** Number of beginner articles to add */
 const BEGINNER_ARTICLE_COUNT = 10;
 
-interface UseAddBeginnerArticlesOptions {
-  onSuccess?: () => void;
-}
-
 interface UseAddBeginnerArticlesResult {
   addArticles: () => void;
   isLoading: boolean;
-  isSuccess: boolean;
-  isError: boolean;
   /** False until the catalog has loaded — disable the CTA meanwhile */
   hasArticlesAvailable: boolean;
 }
@@ -34,9 +28,7 @@ interface UseAddBeginnerArticlesResult {
  * beginner-friendly articles to the user's reading list. Idempotent —
  * addManyToReadingList is an upsert on (user_id, article_id).
  */
-export function useAddBeginnerArticles(
-  options?: UseAddBeginnerArticlesOptions,
-): UseAddBeginnerArticlesResult {
+export function useAddBeginnerArticles(): UseAddBeginnerArticlesResult {
   const { user } = useAuth();
   const dispatch = useAppDispatch();
 
@@ -63,9 +55,6 @@ export function useAddBeginnerArticles(
 
       // Reset edit mode in case it was persisted from previous session
       dispatch(resetEditMode('playlist'));
-
-      // Call onSuccess callback
-      options?.onSuccess?.();
     },
   });
 
@@ -82,12 +71,9 @@ export function useAddBeginnerArticles(
         dispatch(resetEditMode('playlist'));
         // No haptic: this lands with the button's own. The signed-in save above
         // comes back later, so it has news to give.
-        options?.onSuccess?.();
       }
     },
     isLoading: mutation.isPending,
-    isSuccess: mutation.isSuccess,
-    isError: mutation.isError,
     hasArticlesAvailable: beginnerArticles.length > 0,
   };
 }

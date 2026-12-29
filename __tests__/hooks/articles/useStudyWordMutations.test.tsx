@@ -38,7 +38,6 @@ const mockDecrementDailyWordCount = jest.fn(async (..._args: unknown[]) => undef
 const mockDecrementIfAddedToday = jest.fn(async (..._args: unknown[]) => undefined);
 const mockGetEffectiveLimitInfo = jest.fn(async (..._args: unknown[]) => ({
   effective: 10,
-  ceiling: 10,
   status: 'full',
 }));
 const mockErrorFeedback = jest.fn();
@@ -75,7 +74,6 @@ jest.mock('@/services/studyWordsFSRS', () => ({
 
 jest.mock('@/hooks/vocabulary', () => ({
   useDailyWordLimit: () => ({
-    dailyWordLimit: 10,
     canAddWord: mockCanAddWord,
     incrementDailyWordCount: mockIncrementDailyWordCount,
     decrementDailyWordCount: mockDecrementDailyWordCount,
@@ -115,7 +113,7 @@ describe('useStudyWordMutations', () => {
     mockIncrementDailyWordCount.mockResolvedValue(true);
     mockDecrementDailyWordCount.mockResolvedValue(undefined);
     mockDecrementIfAddedToday.mockResolvedValue(undefined);
-    mockGetEffectiveLimitInfo.mockResolvedValue({ effective: 10, ceiling: 10, status: 'full' });
+    mockGetEffectiveLimitInfo.mockResolvedValue({ effective: 10, status: 'full' });
     mockSignedInUserId.mockResolvedValue('test-user-id');
     mockToggleFSRSStudyRoot.mockResolvedValue(true);
   });
@@ -131,14 +129,13 @@ describe('useStudyWordMutations', () => {
       const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       expect(typeof result.current.handleRootPress).toBe('function');
-      expect(result.current.toggleRootMutation).toBeDefined();
     });
   });
 
   describe('handleRootPress', () => {
     test('a reduced limit names the actual allowance', async () => {
       mockCanAddWord.mockResolvedValue(false);
-      mockGetEffectiveLimitInfo.mockResolvedValue({ effective: 5, ceiling: 10, status: 'reduced' });
+      mockGetEffectiveLimitInfo.mockResolvedValue({ effective: 5, status: 'reduced' });
       const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
       await act(async () => {
         await result.current.handleRootPress(1 as RootId, 'add');
@@ -584,14 +581,11 @@ describe('useStudyWordMutations', () => {
   });
 
   describe('Mutation behavior', () => {
-    test('toggleRootMutation calls service with correct params', async () => {
+    test('calls service with correct params', async () => {
       const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
-        result.current.toggleRootMutation.mutate({
-          userId: 'test-user-id',
-          rootId: 456 as RootId,
-        });
+        await result.current.handleRootPress(456 as RootId);
       });
 
       await waitFor(() => {
@@ -612,10 +606,7 @@ describe('useStudyWordMutations', () => {
       const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
-        result.current.toggleRootMutation.mutate({
-          userId: 'test-user-id',
-          rootId: 1 as RootId,
-        });
+        await result.current.handleRootPress(1 as RootId);
       });
 
       // Check optimistic update was applied
@@ -631,14 +622,7 @@ describe('useStudyWordMutations', () => {
       const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
-        try {
-          result.current.toggleRootMutation.mutate({
-            userId: 'test-user-id',
-            rootId: 1 as RootId,
-          });
-        } catch {
-          // Expected to fail
-        }
+        await result.current.handleRootPress(1 as RootId);
       });
 
       await waitFor(() => {
@@ -662,11 +646,7 @@ describe('useStudyWordMutations', () => {
       const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
-        result.current.toggleRootMutation.mutate({
-          userId: 'test-user-id',
-          rootId: 1 as RootId,
-          intent: 'remove',
-        });
+        void result.current.handleRootPress(1 as RootId, 'remove');
       });
       await waitFor(() => expect(queryClient.getQueryData(dueKey)).toEqual([{ root_id: 2 }]));
 
@@ -683,10 +663,7 @@ describe('useStudyWordMutations', () => {
       });
 
       await act(async () => {
-        await result.current.toggleRootMutation.mutateAsync({
-          userId: 'test-user-id',
-          rootId: 1 as RootId,
-        });
+        await result.current.handleRootPress(1 as RootId);
       });
 
       await waitFor(() => {
@@ -702,10 +679,7 @@ describe('useStudyWordMutations', () => {
       const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
 
       await act(async () => {
-        await result.current.toggleRootMutation.mutateAsync({
-          userId: 'test-user-id',
-          rootId: 1 as RootId,
-        });
+        await result.current.handleRootPress(1 as RootId);
       });
 
       await waitFor(() => {

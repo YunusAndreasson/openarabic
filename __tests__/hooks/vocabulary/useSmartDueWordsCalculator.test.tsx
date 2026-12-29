@@ -104,12 +104,6 @@ describe('useSmartDueWordsCalculator', () => {
   };
 
   describe('Initialization', () => {
-    test('returns forceRefresh function', async () => {
-      const { result } = await renderHook(() => useSmartDueWordsCalculator(), { wrapper });
-
-      expect(typeof result.current.forceRefresh).toBe('function');
-    });
-
     test('sets up AppState listener on mount', async () => {
       await renderHook(() => useSmartDueWordsCalculator(), { wrapper });
 
@@ -219,40 +213,25 @@ describe('useSmartDueWordsCalculator', () => {
     });
   });
 
-  describe('Force Refresh', () => {
-    test('allows manual refresh trigger', async () => {
-      const { studyWordsFSRSService } = require('@/services/studyWordsFSRS');
-
-      const { result } = await renderHook(() => useSmartDueWordsCalculator(), { wrapper });
-
-      await act(async () => {
-        result.current.forceRefresh();
-      });
-
-      await waitFor(() => {
-        expect(studyWordsFSRSService.getFSRSWords).toHaveBeenCalled();
-      });
-    });
-  });
-
   describe('Debouncing', () => {
     test('respects minimum refresh interval', async () => {
       const { studyWordsFSRSService } = require('@/services/studyWordsFSRS');
 
-      const { result } = await renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 0 }), {
-        wrapper,
-      });
+      await renderHook(() => useSmartDueWordsCalculator({ refreshDelay: 0 }), { wrapper });
 
       // First refresh
       await act(async () => {
-        result.current.forceRefresh();
+        simulateAppStateChange('background');
+        simulateAppStateChange('active');
       });
 
       const initialCallCount = studyWordsFSRSService.getFSRSWords.mock.calls.length;
+      expect(initialCallCount).toBeGreaterThan(0);
 
       // Immediate second refresh should be debounced
       await act(async () => {
-        result.current.forceRefresh();
+        simulateAppStateChange('background');
+        simulateAppStateChange('active');
       });
 
       // Should not have made additional calls due to debounce

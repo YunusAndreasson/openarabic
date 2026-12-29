@@ -9,7 +9,6 @@ import { usePlaylistUI } from '@/hooks/playlist/usePlaylistUI';
 import { lightFeedback } from '@/utils/haptics';
 
 const mockDispatch = jest.fn();
-const mockPrefetchArticle = jest.fn();
 
 jest.mock('@/hooks/theme/useColors', () =>
   require('@/__tests__/helpers/componentMocks').useColorsMockFactory(),
@@ -19,10 +18,6 @@ jest.mock('@/hooks/auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'reader
 
 jest.mock('@/store/hooks', () => ({
   useAppDispatch: () => mockDispatch,
-}));
-
-jest.mock('@/hooks/articles/useArticlePrefetch', () => ({
-  useArticlePrefetch: () => mockPrefetchArticle,
 }));
 
 jest.mock('@/utils/haptics', () => ({ lightFeedback: jest.fn() }));

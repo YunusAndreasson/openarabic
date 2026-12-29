@@ -60,23 +60,7 @@ describe('rankStrugglingWords', () => {
     expect(result).toEqual([3, 2, 1]);
   });
 
-  test('respects an explicit limit', () => {
-    const words = [leech(1, 6, 7), leech(2, 5, 7), leech(3, 4, 7)];
-
-    const result = rankStrugglingWords(words, { limit: 2 }).map(w => w.root_id);
-
-    expect(result).toEqual([1, 2]);
-  });
-
-  test('honours a custom minLapses', () => {
-    const words = [leech(1, 2, 7), leech(2, 4, 7)];
-
-    const result = rankStrugglingWords(words, { minLapses: 3 }).map(w => w.root_id);
-
-    expect(result).toEqual([2]);
-  });
-
-  test('defaults cap the result at LEECH_LIST_LIMIT', () => {
+  test('caps the result at LEECH_LIST_LIMIT', () => {
     const words = Array.from({ length: LEECH_LIST_LIMIT + 5 }, (_, i) => leech(i + 1, 2 + i, 7));
 
     expect(rankStrugglingWords(words)).toHaveLength(LEECH_LIST_LIMIT);

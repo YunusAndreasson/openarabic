@@ -59,7 +59,6 @@ export async function completeReaderSave(save: ReaderSave, owner: string, addWor
         ...old,
         phase: 'failed',
         keepReading: false,
-        offline: true,
       }));
       void analytics.track(ANALYTICS_EVENTS.SAVE_INTENT_RESOLVED, {
         ...saveProperties(save),
@@ -110,7 +109,6 @@ export async function completeReaderSave(save: ReaderSave, owner: string, addWor
       ...old,
       phase: 'failed',
       keepReading: false,
-      offline: false,
       refusal: blocked.refusal,
     }));
     // A newer save took the journal, so no sheet is left to say this one failed.

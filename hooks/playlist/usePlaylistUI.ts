@@ -1,20 +1,15 @@
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import type { DragEndParams } from 'react-native-draggable-flatlist';
 
 import { STRINGS } from '@/constants/strings';
-import { useArticlePrefetch } from '@/hooks/articles/useArticlePrefetch';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { guestOrderChanged } from '@/store/guestLibrarySlice';
 import { useAppDispatch } from '@/store/hooks';
 import { setCustomOrder } from '@/store/playlistSlice';
 import type { BookmarkItem } from '@/types/bookmark.types';
-import type { ArticleId } from '@/types/branded.types';
 import { fillTemplate } from '@/utils/fillTemplate';
 import { lightFeedback } from '@/utils/haptics';
-import { getArticleRoute } from '@/utils/routeBuilders';
-import { runWhenIdle } from '@/utils/runWhenIdle';
 
 interface ListenUIParams {
   sortedReadingList: BookmarkItem[];
@@ -22,7 +17,6 @@ interface ListenUIParams {
 }
 
 export const usePlaylistUI = ({ sortedReadingList, editMode }: ListenUIParams) => {
-  const prefetchArticle = useArticlePrefetch();
   const dispatch = useAppDispatch();
   const { user } = useAuth();
 
@@ -34,21 +28,6 @@ export const usePlaylistUI = ({ sortedReadingList, editMode }: ListenUIParams) =
     });
     return () => cancelAnimationFrame(timeout);
   }, []);
-
-  const handleArticlePress = useCallback(
-    (articleId: ArticleId) => {
-      if (editMode) return;
-
-      const article = sortedReadingList.find(item => item.article_id === articleId)?.articles;
-      if (article) {
-        runWhenIdle(() => {
-          prefetchArticle(articleId);
-        });
-        router.push(getArticleRoute(articleId, { source: 'playlist' }));
-      }
-    },
-    [prefetchArticle, sortedReadingList, editMode],
-  );
 
   const handleDragEnd = useCallback(
     ({ data, from, to }: DragEndParams<BookmarkItem>) => {
@@ -83,7 +62,6 @@ export const usePlaylistUI = ({ sortedReadingList, editMode }: ListenUIParams) =
   return {
     moveTrack,
     canShowEmpty,
-    handleArticlePress,
     handleDragEnd,
   };
 };

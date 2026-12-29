@@ -61,10 +61,4 @@ describe('CloseButton', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(mockBack).not.toHaveBeenCalled();
   });
-
-  test('announces the label it is given', async () => {
-    const { getByLabelText } = await render(<CloseButton accessibilityLabel="Close word" />);
-
-    expect(getByLabelText('Close word')).toBeTruthy();
-  });
 });

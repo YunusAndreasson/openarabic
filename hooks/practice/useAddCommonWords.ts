@@ -28,15 +28,9 @@ const COMMON_WORDS_COUNT = STARTER_WORD_COUNT;
 // NB: this bulk path skips the due-backlog gate on purpose — its only consumer
 // is the practice empty state, shown when the user has no study words at all.
 
-interface UseAddCommonWordsOptions {
-  onSuccess?: () => void;
-}
-
 interface UseAddCommonWordsResult {
   addWords: () => void;
   isLoading: boolean;
-  isSuccess: boolean;
-  isError: boolean;
   /** False until the source list has loaded — disable the CTA meanwhile */
   hasWordsAvailable: boolean;
 }
@@ -46,7 +40,7 @@ interface UseAddCommonWordsResult {
  * common Arabic words to the user's study list. Idempotent — the service
  * pre-filters roots already in study.
  */
-export function useAddCommonWords(options?: UseAddCommonWordsOptions): UseAddCommonWordsResult {
+export function useAddCommonWords(): UseAddCommonWordsResult {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -115,9 +109,6 @@ export function useAddCommonWords(options?: UseAddCommonWordsOptions): UseAddCom
       // otherwise the per-word add path (article/dictionary) lets the user add
       // a full second daily allowance right on top of this quick-start.
       if (addedCount > 0) await incrementDailyWordCount({ addedCount });
-
-      // Call onSuccess callback
-      options?.onSuccess?.();
     },
     onError: (error: Error) => {
       void handleError(error, { toastMessage: STRINGS.FAILED_TO_ADD_COMMON_WORDS });
@@ -134,8 +125,6 @@ export function useAddCommonWords(options?: UseAddCommonWordsOptions): UseAddCom
       mutation.mutate();
     },
     isLoading: mutation.isPending,
-    isSuccess: mutation.isSuccess,
-    isError: mutation.isError,
     hasWordsAvailable: rootIds.length > 0,
   };
 }

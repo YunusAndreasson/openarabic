@@ -137,7 +137,7 @@ describe('buildVoiceAttemptLog', () => {
 });
 
 describe('logVoiceArmFailure', () => {
-  it('writes the window columns as nothing measured, by default', async () => {
+  it('writes the window columns as nothing measured', async () => {
     const insert = jest.fn(async (..._args: unknown[]) => ({ error: null }));
     jest.mocked(supabase.auth.getSession).mockResolvedValue({
       data: { session: { user: { id: 'user-1' } } },

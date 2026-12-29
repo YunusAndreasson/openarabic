@@ -30,7 +30,6 @@ export const createThemeColorsMock = (overrides: Partial<ThemeColors> = {}): The
   subtleLabelText: '#9CA3AF',
 
   tint: '#4A9B6F',
-  tintBackground: '#E8F5EF',
   live: '#4A9B6F',
   onTint: '#FFFFFF',
   onError: '#FFFFFF',
@@ -43,7 +42,6 @@ export const createThemeColorsMock = (overrides: Partial<ThemeColors> = {}): The
   chevron: '#6B7280',
   disabled: '#D1D5DB',
   transparent: 'transparent',
-  borderOverlay: 'rgba(0,0,0,0.08)',
   shadow: '#000000',
   elevation0: '#FFFFFF',
   elevation1: '#FAFAFA',

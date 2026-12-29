@@ -81,8 +81,6 @@ const fontStores = Object.fromEntries(
 ) as Record<SkiaFontFamily, ReturnType<typeof createFontStore>>;
 
 export interface UseSkiaFontsResult {
-  /** Whether fonts are ready to use */
-  isReady: boolean;
   /** Current font size from settings */
   fontSize: number;
   /** Current font family name for Skia rendering */
@@ -113,7 +111,6 @@ export const useSkiaFonts = (): UseSkiaFontsResult => {
   const fontManager = useSyncExternalStore(store.subscribe, store.get);
 
   return {
-    isReady: fontManager !== null,
     fontSize,
     fontFamily,
     fontManager,

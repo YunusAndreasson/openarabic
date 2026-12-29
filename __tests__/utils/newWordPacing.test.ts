@@ -31,8 +31,6 @@ describe('computeAdaptiveNewLimit', () => {
     const r = computeAdaptiveNewLimit(input({ recall: recall(0.5, 10) }));
     expect(r.status).toBe('warming-up');
     expect(r.effective).toBe(20);
-    expect(r.recall).toBeUndefined();
-    expect(r.gap).toBeUndefined();
   });
 
   test('gives the full ceiling when recall is on target', () => {
@@ -57,7 +55,6 @@ describe('computeAdaptiveNewLimit', () => {
     const r = computeAdaptiveNewLimit(input({ recall: recall(0.7) }));
     expect(r.status).toBe('paused');
     expect(r.effective).toBe(0);
-    expect(r.gap).toBeCloseTo(0.2);
   });
 
   test('leaves an unlimited ceiling unlimited while recall holds', () => {

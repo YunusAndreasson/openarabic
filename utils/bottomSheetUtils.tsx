@@ -31,9 +31,8 @@ const DISAPPEARS_ON_INDEX = -1;
 const ScrimBackdrop = ({
   animatedIndex,
   style,
-  dismissible = true,
   opacity = SCRIM_OPACITY,
-}: BottomSheetBackdropProps & { dismissible?: boolean; opacity?: number }) => {
+}: BottomSheetBackdropProps & { opacity?: number }) => {
   const { close } = useBottomSheet();
   const colors = useColors();
   /**
@@ -56,7 +55,7 @@ const ScrimBackdrop = ({
   const tapHandler = useTapGesture({
     onDeactivate: event => {
       'worklet';
-      if (dismissible && !event.canceled) scheduleOnRN(close);
+      if (!event.canceled) scheduleOnRN(close);
     },
   });
 
@@ -127,9 +126,6 @@ const ScrimBackdrop = ({
  * Use directly as the backdropComponent prop on BottomSheet.
  */
 export const BottomSheetBackdrop = memo(ScrimBackdrop);
-export const FixedBottomSheetBackdrop = (props: BottomSheetBackdropProps) => (
-  <ScrimBackdrop {...props} dismissible={false} />
-);
 /** For a sheet that changes what is behind it: a tap still closes it, and nothing dims. */
 export const ClearBottomSheetBackdrop = (props: BottomSheetBackdropProps) => (
   <ScrimBackdrop {...props} opacity={0} />

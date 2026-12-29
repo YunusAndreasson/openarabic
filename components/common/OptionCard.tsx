@@ -20,7 +20,6 @@ interface OptionCardProps {
   onPress: () => void;
   /** Spoken name — include the subtitle, since selection is the whole point. */
   accessibilityLabel: string;
-  style?: StyleProp<ViewStyle>;
   /** Padding and layout inside the touch target. */
   contentStyle?: StyleProp<ViewStyle>;
 }
@@ -34,7 +33,6 @@ export const OptionCard = ({
   selected,
   onPress,
   accessibilityLabel,
-  style,
   contentStyle,
 }: OptionCardProps) => {
   const colors = useColors();
@@ -63,7 +61,6 @@ export const OptionCard = ({
             : colors.elevation2,
           borderColor: selected ? colors.tint : colors.elevation2,
         },
-        style,
       ]}
       onPress={handlePress}
     >

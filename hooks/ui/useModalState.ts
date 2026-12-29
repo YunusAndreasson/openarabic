@@ -41,27 +41,8 @@ export function useModalState<T>() {
     setData(null);
   }, []);
 
-  /**
-   * Toggles the modal visibility
-   * If closing, data is cleared. If opening, optional payload can be provided.
-   * @param payload - Data to associate when opening (optional)
-   */
-  const toggle = useCallback((payload?: T) => {
-    setIsVisible(prev => {
-      if (prev) {
-        setData(null);
-        return false;
-      } else {
-        if (payload !== undefined) {
-          setData(payload);
-        }
-        return true;
-      }
-    });
-  }, []);
-
   // Return object with stable callbacks
-  // Callbacks (open, close, toggle) are memoized and stable
+  // Callbacks (open, close) are memoized and stable
   // State values (isVisible, data) are allowed to change naturally
   // This prevents the entire object from changing identity when state updates
   return {
@@ -69,6 +50,5 @@ export function useModalState<T>() {
     data,
     open,
     close,
-    toggle,
   };
 }

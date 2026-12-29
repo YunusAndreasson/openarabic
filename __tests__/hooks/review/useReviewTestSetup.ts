@@ -158,7 +158,6 @@ export function setupUseReviewMocks(): UseReviewMockRefs {
   // Mock FSRS hook
   const mockUpdateWord = jest.fn(async (..._args: unknown[]) => ({
     status: 'committed' as const,
-    horizonDays: 7.5,
     confirmed: Promise.resolve(true),
     scheduled: createMockWord({ fsrs_stability: 7.5 }),
   }));

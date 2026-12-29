@@ -38,7 +38,6 @@ describe('Positioning Utilities', () => {
       x: 100,
       y: 200,
       width: 50,
-      height: 30,
     };
 
     test('should calculate dimensions for simple text without bookmark', () => {
@@ -62,7 +61,6 @@ describe('Positioning Utilities', () => {
         x: 0,
         y: 200,
         width: 50,
-        height: 30,
       };
 
       const result = calculateTooltipDimensions(edgeLayout, 'Test', WINDOW_WIDTH);
@@ -74,7 +72,6 @@ describe('Positioning Utilities', () => {
         x: 10, // Position near left edge
         y: 200,
         width: 50,
-        height: 30,
       };
 
       const result = calculateTooltipDimensions(edgeLayout, 'Test', WINDOW_WIDTH);
@@ -88,7 +85,6 @@ describe('Positioning Utilities', () => {
         x: 300, // Near right edge
         y: 200,
         width: 50,
-        height: 30,
       };
 
       const containerWidth = 350; // Container is 350px wide
@@ -105,7 +101,6 @@ describe('Positioning Utilities', () => {
         x: 280, // Near right edge
         y: 200,
         width: 50,
-        height: 30,
       };
 
       const containerWidth = 335; // Container is 335px wide
@@ -129,7 +124,7 @@ describe('Positioning Utilities', () => {
       ['in the middle', 180],
       ['at the right edge', 320],
     ])('the arrow points at a word %s', (_where, x) => {
-      const word = { x, y: 200, width: 60, height: 40 };
+      const word = { x, y: 200, width: 60 };
       const { tooltipLeft, arrowLeft } = calculateTooltipDimensions(
         word,
         'ostentatious display of making things easy',

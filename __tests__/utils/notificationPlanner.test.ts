@@ -118,7 +118,7 @@ describe('buildNotificationPlan', () => {
     expect(plan[0]?.wordCount).toBe(1);
     // Badge shows the full due queue (slipping words are due too)
     expect(plan[0]?.badgeCount).toBe(3);
-    expect(plan[0]?.sampleWord).toEqual({ rootId: 3, arabic: 'كِتاب', meaning: 'book' });
+    expect(plan[0]?.sampleWord).toEqual({ rootId: 3, arabic: 'كِتاب' });
   });
 
   test('slipping without a loaded root relation omits the sample word', () => {

@@ -33,5 +33,3 @@ export const usedRootIds = () => {
   for (const e of readPosted()) if (e?.root_id != null) ids.add(e.root_id)
   return ids
 }
-
-export { QUEUE_PATH, POSTED_PATH }

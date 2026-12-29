@@ -106,21 +106,6 @@ describe('useReview Hook - Session Management', () => {
     mocks = setupUseReviewMocks();
   });
 
-  describe('Session Completion', () => {
-    test('should trigger completion callback when session complete', async () => {
-      const onComplete = jest.fn();
-
-      useFSRS.mockReturnValue(fsrsState(mocks, null, { isComplete: true, progress: 100 }));
-
-      const wrapper = createWrapper();
-      await renderHook(() => useReview({ onClose: onComplete }), { wrapper });
-
-      // onComplete should not be called automatically by useReview
-      // It's called by useFSRS when the session completes
-      expect(onComplete).not.toHaveBeenCalled();
-    });
-  });
-
   describe('Translation Display', () => {
     test('should hide translation when advancing to new word', async () => {
       const word1 = createMockWord({ root_id: rootId(101) });
@@ -140,7 +125,6 @@ describe('useReview Hook - Session Management', () => {
       await rerender(undefined);
 
       expect(result.current.revealed).toBe(false);
-      expect(result.current.showTranslation).toBeFalsy();
       expect(result.current.currentMeaning).toBe('');
     });
 

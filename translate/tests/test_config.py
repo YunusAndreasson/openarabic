@@ -4,7 +4,6 @@ import pytest
 
 from data.config import (
     DEFAULT_INPUT_FILE,
-    DEFAULT_OUTPUT_FILE,
     MODEL_TRANSLATION,
     MODEL_VERIFICATION,
 )
@@ -23,9 +22,7 @@ class TestConfig:
     def test_default_files(self):
         """Test that default file paths are strings."""
         assert isinstance(DEFAULT_INPUT_FILE, str)
-        assert isinstance(DEFAULT_OUTPUT_FILE, str)
         assert DEFAULT_INPUT_FILE.endswith(".txt")
-        assert DEFAULT_OUTPUT_FILE.endswith(".json")
 
     def test_model_names(self):
         """Test that model names are valid."""

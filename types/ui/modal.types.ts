@@ -15,8 +15,6 @@ export interface WordTooltipProps {
     width: number;
     height: number;
   } | null;
-  /** Function to close the tooltip */
-  onClose: () => void;
   /** Function to open word details bottom sheet */
   onOpenWordDetails?: () => void;
 }

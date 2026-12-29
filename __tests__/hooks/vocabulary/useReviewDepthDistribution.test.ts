@@ -37,7 +37,6 @@ describe('useReviewDepthDistribution', () => {
     const result = await render([]);
 
     expect(result.totalReviews).toBe(0);
-    expect(result.reviewedWords).toBe(0);
     expect(result.totalWords).toBe(0);
     expect(result.maxBandCount).toBe(0);
     expect(result.bands.map(band => band.key)).toEqual([...DEPTH_BAND_KEYS]);
@@ -76,15 +75,12 @@ describe('useReviewDepthDistribution', () => {
     const result = await render(reps.map((value, index) => withReps(index + 1, value)));
 
     expect(result.totalReviews).toBe(23);
-    // Four of the five have a review behind them; the zero does not.
-    expect(result.reviewedWords).toBe(4);
   });
 
   test('a null rep count is a word with no reviews, not a crash', async () => {
     const result = await render([createTestWord({ root_id: rootId(1), fsrs_reps: null })]);
 
     expect(result.totalReviews).toBe(0);
-    expect(result.reviewedWords).toBe(0);
     expect(countOf(result, 'none')).toBe(1);
   });
 

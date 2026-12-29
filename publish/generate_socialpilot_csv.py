@@ -126,11 +126,6 @@ def load_arabic_words():
         return []
 
 
-def generate_caption(arabic_word, english_word):
-    """Generate social media caption for the word"""
-    return HASHTAGS
-
-
 def generate_socialpilot_csv(words, uploaded_urls):
     """Generate the SocialPilot-compatible CSV file"""
     csv_filename = (
@@ -151,16 +146,13 @@ def generate_socialpilot_csv(words, uploaded_urls):
                 print(f"⚠️  Skipping word {word_id} - no uploaded image")
                 continue
 
-            # Generate caption
-            caption = generate_caption(word["arabic"], word["english"])
-
             # Get image URL
             image_url = uploaded_urls[word_id]
 
             # Create the row according to SocialPilot format:
             # [Caption, Image_URL, Date_Time, First_Comment, Tags]
             row = [
-                caption,  # Column 1: Caption
+                HASHTAGS,  # Column 1: Caption
                 image_url,  # Column 2: Image URL
                 "",  # Column 3: Schedule DateTime (let SocialPilot handle)
                 DEFAULT_FIRST_COMMENT,  # Column 4: First Comment

@@ -6,6 +6,4 @@
 export interface ToggleProps {
   /** Current state of the toggle (true = on, false = off) */
   value: boolean;
-  /** Test ID for testing */
-  testID?: string;
 }

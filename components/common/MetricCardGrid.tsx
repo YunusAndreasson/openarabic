@@ -8,31 +8,21 @@ interface Metric {
   id: string;
   value: string | number;
   label: string;
-  accessibilityLabel?: string;
   live?: boolean;
-  onPress?: () => void;
 }
 
 interface MetricCardGridProps {
   metrics: readonly Metric[];
-  density?: 'compact' | 'comfortable';
-  animated?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 /** Keep short metrics side by side when they fit, and readable when text grows. */
-export function MetricCardGrid({ metrics, density, animated, style }: MetricCardGridProps) {
+export function MetricCardGrid({ metrics, style }: MetricCardGridProps) {
   const { crowded: stacked } = useTextLayout();
   return (
     <View style={[styles.row, stacked && styles.stack, style]}>
       {metrics.map(({ id, ...metric }) => (
-        <MetricCard
-          key={id}
-          {...metric}
-          density={density}
-          animated={animated}
-          style={stacked ? styles.tile : undefined}
-        />
+        <MetricCard key={id} {...metric} style={stacked ? styles.tile : undefined} />
       ))}
     </View>
   );

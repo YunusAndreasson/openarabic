@@ -26,7 +26,7 @@ function basename(url: string): string {
   return withoutQuery.slice(withoutQuery.lastIndexOf('/') + 1);
 }
 
-export interface GetAudioOptions {
+interface GetAudioOptions {
   /**
    * Play-time mode: a single download attempt with a short timeout instead of
    * the patient multi-retry sequence. Use wherever a user is waiting on the

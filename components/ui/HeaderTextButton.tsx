@@ -18,8 +18,6 @@ export interface HeaderTextButtonProps {
   onPress: () => void;
   /** Swap the label for a spinner while the action is starting up */
   loading?: boolean;
-  /** Whether the button is disabled */
-  disabled?: boolean;
   /** Test ID for testing */
   testID?: string;
 }
@@ -47,14 +45,13 @@ export interface HeaderTextButtonProps {
  * <HeaderTextButton title="Play all" onPress={handlePlayAll} />
  */
 export const HeaderTextButton = memo<HeaderTextButtonProps>(
-  ({ title, onPress, loading = false, disabled = false, testID }) => {
+  ({ title, onPress, loading = false, testID }) => {
     const colors = useColors();
-    const isInert = disabled || loading;
-    const filled = isInkTint(colors) && !isInert;
+    const filled = isInkTint(colors) && !loading;
 
     const { handlePress } = useButtonPress({
       onPress,
-      disabled: isInert,
+      disabled: loading,
       hapticType: 'selection',
     });
 
@@ -62,8 +59,8 @@ export const HeaderTextButton = memo<HeaderTextButtonProps>(
       <Pressable
         accessibilityLabel={title}
         accessibilityRole="button"
-        accessibilityState={{ busy: loading, disabled: isInert }}
-        disabled={isInert}
+        accessibilityState={{ busy: loading, disabled: loading }}
+        disabled={loading}
         hitSlop={LAYOUT.HIT_SLOP.MEDIUM}
         style={({ pressed }) => [styles.button, pressed && !filled && styles.pressed]}
         testID={testID}
@@ -84,7 +81,7 @@ export const HeaderTextButton = memo<HeaderTextButtonProps>(
               }
             >
               <ThemedText
-                colorName={disabled ? 'disabled' : filled ? 'onTint' : 'tint'}
+                colorName={filled ? 'onTint' : 'tint'}
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
                 numberOfLines={1}
                 skipDefaultColor

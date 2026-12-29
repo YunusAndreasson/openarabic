@@ -100,7 +100,6 @@ export function useFSRSQueries({ userId, limit }: UseFSRSQueriesOptions) {
     isLoading: allWordsQuery.isLoading || dueWordsQuery.isLoading,
     loadError: firstLoadError(allWordsQuery, STRINGS.FAILED_TO_LOAD_PRACTICE_DATA),
     isFetching: allWordsQuery.isFetching || dueWordsQuery.isFetching,
-    error: allWordsQuery.error || dueWordsQuery.error || null,
   };
 }
 

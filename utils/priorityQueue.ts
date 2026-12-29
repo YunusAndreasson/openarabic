@@ -111,30 +111,12 @@ export class PriorityQueue<T> {
     return root;
   }
 
-  peek(): T | undefined {
-    return this.heap[0];
-  }
-
   size(): number {
     return this.heap.length;
   }
 
   isEmpty(): boolean {
     return this.heap.length === 0;
-  }
-
-  // New optimized method: replace top element in one operation
-  replaceTop(item: T, priority: number): T | undefined {
-    if (this.heap.length === 0) {
-      this.push(item, priority);
-      return undefined;
-    }
-
-    const root = this.heap[0];
-    this.heap[0] = item;
-    this.priorities[0] = priority;
-    this.bubbleDown(0);
-    return root;
   }
 
   // New method: efficiently convert array to heap

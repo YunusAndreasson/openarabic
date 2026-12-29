@@ -73,11 +73,11 @@ test('a later subscriber retries a failed face and wakes existing readers', asyn
     // The chosen face is shown even if its fallback won't load.
     .mockRejectedValueOnce(new Error('offline'));
   const first = await renderHook(useSkiaFonts);
-  expect(first.result.current.isReady).toBe(false);
+  expect(first.result.current.fontManager).toBeNull();
 
   const second = await renderHook(useSkiaFonts);
   expect(mockRead).toHaveBeenCalledTimes(4);
   expect(mockRegister).toHaveBeenCalledWith('scheherazade', 'Scheherazade New');
-  expect(first.result.current.isReady).toBe(true);
+  expect(first.result.current.fontManager).toBeTruthy();
   expect(first.result.current.fontManager).toBe(second.result.current.fontManager);
 });

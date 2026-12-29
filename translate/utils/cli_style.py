@@ -190,11 +190,6 @@ def print_phase_complete(elapsed: float) -> None:
     console.print(f"[bold {BRAND_ACCENT}]   Completed in {elapsed:.1f}s[/]")
 
 
-def print_phase_result(message: str) -> None:
-    """Print a phase result message (indented, neutral color)."""
-    console.print(f"[{BRAND_TINT}]   {message}[/]")
-
-
 def print_pipeline_start(phases: list[str]) -> None:
     """Print pipeline start message."""
     flow = " [dim]→[/] ".join(f"[{BRAND_ACCENT}]{p}[/]" for p in phases)
@@ -268,8 +263,3 @@ def setup_rich_logging() -> None:
     # Add our custom handler
     root_logger.addHandler(PipelineLogHandler())
     root_logger.setLevel(logging.INFO)
-
-
-def print_log(message: str) -> None:
-    """Print a log-style message with indentation inside phases."""
-    console.print(f"   [{BRAND_TINT}]{message}[/]")

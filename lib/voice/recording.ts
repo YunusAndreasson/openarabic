@@ -822,11 +822,7 @@ function resample(input: Float32Array, from: number, to: number): Float32Array {
  * Gently peak-normalize. No-op when the peak is at/above `target` or below the
  * noise floor; gain is capped so a faint recording isn't amplified into noise.
  */
-function normalizeGain(
-  input: Float32Array,
-  target = 0.7,
-  maxGain = 12,
-): { output: Float32Array; gainApplied: number | null } {
+function normalizeGain(input: Float32Array, target = 0.7, maxGain = 12): Float32Array {
   // Indexed for the same reason as the per-buffer RMS: this walks the whole
   // recording, synchronously, immediately before the recogniser is handed it.
   let peak = 0;
@@ -835,12 +831,12 @@ function normalizeGain(
     const a = Math.abs(input[i] ?? 0);
     if (a > peak) peak = a;
   }
-  if (peak < 1e-3 || peak >= target) return { output: input, gainApplied: null };
+  if (peak < 1e-3 || peak >= target) return input;
   const gain = Math.min(target / peak, maxGain);
-  if (gain <= 1) return { output: input, gainApplied: null };
+  if (gain <= 1) return input;
   const out = new Float32Array(input.length);
   for (let i = 0; i < input.length; i++) out[i] = (input[i] ?? 0) * gain;
-  return { output: out, gainApplied: gain };
+  return out;
 }
 
 /**
@@ -1379,9 +1375,9 @@ export class VoiceCaptureSession {
       });
     }
     const resampled = resample(spoken, this.sourceSampleRate, TARGET_SAMPLE_RATE);
-    const { output: waveform } = this.config.gainNormalizeEnabled
+    const waveform = this.config.gainNormalizeEnabled
       ? normalizeGain(resampled, this.config.captureTarget, this.config.captureMaxGain)
-      : { output: resampled };
+      : resampled;
 
     const result: RecordingResult = {
       gateUsed,

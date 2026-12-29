@@ -40,11 +40,11 @@ jest.mock('@/services/readingProgress');
 jest.mock('@/hooks/auth/useAuth');
 
 import { articlesService } from '@/services/articles';
-import { readingProgressService, type ReadingProgress } from '@/services/readingProgress';
+import { ReadingProgressService, type ReadingProgress } from '@/services/readingProgress';
 
 const mockArticlesService = articlesService as jest.Mocked<typeof articlesService>;
-const mockReadingProgressService = readingProgressService as jest.Mocked<
-  typeof readingProgressService
+const mockReadingProgressService = ReadingProgressService as jest.Mocked<
+  typeof ReadingProgressService
 >;
 
 // Mock useAuth
@@ -126,7 +126,7 @@ describe('Article Reading Flow - Integration Test', () => {
       expect(mockArticlesService.getArticleById).toHaveBeenCalledWith(testArticleId);
 
       // ====== STEP 2: Check for existing progress (the reader's bulk map) ======
-      const existingProgress = (await readingProgressService.getBulkProgress(testUserId)).get(
+      const existingProgress = (await ReadingProgressService.getBulkProgress(testUserId)).get(
         testArticleId,
       );
 
@@ -137,7 +137,7 @@ describe('Article Reading Flow - Integration Test', () => {
       const currentSentenceIndex = 5;
       const totalSentences = article.article_sentences?.length ?? 0;
 
-      await readingProgressService.updateProgress({
+      await ReadingProgressService.updateProgress({
         userId: testUserId,
         articleId: testArticleId,
         lastSentenceRead: currentSentenceIndex,
@@ -161,7 +161,7 @@ describe('Article Reading Flow - Integration Test', () => {
       const readSentences = [0, 1, 2, 3];
 
       for (const sentenceIndex of readSentences) {
-        await readingProgressService.updateProgress({
+        await ReadingProgressService.updateProgress({
           userId: testUserId,
           articleId: testArticleId,
           lastSentenceRead: sentenceIndex,
@@ -206,7 +206,7 @@ describe('Article Reading Flow - Integration Test', () => {
       expect(article).toBeDefined();
 
       // ====== STEP 2: Check for existing progress (the reader's bulk map) ======
-      const existingProgress = (await readingProgressService.getBulkProgress(testUserId)).get(
+      const existingProgress = (await ReadingProgressService.getBulkProgress(testUserId)).get(
         testArticleId,
       );
 
@@ -221,7 +221,7 @@ describe('Article Reading Flow - Integration Test', () => {
       expect(lastSentenceRead).toBe(5);
 
       // ====== STEP 4: User continues reading from sentence 5 � 6 ======
-      await readingProgressService.updateProgress({
+      await ReadingProgressService.updateProgress({
         userId: testUserId,
         articleId: testArticleId,
         lastSentenceRead: 6,
@@ -241,7 +241,7 @@ describe('Article Reading Flow - Integration Test', () => {
       const totalSentences = article.article_sentences?.length ?? 0;
 
       // ====== SIMULATE: User reads to last sentence (index 9) ======
-      await readingProgressService.updateProgress({
+      await ReadingProgressService.updateProgress({
         userId: testUserId,
         articleId: testArticleId,
         lastSentenceRead: 9, // Last sentence (0-indexed)
@@ -273,7 +273,7 @@ describe('Article Reading Flow - Integration Test', () => {
       // ====== CYCLE 1: Open � Read to sentence 3 � Close ======
       await articlesService.getArticleById(testArticleId);
 
-      await readingProgressService.updateProgress({
+      await ReadingProgressService.updateProgress({
         userId: testUserId,
         articleId: testArticleId,
         lastSentenceRead: 3,
@@ -301,12 +301,12 @@ describe('Article Reading Flow - Integration Test', () => {
         new Map([[testArticleId, progress1]]),
       );
 
-      const existingProgress1 = (await readingProgressService.getBulkProgress(testUserId)).get(
+      const existingProgress1 = (await ReadingProgressService.getBulkProgress(testUserId)).get(
         testArticleId,
       );
       expect(existingProgress1?.last_sentence_read).toBe(3);
 
-      await readingProgressService.updateProgress({
+      await ReadingProgressService.updateProgress({
         userId: testUserId,
         articleId: testArticleId,
         lastSentenceRead: 7,
@@ -327,7 +327,7 @@ describe('Article Reading Flow - Integration Test', () => {
         new Map([[testArticleId, progress2]]),
       );
 
-      const existingProgress2 = (await readingProgressService.getBulkProgress(testUserId)).get(
+      const existingProgress2 = (await ReadingProgressService.getBulkProgress(testUserId)).get(
         testArticleId,
       );
       expect(existingProgress2?.last_sentence_read).toBe(7);
@@ -352,7 +352,7 @@ describe('Article Reading Flow - Integration Test', () => {
       expect(article.article_sentences).toHaveLength(0);
 
       // Progress update should handle 0 total sentences
-      await readingProgressService.updateProgress({
+      await ReadingProgressService.updateProgress({
         userId: testUserId,
         articleId: testArticleId,
         lastSentenceRead: 0,

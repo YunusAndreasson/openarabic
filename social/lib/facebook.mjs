@@ -6,8 +6,8 @@
 import { env } from './env.mjs'
 import { GRAPH } from './instagram.mjs'
 
-export const fbCreds = () => ({ pageId: env.FB_PAGE_ID, token: env.FB_ACCESS_TOKEN })
-export const haveFbCreds = () => Boolean(env.FB_PAGE_ID && env.FB_ACCESS_TOKEN)
+const fbCreds = () => ({ pageId: env.FB_PAGE_ID, token: env.FB_ACCESS_TOKEN })
+const haveFbCreds = () => Boolean(env.FB_PAGE_ID && env.FB_ACCESS_TOKEN)
 
 /**
  * Post the square card to the Page.

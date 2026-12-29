@@ -129,7 +129,7 @@ describe('useReview Hook', () => {
       expect(result.current.progress).toBe(0);
       expect(result.current.isComplete).toBeFalsy();
       expect(result.current.isLoading).toBeFalsy();
-      expect(result.current.showTranslation).toBeFalsy();
+      expect(result.current.revealed).toBeFalsy();
     });
 
     test('should initialize with word queue', async () => {
@@ -268,12 +268,9 @@ describe('useReview Hook', () => {
       const handoff = Promise.withResolvers<void>();
       const setPlaybackPriority = jest.fn((_playbackOnly: boolean) => handoff.promise);
       useFSRS.mockReturnValue(fsrsState(mocks, createMockWord()));
-      const { result } = await renderHook(
-        () => useReview({ setPlaybackPriority, onClose: jest.fn() }),
-        {
-          wrapper: createWrapper(),
-        },
-      );
+      const { result } = await renderHook(() => useReview({ setPlaybackPriority }), {
+        wrapper: createWrapper(),
+      });
       expect(setPlaybackPriority).toHaveBeenCalledWith(true);
 
       await act(() => result.current.handleClose());

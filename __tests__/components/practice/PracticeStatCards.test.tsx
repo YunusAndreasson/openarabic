@@ -25,7 +25,6 @@ import type { MemoryHorizonDistribution } from '@/hooks/vocabulary/useMemoryHori
 
 const distribution: MemoryHorizonDistribution = {
   bins: [],
-  maxBinCount: 0,
   wordsPerDot: 1,
   bands: [],
   medianDays: null,

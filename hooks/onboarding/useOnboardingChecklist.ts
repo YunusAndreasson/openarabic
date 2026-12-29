@@ -22,7 +22,7 @@ import {
   subscribeOnboarding,
 } from '@/utils/onboardingStorage';
 
-export interface ChecklistItem {
+interface ChecklistItem {
   step: OnboardingStep;
   label: string;
   done: boolean;

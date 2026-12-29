@@ -149,7 +149,6 @@ describe('useArticleScreen Hook', () => {
     } as any);
 
     jest.mocked(useReadingProgress).mockReturnValue({
-      updateProgress: mockUpdateProgress,
       scheduleProgressUpdate: mockUpdateProgress,
       isInitialProgressReady: true,
       initialLastSentenceRead: 0,
@@ -642,7 +641,6 @@ describe('useArticleScreen Hook', () => {
 
     test('waits two frames and restores the saved sentence below the floating toolbar', async () => {
       jest.mocked(useReadingProgress).mockReturnValue({
-        updateProgress: mockUpdateProgress,
         scheduleProgressUpdate: mockUpdateProgress,
         isInitialProgressReady: true,
         initialLastSentenceRead: 5,
@@ -684,7 +682,6 @@ describe('useArticleScreen Hook', () => {
       const scrollToIndex = jest.fn();
       const openAt = async (initialLastSentenceRead: number) => {
         jest.mocked(useReadingProgress).mockReturnValue({
-          updateProgress: mockUpdateProgress,
           scheduleProgressUpdate: mockUpdateProgress,
           isInitialProgressReady: true,
           initialLastSentenceRead,
@@ -713,7 +710,6 @@ describe('useArticleScreen Hook', () => {
 
     test('a restored article records progress again once its sentence has scrolled away', async () => {
       jest.mocked(useReadingProgress).mockReturnValue({
-        updateProgress: mockUpdateProgress,
         scheduleProgressUpdate: mockUpdateProgress,
         isInitialProgressReady: true,
         initialLastSentenceRead: 5,
@@ -744,7 +740,6 @@ describe('useArticleScreen Hook', () => {
 
     test('handles disableAutoScroll option', async () => {
       jest.mocked(useReadingProgress).mockReturnValue({
-        updateProgress: mockUpdateProgress,
         scheduleProgressUpdate: mockUpdateProgress,
         initialLastSentenceRead: 5,
         hadExistingProgressOnMount: true,

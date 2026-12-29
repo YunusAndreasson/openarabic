@@ -128,7 +128,6 @@ describe('SettingsCard', () => {
       );
       expect(getByLabelText('Notifications').props.accessibilityState).toEqual({
         checked: true,
-        disabled: false,
       });
     });
 
@@ -238,18 +237,6 @@ describe('SettingsCard', () => {
   });
 
   describe('Custom Styling', () => {
-    test('accepts custom background color', async () => {
-      const { toJSON } = await render(
-        <SettingsCard
-          icon="settings"
-          label="Settings"
-          backgroundColor="#FF0000"
-          onPress={mockOnPress}
-        />,
-      );
-      expect(JSON.stringify(toJSON())).toContain('"backgroundColor":"#FF0000"');
-    });
-
     test('accepts custom icon color', async () => {
       const { getByTestId } = await render(
         <SettingsCard icon="settings" label="Settings" iconColor="#00FF00" onPress={mockOnPress} />,

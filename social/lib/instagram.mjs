@@ -10,8 +10,8 @@ import { env } from './env.mjs'
 export const GRAPH = 'https://graph.facebook.com/v21.0'
 const MAX_CAPTION = 2000 // IG hard limit 2200; leave headroom.
 
-export const igCreds = () => ({ userId: env.IG_USER_ID, token: env.IG_ACCESS_TOKEN })
-export const haveIgCreds = () => Boolean(env.IG_USER_ID && env.IG_ACCESS_TOKEN)
+const igCreds = () => ({ userId: env.IG_USER_ID, token: env.IG_ACCESS_TOKEN })
+const haveIgCreds = () => Boolean(env.IG_USER_ID && env.IG_ACCESS_TOKEN)
 
 async function graphPost(path, params, token) {
   const res = await fetch(`${GRAPH}/${path}`, {

@@ -79,9 +79,8 @@ const STREAM_OPTIONS = { detectionMargin: 100 } as const;
 type GateHandlers = Parameters<SpeechGate['start']>[0];
 
 export interface SpeechGateState {
-  /** Handed to the recorder's `beginWindow`; inert until `isReady`. */
+  /** Handed to the recorder's `beginWindow`; inert until `gate.isReady`. */
   gate: SpeechGate;
-  isReady: boolean;
 }
 
 /**
@@ -170,5 +169,5 @@ export function useSpeechGate({ enabled }: { enabled: boolean }): SpeechGateStat
     [isReady, start, insert, stop],
   );
 
-  return { gate, isReady };
+  return { gate };
 }

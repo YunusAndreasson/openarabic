@@ -10,9 +10,9 @@ import { handleError } from '@/utils/errorHandling';
 import { markOnboardingStep } from '@/utils/onboardingStorage';
 
 /** Where article playback was started from, as analytics records it. */
-export type ArticlePlaybackSource = 'article_reader' | 'header_button' | 'playlist_row';
+type ArticlePlaybackSource = 'article_reader' | 'header_button' | 'playlist_row';
 
-export interface StartArticlePlaybackOptions {
+interface StartArticlePlaybackOptions {
   source: ArticlePlaybackSource;
   /** Begin at this track — a tapped playlist row — and play on from there. */
   startIndex?: number;

@@ -6,7 +6,7 @@ import { QUERY_DEFAULTS, fsrsQueries, readingProgressQueries } from '@/constants
 import { STRINGS } from '@/constants/strings';
 import { bookmarkService } from '@/services/bookmark';
 import {
-  readingProgressService,
+  ReadingProgressService,
   type UpdateReadingProgressParams,
 } from '@/services/readingProgress';
 import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
@@ -76,7 +76,7 @@ export const readingProgressMutation = mutationOptions({
     errorReport: { toastMessage: STRINGS.FAILED_TO_UPDATE_READING_PROGRESS },
   },
   mutationFn: async (variables: UpdateReadingProgressParams, { client }) => {
-    await readingProgressService.updateProgress(variables, managedRequest());
+    await ReadingProgressService.updateProgress(variables, managedRequest());
     const { userId, articleId, lastSentenceRead, totalSentences } = variables;
     const progress = client.setQueryData(readingProgressQueries.bulk(userId).queryKey, current => {
       // A restored mutation may run before the full map has been fetched.

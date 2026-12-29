@@ -25,8 +25,6 @@ export interface ColumnGeometry {
   barWidth: number;
   /** One column's left edge to the next: a column plus the gap after it. */
   pitch: number;
-  /** The width the columns actually span — wider than asked when `minBarWidth` won. */
-  span: number;
 }
 
 /**
@@ -34,21 +32,14 @@ export interface ColumnGeometry {
  * `index × pitch`.
  *
  * The week-ahead bars, the streak chart and the memory constellation's grid
- * each worked this out by hand. `minBarWidth` floors a column for a chart that
- * has to stay legible when crowded (the streak chart's forty days), at the cost
- * of spanning wider than `width`.
+ * each worked this out by hand.
  */
-export function columnGeometry(
-  width: number,
-  count: number,
-  gap: number,
-  minBarWidth = 0,
-): ColumnGeometry {
+export function columnGeometry(width: number, count: number, gap: number): ColumnGeometry {
   if (count <= 0) {
-    return { barWidth: 0, pitch: gap, span: 0 };
+    return { barWidth: 0, pitch: gap };
   }
-  const barWidth = Math.max(minBarWidth, (width - (count - 1) * gap) / count);
-  return { barWidth, pitch: barWidth + gap, span: count * barWidth + (count - 1) * gap };
+  const barWidth = Math.max(0, (width - (count - 1) * gap) / count);
+  return { barWidth, pitch: barWidth + gap };
 }
 
 interface BarGeometry {
@@ -59,7 +50,6 @@ interface BarGeometry {
   height: number;
   /** y of the baseline the bar stands on. */
   baseline: number;
-  radius?: number;
 }
 
 /**
@@ -73,9 +63,9 @@ interface BarGeometry {
  */
 export function appendRoundedTopBar(
   builder: SkPathBuilder,
-  { x, width, height, baseline, radius = BAR_TOP_RADIUS }: BarGeometry,
+  { x, width, height, baseline }: BarGeometry,
 ): SkPathBuilder {
-  const corner = Math.min(radius, width / 2, height);
+  const corner = Math.min(BAR_TOP_RADIUS, width / 2, height);
   const top = baseline - height;
 
   return builder

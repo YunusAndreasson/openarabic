@@ -2,7 +2,6 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { AUDIO_STATES } from '@/constants/audio';
 import { articleQueries, readingProgressQueries } from '@/constants/queries';
 import { ROUTE_PATHS } from '@/constants/routes';
 import {
@@ -36,7 +35,6 @@ interface MiniPlayerArticle {
 export interface GlobalAudioState {
   // Audio state
   playing: boolean;
-  audioState: string;
   isLoading: boolean;
   currentArticle: MiniPlayerArticle | null;
 
@@ -61,7 +59,6 @@ export interface GlobalAudioState {
   onOptionsPress: () => void;
   onSleepTimerSet: (minutes: number) => void;
   onSleepTimerCancel: () => void;
-  preconfigureAudioSession: () => Promise<void>;
 }
 
 /**
@@ -69,7 +66,7 @@ export interface GlobalAudioState {
  * plays, and only the MiniPlayer needs it. Everything else consumes
  * `GlobalAudioState`, whose identity is stable across position ticks.
  */
-export interface AudioProgress {
+interface AudioProgress {
   position: number;
   duration: number;
 }
@@ -256,19 +253,10 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
     sleepTimer.actions.cancelTimer();
   }, [sleepTimer.actions]);
 
-  const handlePreconfigureAudioSession = useCallback(async () => {
-    await simpleAudioService.preconfigureAudioSession();
-  }, []);
-
   // A context value must not change identity on every 500ms position tick.
   const state = useMemo<GlobalAudioState>(
     () => ({
       playing,
-      audioState: playing
-        ? AUDIO_STATES.PLAYING
-        : isLoading
-          ? AUDIO_STATES.LOADING
-          : AUDIO_STATES.IDLE,
       isLoading,
       // Format current article for mini-player with cache fallbacks (no
       // waiting for fetch). Re-read on every transport change, so an article
@@ -292,7 +280,6 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
       onOptionsPress: handleOptionsPress,
       onSleepTimerSet: handleSleepTimerSet,
       onSleepTimerCancel: handleSleepTimerCancel,
-      preconfigureAudioSession: handlePreconfigureAudioSession,
     }),
     [
       playing,
@@ -309,7 +296,6 @@ function useGlobalAudioStateInternal(): GlobalAudioState {
       handleOptionsPress,
       handleSleepTimerSet,
       handleSleepTimerCancel,
-      handlePreconfigureAudioSession,
     ],
   );
 

@@ -146,7 +146,7 @@ describe('Visual Practice Flow - Real useReview Hook', () => {
 
   // Simple test component that uses real useReview
   function ReviewTestComponent() {
-    const review = useReview({ onClose: jest.fn() });
+    const review = useReview();
 
     if (review.isLoading) {
       return (

@@ -156,17 +156,6 @@ describe('BaseCard', () => {
       expect(CustomPressable).toHaveBeenCalled();
       expect(getByText('Press Me')).toBeTruthy();
     });
-
-    test('does not fire onPress when disabled', async () => {
-      const { getByTestId } = await render(
-        <BaseCard testID="disabled-card" disabled onPress={mockOnPress}>
-          <Text>Disabled</Text>
-        </BaseCard>,
-      );
-
-      await fireEvent.press(getByTestId('disabled-card'));
-      expect(mockOnPress).not.toHaveBeenCalled();
-    });
   });
 
   describe('Accessibility', () => {

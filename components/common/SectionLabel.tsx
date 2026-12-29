@@ -7,8 +7,6 @@ type SectionLabelDensity = 'comfortable' | 'compact' | 'first';
 interface SectionLabelProps {
   /** The label text, in sentence case */
   title: string;
-  /** Optional subtitle displayed below the title in secondary color */
-  subtitle?: string;
   /**
    * `title` heads content on the page. `quiet` names a group whose rows are the
    * content, as in Settings: the label recedes and the rows lead.
@@ -39,7 +37,6 @@ const DENSITY_TOP_PADDING: Record<SectionLabelDensity, number> = {
  */
 export const SectionLabel = ({
   title,
-  subtitle,
   variant = 'title',
   flush = false,
   density = 'comfortable',
@@ -58,11 +55,6 @@ export const SectionLabel = ({
     >
       {title}
     </ThemedText>
-    {subtitle ? (
-      <ThemedText type="caption" colorName="secondaryText" style={styles.subtitle}>
-        {subtitle}
-      </ThemedText>
-    ) : null}
   </View>
 );
 
@@ -76,8 +68,5 @@ const styles = StyleSheet.create({
   quiet: {
     paddingTop: LAYOUT.SPACING.XLARGE,
     paddingBottom: LAYOUT.SPACING.SMALL,
-  },
-  subtitle: {
-    marginTop: LAYOUT.SPACING.TINY, // 4px
   },
 });

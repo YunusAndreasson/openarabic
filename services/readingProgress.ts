@@ -152,5 +152,3 @@ export class ReadingProgressService {
     }
   }
 }
-
-export const readingProgressService = ReadingProgressService;
