@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState } from '@/components/common/LoadingState';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { FirstWords } from '@/components/article/FirstWords';
 import { HeaderScrim } from '@/components/article/HeaderScrim';
 import { KnownWordsLine, SentencesWithoutNotes } from '@/components/article/KnownWordsLine';
 import { ReaderCover } from '@/components/article/ReaderCover';
@@ -22,6 +23,7 @@ import type { ReaderEnglish } from '@/store/settingsSlice';
 import type { Article } from '@/types/articles.types';
 import type { Tables } from '@/types/database.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
+import type { SentenceWord } from '@/types/vocabulary.types';
 import { readerCoverLayout } from '@/utils/readerCover';
 import { STRINGS } from '@/constants/strings';
 import { getArticleMetadata } from '@/utils/stringUtils';
@@ -85,6 +87,8 @@ interface ArticleContentProps {
   /** What its reader knows of the text, once that is worked out */
   textNotes: TextNotes | undefined;
   readerEnglish: ReaderEnglish;
+  /** Resolves to whether the word was saved. Absent for a reader without an account. */
+  onSaveWord?: (word: SentenceWord) => Promise<boolean>;
   /** Empty while they, or the photograph, are on their way */
   sortedSentences: Tables<'article_sentences'>[];
   renderSentenceItem: ({
@@ -109,6 +113,7 @@ const ArticleContentInternal = function ArticleContent({
   coverArrival,
   textNotes,
   readerEnglish,
+  onSaveWord,
   sortedSentences,
   renderSentenceItem,
   handleScroll,
@@ -166,6 +171,13 @@ const ArticleContentInternal = function ArticleContent({
         </ThemedText>
       )}
       {textNotes && <KnownWordsLine mode={readerEnglish} notes={textNotes} />}
+      {textNotes && readerEnglish !== 'full' && onSaveWord && (
+        <FirstWords
+          recurring={textNotes.recurring}
+          savedRootIds={selectedRootIds}
+          onSaveWord={onSaveWord}
+        />
+      )}
     </View>
   );
 

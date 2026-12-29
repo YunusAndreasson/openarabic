@@ -1,0 +1,118 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { ReaderPressable } from '@/components/article/ReaderPressable';
+import { ThemedText } from '@/components/primitives/ThemedText';
+import { Spinner } from '@/components/ui';
+import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
+import { STRINGS } from '@/constants/strings';
+import { useColors } from '@/hooks/theme/useColors';
+import type { SentenceWord } from '@/types/vocabulary.types';
+
+/**
+ * Five cover about a fifth of the words that carry a text's meaning, and are few enough
+ * to learn before reading it (229 texts, December 2026).
+ */
+const MAX_WORDS = 5;
+/** Two words are no reason to put off reading. */
+const MIN_WORDS = 3;
+
+interface FirstWordsProps {
+  recurring: readonly SentenceWord[];
+  savedRootIds: ReadonlySet<number>;
+  onSaveWord: (word: SentenceWord) => Promise<boolean>;
+}
+
+/**
+ * The words worth learning before this text, folded away until asked for.
+ *
+ * Chosen once: a word that was just saved stays in the list, with the others, instead of
+ * making room for a sixth.
+ */
+export function FirstWords({ recurring, savedRootIds, onSaveWord }: FirstWordsProps) {
+  const colors = useColors();
+  const [words] = useState(() =>
+    recurring.filter(({ root_id }) => !savedRootIds.has(root_id)).slice(0, MAX_WORDS),
+  );
+  const [isOpen, setIsOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  if (words.length < MIN_WORDS) return null;
+
+  const unsaved = words.filter(({ root_id }) => !savedRootIds.has(root_id));
+
+  const saveAll = async () => {
+    setIsSaving(true);
+    // One after the other: each counts towards the day's new words, and the first one
+    // over the limit says so and ends it.
+    for (const word of unsaved) {
+      if (!(await onSaveWord(word))) break;
+    }
+    setIsSaving(false);
+  };
+
+  return (
+    <View style={styles.container}>
+      <ReaderPressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+        hitSlop={LAYOUT.HIT_SLOP.MEDIUM}
+        onPress={() => setIsOpen(open => !open)}
+      >
+        <ThemedText style={styles.link} type="label">
+          {STRINGS.WORDS_TO_LEARN_FIRST}
+        </ThemedText>
+      </ReaderPressable>
+      {isOpen && (
+        <View style={styles.words}>
+          <ThemedText type="caption">{STRINGS.WORDS_TO_LEARN_FIRST_HINT}</ThemedText>
+          {words.map(({ id, root, word_form, english }) => (
+            <View key={id} accessible style={styles.word}>
+              <ThemedText style={styles.meaning}>{root?.meaning ?? english}</ThemedText>
+              <ThemedText type="arabicCompact">{root?.letters ?? word_form}</ThemedText>
+            </View>
+          ))}
+          {unsaved.length > 0 ? (
+            // Not ThemedButton: inside the page only the reader's own Pressable gets the tap.
+            <ReaderPressable
+              accessibilityRole="button"
+              accessibilityState={{ busy: isSaving, disabled: isSaving }}
+              disabled={isSaving}
+              style={[styles.button, { backgroundColor: colors.elevation2 }]}
+              onPress={() => void saveAll()}
+            >
+              {isSaving ? (
+                <Spinner />
+              ) : (
+                <ThemedText type="bodyBold">{STRINGS.ADD_THESE_TO_PRACTICE}</ThemedText>
+              )}
+            </ReaderPressable>
+          ) : (
+            <ThemedText accessibilityLiveRegion="polite" type="caption">
+              {STRINGS.THESE_ARE_IN_PRACTICE}
+            </ThemedText>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { marginTop: LAYOUT.SPACING.TINY },
+  link: { alignSelf: 'flex-start', textDecorationLine: 'underline' },
+  words: { gap: LAYOUT.SPACING.SMALL, paddingTop: LAYOUT.SPACING.MEDIUM },
+  word: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: LAYOUT.SPACING.LARGE,
+    justifyContent: 'space-between',
+  },
+  button: {
+    alignItems: 'center',
+    borderRadius: LAYOUT.BORDER_RADIUS.CONTROL,
+    justifyContent: 'center',
+    marginTop: LAYOUT.SPACING.SMALL,
+    minHeight: MIN_TOUCH_TARGET.MEDIUM,
+  },
+  meaning: { flexShrink: 1 },
+});

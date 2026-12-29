@@ -146,6 +146,10 @@ export function useArticleScreen({
     openWord(word ?? note);
   };
 
+  // One of the text's most used words: the same save as any other, under the same limits.
+  const handleSaveTextWord = async (word: SentenceWord): Promise<boolean> =>
+    (await handleRootPress(word.root_id, 'add', { method: 'text_words' })) === true;
+
   useArticleRootsPrefetch(wordDetailsModal.isVisible ? articleId : undefined, sentenceWordsMap);
 
   // Restoring a sentence also reveals later sentences below it. Those previews
@@ -397,6 +401,7 @@ export function useArticleScreen({
     handleCloseTooltip,
     handleOpenWordDetails,
     handleNotePress,
+    handleSaveTextWord,
     handleAddWordToStudy,
     handleFlashListLoad,
   };

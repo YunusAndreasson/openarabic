@@ -1,0 +1,44 @@
+import type { JSX } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { createHookTestWrapper } from '@/__tests__/helpers/hookMocks';
+import { FirstWords } from '@/components/article/FirstWords';
+import type { SentenceWord } from '@/types/vocabulary.types';
+
+const words = ['one', 'two', 'three', 'four', 'five', 'six'].map(
+  (english, index) =>
+    ({ id: index + 1, root_id: index + 1, word_form: 'كلمة', english, root: null }) as SentenceWord,
+);
+const renderWithProviders = (element: JSX.Element) =>
+  render(element, { wrapper: createHookTestWrapper({ withRedux: true }).wrapper });
+const NONE: ReadonlySet<number> = new Set();
+
+test('saves the five most used, one after the other', async () => {
+  const save = jest.fn().mockResolvedValue(true);
+  await renderWithProviders(<FirstWords recurring={words} savedRootIds={NONE} onSaveWord={save} />);
+  await fireEvent.press(screen.getByText('Words to learn first'));
+  expect(screen.queryByText('six')).toBeNull();
+  await act(async () => fireEvent.press(screen.getByText('Add them to practice')));
+  expect(save.mock.calls.map(([word]) => word.english)).toEqual([
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+  ]);
+});
+
+test('stops at the first word the day has no room for', async () => {
+  const save = jest.fn().mockResolvedValueOnce(true).mockResolvedValue(false);
+  await renderWithProviders(<FirstWords recurring={words} savedRootIds={NONE} onSaveWord={save} />);
+  await fireEvent.press(screen.getByText('Words to learn first'));
+  await act(async () => fireEvent.press(screen.getByText('Add them to practice')));
+  expect(save).toHaveBeenCalledTimes(2);
+});
+
+test('is not there when nearly all of them are in practice already', async () => {
+  await renderWithProviders(
+    <FirstWords recurring={words} savedRootIds={new Set([1, 2, 3, 4])} onSaveWord={jest.fn()} />,
+  );
+  expect(screen.queryByText('Words to learn first')).toBeNull();
+});

@@ -142,6 +142,8 @@ export interface TextNotes {
   known: number;
   /** Sentences with nothing to note. */
   bare: number;
+  /** Unknown words that come more than once, the most used first. */
+  recurring: readonly SentenceWord[];
 }
 
 /**
@@ -158,6 +160,7 @@ export function notesForText(
   told: ReadonlySet<number>,
 ): TextNotes {
   const met = new Map<RootId, boolean>();
+  const uses = new Map<RootId, { word: SentenceWord; count: number }>();
   const noted = new Map<RootId, Set<string>[]>();
   const bySentence = new Map<number, readonly SentenceWord[]>();
   let bare = 0;
@@ -170,6 +173,9 @@ export function notesForText(
       const isKnownWord = met.get(word.root_id) ?? (told.has(word.root_id) || isKnown(word, known));
       met.set(word.root_id, isKnownWord);
       if (isKnownWord || !word.english) continue;
+      const use = uses.get(word.root_id);
+      if (use) use.count += 1;
+      else uses.set(word.root_id, { word, count: 1 });
       const meaning = meaningStems(word.english);
       const earlier = noted.get(word.root_id);
       // "He said" and "they said" are one meaning. Two glosses without a word in common are two.
@@ -186,5 +192,9 @@ export function notesForText(
     bare,
     words: met.size,
     known: [...met.values()].filter(Boolean).length,
+    recurring: [...uses.values()]
+      .filter(({ count }) => count > 1)
+      .sort((a, b) => b.count - a.count)
+      .map(({ word }) => word),
   };
 }

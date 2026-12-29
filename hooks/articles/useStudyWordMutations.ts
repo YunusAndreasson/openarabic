@@ -40,8 +40,8 @@ export interface AddRefusal {
   message: string;
 }
 
-/** How a single word was saved: the word card's Save, or a long press on the word. */
-type WordAddMethod = 'sheet' | 'long_press';
+/** How a word was saved: the word card's Save, a long press on it, or with a text's most used. */
+type WordAddMethod = 'sheet' | 'long_press' | 'text_words';
 
 /** Where the saving screen is, as Word Added to Study reports it. */
 type WordAddSource = 'article' | 'practice' | 'first_run_reader';

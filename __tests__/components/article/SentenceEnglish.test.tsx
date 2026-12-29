@@ -1,18 +1,14 @@
-import type { PropsWithChildren } from 'react';
-import { Provider } from 'react-redux';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { SentenceEnglish } from '@/components/article/SentenceEnglish';
-import { setupTestStore } from '@/__tests__/helpers/testStore';
+import { createHookTestWrapper } from '@/__tests__/helpers/hookMocks';
 import type { SentenceWord } from '@/types/vocabulary.types';
 
 const seed = { id: 7, word_form: 'نَواةٍ', english: 'a seed', root_id: 3 } as SentenceWord;
 const onToggle = jest.fn();
 const onNotePress = jest.fn();
 
-const TestStoreProvider = ({ children }: PropsWithChildren) => (
-  <Provider store={setupTestStore()}>{children}</Provider>
-);
+const { wrapper } = createHookTestWrapper({ withRedux: true });
 
 const show = (isShown: boolean, notes: SentenceWord[] = [seed]) =>
   render(
@@ -24,7 +20,7 @@ const show = (isShown: boolean, notes: SentenceWord[] = [seed]) =>
       onNotePress={onNotePress}
       onToggle={onToggle}
     />,
-    { wrapper: TestStoreProvider },
+    { wrapper },
   );
 
 test('a note says its word and opens it', async () => {

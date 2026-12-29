@@ -119,4 +119,14 @@ describe('the notes under a text', () => {
     const knew = [sentence(1, [word('عَلِمَ', 'he gained knowledge', 9)])];
     expect(formsOf(notesForText(knew, known, NONE), 1)).toEqual(['عَلِمَ']);
   });
+
+  it('list the unknown words that come more than once, the most used first', () => {
+    const text = [
+      sentence(1, [word('بَيْت', 'house', 3), word('كِتَاب', 'book', 1), word('قَلَم', 'pen', 4)]),
+      sentence(2, [word('بَيْت', 'house', 3), word('كِتَاب', 'book', 1), word('بَاب', 'door', 5)]),
+      sentence(3, [word('كِتَاب', 'book', 1), word('بَاب', 'door', 5)]),
+    ];
+    const { recurring } = notesForText(text, NOBODY, new Set([5]));
+    expect(recurring.map(({ root_id }) => root_id)).toEqual([1, 3]);
+  });
 });
