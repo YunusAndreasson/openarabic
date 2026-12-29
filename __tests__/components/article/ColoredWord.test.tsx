@@ -42,7 +42,7 @@ test('the parts are read out in order, each with its meaning', async () => {
 });
 
 test('a word with one part has no list of parts', async () => {
-  await render(<WordParts analysis={analyzeWord('بَيْتٌ', 'a house')} />, { wrapper: wrapper() });
+  await render(<WordParts analysis={analyzeWord('بَيْتٌ', 'house')} />, { wrapper: wrapper() });
   expect(screen.queryByTestId('word-parts')).toBeNull();
 });
 

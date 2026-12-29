@@ -15,6 +15,8 @@ export interface Letter {
   vowel: Vowel;
   /** Carries a shadda. */
   double: boolean;
+  /** The vowel heard, with or without tanwīn: i in both الْبَيْتِ and بَيْتٍ. */
+  sound: Exclude<Vowel, 'n'>;
   /** UTF-16 span in the original text, marks included. */
   start: number;
   end: number;
@@ -30,6 +32,7 @@ const VOWELS: Record<string, Vowel> = {
   '\u064C': 'n',
   '\u064D': 'n',
 };
+const TANWIN: Record<string, 'a' | 'u' | 'i'> = { '\u064B': 'a', '\u064C': 'u', '\u064D': 'i' };
 const SHADDA = '\u0651';
 
 /** Combining marks, the small Quranic wāw and yāʾ, and the tatweel: none is a letter of its own. */
@@ -56,10 +59,21 @@ export function readLetters(text: string): Letter[] {
       if (!last || ended) continue;
       last.end = i + 1;
       if (char === SHADDA) last.double = true;
-      else if (VOWELS[char]) last.vowel = VOWELS[char];
+      const vowel = VOWELS[char];
+      if (vowel) {
+        last.vowel = vowel;
+        last.sound = vowel === 'n' ? (TANWIN[char] ?? '') : vowel;
+      }
     } else if (isLetter(code)) {
       if (ended) return [];
-      letters.push({ char: SAME[char] ?? char, vowel: '', double: false, start: i, end: i + 1 });
+      letters.push({
+        char: SAME[char] ?? char,
+        vowel: '',
+        double: false,
+        sound: '',
+        start: i,
+        end: i + 1,
+      });
     } else if (last) ended = true;
   }
   return letters;

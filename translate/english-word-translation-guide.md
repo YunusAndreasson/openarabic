@@ -6,7 +6,7 @@ A word's English gloss is what a reader sees when they tap it, and the app colou
 >
 > وَبِكِتَابِهِ is وَ (and) + بِ (with) + كِتَابِ (book) + هِ (his), so its gloss is "and with his book".
 
-A gloss of one word is never coloured, and nothing is ever coloured on one side only.
+A word whose whole gloss is its own meaning (فِي "in", بَيْت "house") isn't coloured, and nothing is ever coloured on one side only.
 
 ## What is coloured
 
@@ -14,14 +14,14 @@ One colour for each job, wherever the part stands in the word. The words the app
 
 | Job | Arabic | Write |
 |---|---|---|
-| Article | الـ, لـ after لِ | "the". If English leaves it out ("of truth"), leave it out: the app adds "[the]" |
+| The, a | الـ, لـ after لِ · tanwīn: رَجُلٌ, رَجُلٍ, رَجُلًا | "the". If English leaves it out ("of truth"), leave it out: the app adds "[the]" · "a", "an" |
 | Joining word | وَ, فَـ | and, while, but, or · so, then, thus, for |
-| Preposition | بِـ, لِـ, كَـ, فِي, مِنْ, عَنْ, عَلَى, إِلَى … | with, by, in · to, for, so that · like, as · in · from, of · about · on, upon · to |
-| Who does it | يَـ, تَـ, أَ, نَـ, ـتُ, ـتَ, ـتْ, ـنَا, ـُوا, يَـ…ـُونَ, هُوَ … | he, she, it, I, you, we, they |
+| Preposition | بِـ, لِـ, كَـ, فِي, مِنْ, عَنْ, عَلَى, إِلَى, بَيْنَ, بَعْدَ … · the kasra of الْبَيْتِ · the tanwīn of لَيْلًا, سِرًّا · the oath in وَالسَّمَاءِ | with, by, in · to, for, so that · like, as · in · from, of · about · on, upon · to · between · after … · "of" · at, in, for, as, -ly · by |
+| Who does it | يَـ, تَـ, أَ, نَـ, ـتُ, ـتَ, ـتْ, ـنَا, ـُوا, يَـ…ـُونَ, هُوَ … · the fatḥa of كَتَبَ · the ا of كَاتِب, the مُ of مُؤْمِن | he, she, it, I, you, we, they · he, it · -er, -or, "one who" |
 | Attached pronoun | ـهُ, ـهَا, ـهُمْ, ـكَ, ـنَا, ـي, ـنِي … | his, him, her, it, their, them, your, you, our, us, my, me |
-| Plural or two | ـُونَ, ـِينَ, ـَات · ـَانِ, ـَيْنِ | the English plural in -s · "two" |
+| How many | ـُونَ, ـِينَ, ـَات · أَصْحَاب, قُلُوب and other plurals inside the word · ـَانِ, ـَيْنِ · أَكْبَر · كُلّ, بَعْض | the English plural in -s · "two" · -er, -est, more, most · every, all, some |
 | Negation | لَا, لَمْ, لَنْ, مَا, لَيْسَ | not, no, do not, did not, will not |
-| Particle | سَـ, إِنَّ, أَنَّ, قَدْ, أَ, هَذَا, مَا, مَنْ … | will · indeed · that · already, had · do, is (a question) · this · what · who |
+| Particle | سَـ, إِنَّ, أَنَّ, قَدْ, أَ, هَذَا, مَا, مَنْ … · the vowel of كُتِبَ, يُكْتَبُ · the مَـ…ـو of مَذْكُور | will · indeed · that · already, had · do, is (a question) · this · what · who · was, is (done to it) · -ed |
 
 ## How to write a gloss
 
@@ -36,7 +36,9 @@ One colour for each job, wherever the part stands in the word. The words the app
 | سَيَعْلَمُ | knows | he will know |
 | قَالَا | they said | they both said |
 
-كَتَبَ "he wrote" isn't coloured, because no letter in it stands for "he". Write "he" anyway: it is what the word means.
+In كَتَبَ "he wrote" the last vowel says "he", so the last letter and "he" share a colour. Without "he" there is nothing to match. رَأَى "he saw" stays plain: its ى is a root letter.
+
+A passive verb keeps its "was" or "is": كُتِبَ "it was written", يُقَالُ "it is said". The vowel that makes it passive shares a colour with it.
 
 **Nouns name whose, and what is joined to the front.**
 
@@ -46,6 +48,9 @@ One colour for each job, wherever the part stands in the word. The words the app
 | وَالْكِتَابِ | book | and the book |
 | لِلْكِتَابِ | book | for the book |
 | يَدَيْهِ | his hands | his two hands |
+| رَجُلٌ | man | a man |
+| (بَابُ) الْبَيْتِ | the house | of the house |
+| الصَّابِرِينَ | the patient | the patient ones |
 
 **Small words name their pronoun.**
 
@@ -63,10 +68,11 @@ One colour for each job, wherever the part stands in the word. The words the app
 2. Use the plainest English: "he", not "one"; "his book", not "the book of him".
 3. Keep to 2–4 words, and never more than 5.
 4. Put the parts in natural English order. They don't have to follow the Arabic.
-5. Don't add "a" or "the" to a word without ال, and never type the brackets of "[the]" yourself.
-6. Contractions are fine: "he'll write", "don't know".
-7. Write "Allah", not "God". Leave names as they are.
-8. Leave a word alone if it has only one part: كِتَابٌ "book", هُوَ "he", إِنَّ "indeed".
+5. Give a word with tanwīn its "a" when English would: رَجُلٌ "a man", but عِلْمٌ "knowledge", كَبِيرٌ "big". No "the" on a word without ال, and never type the brackets of "[the]" yourself.
+6. The second of two nouns that belong together starts with "of" when the two glosses then read well one after the other: بَابُ "door" + الْبَيْتِ "of the house". So does a noun joined to it with وَ: "of worry" + وَالْحُزْنِ "and of sorrow". Not after a verb, a preposition or a number.
+7. Contractions are fine: "he'll write", "don't know".
+8. Write "Allah", not "God". Leave names as they are.
+9. Leave a word alone if it has only one part: هُوَ "he", إِنَّ "indeed".
 
 ## Letters that aren't a part
 

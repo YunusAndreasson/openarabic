@@ -61,7 +61,8 @@ export class Gloss {
   /** Words before this one only carry grammar; it is the first with a meaning of its own. */
   readonly opening: number;
   readonly text: string;
-  private readonly taken: boolean[];
+  /** What is claimed of each word: all of it, or letters of it ("-er" and "-s" of "helpers"). */
+  private readonly taken: (true | Span[] | undefined)[];
 
   constructor(text: string) {
     this.text = text;
@@ -80,7 +81,7 @@ export class Gloss {
     });
     const first = this.tokens.findIndex(t => t.hyphened || !FUNCTION_WORDS.has(t.word));
     this.opening = first < 0 ? this.tokens.length : first;
-    this.taken = this.tokens.map(() => false);
+    this.taken = this.tokens.map(() => undefined);
   }
 
   word(index: number): string {
@@ -89,11 +90,12 @@ export class Gloss {
 
   /** Undoes every claim, so another reading of the word can be tried on the same gloss. */
   reset(): void {
-    this.taken.fill(false);
+    this.taken.fill(undefined);
   }
 
+  /** Whether nothing has claimed any of the word. */
   isFree(index: number): boolean {
-    return this.taken[index] === false;
+    return index < this.tokens.length && this.taken[index] === undefined;
   }
 
   private phraseAt(index: number, wanted: Phrases): string[] | undefined {
@@ -136,5 +138,16 @@ export class Gloss {
     if (!first || !final) return undefined;
     for (let i = from; i <= to; i++) this.taken[i] = true;
     return { start: first.start, end: final.end };
+  }
+
+  /** Claims the letters `from`–`to` of one word: the "him" of "himself", the "s" of "hearts". */
+  takeLetters(index: number, from: number, to: number): Span | undefined {
+    const token = this.tokens[index];
+    const taken = this.taken[index];
+    if (!token || taken === true) return undefined;
+    const span = { start: token.start + from, end: token.start + to };
+    if (taken?.some(other => span.start < other.end && other.start < span.end)) return undefined;
+    this.taken[index] = [...(taken ?? []), span];
+    return span;
   }
 }

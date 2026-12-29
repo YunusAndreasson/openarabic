@@ -102,7 +102,7 @@ export const FAQ_DATA: FAQCategoryData[] = [
         id: 'arabic-text-coloring',
         question: 'Why is Arabic text coloured in the app?',
         answer:
-          'Each colour stands for one job. An Arabic part and the English it becomes share a colour, so you can see how the word is built. Tap a word in a text to see its parts one by one.\n\nA word in [brackets] is written in Arabic but left out in English.',
+          'Each colour stands for one job. An Arabic part and the English it becomes share a colour, so you can see how the word is built. Tap a word in a text to see its parts one by one.\n\nSometimes the part is only a small mark, such as the last vowel. Then the letter that carries it has the colour too.\n\nA word in [brackets] is written in Arabic but left out in English.',
         category: FAQCategoryEnum.FEATURES,
       },
     ],

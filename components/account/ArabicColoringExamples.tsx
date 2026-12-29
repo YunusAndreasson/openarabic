@@ -32,6 +32,8 @@ const EXAMPLES = [
   analyzeWord('بِكِتَابِي', 'with my book'),
   analyzeWord('فَقَالُوا', 'so they said'),
   analyzeWord('لِلْمُسْلِمِينَ', 'to the Muslims'),
+  analyzeWord('كَتَبَ', 'he wrote'),
+  analyzeWord('كُتِبَ', 'it was written'),
 ];
 
 /** The colour guide under "Why is Arabic text coloured?" in the help centre. */

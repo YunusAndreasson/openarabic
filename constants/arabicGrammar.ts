@@ -21,7 +21,20 @@ const PREPOSITIONS = [
 ]; // prettier-ignore
 
 export const ANY_PREPOSITION = phrases(...PREPOSITIONS, 'as');
-export const LIKENESS = phrases('like', 'as', 'such as', 'just as', 'similar to', 'as if');
+export const LIKENESS = phrases(
+  'like',
+  'as',
+  'such as',
+  'just as',
+  'same as',
+  'similar to',
+  'as if',
+);
+const PLACES = phrases(
+  'between', 'among', 'amongst', 'amid', 'after', 'before', 'above', 'over', 'on top of', 'under',
+  'underneath', 'beneath', 'below', 'behind', 'beyond', 'around', 'about', 'near', 'beside', 'toward',
+  'towards', 'in front of', 'ahead of', 'without', 'besides', 'other than', 'less than', 'except',
+); // prettier-ignore
 /** لِـ before a verb. */
 export const PURPOSE = phrases(
   'to', 'so that', 'so as to', 'in order to', 'in order that', 'that', 'so', 'for',
@@ -30,6 +43,8 @@ export const PURPOSE = phrases(
 export const COMMAND = phrases('let', 'may', 'should', 'must');
 export const EMPHASIS = phrases('surely', 'indeed', 'certainly', 'truly', 'verily', 'definitely');
 export const FUTURE = phrases('will', 'shall', 'going to');
+/** What the ending of the second of two nouns says: بَابُ الْبَيْتِ "the door of the house". */
+export const OF = phrases('of');
 export const OATH = phrases('by');
 export const THE = phrases('the');
 /** The article where a name keeps it: "al-Hasan", "ash-Shafi'i". */
@@ -46,7 +61,7 @@ export const CONJUNCTIONS: Record<string, Phrases> = {
 /** English turns a question round; Arabic opens it with أَ. */
 export const QUESTION = phrases(
   'do', 'does', 'did', 'is', 'are', 'am', 'was', 'were', 'has', 'have', 'had', 'will', 'would',
-  'shall', 'should', 'can', 'could', 'may', 'might', 'whether',
+  'shall', 'should', 'can', 'could', 'might', 'whether',
 ); // prettier-ignore
 
 const NOT = [
@@ -64,6 +79,8 @@ interface SmallWord {
   english?: Phrases;
   /** The vowel its first letter must carry when written: مِنْ "from" and مَنْ "who". */
   vowel?: string;
+  /** Its second letter has no vowel: قَبْلَ "before", against قَبِلَ "he accepted". */
+  closed?: boolean;
   /** Takes an attached pronoun, whose English may then be a subject: إِنَّهُ "indeed he". */
   pronoun?: boolean;
   /** May follow another small word inside one written word: مِمَّا, فِيمَا, عَمَّنْ. */
@@ -85,6 +102,18 @@ const preposition = (text: string, vowel?: string): SmallWord => ({
   pronoun: true,
 });
 
+/** Nouns of place and time that do a preposition's work, and take a pronoun: بَيْنَهُمْ. */
+const place = (text: string, english = PLACES, closed = true): SmallWord => ({
+  role: 'preposition',
+  text,
+  english,
+  closed,
+  pronoun: true,
+});
+/** How much of something there is: كُلُّهُمْ "all of them". */
+const amount = (text: string, english: string[]) =>
+  word('number', text, english, { pronoun: true });
+
 const THAT = ['that', 'this', 'those', 'these', 'it'];
 
 /** Longest first, so لَكِنْ is read before the لَ it opens with. */
@@ -98,6 +127,15 @@ const words: readonly SmallWord[] = [
   preposition('عند'),
   preposition('لدى', 'a'),
   preposition('حتى', 'a'),
+  ...['بين', 'بعد', 'قبل', 'فوق', 'تحت', 'خلف', 'حول', 'نحو', 'دون'].map(text => place(text)),
+  ...['أمام', 'وراء'].map(text => place(text, PLACES, false)),
+  place('مثل', LIKENESS),
+
+  amount('كل', ['all', 'every', 'each', 'whole', 'both', 'any']),
+  amount('بعض', ['some', 'one', 'part', 'a part', 'a few', 'certain']),
+  amount('كلا', ['both']),
+  amount('كلتا', ['both']),
+  amount('أكثر', ['most', 'more']),
 
   word('particle', 'إن', ['indeed', 'truly', 'verily', 'surely', 'certainly', 'if', 'even if', 'that', 'though', 'even though'], { vowel: 'i', pronoun: true }),
   word('particle', 'أن', ['that', 'to', 'indeed', 'if'], { vowel: 'a', pronoun: true }),
@@ -141,6 +179,7 @@ const words: readonly SmallWord[] = [
   word('negation', 'غير', ['not', 'other than', 'non', 'un', 'without', 'except'], { vowel: 'a', pronoun: true }),
 
   word('particle', 'هذا', ['this', 'these'], { second: true }),
+  word('particle', 'ذا', ['this', 'that', 'such'], { vowel: 'a' }),
   word('particle', 'هذه', ['this', 'these', 'it']),
   word('particle', 'هذان', ['these', 'these two']),
   word('particle', 'هذين', ['these', 'these two']),
@@ -162,12 +201,29 @@ const words: readonly SmallWord[] = [
   word('subject', 'نحن', ['we', 'us'], { vowel: 'a' }),
 
   // Uncoloured hosts: the pronoun on them can be the English subject, as on إِنَّ.
-  ...['سبحان', 'وحد', 'كل', 'بعض', 'لبي', 'ويح', 'ويل', 'أي', 'سوى', 'حسب', 'رب', 'بين', 'دون'].map(
+  ...['سبحان', 'لبي', 'ويح', 'ويل', 'أي', 'إيا', 'سوى', 'حسب', 'رب'].map(
     text => word(undefined, text, [], { pronoun: true }),
   ),
 ]
   .slice()
   .sort((a, b) => b.text.length - a.text.length); // prettier-ignore
+
+const NOT_WORDS = phrases(...NOT);
+const particle = (at: [number, number], ...english: string[]) =>
+  ({ role: 'particle', at, english: phrases(...english) }) as const;
+const negation = (at: [number, number]) => ({ role: 'negation', at, english: NOT_WORDS }) as const;
+
+/** Small words written as one, by the letters each keeps in it: لَوْلَا is "if" and "not". */
+export const COMPOUNDS: Record<
+  string,
+  readonly { role: GrammarRole; at: readonly [number, number]; english: Phrases }[]
+> = {
+  لولا: [particle([0, 2], 'if'), negation([2, 4])],
+  ألا: [particle([0, 1], 'that', 'to', 'so that'), negation([1, 3])],
+  ئلا: [particle([0, 1], 'that'), negation([1, 3])],
+  // The doubled م stands for the "O" of يَا.
+  اللهم: [particle([4, 5], 'o', 'oh')],
+};
 
 /** By first letter. A hamza is often left out, so أن and إن are found under a bare alef too. */
 export const SMALL_WORDS: ReadonlyMap<string, readonly SmallWord[]> = (() => {
@@ -241,6 +297,20 @@ export const COMMANDED: Record<string, Phrases> = {
   أ: phrases('me', 'i'),
   many: phrases('them', 'they', 'you'),
 };
+/**
+ * Who the past tense is about when nothing else is added: كَتَبَ "he wrote". Not "they",
+ * though a gloss may say so before a plural subject: قَالَ النَّاسُ "they said, the people".
+ */
+export const HE = phrases('he', 'it');
+/** What a verb says when its subject is left out: كُتِبَ "it was written". */
+export const PASSIVE = phrases(
+  'was', 'were', 'is', 'are', 'am', 'be', 'been', 'being', 'has been', 'have been', 'had been',
+); // prettier-ignore
+/** What the accusative says of how, when or why: لَيْلًا "at night", خَوْفًا "in fear". */
+export const ADVERB = phrases('in', 'as', 'for', 'at', 'on', 'by', 'with', 'out of', 'from');
+/** What إِذْ points to in حِينَئِذٍ, and what مَا asks in لِمَ. */
+export const THAT_TIME = phrases('that');
+export const WHAT = phrases('what');
 export const I = phrases('i');
 export const WE = phrases('we');
 export const YOU = phrases('you', 'you all', 'all of you');
@@ -255,7 +325,7 @@ export const THEY_BOTH = phrases(
   'they',
   'both',
 );
-export const TWO = phrases('two', 'both', 'the two', 'pair of');
+export const TWO = phrases('two', 'both', 'pair of');
 
 /**
  * Nouns that open with a kasra on what looks like a preposition: لِسَان "tongue",

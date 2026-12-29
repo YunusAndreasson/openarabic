@@ -14,16 +14,21 @@
  * Checked against the whole library by `scripts/benchmark-coloring.mjs`.
  */
 import {
+  ADVERB,
   ANY_PREPOSITION,
   COMMAND,
   COMMANDED,
+  COMPOUNDS,
   CONJUNCTIONS,
   EMPHASIS,
   FUTURE,
+  HE,
   I,
   LIKENESS,
   NOT_A_PREPOSITION,
   OATH,
+  OF,
+  PASSIVE,
   PRESENT_SUBJECT,
   PRONOUNS,
   PURPOSE,
@@ -33,17 +38,41 @@ import {
   SMALL_WORDS,
   THE,
   THEY,
+  THAT_TIME,
   THEY_BOTH,
   TRANSLITERATED_ARTICLE,
   TWO,
   WE,
+  WHAT,
   YOU,
   YOU_TWO,
 } from '@/constants/arabicGrammar';
 import type { GrammarRole } from '@/types/ui/theme.types';
 
+import {
+  claimAsking,
+  claimDegree,
+  claimDoer,
+  claimDone,
+  claimIndefinite,
+  claimManner,
+  claimPlural,
+  claimSelf,
+} from './endings';
 import { Gloss, phrases, type Phrases, type Span } from './gloss';
 import { type Letter, readLetters, sounds, spells } from './letters';
+import {
+  asking,
+  belonging,
+  brokenPlural,
+  describing,
+  doer,
+  done,
+  elative,
+  indefinite,
+  passive,
+  type Ranges,
+} from './shapes';
 
 interface GrammarPart {
   role: GrammarRole;
@@ -51,6 +80,8 @@ interface GrammarPart {
   arabic: Span[];
   /** Where its meaning is in {@link WordAnalysis.english}. */
   english: Span;
+  /** The part is the vowel, and the letter under it belongs to the word: كَتَبَ "he". */
+  onVowel?: boolean;
 }
 
 export interface WordAnalysis {
@@ -73,6 +104,7 @@ interface Slot {
   weight: number;
   /** What it costs to read this part here and find no English for it. */
   cost: number;
+  onVowel?: boolean;
 }
 
 const PREPOSITION_WORDS = new Set([...ANY_PREPOSITION.keys(), 'like']);
@@ -85,8 +117,6 @@ const DETERMINERS = new Set(
     'today now tomorrow yesterday tonight such both all'
   ).split(' '),
 );
-/** ال, or the لل it becomes after لِ, whatever marks are written on it. */
-const ARTICLE = /[اٱل]\p{M}*ل/u;
 const DIVINE = /\b(?:god|allah|lord|creator|most high)\b/i;
 /** What is left once the article is off a word it was never separable from. */
 const FUSED = /^(?:له|لهم|ذي|تي|ذين|لاتي|لواتي|لائي|لذان|لذين|لتان|لتين|آن)$/;
@@ -105,6 +135,9 @@ const SUBJECT_WORDS = new Set([
 /** After one of these "it" is an object: "in it", but "as it returns". */
 const TAKES_OBJECT = /^(?:in|to|with|by|of|from|on|upon|at|about|into|over|against|around)$/;
 const isPronoun = (word: string) => /^(?:i|he|she|it|we|you|they)$/.test(word);
+/** They end in a fatḥa and are no verbs. */
+const NOT_PAST =
+  /^[وف]?(?:هو|هي|كيف|أين|حيث|حين|سوف|ثم|رب|[إأا]ن|لكن|كأن|لعل|ليت|لأن|الذين|هؤلاء|ذلك|تلك|عند|مع|عين)$/;
 const OUR_NUN = new Set(['من', 'عن', 'إن', 'أن', 'لكن', 'كأن', 'لأن']);
 
 const letterAt = (letters: readonly Letter[], index: number): string => letters[index]?.char ?? '';
@@ -161,28 +194,19 @@ function opensPresent(letters: readonly Letter[], at: number, end: number): bool
   return true;
 }
 
-/** Where a noun's regular plural shows in English: the "s" of "believers", the "es" of "excesses". */
-function claimPlural(gloss: Gloss): Span | undefined {
-  for (let i = 0; i < gloss.tokens.length; i++) {
-    const { word, hyphened, end } = gloss.tokens[i] ?? { word: '', hyphened: false, end: 0 };
-    if (i < gloss.opening && word !== 'ones') continue;
-    if (i > gloss.opening && /^(?:of|who|that|which|for|in|to|from|with)$/.test(word))
-      return undefined;
-    if (hyphened || !gloss.isFree(i)) continue;
-    if (/^\p{L}{3,}s$/u.test(word) && !/(?:ss|us|is|ous|'s)$/.test(word)) {
-      gloss.take(i);
-      return { start: end - (/(?:ss|x|ch|sh)es$/.test(word) ? 2 : 1), end };
-    }
-  }
-  return undefined;
-}
-
 function claimPronoun(
   gloss: Gloss,
   { english }: (typeof PRONOUNS)[number],
-  host: 'verb' | 'noun' | 'small',
+  host: 'verb' | 'noun' | 'small' | 'self',
 ): Span | undefined {
   const { length } = gloss.tokens;
+  if (host === 'self') {
+    const own = [english.possessive, english.object, english.either];
+    return (
+      claimSelf(gloss, word => own.some(words => words.has(word))) ??
+      claimPronoun(gloss, { text: '', english }, 'noun')
+    );
+  }
   if (host === 'small') {
     return (
       gloss.claim(english.subject, 0, gloss.opening) ??
@@ -239,7 +263,17 @@ const claimOpening = (wanted: Phrases) => (gloss: Gloss) => gloss.claim(wanted, 
 
 /** A small word is all there is to translate, so its English counts wherever it stands. */
 const claimAnywhere = (wanted: Phrases) => (gloss: Gloss) =>
-  gloss.claim(wanted, 0, gloss.opening) ?? gloss.claim(wanted);
+  gloss.claim(wanted, 0, gloss.opening) ??
+  gloss.claim(wanted) ??
+  // The "out" of "without", once بِـ has claimed its "with".
+  (wanted.has('without') ? claimWithout(gloss, 'out') : undefined);
+
+/** بِلَا and بِغَيْرِ are "without" in two parts, as the English word is. */
+function claimWithout(gloss: Gloss, half: 'with' | 'out'): Span | undefined {
+  const at = gloss.tokens.findIndex(token => token.word === 'without');
+  if (at < 0 || (half === 'out' && gloss.isFree(at))) return undefined;
+  return half === 'with' ? gloss.takeLetters(at, 0, 4) : gloss.takeLetters(at, 4, 7);
+}
 
 /** Who did it: a pronoun before the verb, and not the "it" of "in it". */
 const claimSubject = (wanted: Phrases) => (gloss: Gloss) => {
@@ -251,7 +285,9 @@ const claimSubject = (wanted: Phrases) => (gloss: Gloss) => {
     const found = gloss.claim(wanted, i, i + 1);
     if (found) return found;
   }
-  return undefined;
+  // "exalted is He"
+  const final = gloss.tokens.length - 1;
+  return gloss.word(final - 1) === 'is' ? gloss.claim(wanted, final) : undefined;
 };
 
 /** أَ asks: the auxiliary that opens the question, right before its subject. */
@@ -273,8 +309,15 @@ const slot = (
 function subjectEndings(letters: readonly Letter[], start: number, end: number): Slot[] {
   const last = letters[end - 1];
   const before = letters[end - 2];
-  if (!last || !before || end - start < 3 || last.vowel === 'n') return [];
+  if (!last || !before || last.vowel === 'n') return [];
   const found: Slot[] = [];
+  // كَتَبَ: the fatḥa stands where كَتَبْتُ and كَتَبَتْ have their ending. The هُوَ of "he is" is a word.
+  const whole = spelling(letters, start, end);
+  const present = whole.startsWith('ي') && opensPresent(letters, start, end);
+  if (last.vowel === 'a' && !present && !NOT_PAST.test(whole)) {
+    found.push({ ...slot('subject', end - 1, end, claimSubject(HE), 3.5), onVowel: true });
+  }
+  if (end - start < 3) return found;
   const add = (length: number, english: Phrases, weight = 4.5) => {
     // كُنَّا "we were" writes the root's ن and the ending's as one.
     if (end - length - start >= (last.double || before.double ? 1 : 2)) {
@@ -372,6 +415,17 @@ function presentSubjects(letters: readonly Letter[], start: number, end: number)
   return found;
 }
 
+/** "two" and the plural "s" of a noun: its ending, or the letters that make it plural inside. */
+function numbers(letters: readonly Letter[], start: number, end: number, nominal: boolean): Slot[] {
+  const inside = brokenPlural(letters, start, end);
+  return [
+    ...numberEndings(letters, start, end, nominal),
+    ...(inside
+      ? [{ role: 'number' as const, at: inside, find: claimPlural, weight: 2, cost: 0.5 }]
+      : []),
+  ];
+}
+
 /** "two" and the plural "s", as they stand on a noun before `end`. */
 function numberEndings(
   letters: readonly Letter[],
@@ -460,6 +514,66 @@ function pronounAt(letters: readonly Letter[], start: number) {
   });
 }
 
+/** Nouns that mean "self", so that "his self" is "himself": نَفْسُهُ. */
+const SELF = /^(?:نفس|أنفس|وحد|ذات)$/;
+
+/** "of the house", "and of the house", but not the "of" in "one of them". */
+const claimOf = (gloss: Gloss) => {
+  const at = gloss.isFree(0) ? 0 : 1;
+  return gloss.claim(OF, at, at + 1);
+};
+
+/** The "was" of "it was written", but not of "he was dying". */
+const claimPassive = (gloss: Gloss) => {
+  const found = gloss.claim(PASSIVE);
+  const next = gloss.tokens.find(token => found && token.start >= found.end);
+  return next?.word.endsWith('ing') ? undefined : found;
+};
+
+/**
+ * لَيْلًا "at night", سِرًّا "secretly": what the accusative adds to "night" and "secret".
+ * سَاجِدًا "in prostration" means that in every case, so its "in" belongs to the word.
+ */
+const claimAdverb = (describes: boolean) => (gloss: Gloss) => {
+  const at = gloss.isFree(0) ? 0 : 1;
+  const small = !describes && at < gloss.opening && gloss.claim(ADVERB, at, at + 1);
+  return small || claimManner(gloss);
+};
+
+const overlaps = (part: Slot, other: Slot): boolean =>
+  part !== other &&
+  part.at.some(([from]) => other.at.some(([start, end]) => from >= start && from < end));
+
+/** Parts that belong to the shape of a word, whichever way the rest of it is read. */
+function shapeOf(letters: readonly Letter[], start: number, end: number, verbal: boolean): Slot[] {
+  const part = (
+    role: GrammarRole,
+    at: Ranges | undefined,
+    find: Slot['find'],
+    weight: number,
+    onVowel = false,
+  ) => (at ? [{ role, at, find, weight, cost: 0, onVowel }] : []);
+  const nunation = indefinite(letters, start, end);
+  const final = letters[end - 1];
+  const onTanwin = final?.vowel === 'n' && final.char !== 'ا';
+  const accusative = final?.vowel === 'n' ? final.sound === 'a' : final?.char === 'ا';
+  const adverb = claimAdverb(describing(letters, start, end));
+  const participle = done(letters, start, end);
+  const unsaid = verbal
+    ? passive(letters, start, end, opensPresent(letters, start, end))
+    : undefined;
+  return [
+    ...part('particle', unsaid?.at, claimPassive, 2.5, unsaid?.onVowel),
+    ...part('particle', participle?.at, claimDone, 1.9, participle?.onVowel),
+    ...part('particle', asking(letters, start, end), claimAsking, 2),
+    ...part('subject', doer(letters, start, end), claimDoer, 2.5),
+    ...part('number', elative(letters, start, end), claimDegree, 2.5),
+    ...part('preposition', belonging(letters, start, end), claimOf, 2, true),
+    ...part('article', nunation, claimIndefinite, 1.5, onTanwin),
+    ...part('preposition', accusative ? nunation : undefined, adverb, 1.5, onTanwin),
+  ];
+}
+
 /** What was read just before a word, which limits what the word can be. */
 type Before =
   'preposition' | 'pronoun' | 'article' | 'purpose' | 'command' | 'future' | 'oath' | undefined;
@@ -482,10 +596,26 @@ function* cores(letters: readonly Letter[], start: number, after: Before): Gener
 
   if (after !== 'article' && after !== 'future') {
     const first = letterAt(letters, start);
+    const compound = COMPOUNDS[spelling(letters, start, end)];
+    // إِلَّا "except" is a word of its own; أَلَّا is أَنْ and لَا.
+    if (compound && (first !== 'أ' || letters[start + 1]?.double)) {
+      yield compound.map(({ role, at: [from, to], english }) =>
+        slot(role, start + from, start + to, claimAnywhere(english), 5, 1),
+      );
+    }
+    // حِينَئِذٍ "at that time" ends in the إِذْ that points back.
+    if (end - start > 3 && spells(letters, end - 2, 'ئذ')) {
+      yield [slot('particle', end - 2, end, gloss => gloss.claim(THAT_TIME), 5)];
+    }
+    // لِمَ "for what" cuts its مَا short.
+    if (after === 'preposition' && first === 'م' && end - start === 1) {
+      yield [slot('particle', start, end, claimAnywhere(WHAT), 5)];
+    }
     for (const small of SMALL_WORDS.get(first) ?? []) {
-      const { text, role, english, vowel } = small;
+      const { text, role, english, vowel, closed } = small;
       if (!spells(letters, start, text)) continue;
       if (vowel && !sounds(letters[start], vowel)) continue;
+      if (closed && !sounds(letters[start + 1], 'o')) continue;
       // كَانَ is a verb, not كَ + أَنَّ with its hamza left out.
       if (after === 'preposition' && /^[أإ]/.test(text) && first === 'ا') continue;
       const stop = start + text.length;
@@ -517,7 +647,9 @@ function* cores(letters: readonly Letter[], start: number, after: Before): Gener
         for (const second of SECOND_WORDS) {
           if (!second.role || !second.english) continue;
           if (stop + second.text.length !== end || !spells(letters, stop, second.text)) continue;
-          yield [...own(stop), slot(second.role, stop, end, claimOpening(second.english), 5, 0)];
+          // كُلَّمَا "every time" isn't "every" and "what".
+          const cost = text === 'كل' ? 6 : 0;
+          yield [...own(stop), slot(second.role, stop, end, claimOpening(second.english), 5, cost)];
         }
       }
     }
@@ -542,10 +674,18 @@ function* cores(letters: readonly Letter[], start: number, after: Before): Gener
   for (const pronoun of [undefined, ...attached]) {
     const stop = end - (pronoun?.text.length ?? 0);
     if (stop - start < 2) continue;
-    const withPronoun = (slots: Slot[], host: 'verb' | 'noun'): Slot[] =>
-      pronoun
-        ? [...slots, slot('pronoun', stop, end, gloss => claimPronoun(gloss, pronoun, host), 5, 1)]
-        : slots;
+    const isSelf = SELF.test(spelling(letters, start, stop));
+    const shape = shapeOf(letters, start, stop, after !== 'article' && after !== 'preposition');
+    const withPronoun = (slots: Slot[], host: 'verb' | 'noun'): Slot[] => {
+      // تُرِكَ "it was left": one letter can't be the "was" and the "it" of the same reading.
+      const all = [
+        ...shape.filter(part => part.role !== 'particle' || !slots.some(s => overlaps(part, s))),
+        ...slots,
+      ];
+      if (!pronoun) return all;
+      const find = (gloss: Gloss) => claimPronoun(gloss, pronoun, isSelf ? 'self' : host);
+      return [...all, slot('pronoun', stop, end, find, 5, 1)];
+    };
 
     // On a verb "me" is always نِي.
     const onVerb = pronoun?.text !== 'ي';
@@ -568,7 +708,7 @@ function* cores(letters: readonly Letter[], start: number, after: Before): Gener
     const nominal =
       after !== undefined ||
       ((last?.vowel === 'i' || last?.vowel === 'u') && !opensPresent(letters, start, stop));
-    for (const number of numberEndings(letters, start, stop, after !== undefined)) {
+    for (const number of numbers(letters, start, stop, after !== undefined)) {
       yield withPronoun([number], 'noun');
     }
     yield withPronoun([], nominal ? 'noun' : 'verb');
@@ -643,6 +783,11 @@ function clitics(letters: readonly Letter[], at: number, joined: boolean): [Slot
   switch (clitic.char) {
     case 'ب':
       if (!sounds(clitic, 'i') || isRoot()) return [];
+      if (/^(?:لا|غير)/.test(spelling(letters, at + 1, length))) {
+        const find = (gloss: Gloss) =>
+          claimWithout(gloss, 'with') ?? claimOpening(ANY_PREPOSITION)(gloss);
+        return [[slot('preposition', at, at + 1, find), 'preposition']];
+      }
       return [as('preposition', ANY_PREPOSITION, 'preposition')];
     case 'ك':
       return sounds(clitic, 'a') && !isRoot() ? [as('preposition', LIKENESS, 'preposition')] : [];
@@ -669,8 +814,13 @@ function clitics(letters: readonly Letter[], at: number, joined: boolean): [Slot
     case 'ت':
       return spells(letters, at + 1, 'الله') ? [as('preposition', OATH, 'oath')] : [];
     case 'و':
-      return spells(letters, at + 1, 'الله') || spells(letters, at + 1, 'الذي')
-        ? [as('preposition', OATH, 'oath')]
+      if (spells(letters, at + 1, 'الله') || spells(letters, at + 1, 'الذي')) {
+        return [as('preposition', OATH, 'oath')];
+      }
+      // وَالسَّمَاءِ "by the sky", but not وَبِهِ, where the "by" is the بِ.
+      return /[^بلكت]/.test(follower.char) &&
+        (letters.at(-1)?.sound === 'i' || letters.at(-1)?.char === 'ي')
+        ? [as('preposition', OATH, 'preposition', 3)]
         : [];
     default:
       return [];
@@ -694,10 +844,7 @@ function* openings(letters: readonly Letter[], at: number, joined: boolean): Gen
 export function analyzeWord(arabic: string, english: string): WordAnalysis {
   const plain: WordAnalysis = { arabic, english, parts: [] };
   const gloss = new Gloss(english);
-  // A one-word gloss has nothing to pair, unless an article is there to be supplied.
-  if (gloss.tokens.length === 0 || (gloss.tokens.length === 1 && !ARTICLE.test(arabic))) {
-    return plain;
-  }
+  if (gloss.tokens.length === 0) return plain;
   const letters = readLetters(arabic);
   if (letters.length < 2) return plain;
 
@@ -720,13 +867,19 @@ export function analyzeWord(arabic: string, english: string): WordAnalysis {
     }
   }
 
-  // One word against one word, or one part that is the whole word, divides nothing.
+  // A part that is the whole word, or takes the whole gloss, matches nothing inside the
+  // word: فِي "in", وَإِنْ "even if". Only matched pairs are coloured, so it stays plain.
   const supplied = best.some(({ claim }) => claim === SUPPLIED);
+  const first = gloss.tokens[0];
+  const last = gloss.tokens[gloss.tokens.length - 1];
+  const divided = best.some(
+    ({ claim }) => claim === SUPPLIED || claim.start !== first?.start || claim.end !== last?.end,
+  );
   const covered = best.reduce(
     (sum, { slot: { at } }) => sum + at.reduce((n, [from, to]) => n + to - from, 0),
     0,
   );
-  if (best.length === 0 || (gloss.tokens.length < 2 && !supplied)) return plain;
+  if (best.length === 0 || !divided) return plain;
   if (best.length === 1 && covered === letters.length) return plain;
 
   gloss.reset();
@@ -738,6 +891,9 @@ export function analyzeWord(arabic: string, english: string): WordAnalysis {
   for (const { slot: part, claim } of best) {
     // One colour, one part: the second of a kind stays in the ink of the word.
     if (roles.has(part.role)) continue;
+    // رَجُلٍ "of a man" has one ending for both, and it can show one: the "a".
+    if (part.role === 'preposition' && best.some(({ slot: other }) => overlaps(part, other)))
+      continue;
     roles.add(part.role);
     parts.push({
       role: part.role,
@@ -749,6 +905,7 @@ export function analyzeWord(arabic: string, english: string): WordAnalysis {
         claim === SUPPLIED
           ? { start: (insertAt ?? 0) + 1, end: (insertAt ?? 0) + 4 }
           : { start: shift(claim.start), end: shift(claim.end - 1) + 1 },
+      ...(part.onVowel && { onVowel: true }),
     });
   }
   return {

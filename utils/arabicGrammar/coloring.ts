@@ -9,6 +9,7 @@ import type { GrammarRole, ThemeColors } from '@/types/ui/theme.types';
 import type { ColoredSegment } from '@/types/vocabulary.types';
 
 import { analyzeWord, type WordAnalysis } from './analyzeWord';
+import { withoutEnding } from './endings';
 import { isGrammarOnly, type Span } from './gloss';
 
 /** A stretch of text, and what it does in the word. No role is the word's own meaning. */
@@ -65,8 +66,12 @@ interface WordPart {
 const ENDS_ITS_SHAPE = /[اأإآٱءؤدذرزوةى][\p{M}]*$/u;
 /** Ends in a letter: a quotation bracket or a space joins to nothing. */
 const STARTS_A_JOIN = /\p{L}\p{M}*$/u;
+/** The short vowel or tanwīn a word ends in, which a shadda may stand before or after. */
+const LAST_VOWEL = /(\u0651?)([\u064B-\u0650])(?=\u0651?$)/u;
 const TATWEEL = '\u0640';
 const GAP = '…';
+/** Stands for a vowel that has a part of its own. */
+const TAKEN = '\uE000';
 
 /** What no part has claimed, with a gap where a part was taken out of the middle. */
 const leftover = (runs: Run[]): string =>
@@ -76,6 +81,8 @@ const leftover = (runs: Run[]): string =>
     .join(GAP)
     // The article English leaves out is no gap in the English.
     .replace(`[${GAP}] `, '')
+    // Nor is the one after an "of" that has no part of its own.
+    .replace(new RegExp(`^of ${GAP} `), 'of ')
     .split(GAP)
     // Spaces, slashes and brackets cling to a piece; the marks on its last letter are its own.
     .map(piece => piece.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, ''))
@@ -103,11 +110,30 @@ export function getWordParts(analysis: WordAnalysis): WordPart[] {
   if (parts.length === 0) return [];
 
   const arabicRuns = getArabicRuns(analysis);
-  const englishRuns = getEnglishRuns(analysis).map((run, i, runs) =>
-    // "duties" without its ending is "duty".
-    runs[i + 1]?.role === 'number' ? { ...run, text: run.text.replace(/ie$/, 'y') } : run,
-  );
-  const stem = { arabic: leftover(arabicRuns), english: leftover(englishRuns) };
+  const englishRuns = getEnglishRuns(analysis).map((run, i, runs) => {
+    const next = runs[i + 1];
+    const wasCut = !run.role && next?.role && /\p{L}$/u.test(run.text);
+    if (!wasCut) return run;
+    return { ...run, text: run.text.replace(/\p{L}+$/u, word => withoutEnding(word, next.text)) };
+  });
+  // A vowel goes to its part, and the letter it stands on stays with the word: كَتَبـ and ـَ.
+  const withoutVowels = parts.reduce((text, { onVowel, arabic: [span] }) => {
+    if (!onVowel || !span) return text;
+    const upTo = text.slice(0, span.end).replace(LAST_VOWEL, `$1${TAKEN}`);
+    return upTo + text.slice(span.end);
+  }, arabic);
+  const stemRuns = getArabicRuns({
+    ...analysis,
+    arabic: withoutVowels,
+    parts: parts.filter(part => !part.onVowel),
+  });
+  const stem = {
+    // رَجُلًا and رَجُلاً: the tanwīn goes with the alef that carries it.
+    arabic: leftover(stemRuns)
+      .replaceAll(TAKEN, '')
+      .replace(/\u064B(?=\u0651?$)/u, ''),
+    english: leftover(englishRuns),
+  };
   if (stem.arabic) {
     if (!stem.english) return [];
   } else if (parts.length < 2 || !isGrammarOnly(stem.english)) {
@@ -115,21 +141,31 @@ export function getWordParts(analysis: WordAnalysis): WordPart[] {
     return [];
   }
 
+  const shapedPart = (span: Span) => {
+    const text = shaped(arabic, span);
+    const besideTanwin = /\u064B\u0651?[اى]?$/u.test(arabic.slice(0, span.end));
+    return besideTanwin ? text.replace(/^\u0640?([اى])\u064B?$/u, '\u0640\u064B$1') : text;
+  };
   const named = new Map<GrammarRole, WordPart>(
-    parts.map(({ role, arabic: spans, english: { start, end } }) => {
+    parts.map(({ role, arabic: spans, english: { start, end }, onVowel }) => {
       const meaning = english.slice(start, end);
+      const isEnding = /\p{L}$/u.test(english.slice(0, start));
       return [
         role,
         {
           role,
-          arabic: spans.map(span => shaped(arabic, span)).join(GAP),
-          english: role === 'number' && /^e?s$/.test(meaning) ? `-${meaning}` : meaning,
+          arabic: onVowel
+            ? TATWEEL + (LAST_VOWEL.exec(arabic.slice(0, spans[0]?.end))?.[2] ?? '')
+            : spans.map(span => shapedPart(span)).join(GAP),
+          english: isEnding ? `-${meaning}` : meaning,
         },
       ];
     }),
   );
   const inOrder = new Set<WordPart>();
   for (const { text, role } of arabicRuns) {
+    // قِ "guard" could be all vowel: its letter still comes first.
+    if (role && parts.some(part => part.role === role && part.onVowel)) inOrder.add(stem);
     const part = role ? named.get(role) : /\p{L}/u.test(text) ? stem : undefined;
     if (part) inOrder.add(part);
   }

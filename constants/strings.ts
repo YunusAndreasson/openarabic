@@ -1252,12 +1252,12 @@ export const STRINGS = {
   GRAMMAR_LEGEND_TITLE: 'Colour guide',
   /** One name per colour the reader paints, keyed by `colors.grammar` role. */
   GRAMMAR_LEGEND: {
-    article: 'Article',
+    article: 'The, a',
     preposition: 'Preposition',
     conjunction: 'Joining word',
     subject: 'Who does it',
     pronoun: 'Attached pronoun',
-    number: 'Plural or two',
+    number: 'How many',
     negation: 'Negation',
     particle: 'Particle',
   },

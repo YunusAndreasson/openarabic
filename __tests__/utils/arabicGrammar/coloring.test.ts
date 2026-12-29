@@ -26,7 +26,7 @@ describe('computeColoredSegments', () => {
   });
 
   test('leaves a plain word whole', () => {
-    expect(computeColoredSegments('بَيْتٌ', 'a house', Colors.light)).toEqual([
+    expect(computeColoredSegments('بَيْتٌ', 'house', Colors.light)).toEqual([
       { text: 'بَيْتٌ', color: Colors.light.text },
     ]);
   });
@@ -63,14 +63,52 @@ describe('getWordParts', () => {
   test('names an article English leaves out, without its brackets', () => {
     expect(named('الْحَقِّ', 'of truth')).toEqual([
       ['الْـ', 'the', 'article'],
-      ['حَقِّ', 'of truth', undefined],
+      ['حَقّ', 'truth', undefined],
+      ['ـِ', 'of', 'preposition'],
+    ]);
+  });
+
+  test('gives a vowel to its part, and leaves the letter under it with the word', () => {
+    expect(named('كَتَبَ', 'he wrote')).toEqual([
+      ['كَتَب', 'wrote', undefined],
+      ['ـَ', 'he', 'subject'],
+    ]);
+    expect(named('أَحَبَّهَا', 'he loved her')).toEqual([
+      ['أَحَبّ', 'loved', undefined],
+      ['ـَ', 'he', 'subject'],
+      ['ـهَا', 'her', 'pronoun'],
+    ]);
+    expect(named('رَجُلٌ', 'a man')).toEqual([
+      ['رَجُل', 'man', undefined],
+      ['ـٌ', 'a', 'article'],
+    ]);
+  });
+
+  test('gives each vowel of a passive to its part', () => {
+    expect(named('كُتِبَ', 'it was written')).toEqual([
+      ['كتِب', 'written', undefined],
+      ['ـُ', 'was', 'particle'],
+      ['ـَ', 'it', 'subject'],
+    ]);
+    expect(named('يُعْرَفُونَ', 'they are known')).toEqual([
+      ['يُـ…ـونَ', 'they', 'subject'],
+      ['عْرفُ', 'known', undefined],
+      ['ـَ', 'are', 'particle'],
+    ]);
+  });
+
+  test.each(['رَجُلًا', 'رَجُلاً'])('keeps the tanwīn of %s with its alef', arabic => {
+    expect(named(arabic, 'a man')).toEqual([
+      ['رَجُل', 'man', undefined],
+      ['ـًا', 'a', 'article'],
     ]);
   });
 
   test('shows a plural as an ending', () => {
     expect(named('الْمُؤْمِنُونَ', 'the believers')).toEqual([
       ['الْـ', 'the', 'article'],
-      ['مُؤْمِنُ', 'believer', undefined],
+      ['ـمُـ', '-er', 'subject'],
+      ['ؤْمِنُ', 'believe', undefined],
       ['ـونَ', '-s', 'number'],
     ]);
   });
@@ -82,6 +120,24 @@ describe('getWordParts', () => {
     expect(named(arabic, english).map(part => part[1])).toEqual([stem, ending]);
   });
 
+  test.each([
+    ['أَيْسَرُ', 'easier', 'easy'],
+    ['أَفْضَلُ', 'better', 'good'],
+    ['أَكْبَرُ', 'bigger', 'big'],
+    ['الْكَاتِبُ', 'the writer', 'write'],
+    ['الْفَائِزُ', 'the winner', 'win'],
+    ['الْبَائِعُ', 'the seller', 'sell'],
+    ['الرَّاوِي', 'the narrator', 'narrate'],
+    ['نِسَاؤُهُ', 'his wives', 'wife'],
+    ['مَذْكُورٌ', 'mentioned', 'mention'],
+    ['مُنَظَّمٌ', 'organized', 'organize'],
+    ['مُقَدَّرٌ', 'implied', 'imply'],
+    ['سِرًّا', 'secretly', 'secret'],
+    ['حَقًّا', 'truly', 'true'],
+  ])('writes what is left of %s = "%s" as a word', (arabic, english, stem) => {
+    expect(named(arabic, english).find(part => !part[2])?.[1]).toBe(stem);
+  });
+
   test('names a word made only of small parts', () => {
     expect(named('إِنَّهُ', 'indeed it is')).toEqual([
       ['إِنَّـ', 'indeed', 'particle'],
@@ -90,7 +146,7 @@ describe('getWordParts', () => {
   });
 
   test.each([
-    ['بَيْتٌ', 'a house'],
+    ['بَيْتٌ', 'house'],
     // "adhered" would be left with no Arabic to stand for it.
     ['مِنْهُ', 'adhered from it'],
     // "she wrote it", with the "wrote" missing from the gloss.
