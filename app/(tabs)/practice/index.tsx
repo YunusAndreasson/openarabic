@@ -22,6 +22,7 @@ import { useAppPreloader } from '@/hooks/app/useAppPreloader';
 import { useMiniPlayerClearance } from '@/hooks/audio/useMiniPlayerClearance';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useHeldFigures } from '@/hooks/practice/useHeldFigures';
+import { useReviewReady } from '@/hooks/practice/useReviewReady';
 import { useStudyStreak } from '@/hooks/practice/useStudyStreak';
 import { useTabBarAutoHide } from '@/hooks/ui/useTabBarAutoHide';
 import { useFSRSQueries, usePracticeClock } from '@/hooks/vocabulary/useFSRSQueries';
@@ -60,6 +61,7 @@ function PracticeDashboard(): JSX.Element {
   const userId = user?.id;
   const router = useRouter();
   const queryClient = useQueryClient();
+  useReviewReady(userId);
   const { prefetchVocabularyData } = useAppPreloader();
   const miniPlayerClearance = useMiniPlayerClearance();
   const tabBarAutoHide = useTabBarAutoHide();

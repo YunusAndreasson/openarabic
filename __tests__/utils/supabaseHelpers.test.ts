@@ -352,6 +352,11 @@ describe('supabaseHelpers', () => {
   describe('fetchAllPages', () => {
     const page = (count: number, offset: number) =>
       Array.from({ length: count }, (_, index) => ({ id: offset + index }));
+    const waitForCalls = async (mock: { mock: { calls: unknown[] } }, count: number) => {
+      for (let turn = 0; turn < 20 && mock.mock.calls.length < count; turn++) {
+        await new Promise(resolve => setImmediate(resolve));
+      }
+    };
 
     test('requests consecutive ranges until a short page', async () => {
       const fetchPage = jest.fn(async (from: number, to: number) =>
@@ -374,6 +379,28 @@ describe('supabaseHelpers', () => {
 
       expect(fetchPage).toHaveBeenCalledTimes(3);
       expect(rows).toHaveLength(30);
+    });
+
+    test('asks for pages together where told to, and keeps them in order', async () => {
+      const answers: (() => void)[] = [];
+      const fetchPage = jest.fn(
+        (from: number) =>
+          new Promise<ReturnType<typeof ok>>(resolve => {
+            answers.push(() =>
+              resolve(ok(from < 40 ? page(10, from) : page(from === 40 ? 5 : 0, from))),
+            );
+          }),
+      );
+      const reading = fetchAllPages(fetchPage as never, { pageSize: 10, together: 3 });
+
+      expect(fetchPage).toHaveBeenCalledTimes(3);
+      // The last page answers first.
+      for (const answer of answers.splice(0).reverse()) answer();
+      await waitForCalls(fetchPage, 6);
+      for (const answer of answers.splice(0).reverse()) answer();
+
+      expect(await reading).toEqual(page(45, 0));
+      expect(fetchPage).toHaveBeenCalledTimes(6);
     });
 
     test('hands every page the request signal, or one that never fires', async () => {

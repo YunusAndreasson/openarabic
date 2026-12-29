@@ -30,6 +30,8 @@ const errorConfig = {
 };
 
 const SEARCH_CORPUS_COLUMNS = 'article_id, position, arabic, english, articles!inner()';
+/** The library is six pages of sentences, and one after another they kept a search waiting. */
+const SEARCH_CORPUS_PAGES = 6;
 
 // Define different column sets for different use cases
 const LIST_VIEW_COLUMNS = `
@@ -214,6 +216,7 @@ export const articlesService = {
           analyticsProperties: { offset },
         }),
         request,
+        together: SEARCH_CORPUS_PAGES,
       },
     );
   },

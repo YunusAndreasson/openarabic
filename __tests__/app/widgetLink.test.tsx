@@ -2,6 +2,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 import { render } from '@testing-library/react-native';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import WordWidgetLink from '@/app/widget/[action]';
+import { ToExplore } from '@/components/common/ToExplore';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { analytics } from '@/services/analytics';
@@ -10,6 +11,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(),
   Redirect: jest.fn(() => null),
 }));
+jest.mock('@/components/common/ToExplore', () => ({ ToExplore: jest.fn(() => null) }));
 jest.mock('@/hooks/auth/useAuth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/services/widgets/native', () => ({ widgetBridge: { matchesOwner: jest.fn() } }));
 jest.mock('@/services/analytics', () => ({ analytics: { track: jest.fn() } }));
@@ -48,7 +50,7 @@ test('a cold streak link waits for session restoration', async () => {
 test('unrecognized intents recover to Explore without counting a widget open', async () => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ action: 'unknown' });
   await render(<WordWidgetLink />);
-  expect(destination()).toBe(ROUTE_PATHS.EXPLORE_TAB);
+  expect(ToExplore).toHaveBeenCalled();
   expect(analytics.track).not.toHaveBeenCalled();
 });
 
@@ -70,7 +72,7 @@ test('a personal word link resolves only for the current generation', async () =
   });
   jest.mocked(widgetBridge!.matchesOwner).mockReturnValue(false);
   await rerender(<WordWidgetLink />);
-  expect(destination()).toBe(ROUTE_PATHS.EXPLORE_TAB);
+  expect(ToExplore).toHaveBeenCalled();
 });
 
 test('a verified article passage link opens the source sentence', async () => {

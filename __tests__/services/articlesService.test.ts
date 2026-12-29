@@ -237,9 +237,11 @@ describe('articlesService', () => {
   });
 
   test('public search filters its sentence source to published parents', async () => {
-    const builder = createPagedBuilder(ok([]));
+    const builder = createPagedBuilder(...Array.from({ length: 6 }, () => ok([])));
     fromMock.mockReturnValue(builder);
     await articlesService.getSearchCorpus();
+    // Six pages at once: the search waits for one round trip, not six.
+    expect(builder.range).toHaveBeenCalledTimes(6);
     expect(builder.select).toHaveBeenCalledWith(expect.stringContaining('articles!inner()'));
     expect(builder.eq).toHaveBeenCalledWith('articles.published', true);
   });

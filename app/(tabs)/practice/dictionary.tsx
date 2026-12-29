@@ -254,19 +254,22 @@ function SavedWords({
     [confirmReset],
   );
 
+  // Only the age under the Recent sort reads the clock, which moves each time the
+  // screen is shown and would draw every row again.
+  const rowClock = listSortField === 'recent' ? now : 0;
   const renderItem = useCallback(
     (props: { item: StudyWord }) => (
       <DictionaryWordRow
         word={props.item}
         openRowRef={openRowRef}
         sortField={listSortField}
-        nowMs={now}
+        nowMs={rowClock}
         onPress={handleWordPress}
         onRemove={word => confirmRemove(word.root_id)}
         onResetProgress={handleResetProgress}
       />
     ),
-    [listSortField, now, handleWordPress, confirmRemove, handleResetProgress],
+    [listSortField, rowClock, handleWordPress, confirmRemove, handleResetProgress],
   );
 
   // A hairline rule, not a gap: the rows are flat, so the line is what

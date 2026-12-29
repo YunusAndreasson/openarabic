@@ -66,6 +66,11 @@ export const publicArticleCache = {
     return Array.isArray(articles) && articles.length ? articles : null;
   },
 
+  async savedText(id: number): Promise<Article | null> {
+    const article = await readFile<Article>(`article-${id}.json`);
+    return article?.article_sentences.length ? article : null;
+  },
+
   async read<T>(name: string, fetchOnline: () => Promise<T>): Promise<T> {
     if (!onlineManager.isOnline() || (await isKnownOffline())) {
       const saved = await readFile<T>(name);

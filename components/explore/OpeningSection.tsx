@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   interpolate,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { largestItemWidth, slotsMoved, SnapRail } from '@/components/common/SnapRail';
 import { COVER_ASPECT, EXPANDED_WINDOW_WIDTH, LAYOUT } from '@/constants/layout';
@@ -68,15 +71,32 @@ function Lead({ article, progress, index, itemWidth, scrollX }: LeadProps) {
   );
 }
 
+/** Has the text of the photograph in its place ready to open. On its own, so a swipe draws nothing. */
+function LeadReady({
+  leads,
+  itemWidth,
+  scrollX,
+}: Pick<LeadProps, 'itemWidth' | 'scrollX'> & { leads: ArticleRailItem[] }) {
+  const [inPlace, setInPlace] = useState(0);
+  useAnimatedReaction(
+    () => Math.round(slotsMoved(scrollX.get(), itemWidth)),
+    (slot, previous) => {
+      if (previous !== null && slot !== previous) scheduleOnRN(setInPlace, slot);
+    },
+  );
+  useArticleReady(leads[inPlace]?.article.id);
+  return null;
+}
+
 /** The top of the page: the day's photographs. */
 export const OpeningSection = ({ leads, pair }: Opening) => {
   const layout = useOpeningLayout();
   const scrollX = useSharedValue(0);
-  useArticleReady(leads[0]?.article.id);
   if (leads.length === 0) return null;
 
   return (
     <View style={layout.section}>
+      <LeadReady leads={leads} itemWidth={layout.leadWidth} scrollX={scrollX} />
       <View style={layout.lead}>
         <SnapRail itemWidth={layout.leadWidth} scrollX={scrollX}>
           {leads.map((item, index) => (

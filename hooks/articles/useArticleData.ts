@@ -1,47 +1,36 @@
-import { useQuery, useQueryClient, type QueryObserverResult } from '@tanstack/react-query';
+import {
+  replaceEqualDeep,
+  useQuery,
+  useQueryClient,
+  type QueryObserverResult,
+} from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
+import { Colors } from '@/constants/colors';
 import { articleQueries, fsrsQueries, gated } from '@/constants/queries';
 import { useReadingList } from '@/hooks/playlist/useReadingList';
 import { useColors } from '@/hooks/theme/useColors';
 import { ArticleNotFoundError, type Article } from '@/types/articles.types';
 import type { ArticleId } from '@/types/branded.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
-import type { SentenceWord, StudyWord } from '@/types/vocabulary.types';
-import { computeColoredSegments } from '@/utils/arabicGrammar/coloring';
+import type { StudyWord } from '@/types/vocabulary.types';
+import { ReaderWords } from '@/utils/readerWords';
 
 const EMPTY_STUDY_WORDS: StudyWord[] = [];
 
 // Article details stay in the query cache for a day. Keep the prepared words
 // for the last reader only, and let them go if its source sentences are evicted.
 type Sentences = NonNullable<Article['article_sentences']>;
-let lastReaderWords = new WeakMap<
-  Sentences,
-  { colors: ThemeColors; words: Map<number, SentenceWord[]> }
->();
+let lastReaderWords = new WeakMap<Sentences, { colors: ThemeColors; words: ReaderWords }>();
 
-function prepareSentenceWords(
-  source: Sentences | undefined,
-  sortedSentences: Sentences,
-  colors: ThemeColors,
-) {
-  if (!source?.length) return new Map<number, SentenceWord[]>();
+const NO_WORDS = new ReaderWords([], Colors.dark);
+
+function readerWordsOf(source: Sentences | undefined, colors: ThemeColors): ReaderWords {
+  if (!source?.length) return NO_WORDS;
   const previous = lastReaderWords.get(source);
   if (previous?.colors === colors) return previous.words;
-
-  const words = new Map<number, SentenceWord[]>();
-  for (const sentence of sortedSentences) {
-    if (!sentence.sentence_words?.length) continue;
-    const sortedWords = sentence.sentence_words.slice().sort((a, b) => a.position - b.position);
-    words.set(
-      sentence.id,
-      sortedWords.map(word => ({
-        ...word,
-        coloredSegments: computeColoredSegments(word.word_form, word.english || '', colors),
-      })),
-    );
-  }
+  const words = new ReaderWords(source, colors);
   lastReaderWords = new WeakMap([[source, { colors, words }]]);
   return words;
 }
@@ -60,7 +49,7 @@ interface ArticleDataResult {
   isInReadingList: boolean;
   selectedWordIds: Set<number>;
   sortedSentences: Required<Article>['article_sentences'];
-  sentenceWordsMap: Map<number, SentenceWord[]>;
+  sentenceWordsMap: ReaderWords;
   refetchStudyWords: () => Promise<QueryObserverResult<StudyWord[]>>;
   isLoadingStudyWords: boolean;
 }
@@ -69,8 +58,8 @@ interface ArticleDataResult {
  * Custom hook to fetch and process article data
  * @param articleId - The ID of the article to fetch
  * @param userId - The current user ID
- * @param isTextHeld - Leave the sentences out for now: every word in them is
- * coloured on the way, which is not for the middle of an opening
+ * @param isTextHeld - Leave the sentences out for now: drawing them is not for the
+ * middle of an opening. Their words are coloured meanwhile, a sentence at a time
  */
 export const useArticleData = (
   articleId: ArticleId | undefined,
@@ -82,21 +71,31 @@ export const useArticleData = (
 
   // Fetch article data with optimized caching
   const {
-    data: article,
+    data: live,
     isLoading,
     error,
     isPaused,
     isFetching,
     refetch,
   } = useQuery(articleQueries.detail(articleId));
+  // A text read before opens from the device. The live one still comes, and the
+  // sentences that have not changed since stay the same objects.
+  const { data: saved } = useQuery({
+    ...articleQueries.savedText(articleId),
+    enabled: articleId !== undefined && live === undefined,
+  });
+  const isArticleMissing = !live && error instanceof ArticleNotFoundError;
+  const article = useMemo(() => {
+    if (isArticleMissing) return undefined;
+    return (saved && live ? replaceEqualDeep(saved, live) : (live ?? saved)) ?? undefined;
+  }, [saved, live, isArticleMissing]);
 
   const queryClient = useQueryClient();
   const listedArticle = queryClient
     .getQueryData(articleQueries.all().queryKey)
     ?.find(listed => listed.id === articleId);
 
-  const isLoadingArticle = isLoading || (!article && isFetching);
-  const isArticleMissing = !article && error instanceof ArticleNotFoundError;
+  const isLoadingArticle = !article && (isLoading || isFetching);
   // An offline first read is paused before the service can return an error.
   const isArticleError = !article && !isFetching && !isArticleMissing && (isPaused || !!error);
 
@@ -148,10 +147,10 @@ export const useArticleData = (
     [studyWords, dueWords],
   );
 
-  const sentenceWordsMap = useMemo(
-    () => prepareSentenceWords(sentences, sortedSentences, colors),
-    [sentences, sortedSentences, colors],
-  );
+  const source = article?.article_sentences;
+  const readerWords = readerWordsOf(source, colors);
+  useEffect(() => readerWords.colorAhead(), [readerWords]);
+  const sentenceWordsMap = isTextHeld ? NO_WORDS : readerWords;
 
   return {
     article,

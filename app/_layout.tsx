@@ -60,7 +60,7 @@ import {
 import { FONTS } from '@/constants/fonts';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { TIMING_CONSTANTS } from '@/constants/animation';
-import { QUERY_DEFAULTS, studyStreakQueries } from '@/constants/queries';
+import { articleQueries, QUERY_DEFAULTS, studyStreakQueries } from '@/constants/queries';
 import { ROUTE_PATHS, SHEET_ROUTES } from '@/constants/routes';
 import { STRINGS } from '@/constants/strings';
 import { useAnalyticsSuperProperties } from '@/hooks/app/useAnalyticsSuperProperties';
@@ -110,6 +110,7 @@ import { retryWhileOnline } from '@/utils/queryRetry';
 export const unstable_settings = { anchor: '(tabs)' };
 
 const FADE_ROUTE_OPTIONS = { animation: 'fade' } as const;
+const HANDOVER_ROUTE_OPTIONS = { animation: 'none' } as const;
 /*
  * Tapped on its cover, the reader lies clear over the page that cover is on, and
  * brings itself in (`useCoverArrival`): the photograph travels while the page
@@ -284,6 +285,10 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Read behind the splash, so Explore opens on its covers and not on empty frames.
+// Kept a minute: nothing holds it until Explore is there.
+void queryClient.query({ ...articleQueries.saved(), gcTime: 60_000 }).catch(() => undefined);
 
 // Must run before PersistQueryClientProvider's restore effect (first mount)
 // sees a rehydrated mutation — see registerMutationDefaults' own comment for
@@ -728,6 +733,11 @@ function AppContent() {
 
                 {/* Unguarded: a reset link opens it signed in or signed out */}
                 <Stack.Screen name="reset-password" options={FADE_ROUTE_OPTIONS} />
+
+                {/* Nothing to see on these: they hand over to the tabs under them (ToExplore) */}
+                <Stack.Screen name="index" options={HANDOVER_ROUTE_OPTIONS} />
+                <Stack.Screen name="+not-found" options={HANDOVER_ROUTE_OPTIONS} />
+                <Stack.Screen name="widget/[action]" options={HANDOVER_ROUTE_OPTIONS} />
 
                 {/* Audio overlays - mini-player and sleep timer */}
               </Stack>

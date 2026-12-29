@@ -4,20 +4,15 @@ import { articleId, rootId } from '@/__tests__/helpers/ids';
 import { createHookTestWrapper } from '@/__tests__/helpers/hookMocks';
 import { rootEnrichmentQueries } from '@/constants/queries';
 import { useArticleRootsPrefetch } from '@/hooks/articles/useArticleRootsPrefetch';
-import type { SentenceWord } from '@/types/vocabulary.types';
 
 const mockGetByRootIds = jest.fn();
 jest.mock('@/services/rootEnrichment', () => ({
   rootEnrichmentService: { getByRootIds: (ids: number[]) => mockGetByRootIds(ids) },
 }));
 
-const word = (id: number) => ({ root_id: rootId(id) }) as SentenceWord;
-const words = new Map([
-  [1, [word(7), word(8)]],
-  [2, [word(7)]],
-]);
+const words = { rootIds: () => [rootId(7), rootId(8)] };
 
-test('asks for nothing until a word is opened, then for each root of the text once', async () => {
+test('asks for nothing until a word is opened, then for each root of the text', async () => {
   const found = { rootId: 7 };
   mockGetByRootIds.mockResolvedValue(new Map([[7, found]]));
   const { wrapper, queryClient } = createHookTestWrapper();

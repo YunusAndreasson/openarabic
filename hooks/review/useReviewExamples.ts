@@ -1,11 +1,13 @@
 import { useQueries } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import { reviewChunkQueries } from '@/constants/queries';
 import { useColors } from '@/hooks/theme/useColors';
-import type { WordExample } from '@/services/sentences';
+import type { ExampleWord, WordExample } from '@/services/sentences';
 import type { StudyWord } from '@/types/vocabulary.types';
 import { computeColoredSegments } from '@/utils/arabicGrammar/coloring';
+import { eachWhenIdle } from '@/utils/runWhenIdle';
+import type { ThemeColors } from '@/types/ui/theme.types';
 import { createReviewChunkMerger, getReviewChunkQueryInputs } from './useReviewChunkQueryInputs';
 
 /**
@@ -31,9 +33,9 @@ export function useReviewExamples(
   );
   // Grammar colouring, resolved from fetched batches rather than per card — the
   // same load-time precompute the reader does in `useSentencesByWord`.
-  // `analyzeArabicWord`'s cache absorbs repeated forms across sentences, but
-  // this is still ~200 analyses per chunk, so it must run when the data or the
-  // theme changes and at no other time.
+  // A chunk is ~200 analyses and lands while the first card is being answered, so
+  // each example is coloured when a card first shows it, or before that between
+  // other work, and once per theme.
   //
   // Transform each batch in its query observer's cached `select`, before the
   // session-wide merge. Coloring inside `combine` reprocessed every earlier
@@ -47,26 +49,35 @@ export function useReviewExamples(
   const colorExamples = useCallback(
     (examples: Map<number, WordExample>): Map<number, WordExample> => {
       const colored = new Map<number, WordExample>();
-      for (const [rootId, example] of examples) {
-        colored.set(rootId, {
-          ...example,
-          words: example.words.map(word => ({
-            ...word,
-            coloredSegments: computeColoredSegments(word.wordForm, word.english, colors),
-          })),
-        });
-      }
+      for (const [rootId, example] of examples) colored.set(rootId, colorExample(example, colors));
       return colored;
     },
     [colors],
   );
 
-  return useQueries({
+  const examples = useQueries({
     queries: batchInputs.map(input => ({
       ...reviewChunkQueries.examples(input),
       select: colorExamples,
     })),
     combine: mergeExamples,
+  });
+  // Reading its words colours an example.
+  useEffect(() => eachWhenIdle(examples.values(), example => example.words), [examples]);
+  return examples;
+}
+
+/** The example with its words coloured the first time they are read. */
+function colorExample(example: WordExample, colors: ThemeColors): WordExample {
+  let words: ExampleWord[] | undefined;
+  // Not a getter beside a spread: Babel compiles that to Object.assign, which reads it.
+  return Object.defineProperty({ ...example }, 'words', {
+    enumerable: true,
+    get: () =>
+      (words ??= example.words.map(word => ({
+        ...word,
+        coloredSegments: computeColoredSegments(word.wordForm, word.english, colors),
+      }))),
   });
 }
 

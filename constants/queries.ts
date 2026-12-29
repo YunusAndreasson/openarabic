@@ -359,6 +359,16 @@ export const articleQueries = {
       retry: false,
     }),
 
+  /** A text as it was last read here, shown until {@link articleQueries.detail} answers. */
+  savedText: (articleId: ArticleId | undefined) =>
+    queryOptions({
+      queryKey: ['saved-article', articleId] as const,
+      queryFn: articleId ? () => publicArticleCache.savedText(articleId) : skipToken,
+      networkMode: 'always',
+      gcTime: 0,
+      retry: false,
+    }),
+
   /**
    * Single article details by ID
    * Used for article reader and prefetching. No id (a reader route without a

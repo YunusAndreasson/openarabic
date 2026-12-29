@@ -115,19 +115,37 @@ describe('review enrichment batches', () => {
 
     await waitFor(() => expect(result.current.size).toBe(2));
     const firstExample = result.current.get(1);
-    const counts = [jest.mocked(computeColoredSegments).mock.calls.length];
+    await waitFor(() => expect(computeColoredSegments).toHaveBeenCalledTimes(2));
     await rerender({ batches: batches.slice(0, 2) });
     await waitFor(() => expect(result.current.size).toBe(4));
-    counts.push(jest.mocked(computeColoredSegments).mock.calls.length);
+    await waitFor(() => expect(computeColoredSegments).toHaveBeenCalledTimes(4));
     await rerender({ batches });
     await waitFor(() => expect(result.current.size).toBe(6));
-    counts.push(jest.mocked(computeColoredSegments).mock.calls.length);
+    await waitFor(() => expect(computeColoredSegments).toHaveBeenCalledTimes(6));
 
-    expect(counts).toEqual([2, 4, 6]);
     expect(result.current.get(1)).toBe(firstExample);
     await rerender({ batches: batches.map(batch => [...batch]) });
     expect(computeColoredSegments).toHaveBeenCalledTimes(6);
     expect(result.current.get(1)).toBe(firstExample);
+  });
+
+  test('a busy app colours only the example it shows', async () => {
+    const idle = globalThis.requestIdleCallback;
+    globalThis.requestIdleCallback = jest.fn(() => 0);
+    try {
+      const batches = [[studyWord(1), studyWord(2), studyWord(3)]];
+      const { wrapper } = createHookTestWrapper();
+      const { result } = await renderHook(() => useReviewExamples(batches), { wrapper });
+      await waitFor(() => expect(result.current.size).toBe(3));
+      expect(computeColoredSegments).not.toHaveBeenCalled();
+
+      const words = result.current.get(2)?.words;
+      expect(words?.[0]?.coloredSegments).toEqual([{ text: 'word-2', color: '#111111' }]);
+      expect(result.current.get(2)?.words).toBe(words);
+      expect(computeColoredSegments).toHaveBeenCalledTimes(1);
+    } finally {
+      globalThis.requestIdleCallback = idle;
+    }
   });
 
   test('recolors cached examples for a changed theme without refetching', async () => {
@@ -141,6 +159,7 @@ describe('review enrichment batches', () => {
 
     await waitFor(() => expect(result.current.size).toBe(6));
     const firstExample = result.current.get(1);
+    await waitFor(() => expect(computeColoredSegments).toHaveBeenCalledTimes(6));
     jest.mocked(computeColoredSegments).mockClear();
     mockColors = { text: '#222222' };
     await rerender({});
@@ -149,7 +168,7 @@ describe('review enrichment batches', () => {
       expect(result.current.get(1)?.words[0]?.coloredSegments?.[0]?.color).toBe('#222222'),
     );
 
-    expect(computeColoredSegments).toHaveBeenCalledTimes(6);
+    await waitFor(() => expect(computeColoredSegments).toHaveBeenCalledTimes(6));
     expect(
       jest.mocked(computeColoredSegments).mock.calls.every(call => call[2] === mockColors),
     ).toBe(true);

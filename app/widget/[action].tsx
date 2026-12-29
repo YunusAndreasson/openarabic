@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Platform } from 'react-native';
 import { currentReminderSession } from '@/services/reviewReminderJourney';
 import { useEffect, useRef } from 'react';
+import { ToExplore } from '@/components/common/ToExplore';
 import { ANALYTICS_EVENTS } from '@/constants/analytics';
 import { ROUTE_PATHS } from '@/constants/routes';
 import { widgetBridge } from '@/services/widgets/native';
@@ -66,5 +67,5 @@ export default function WordWidgetLink() {
         }}
       />
     );
-  return <Redirect href={target ?? ROUTE_PATHS.EXPLORE_TAB} />;
+  return target ? <Redirect href={target} /> : <ToExplore />;
 }

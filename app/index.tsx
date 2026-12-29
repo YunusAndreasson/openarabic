@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 
-import { ROUTE_PATHS } from '@/constants/routes';
+import { ToExplore } from '@/components/common/ToExplore';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { usePendingReaderSave } from '@/hooks/onboarding/useReaderSave';
 import { canResumeReaderSave } from '@/services/readerSave';
@@ -21,5 +21,5 @@ export default function Index() {
       />
     );
   }
-  return <Redirect href={ROUTE_PATHS.EXPLORE_TAB} />;
+  return <ToExplore />;
 }

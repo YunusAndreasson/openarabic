@@ -17,6 +17,7 @@ import { articleQueries } from '@/constants/queries';
 import { useArticleData } from '@/hooks/articles/useArticleData';
 import * as theme from '@/hooks/theme/useColors';
 import { articlesService } from '@/services/articles';
+import { publicArticleCache } from '@/services/publicArticleCache';
 import { bookmarkService } from '@/services/bookmark';
 import { studyWordsFSRSService } from '@/services/studyWordsFSRS';
 import { ArticleNotFoundError, type Article } from '@/types/articles.types';
@@ -201,10 +202,11 @@ describe('useArticleData', () => {
 
     palette.mockReturnValue(Colors.dark);
     await reopened.rerender(undefined);
-    expect(colorWord).toHaveBeenCalledTimes(3);
     expect(reopened.result.current.sentenceWordsMap.get(1)?.[0]?.coloredSegments?.[0]?.color).toBe(
       Colors.dark.arabicText,
     );
+    // The rest of the text is coloured without being asked for.
+    await waitFor(() => expect(colorWord).toHaveBeenCalledTimes(3));
 
     await act(() => {
       queryClient.setQueryData(articleQueries.detail(mockArticle.id).queryKey, {
@@ -215,6 +217,53 @@ describe('useArticleData', () => {
     });
     await waitFor(() => expect(reopened.result.current.sentenceWordsMap.has(1)).toBe(false));
     expect(reopened.result.current.sentenceWordsMap.get(2)).toHaveLength(2);
+  });
+
+  describe('a text read before', () => {
+    const sentence = (id: number, english: string) => ({ id, position: id, english, arabic: 'ا' });
+    const text = (...sentences: object[]) =>
+      ({ id: articleId(1), title: 'Patience', article_sentences: sentences }) as Article;
+
+    beforeEach(() => {
+      mockBookmarkService.getReadingList.mockResolvedValue([]);
+      mockStudyWordsFSRSService.getFSRSWords.mockResolvedValue([]);
+      jest
+        .spyOn(publicArticleCache, 'savedText')
+        .mockResolvedValue(text(sentence(1, 'one'), sentence(2, 'two')));
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    test('opens from the device, and keeps the sentences the live one leaves as they were', async () => {
+      const answer = Promise.withResolvers<Article>();
+      mockArticlesService.getArticleById.mockReturnValue(answer.promise);
+      const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+
+      await waitFor(() => expect(result.current.sortedSentences).toHaveLength(2));
+      expect(result.current.isLoadingArticle).toBe(false);
+      const [first, second] = result.current.sortedSentences;
+
+      await act(async () => {
+        answer.resolve(text(sentence(1, 'one'), sentence(2, 'two, corrected')));
+        await answer.promise;
+      });
+      await waitFor(() =>
+        expect(result.current.sortedSentences[1]?.english).toBe('two, corrected'),
+      );
+      expect(result.current.sortedSentences[0]).toBe(first);
+      expect(result.current.sortedSentences[1]).not.toBe(second);
+    });
+
+    test('goes away once the library no longer has it', async () => {
+      mockArticlesService.getArticleById.mockRejectedValue(new ArticleNotFoundError(articleId(1)));
+      const { result } = await renderHook(() => useArticleData(articleId(1), 'u1'), { wrapper });
+
+      await waitFor(() => expect(result.current.isArticleMissing).toBe(true), { timeout: 5000 });
+      expect(result.current.article).toBeUndefined();
+      expect(result.current.sortedSentences).toEqual([]);
+    });
   });
 
   test('has the catalogue row while the text is still on its way', async () => {

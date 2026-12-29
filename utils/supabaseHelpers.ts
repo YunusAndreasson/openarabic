@@ -250,6 +250,8 @@ interface FetchAllPagesOptions {
   pageSize?: number;
   /** Runaway guard: stop after this many pages even when the last one was full. */
   maxPages?: number;
+  /** Pages asked for at once, for a read known to have that many. */
+  together?: number;
 }
 
 /**
@@ -278,22 +280,29 @@ export async function fetchAllPages<Row>(
     request = {},
     pageSize = POSTGREST_MAX_ROWS,
     maxPages = Infinity,
+    together = 1,
   }: FetchAllPagesOptions = {},
 ): Promise<Row[]> {
   const signal = signalOf(request);
   const rows: Row[] = [];
 
-  for (let page = 0; page < maxPages; page++) {
-    signal.throwIfAborted();
+  const readPage = (page: number) => {
     const from = page * pageSize;
-    const pageErrorConfig = typeof errorConfig === 'function' ? errorConfig(from) : errorConfig;
-    const batch = await executeQuery(
+    return executeQuery(
       () => fetchPage(from, from + pageSize - 1, signal),
-      pageErrorConfig,
+      typeof errorConfig === 'function' ? errorConfig(from) : errorConfig,
       request,
     );
-    rows.push(...batch);
-    if (batch.length < pageSize) break;
+  };
+
+  for (let page = 0; page < maxPages; page += together) {
+    signal.throwIfAborted();
+    const pages = Array.from({ length: Math.min(together, maxPages - page) }, (_, i) => page + i);
+    const batches = await Promise.all(pages.map(readPage));
+    for (const batch of batches) {
+      rows.push(...batch);
+      if (batch.length < pageSize) return rows;
+    }
   }
 
   return rows;
