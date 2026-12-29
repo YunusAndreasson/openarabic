@@ -37,8 +37,6 @@ export interface GlassIconButtonProps {
    * and turns the glyph to the tint.
    */
   active?: boolean;
-  /** Defaults to `secondaryText` (or `tint` when `active`). */
-  iconColor?: string;
   iconSize?: number;
   /**
    * Haptic fired on press. Defaults to 'selection', like ThemedButton,
@@ -59,7 +57,6 @@ export interface GlassIconButtonProps {
    * `ReaderPressable`.
    */
   PressableComponent?: ComponentType<PressableLikeProps>;
-  testID?: string;
 }
 
 /**
@@ -75,14 +72,12 @@ export const GlassIconButton = ({
   accessibilityLabel,
   onPress,
   active = false,
-  iconColor,
   iconSize = LAYOUT.BUTTON.ICON_SIZE.LARGE,
   hapticType = 'selection',
   hitSlop,
   accessibilityState,
   style,
   PressableComponent = RNPressable,
-  testID,
 }: GlassIconButtonProps) => {
   const colors = useColors();
   // The glass follows the OS appearance unless told otherwise, and the app's
@@ -130,7 +125,7 @@ export const GlassIconButton = ({
     handlePressOut();
   };
 
-  const resolvedIconColor = iconColor ?? (active ? colors.tint : colors.secondaryText);
+  const iconColor = active ? colors.tint : colors.secondaryText;
 
   return (
     <PressableComponent
@@ -139,7 +134,6 @@ export const GlassIconButton = ({
       accessibilityState={accessibilityState}
       hitSlop={hitSlop}
       style={style}
-      testID={testID}
       onPress={handlePress}
       onPressIn={onGlass ? undefined : startPress}
       onPressOut={onGlass ? undefined : endPress}
@@ -150,13 +144,13 @@ export const GlassIconButton = ({
           style={[ICON_BUTTON_SIZES.medium.container, styles.button, surfaceStyle]}
           isInteractive
         >
-          <Icon color={resolvedIconColor} name={icon} size={iconSize} />
+          <Icon color={iconColor} name={icon} size={iconSize} />
         </GlassView>
       ) : (
         <Animated.View
           style={[ICON_BUTTON_SIZES.medium.container, styles.button, surfaceStyle, animatedStyle]}
         >
-          <Icon color={resolvedIconColor} name={icon} size={iconSize} />
+          <Icon color={iconColor} name={icon} size={iconSize} />
         </Animated.View>
       )}
     </PressableComponent>

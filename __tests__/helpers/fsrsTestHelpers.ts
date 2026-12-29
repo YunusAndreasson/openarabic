@@ -175,15 +175,6 @@ export const propertyTestUtils = {
     });
   },
 
-  // Test that a function preserves ordering
-  testOrdering: <T>(fn: (input: T) => number, arbitrary: fc.Arbitrary<T>) => {
-    return fc.property(fc.array(arbitrary, { minLength: 2, maxLength: 10 }), inputs => {
-      const mapped = inputs.map(fn);
-      const sortedMapped = [...mapped].sort((a, b) => a - b);
-      expect(mapped).toEqual(sortedMapped);
-    });
-  },
-
   // Test that a function never throws for valid inputs
   testNoThrows: <T>(fn: (input: T) => any, arbitrary: fc.Arbitrary<T>) => {
     return fc.property(arbitrary, input => {
@@ -218,35 +209,6 @@ export const propertyTestUtils = {
 
 // Advanced test scenarios
 export const advancedTestScenarios = {
-  // Generate edge case combinations
-  edgeCaseCombinations: () => {
-    const scenarios = [
-      { name: 'null values', overrides: { fsrs_stability: null, fsrs_difficulty: null } },
-      { name: 'extreme values', overrides: { fsrs_stability: 999, fsrs_difficulty: 15 } },
-      { name: 'zero values', overrides: { fsrs_stability: 0, fsrs_difficulty: 0 } },
-      { name: 'negative values', overrides: { fsrs_stability: -1, fsrs_difficulty: -1 } },
-      {
-        name: 'invalid dates',
-        overrides: { fsrs_due: 'invalid-date', fsrs_last_review: 'also-invalid' },
-      },
-      {
-        name: 'future dates',
-        overrides: { fsrs_due: new Date(Date.now() + 86400000).toISOString() },
-      },
-      { name: 'very old dates', overrides: { fsrs_due: new Date('1900-01-01').toISOString() } },
-    ];
-
-    return fc
-      .record({
-        scenario: fc.constantFrom(...scenarios),
-        wordId: fsrsArbitraries.wordId,
-      })
-      .map(({ scenario, wordId }) => ({
-        ...scenario,
-        word: createTestWord({ root_id: wordId as RootId, ...scenario.overrides }),
-      }));
-  },
-
   // Generate state transition sequences
   stateTransitionSequences: () => {
     const validTransitions = [
@@ -307,122 +269,3 @@ export const advancedTestScenarios = {
       });
   },
 };
-
-// Create words with different FSRS states for testing state transitions
-
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
-export const createLargeWordSet = (count: number) => {
-  return Array.from({ length: count }, (_, i) =>
-    createTestWord({
-      root_id: (i + 1) as RootId,
-      fsrs_due: new Date(Date.now() - Math.random() * 86400000).toISOString(), // Random overdue
-      fsrs_stability: Math.random() * 10 + 1,
-      fsrs_difficulty: Math.random() * 5 + 5,
-      fsrs_state: Math.floor(Math.random() * 4) as State, // Random state 0-3
-      fsrs_reps: Math.floor(Math.random() * 10),
-      fsrs_lapses: Math.floor(Math.random() * 3),
-    }),
-  );
-};
-
-// Create words with edge case data
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
-export const createEdgeCaseWords = () => ({
-  corruptedDates: createTestWord({
-    root_id: 1 as RootId,
-    fsrs_due: 'invalid-date',
-    fsrs_last_review: 'also-invalid',
-  }),
-  nullFSRSData: createTestWord({
-    root_id: 2 as RootId,
-    fsrs_stability: null,
-    fsrs_difficulty: null,
-    fsrs_reps: null,
-    fsrs_state: null,
-    fsrs_last_review: LEGACY_NULL_TIMESTAMP,
-  }),
-  extremeValues: createTestWord({
-    root_id: 3 as RootId,
-    fsrs_stability: 999,
-    fsrs_difficulty: 15, // Beyond normal range
-    fsrs_reps: 1000,
-    fsrs_lapses: 50,
-  }),
-  partialData: createTestWord({
-    root_id: 4 as RootId,
-    fsrs_stability: 5,
-    fsrs_difficulty: null,
-    fsrs_reps: 2,
-    fsrs_state: 1,
-    fsrs_last_review: LEGACY_NULL_TIMESTAMP,
-  }),
-});
-
-// Test utilities
-/** @internal Reached through a jest.mock require(); knip cannot see it. */
-export const testUtils = {
-  // Wait for all timers and promises
-  flushAllTimersAndPromises: async () => {
-    await new Promise(resolve => setTimeout(resolve, 0));
-    jest.runAllTimers();
-  },
-
-  // Create performance measurement wrapper
-  measurePerformance: <T>(fn: () => T): { result: T; time: number } => {
-    const start = performance.now();
-    const result = fn();
-    const end = performance.now();
-    return { result, time: end - start };
-  },
-
-  // Simulate rapid user interactions
-  simulateRapidClicks: async (
-    updateFn: (id: number, confidence: string) => Promise<void>,
-    wordId: number,
-  ) => {
-    const promises = [
-      updateFn(wordId, 'known'),
-      updateFn(wordId, 'vague'),
-      updateFn(wordId, 'unknown'),
-    ];
-    return Promise.all(promises);
-  },
-};
-
-describe('fsrsTestHelpers factories', () => {
-  test('createLargeWordSet returns the correct number of varied words', () => {
-    const words = createLargeWordSet(5);
-
-    expect(words).toHaveLength(5);
-    expect(words[0]?.root_id).toBe(1);
-    expect(words[4]?.root_id).toBe(5);
-
-    const uniqueStability = new Set(words.map(w => w.fsrs_stability)).size;
-    const uniqueDifficulty = new Set(words.map(w => w.fsrs_difficulty)).size;
-
-    expect(uniqueStability).toBeGreaterThan(1);
-    expect(uniqueDifficulty).toBeGreaterThan(1);
-  });
-
-  test('createEdgeCaseWords provides words with edge conditions', () => {
-    const edgeCases = createEdgeCaseWords();
-
-    expect(edgeCases.corruptedDates.fsrs_due).toBe('invalid-date');
-    expect(edgeCases.corruptedDates.fsrs_last_review).toBe('also-invalid');
-
-    expect(edgeCases.nullFSRSData.fsrs_stability).toBeNull();
-    expect(edgeCases.nullFSRSData.fsrs_difficulty).toBeNull();
-    expect(edgeCases.nullFSRSData.fsrs_reps).toBeNull();
-    expect(edgeCases.nullFSRSData.fsrs_state).toBeNull();
-    expect(edgeCases.nullFSRSData.fsrs_last_review).toBeNull();
-
-    expect(edgeCases.extremeValues.fsrs_stability).toBe(999);
-    expect(edgeCases.extremeValues.fsrs_difficulty).toBe(15);
-    expect(edgeCases.extremeValues.fsrs_reps).toBe(1000);
-    expect(edgeCases.extremeValues.fsrs_lapses).toBe(50);
-
-    expect(edgeCases.partialData.fsrs_difficulty).toBeNull();
-    expect(edgeCases.partialData.fsrs_last_review).toBeNull();
-    expect(edgeCases.partialData.fsrs_state).toBe(1);
-  });
-});

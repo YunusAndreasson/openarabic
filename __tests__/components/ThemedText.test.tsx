@@ -136,7 +136,7 @@ describe('ThemedText', () => {
   test('marks section and sheet titles as headings while keeping their descriptions separate', async () => {
     const { getByText } = await render(
       <>
-        <SectionLabel title="Listening" subtitle="Article audio" />
+        <SectionLabel title="Listening" />
         <BottomSheetHeader title="Sleep timer" subtitle="Duration" />
       </>,
     );

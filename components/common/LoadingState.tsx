@@ -12,8 +12,6 @@ const ENTERING = FadeIn.delay(APPEAR_DELAY_MS).duration(TIMING_CONFIG.FAST.durat
 interface LoadingStateProps {
   /** Optional message displayed below the loader */
   message?: string;
-  /** Loader diameter in pixels. Defaults to 28. */
-  size?: number;
 }
 
 /**
@@ -28,7 +26,7 @@ export const LOADING_STATE_LOADER_SIZE = LAYOUT.LOADING_STATE.SIZE;
  * It fades in after a beat, so a load that finishes at once never flashes a
  * spinner on its way to the content.
  */
-export function LoadingState({ message, size = LOADING_STATE_LOADER_SIZE }: LoadingStateProps) {
+export function LoadingState({ message }: LoadingStateProps) {
   return (
     <Animated.View entering={ENTERING} style={styles.container}>
       {/*
@@ -39,7 +37,7 @@ export function LoadingState({ message, size = LOADING_STATE_LOADER_SIZE }: Load
         hatch exists for, and this is the one call site that always has
         descriptive text when it has any.
       */}
-      <Spinner size={size} accessibilityLabel={message ? null : undefined} />
+      <Spinner size={LOADING_STATE_LOADER_SIZE} accessibilityLabel={message ? null : undefined} />
       {message ? (
         <ThemedText align="center" type="summary" style={styles.message}>
           {message}

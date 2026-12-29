@@ -9,13 +9,6 @@ import { useColors } from '@/hooks/theme/useColors';
 interface SettingsSectionProps {
   /** Omit for a group its rows already name, or the only one on its screen. */
   title?: string;
-  /**
-   * A caveat the whole group shares, shown under the label.
-   *
-   * Prefer this to repeating the same qualifier on every row. Leave it off when
-   * the label already says it.
-   */
-  subtitle?: string;
   children: ReactNode;
 }
 
@@ -23,7 +16,7 @@ interface SettingsSectionProps {
  * Reusable section container for Account screen
  * Handles section title + card wrapper + dividers between items
  */
-export const SettingsSection = memo(({ title, subtitle, children }: SettingsSectionProps) => {
+export const SettingsSection = memo(({ title, children }: SettingsSectionProps) => {
   // Add dividers between children
   const childrenArray = Children.toArray(children);
   const childrenWithDividers = childrenArray.reduce<ReactNode[]>((acc, child, index) => {
@@ -38,9 +31,7 @@ export const SettingsSection = memo(({ title, subtitle, children }: SettingsSect
 
   return (
     <>
-      {title !== undefined && (
-        <SectionLabel variant="quiet" title={title} subtitle={subtitle} flush />
-      )}
+      {title !== undefined && <SectionLabel variant="quiet" title={title} flush />}
       <BaseCard style={title === undefined && styles.untitled}>{childrenWithDividers}</BaseCard>
     </>
   );

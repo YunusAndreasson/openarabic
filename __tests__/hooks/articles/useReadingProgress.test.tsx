@@ -16,7 +16,7 @@ import { act } from 'react';
 import { createHookTestWrapper, type HookTestWrapper } from '@/__tests__/helpers/hookMocks';
 import { readingProgressQueries } from '@/constants/queries';
 import { useReadingProgress } from '@/hooks/articles/useReadingProgress';
-import { readingProgressService } from '@/services/readingProgress';
+import { ReadingProgressService } from '@/services/readingProgress';
 import type { ReadingProgress } from '@/services/readingProgress';
 import { articleId } from '@/__tests__/helpers/ids';
 import type { ArticleId } from '@/types/branded.types';
@@ -25,12 +25,23 @@ import type { ArticleId } from '@/types/branded.types';
 jest.mock('@/services/readingProgress');
 jest.mock('@/hooks/auth/useAuth');
 
-const mockReadingProgressService = readingProgressService as jest.Mocked<
-  typeof readingProgressService
+const mockReadingProgressService = ReadingProgressService as jest.Mocked<
+  typeof ReadingProgressService
 >;
 
 // Mock useAuth to provide test user
 const mockUseAuth = jest.requireMock('@/hooks/auth/useAuth');
+
+/** Scroll to a sentence and wait out the hook's save debounce (500 ms). */
+const readTo = (
+  result: { current: ReturnType<typeof useReadingProgress> },
+  sentence: number,
+): Promise<void> =>
+  act(async () => {
+    result.current.scheduleProgressUpdate(sentence);
+    jest.advanceTimersByTime(500);
+    await Promise.resolve();
+  });
 
 describe('useReadingProgress', () => {
   let queryClient: QueryClient;
@@ -96,7 +107,7 @@ describe('useReadingProgress', () => {
         { wrapper },
       );
 
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(result.current.isInitialProgressReady).toBe(true));
 
       const queries = queryClient
         .getQueryCache()
@@ -125,17 +136,14 @@ describe('useReadingProgress', () => {
       );
 
       // Wait for initial query to settle
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(result.current.isInitialProgressReady).toBe(true));
 
       // Clear spy calls from initial render
       invalidateQueriesSpy.mockClear();
 
       // Trigger progress update
-      await act(async () => {
-        result.current.updateProgress(7);
-        // Wait for mutation to complete
-        await waitFor(() => expect(mockReadingProgressService.updateProgress).toHaveBeenCalled());
-      });
+      await readTo(result, 7);
+      await waitFor(() => expect(mockReadingProgressService.updateProgress).toHaveBeenCalled());
 
       expect(invalidateQueriesSpy).not.toHaveBeenCalled();
       expect(
@@ -168,17 +176,14 @@ describe('useReadingProgress', () => {
       );
 
       // Wait for initial query to settle
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(result.current.isInitialProgressReady).toBe(true));
 
       // Clear spy calls from initial render
       invalidateQueriesSpy.mockClear();
 
       // Trigger progress update (should fail)
-      await act(async () => {
-        result.current.updateProgress(7);
-        // Wait for mutation to fail
-        await waitFor(() => expect(mockReadingProgressService.updateProgress).toHaveBeenCalled());
-      });
+      await readTo(result, 7);
+      await waitFor(() => expect(mockReadingProgressService.updateProgress).toHaveBeenCalled());
 
       // Verify NO cache invalidation happened on error
       expect(invalidateQueriesSpy).not.toHaveBeenCalled();
@@ -198,7 +203,7 @@ describe('useReadingProgress', () => {
           }),
         { wrapper },
       );
-      await waitFor(() => expect(result.current.lastSentenceRead).toBe(5));
+      await waitFor(() => expect(result.current.initialLastSentenceRead).toBe(5));
       onlineManager.setOnline(false);
       try {
         act(() => result.current.scheduleProgressUpdate(9));
@@ -243,7 +248,7 @@ describe('useReadingProgress', () => {
           }),
         { wrapper },
       );
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(result.current.isInitialProgressReady).toBe(true));
       mockReadingProgressService.updateProgress.mockClear();
 
       jest.useFakeTimers();
@@ -286,13 +291,11 @@ describe('useReadingProgress', () => {
       );
 
       // Wait for initial query
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(result.current.isInitialProgressReady).toBe(true));
 
       // Trigger update
-      await act(async () => {
-        result.current.updateProgress(8);
-        await waitFor(() => expect(mockReadingProgressService.updateProgress).toHaveBeenCalled());
-      });
+      await readTo(result, 8);
+      await waitFor(() => expect(mockReadingProgressService.updateProgress).toHaveBeenCalled());
 
       // Verify service was called with correct params — as a managed request,
       // so the mutation cache reports a failure once instead of per attempt
@@ -312,13 +315,11 @@ describe('useReadingProgress', () => {
         () => useReadingProgress({ articleId: testArticleId, totalSentences: 10, isActive: true }),
         { wrapper },
       );
-      await waitFor(() => expect(result.current.lastSentenceRead).toBe(5));
+      await waitFor(() => expect(result.current.initialLastSentenceRead).toBe(5));
 
-      await act(async () => {
-        result.current.updateProgress(3);
-        result.current.updateProgress(5);
-        result.current.updateProgress(6);
-      });
+      await readTo(result, 3);
+      await readTo(result, 5);
+      await readTo(result, 6);
 
       const saved = mockReadingProgressService.updateProgress.mock.calls.map(
         ([write]) => write.lastSentenceRead,
@@ -344,12 +345,10 @@ describe('useReadingProgress', () => {
           }),
         { wrapper },
       );
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(result.current.isInitialProgressReady).toBe(true));
 
-      act(() => {
-        result.current.updateProgress(7);
-        result.current.updateProgress(8);
-      });
+      await readTo(result, 7);
+      await readTo(result, 8);
       await waitFor(() =>
         expect(mockReadingProgressService.updateProgress).toHaveBeenCalledTimes(2),
       );
@@ -360,7 +359,7 @@ describe('useReadingProgress', () => {
         resolvers.get(7)?.();
       });
 
-      act(() => result.current.updateProgress(8));
+      await readTo(result, 8);
       expect(mockReadingProgressService.updateProgress).toHaveBeenCalledTimes(2);
     });
 
@@ -378,21 +377,23 @@ describe('useReadingProgress', () => {
           }),
         { wrapper },
       );
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(result.current.isInitialProgressReady).toBe(true));
 
-      act(() => result.current.updateProgress(7));
+      await readTo(result, 7);
       await waitFor(() =>
         expect(mockReadingProgressService.updateProgress).toHaveBeenCalledTimes(1),
       );
-      await waitFor(() => expect(result.current.isUpdating).toBe(false));
+      await waitFor(() =>
+        expect(queryClient.getMutationCache().getAll()[0]?.state.status).toBe('error'),
+      );
 
-      act(() => result.current.updateProgress(7));
+      await readTo(result, 7);
       await waitFor(() =>
         expect(mockReadingProgressService.updateProgress).toHaveBeenCalledTimes(2),
       );
     });
 
-    test('should NOT update progress when inactive via updateProgress callback', async () => {
+    test('should NOT update progress when inactive while scrolling', async () => {
       const { result } = await renderHook(
         () =>
           useReadingProgress({
@@ -404,15 +405,13 @@ describe('useReadingProgress', () => {
       );
 
       // Wait for initial query and article open tracking to complete
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(result.current.isInitialProgressReady).toBe(true));
 
       // Clear calls from article open tracking
       mockReadingProgressService.updateProgress.mockClear();
 
-      // Attempt update while inactive via the updateProgress callback
-      await act(async () => {
-        result.current.updateProgress(8);
-      });
+      // Attempt update while inactive
+      await readTo(result, 8);
 
       // Verify service was NOT called for the manual update
       // (article open tracking already happened, this should not trigger another update)
@@ -438,12 +437,10 @@ describe('useReadingProgress', () => {
 
       // Query will be disabled without user, so no loading
       // Verify isLoading is false immediately (query disabled)
-      expect(result.current.isLoading).toBeFalsy();
+      expect(result.current.isInitialProgressReady).toBe(true);
 
       // Attempt update without auth
-      await act(async () => {
-        result.current.updateProgress(8);
-      });
+      await readTo(result, 8);
 
       // Verify service was NOT called (no auth)
       expect(mockReadingProgressService.updateProgress).not.toHaveBeenCalled();
@@ -462,25 +459,8 @@ describe('useReadingProgress', () => {
         { wrapper },
       );
 
-      // Wait for query to load and progress to be available
-      await waitFor(
-        () => {
-          expect(result.current.isLoading).toBeFalsy();
-          expect(result.current.progress).not.toBeNull();
-        },
-        { timeout: 3000 },
-      );
-
-      // Verify progress data is correctly extracted from bulk query
-      // Note: The hook transforms snake_case to camelCase
-      // Progress calculation: (lastSentenceRead + 1) / totalSentences = (5 + 1) / 10 = 60%
-      expect(result.current.progress).toEqual({
-        articleId: testArticleId,
-        lastSentenceRead: 5,
-        totalSentences: 10,
-        progressPercentage: 60,
-        updatedAt: '2024-01-01T12:00:00Z',
-      });
+      await waitFor(() => expect(result.current.initialLastSentenceRead).toBe(5));
+      expect(result.current.hadExistingProgressOnMount).toBe(true);
     });
 
     test('should handle missing progress gracefully', async () => {
@@ -499,10 +479,10 @@ describe('useReadingProgress', () => {
         { wrapper },
       );
 
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(result.current.isInitialProgressReady).toBe(true));
 
-      // Should return null when no progress exists
-      expect(result.current.progress).toBeNull();
+      expect(result.current.initialLastSentenceRead).toBe(0);
+      expect(result.current.hadExistingProgressOnMount).toBe(false);
     });
 
     test('does not regress stored progress when unmounted before scrolling forward', async () => {
@@ -517,7 +497,7 @@ describe('useReadingProgress', () => {
       );
 
       await waitFor(() => {
-        expect(result.current.lastSentenceRead).toBe(5);
+        expect(result.current.initialLastSentenceRead).toBe(5);
         expect(result.current.hadExistingProgressOnMount).toBe(true);
       });
       mockReadingProgressService.updateProgress.mockClear();

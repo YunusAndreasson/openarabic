@@ -17,12 +17,12 @@ export class ArticleNotFoundError extends Error {
 /**
  * Category type used across multiple components
  */
-export type Category = Tables<'categories'>;
+type Category = Tables<'categories'>;
 
 /**
  * Author type from database schema
  */
-export type Author = Tables<'authors'>;
+type Author = Tables<'authors'>;
 
 /**
  * Enhanced article sentence with related sentence words

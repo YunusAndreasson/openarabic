@@ -73,7 +73,6 @@ export function ThemedButton({
   tone = 'default',
   title,
   icon,
-  iconPosition = 'leading',
   loading = false, // Always false when not specified
   style,
   disabled = false, // Always false when not specified
@@ -81,7 +80,6 @@ export function ThemedButton({
   size = 'medium', // Most common value - hardcoded
   fullWidth = false,
   allowTitleWrap = false,
-  shape = 'rounded',
   // Tier 0 of the ladder in utils/haptics: a press is the user asking, so it
   // takes the faintest pattern. A button whose action reports its own outcome
   // passes 'none', so one tap gives one haptic.
@@ -110,7 +108,7 @@ export function ThemedButton({
   // No Android ripple: the fill already answers, and a ripple masks to the view's
   // rectangle, so it painted square corners behind the rounded ones.
   const [stretched, setStretched] = useState(false);
-  const isWide = fullWidth || shape === 'pill' || stretched;
+  const isWide = fullWidth || stretched;
   const { handlePress, animatedStyle, handlePressIn, handlePressOut } = useButtonPress({
     onPress,
     disabled: isInert,
@@ -180,16 +178,12 @@ export function ThemedButton({
     styles.button,
     sizeStyle,
     variant === 'ghost' && styles.buttonGhost,
-    shape === 'pill' && styles.buttonPill,
     fullWidth && styles.buttonFullWidth,
     fullWidth && size === 'small' && styles.buttonFullWidthSmall,
     surfaceStyle,
   ];
 
-  const iconContainerStyle = [
-    iconPosition === 'trailing' ? styles.iconContainerTrailing : styles.iconContainer,
-    size === 'small' && iconPosition === 'leading' && styles.iconContainerSmall,
-  ];
+  const iconContainerStyle = [styles.iconContainer, size === 'small' && styles.iconContainerSmall];
 
   const glyph = icon ? (
     <View style={iconContainerStyle}>
@@ -219,7 +213,7 @@ export function ThemedButton({
       {/* While it works, the content keeps its space under a centred spinner, so
           the button never changes width between idle and busy. */}
       <View style={[styles.innerContainer, loading && styles.contentBusy]}>
-        {iconPosition === 'leading' ? glyph : null}
+        {glyph}
 
         <ThemedText
           skipDefaultColor
@@ -229,8 +223,6 @@ export function ThemedButton({
         >
           {title}
         </ThemedText>
-
-        {iconPosition === 'trailing' ? glyph : null}
       </View>
       {loading ? (
         <View style={styles.spinner}>
@@ -252,13 +244,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: LAYOUT.SPACING.SMALL,
     paddingVertical: LAYOUT.SPACING.SMALL,
   },
-  // The iOS 26 / M3 Expressive shape for a standalone prominent CTA. Scoped to
-  // an opt-in so ordinary buttons keep the app radius — and so a row of peers
-  // can't end up mixing a pill with a rounded rect, which reads as two
-  // unrelated controls rather than one control's louder and quieter states.
-  buttonPill: {
-    borderRadius: LAYOUT.BORDER_RADIUS.PILL,
-  },
   // A button that spans the page takes the taller line; hugging ones stay at 44.
   buttonFullWidth: {
     alignSelf: 'stretch',
@@ -277,11 +262,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: LAYOUT.SPACING.SMALL,
-  },
-  iconContainerTrailing: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: LAYOUT.SPACING.SMALL,
   },
   iconContainerSmall: {
     marginRight: LAYOUT.SPACING.TINY,

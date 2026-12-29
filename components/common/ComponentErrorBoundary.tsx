@@ -7,15 +7,12 @@ import { handleError } from '@/utils/errorHandling';
 interface ErrorFallbackProps {
   /** Whatever was thrown — not necessarily an `Error`. */
   readonly error: unknown;
-  readonly resetError: () => void;
-  readonly componentName: string;
 }
 
 interface ComponentErrorBoundaryProps {
   readonly children: ReactNode;
   readonly fallback?: ReactElement | ((props: ErrorFallbackProps) => ReactElement);
   readonly componentName: string;
-  readonly onError?: (error: unknown) => void;
 }
 
 /**
@@ -35,7 +32,6 @@ export function ComponentErrorBoundary({
   children,
   fallback,
   componentName,
-  onError,
 }: ComponentErrorBoundaryProps) {
   return (
     <Sentry.ErrorBoundary
@@ -49,14 +45,9 @@ export function ComponentErrorBoundary({
           analyticsEventName: 'Component Error',
           analyticsProperties: { component: componentName },
         });
-        onError?.(error);
       }}
-      fallback={errorData => {
-        const { error } = errorData;
-        if (typeof fallback === 'function') {
-          // Sentry types `resetError` as a method; call it on its own object.
-          return fallback({ error, resetError: () => errorData.resetError(), componentName });
-        }
+      fallback={({ error }) => {
+        if (typeof fallback === 'function') return fallback({ error });
         return (
           fallback ?? (
             <AppErrorFallback

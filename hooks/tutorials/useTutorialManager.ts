@@ -115,8 +115,7 @@ export function useTutorialManager() {
     () => ({
       shouldShowTutorial,
       completeTutorial,
-      isLoaded,
     }),
-    [shouldShowTutorial, completeTutorial, isLoaded],
+    [shouldShowTutorial, completeTutorial],
   );
 }

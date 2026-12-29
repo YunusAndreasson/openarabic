@@ -105,8 +105,6 @@ describe('useArticlesByDueWords', () => {
 
       expect(result.current).toHaveProperty('articles');
       expect(result.current).toHaveProperty('isLoading');
-      expect(result.current).toHaveProperty('dueWordsCount');
-      expect(result.current).toHaveProperty('hasEnoughArticles');
       expect(result.current).toHaveProperty('dueWordRootIds');
     });
 
@@ -128,8 +126,6 @@ describe('useArticlesByDueWords', () => {
       const { result } = await renderHook(() => useArticlesByDueWords(undefined, []));
 
       expect(result.current.articles).toEqual([]);
-      expect(result.current.dueWordsCount).toBe(0);
-      expect(result.current.hasEnoughArticles).toBeFalsy();
     });
 
     test('returns empty dueWordRootIds when userId is undefined', async () => {
@@ -157,22 +153,6 @@ describe('useArticlesByDueWords', () => {
       expect(result.current.dueWordRootIds.has(rootId(1))).toBeTruthy();
       expect(result.current.dueWordRootIds.has(rootId(2))).toBeTruthy();
       expect(result.current.dueWordRootIds.has(rootId(3))).toBeTruthy();
-    });
-
-    test('returns due words count', async () => {
-      const dueWords = [createMockStudyWord(1), createMockStudyWord(2)];
-
-      mockUseQuery.mockImplementation(options => {
-        const key = options.queryKey?.[1];
-        if (key === 'due') {
-          return { data: dueWords, isLoading: false };
-        }
-        return { data: [], isLoading: false };
-      });
-
-      const { result } = await renderHook(() => useArticlesByDueWords(mockUserId, []));
-
-      expect(result.current.dueWordsCount).toBe(2);
     });
   });
 
@@ -222,36 +202,6 @@ describe('useArticlesByDueWords', () => {
     });
   });
 
-  describe('Has Enough Articles', () => {
-    test('returns true when at least 1 article exists', async () => {
-      const dueWords = [createMockStudyWord(1)];
-      const articles = [createMockArticle(1)];
-
-      mockUseQuery.mockImplementation(options => {
-        const key = options.queryKey?.[1];
-        if (key === 'due') {
-          return { data: dueWords, isLoading: false };
-        }
-        if (key === 'withStats') {
-          return { data: { 1: [1] }, isLoading: false };
-        }
-        return { data: [], isLoading: false };
-      });
-
-      mockGetArticlesByDueWords.mockReturnValue(articles);
-
-      const { result } = await renderHook(() => useArticlesByDueWords(mockUserId, articles));
-
-      expect(result.current.hasEnoughArticles).toBeTruthy();
-    });
-
-    test('returns false when no articles', async () => {
-      const { result } = await renderHook(() => useArticlesByDueWords(mockUserId, []));
-
-      expect(result.current.hasEnoughArticles).toBeFalsy();
-    });
-  });
-
   describe('Loading States', () => {
     test('isLoading true when due words loading', async () => {
       mockUseQuery.mockImplementation(options => {
@@ -294,7 +244,6 @@ describe('useArticlesByDueWords', () => {
       const { result } = await renderHook(() => useArticlesByDueWords(mockUserId, [], 0));
 
       expect(result.current.articles).toEqual([]);
-      expect(result.current.hasEnoughArticles).toBeFalsy();
     });
   });
 });

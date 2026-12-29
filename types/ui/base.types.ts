@@ -30,7 +30,6 @@ export interface PressableLikeProps extends Pick<
   /** Either form both pressables accept, the pressed-state callback included. */
   style?: StyleProp<ViewStyle> | ((state: { pressed: boolean }) => StyleProp<ViewStyle>);
   hitSlop?: number | Insets;
-  disabled?: boolean;
   android_ripple?: PressableAndroidRippleConfig;
   /** React Native's own pressable only: gesture-handler's drops the feedback of a quick tap. */
   unstable_pressDelay?: number;
@@ -68,10 +67,6 @@ export interface BaseComponentProps extends BaseStyleProps {
   onPress?: () => void;
   /** Optional test identifier used for testing */
   testID?: string;
-  /** Whether the component is in a loading state */
-  loading?: boolean;
-  /** Whether the component is disabled */
-  disabled?: boolean;
   /** Children to render inside the component */
   children?: React.ReactNode;
 }

@@ -103,14 +103,6 @@ class Uncertainty(BaseModel):
         return bool(self.text and not self.word)
 
 
-# Legacy aliases for backward compatibility
-WordUncertainty = Uncertainty
-TranslationUncertainty = Uncertainty
-TashkeelUncertainty = Uncertainty
-ResolvedUncertainty = Uncertainty
-RemainingUncertainty = Uncertainty
-
-
 class WordTranslation(BaseModel):
     """Unified word-level translation model that handles both single translations and translation options"""
 
@@ -281,13 +273,6 @@ class WordTranslation(BaseModel):
         return v or []
 
 
-# Legacy aliases for backward compatibility
-WordByWordItem = WordTranslation
-WordTranslationOptions = WordTranslation
-WordTranslationOption = WordTranslation
-RefinedWordTranslation = WordTranslation
-
-
 class TranslationResult(BaseModel):
     """Result from sentence translation step"""
 
@@ -360,14 +345,6 @@ class RefinementResult(BaseModel):
     )
     changes_made: list[str] = Field(
         description="List of changes made during refinement (may be empty)"
-    )
-
-
-class BatchRefinementResult(BaseModel):
-    """Batch result containing multiple refinements for batch processing."""
-
-    refinements: list[RefinementResult] = Field(
-        description="List of refinement results, one per input sentence"
     )
 
 

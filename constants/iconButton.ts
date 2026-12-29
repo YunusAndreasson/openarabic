@@ -36,24 +36,18 @@ export const IOS_HEADER_CONTAINER = containers.iosHeader;
 export const ICON_BUTTON_SIZES = {
   small: {
     container: containers.small,
-    dimension: MIN_TOUCH_TARGET.SMALL,
     iconSize: LAYOUT.BUTTON.ICON_SIZE.SMALL,
     // 32pt is under both platforms' minimum; slop makes up the difference.
     hitSlop: LAYOUT.HIT_SLOP.SMALL,
-    rippleSize: 'small',
   },
   medium: {
     container: containers.medium,
-    dimension: MIN_TOUCH_TARGET.MEDIUM,
     iconSize: LAYOUT.BUTTON.ICON_SIZE.MEDIUM,
     hitSlop: LAYOUT.HIT_SLOP.MEDIUM,
-    rippleSize: 'medium',
   },
   large: {
     container: containers.large,
-    dimension: MIN_TOUCH_TARGET.LARGE,
     iconSize: LAYOUT.BUTTON.ICON_SIZE.LARGE,
     hitSlop: LAYOUT.HIT_SLOP.LARGE,
-    rippleSize: 'medium',
   },
 } as const;

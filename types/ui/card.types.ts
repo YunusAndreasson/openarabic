@@ -19,7 +19,7 @@ export type CardElevation = 'card' | 'floating' | 'hairline' | 'modal' | 'none';
  * on this surface goes through. A press path with none of the press engine is a
  * bug waiting for its first caller, not an axis.
  */
-export interface BaseCardProps extends Omit<BaseComponentProps, 'loading'> {
+export interface BaseCardProps extends BaseComponentProps {
   /** Fired the moment a press starts — useful for prefetch hints */
   onPressIn?: () => void;
   /**

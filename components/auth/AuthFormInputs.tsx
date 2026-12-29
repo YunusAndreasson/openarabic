@@ -15,7 +15,6 @@ interface AuthEmailInputProps {
   onBlur?: () => void;
   onSubmitEditing?: () => void;
   error?: string;
-  testID?: string;
 }
 
 interface AuthPasswordInputProps {
@@ -26,11 +25,10 @@ interface AuthPasswordInputProps {
   onSubmitEditing?: () => void;
   error?: string;
   isSignUp?: boolean;
-  testID?: string;
   inputRef?: RefObject<TextInputInstance | null>;
 }
 
-export interface AuthCredentialFieldState {
+interface AuthCredentialFieldState {
   loading: boolean;
   email: string;
   password: string;
@@ -67,7 +65,6 @@ function AuthEmailInput({
   onBlur,
   onSubmitEditing,
   error,
-  testID = 'email-input',
 }: AuthEmailInputProps) {
   return (
     <View style={styles.inputWrapper}>
@@ -84,7 +81,7 @@ function AuthEmailInput({
         textAlignVertical="center"
         textContentType="emailAddress"
         value={value}
-        testID={testID}
+        testID="email-input"
         accessibilityLabel="Email address"
         accessibilityHint="Enter your email address"
         submitBehavior="submit"
@@ -113,7 +110,6 @@ function AuthPasswordInput({
   onSubmitEditing,
   error,
   isSignUp = false,
-  testID = 'password-input',
   inputRef,
   children,
 }: AuthPasswordInputProps & { children?: React.ReactNode }) {
@@ -140,7 +136,7 @@ function AuthPasswordInput({
         textAlignVertical="center"
         textContentType={isSignUp ? 'newPassword' : 'password'}
         value={value}
-        testID={testID}
+        testID="password-input"
         accessibilityLabel="Password"
         accessibilityHint={isSignUp ? NEW_PASSWORD_ACCESSIBILITY_HINT : 'Enter your password'}
         onBlur={onBlur}

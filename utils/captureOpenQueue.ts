@@ -67,9 +67,4 @@ export class CaptureOpenQueue {
 
     return promise;
   }
-
-  /** Whether a transition is currently running or queued. */
-  get isBusy(): boolean {
-    return this.inFlight !== null;
-  }
 }

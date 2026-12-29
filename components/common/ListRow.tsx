@@ -32,7 +32,6 @@ interface ListRowProps extends Pick<
   /** Vertical breathing room (default: 'MEDIUM'). */
   density?: 'compact' | 'comfortable';
   accessibilityLabel?: string;
-  accessibilityRole?: 'button' | 'link';
   style?: StyleProp<ViewStyle>;
   /**
    * The pressable a pressable row renders. React Native's by default; a row
@@ -61,7 +60,6 @@ export const ListRow = ({
   accessibilityLabel,
   accessibilityActions,
   onAccessibilityAction,
-  accessibilityRole = 'button',
   style,
   PressableComponent = RNPressable,
 }: ListRowProps) => {
@@ -99,7 +97,7 @@ export const ListRow = ({
   return (
     <PressableComponent
       accessibilityLabel={accessibilityLabel}
-      accessibilityRole={accessibilityRole}
+      accessibilityRole="button"
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
       style={rowStyle}

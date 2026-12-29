@@ -17,14 +17,14 @@ import { env } from './env.mjs'
 const UPLOAD_URL = 'https://upload.twitter.com/1.1/media/upload.json'
 const TWEET_URL = 'https://api.twitter.com/2/tweets'
 
-export const xCreds = () => ({
+const xCreds = () => ({
   apiKey: env.X_API_KEY,
   apiSecret: env.X_API_SECRET,
   accessToken: env.X_ACCESS_TOKEN,
   accessSecret: env.X_ACCESS_SECRET,
 })
 
-export const haveXCreds = () => Object.values(xCreds()).every(Boolean)
+const haveXCreds = () => Object.values(xCreds()).every(Boolean)
 
 const rfc3986 = (str) =>
   encodeURIComponent(str).replace(/[!*'()]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())

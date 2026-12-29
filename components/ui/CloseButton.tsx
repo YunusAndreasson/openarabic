@@ -9,8 +9,6 @@ interface CloseButtonProps {
    * Optional callback when close is pressed (defaults to router.back())
    */
   onPress?: () => void;
-  /** Override the spoken label when "Close" isn't specific enough. */
-  accessibilityLabel?: string;
 }
 
 /**
@@ -26,7 +24,7 @@ interface CloseButtonProps {
  * its feedback is an instant pressed opacity — so the delay was latency spent
  * waiting for nothing.
  */
-export const CloseButton = ({ onPress, accessibilityLabel }: CloseButtonProps) => {
+export const CloseButton = ({ onPress }: CloseButtonProps) => {
   const handlePress = useCallback(() => {
     if (onPress) {
       onPress();
@@ -37,7 +35,7 @@ export const CloseButton = ({ onPress, accessibilityLabel }: CloseButtonProps) =
 
   return (
     <TransparentHeaderButton
-      accessibilityLabel={accessibilityLabel ?? STRINGS.CLOSE_A11Y}
+      accessibilityLabel={STRINGS.CLOSE_A11Y}
       icon="close"
       onPress={handlePress}
     />

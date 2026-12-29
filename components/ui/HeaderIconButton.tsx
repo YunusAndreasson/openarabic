@@ -2,7 +2,6 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { memo, useMemo } from 'react';
 import { Platform, Pressable, StyleSheet } from 'react-native';
 
-import { TIMING_CONSTANTS } from '@/constants/animation';
 import {
   ICON_BUTTON_SIZES,
   IOS_HEADER_CONTAINER,
@@ -25,8 +24,6 @@ export interface HeaderIconButtonProps {
   accessibilityLabel: string;
   /** Press handler */
   onPress: () => void;
-  /** Long press handler */
-  onLongPress?: () => void;
   /** Button size - determines width, height, and icon size */
   size?: IconButtonSize;
   /** Which side of the bar it sits on; the glyph lines up with that gutter. */
@@ -37,8 +34,6 @@ export interface HeaderIconButtonProps {
   backgroundColor?: string;
   /** Whether the button is disabled */
   disabled?: boolean;
-  /** Test ID for testing */
-  testID?: string;
 }
 
 /**
@@ -62,13 +57,11 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
     icon,
     accessibilityLabel,
     onPress,
-    onLongPress,
     size = 'medium',
     edge = 'trailing',
     iconColor,
     backgroundColor,
     disabled = false,
-    testID,
   }) => {
     const colors = useColors();
 
@@ -121,7 +114,6 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
         // Centred on the target, a ripple would miss a glyph at its edge. The bare
         // glyph dims instead, as the text actions beside it do.
         android_ripple={isBareOnAndroid ? undefined : rippleConfig}
-        delayLongPress={TIMING_CONSTANTS.LONG_PRESS_DELAY}
         disabled={disabled}
         hitSlop={config.hitSlop}
         style={({ pressed }) => [
@@ -129,8 +121,6 @@ export const HeaderIconButton = memo<HeaderIconButtonProps>(
           pressed && LAYOUT.COMMON_STYLES.PRESSED,
           disabled && LAYOUT.COMMON_STYLES.DISABLED,
         ]}
-        testID={testID}
-        onLongPress={onLongPress}
         onPress={handlePress}
       >
         <Icon color={finalIconColor} name={icon} size={iconSize} />

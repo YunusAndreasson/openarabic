@@ -210,8 +210,6 @@ describe('audioPlayer service', () => {
       const playlistInfo = audioService.getPlaylistInfo();
 
       expect(playlistInfo.isPlaylistMode).toBeFalsy();
-      expect(playlistInfo.currentIndex).toBe(0);
-      expect(playlistInfo.totalTracks).toBe(0);
     });
 
     test('should initialize with no listeners', () => {
@@ -561,7 +559,6 @@ describe('audioPlayer service', () => {
 
       const playlistInfo = audioService.getPlaylistInfo();
       expect(playlistInfo.isPlaylistMode).toBeFalsy();
-      expect(playlistInfo.totalTracks).toBe(0);
     });
 
     test('should handle stop errors and still reset state', async () => {
@@ -577,31 +574,6 @@ describe('audioPlayer service', () => {
       const status = audioService.getStatus();
       expect(status.playing).toBeFalsy();
       expect(status.currentTrack).toBeNull();
-    });
-  });
-
-  describe('Seek Functionality', () => {
-    test('should seek to position', async () => {
-      await audioService.play(testTrack);
-      await audioService.seekTo(30);
-
-      expect(mockPlayer.seekTo).toHaveBeenCalledWith(30);
-
-      const status = audioService.getStatus();
-      expect(status.currentTime).toBe(30);
-    });
-
-    test('should handle seek errors', async () => {
-      await audioService.play(testTrack);
-      mockPlayer.seekTo.mockRejectedValueOnce(new Error('Seek failed'));
-
-      await expect(audioService.seekTo(30)).rejects.toThrow('Failed to seek audio playback');
-    });
-
-    test('should not seek if no player exists', async () => {
-      await audioService.seekTo(30);
-
-      expect(mockPlayer.seekTo).not.toHaveBeenCalled();
     });
   });
 
@@ -671,8 +643,6 @@ describe('audioPlayer service', () => {
 
       const playlistInfo = audioService.getPlaylistInfo();
       expect(playlistInfo.isPlaylistMode).toBeTruthy();
-      expect(playlistInfo.currentIndex).toBe(0);
-      expect(playlistInfo.totalTracks).toBe(3);
 
       const status = audioService.getStatus();
       expect(status.currentTrack).toEqual(testTrack);
@@ -841,22 +811,11 @@ describe('audioPlayer service', () => {
       await new Promise(resolve => setTimeout(resolve, 200));
 
       // Should have advanced once, not three times
-      const playlistInfo = audioService.getPlaylistInfo();
-      expect(playlistInfo.currentIndex).toBeLessThanOrEqual(1);
+      expect(audioService.getStatus().currentTrack).toEqual(testTrack2);
     });
   });
 
   describe('Sleep Timer Integration', () => {
-    test('should track sleep timer expired state', () => {
-      expect(audioService.isSleepTimerExpired()).toBeFalsy();
-
-      audioService.markSleepTimerExpired();
-      expect(audioService.isSleepTimerExpired()).toBeTruthy();
-
-      audioService.resetSleepTimerExpired();
-      expect(audioService.isSleepTimerExpired()).toBeFalsy();
-    });
-
     test('should stop playlist when sleep timer expires', async () => {
       await audioService.playPlaylist([testTrack, testTrack2]);
 
@@ -878,11 +837,14 @@ describe('audioPlayer service', () => {
 
     test('should reset sleep timer when starting new playlist', async () => {
       audioService.markSleepTimerExpired();
-      expect(audioService.isSleepTimerExpired()).toBeTruthy();
 
       await audioService.playPlaylist([testTrack, testTrack2]);
 
-      expect(audioService.isSleepTimerExpired()).toBeFalsy();
+      const eventHandler = mockPlayer.addListener.mock.calls[0][1];
+      eventHandler({ didJustFinish: true });
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(audioService.getPlaylistInfo().isPlaylistMode).toBeTruthy();
     });
 
     // The hook's own expiry is a JS timer, which a backgrounded app does not
@@ -912,11 +874,19 @@ describe('audioPlayer service', () => {
       expect(mockPlayTransitionSound).toHaveBeenCalled();
     });
 
-    test('a new timer forgets the previous expiry, and a spent deadline does not stop the next queue', async () => {
+    test('a new timer forgets the previous expiry', async () => {
+      await audioService.playPlaylist([testTrack, testTrack2]);
       audioService.markSleepTimerExpired();
       audioService.setSleepDeadline(Date.now() + 60_000);
-      expect(audioService.isSleepTimerExpired()).toBeFalsy();
 
+      const eventHandler = mockPlayer.addListener.mock.calls[0][1];
+      eventHandler({ didJustFinish: true });
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      expect(audioService.getPlaylistInfo().isPlaylistMode).toBeTruthy();
+    });
+
+    test('a spent deadline does not stop the next queue', async () => {
       audioService.setSleepDeadline(Date.now() - 1);
       await audioService.playPlaylist([testTrack, testTrack2]);
 
@@ -954,7 +924,6 @@ describe('audioPlayer service', () => {
 
       expect(mockPlayer.play.mock.calls.length).toBe(playsBefore);
       expect(audioService.getStatus().currentTrack?.id).toBe('other-1');
-      expect(audioService.getPlaylistInfo().currentIndex).toBe(0);
     });
   });
 

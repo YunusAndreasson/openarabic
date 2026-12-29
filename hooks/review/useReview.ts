@@ -76,7 +76,6 @@ interface UseReviewProps {
   source?: 'practice_tab' | 'widget';
   rootId?: RootId;
   fromRemember?: boolean;
-  onClose?: () => void;
   /**
    * Hands the audio session to playback for the prompt and gives it back
    * afterwards, so the Arabic is not played through the quieter
@@ -102,7 +101,6 @@ interface UseReviewReturn {
   currentSentence: { wordForm: string };
   currentMeaning: string;
   currentWord?: StudyWord | null;
-  showTranslation: boolean;
   /** Whether the current card's answer has been revealed (flipped). */
   revealed: boolean;
   isComplete: boolean;
@@ -217,7 +215,7 @@ const REVIEW_PLAY_OPTIONS = {
  * from the outside: a failed play looks the same whether the file was missing,
  * corrupt, or simply refused to load.
  */
-export interface PlayAudioDetail {
+interface PlayAudioDetail {
   /** The file was not in the preload map and had to be resolved on the spot. */
   cacheMissed: boolean;
   /** The invalidate → re-download → retry path ran for this call. */
@@ -276,7 +274,6 @@ export function useReview({
   source = 'practice_tab',
   fromRemember,
   rootId,
-  onClose,
   setPlaybackPriority,
   isMicStreamOpen,
 }: UseReviewProps = {}): UseReviewReturn {
@@ -506,7 +503,6 @@ export function useReview({
   // The next FSRS word starts on its question face in the same render that
   // changes the word. Re-asked words carry a fresh repetition key.
   const revealed = revealedWordKey === currentWordKey;
-  const showTranslation = revealed;
   const currentMeaning =
     disclosedWordKey === currentWordKey
       ? currentWord?.root?.meaning || STRINGS.NO_TRANSLATION_AVAILABLE
@@ -819,7 +815,7 @@ export function useReview({
 
   // Reveal the answer: flip the card, show the English meaning persistently and
   // play the English audio. Does NOT advance — the user self-grades next. Setting
-  // showTranslation also suppresses the Arabic-replay effect (guarded on it), so
+  // revealed also suppresses the Arabic-replay effect (guarded on it), so
   // revealing never retriggers the prompt audio.
   const revealAnswer = useCallback(() => {
     if (!canInteract()) {
@@ -930,7 +926,7 @@ export function useReview({
       setDisclosedWordKey(currentWordKey);
       // Replay the Arabic rather than the English: pairing the form the learner
       // failed on with the meaning now in front of them is the association
-      // worth strengthening. Setting showTranslation above suppresses the
+      // worth strengthening. Setting revealed above suppresses the
       // automatic prompt-replay effect, so this is the only playback that fires.
       const audioPath = currentWord?.root?.audio_url;
       if (!audioPath) return;
@@ -1038,7 +1034,7 @@ export function useReview({
 
   // Effect: Handle current word changes and play audio (simplified - no more loading).
   // Guard against re-firing for the same word: this effect's deps include
-  // showTranslation, which flips false at the same ~3s moment processFeedback
+  // revealed, which flips false at the same ~3s moment processFeedback
   // runs in the Forgot → restudy → Continue flow. Since updateWord is async, currentWord
   // doesn't update synchronously — without the lastProcessedWordId check, the
   // OLD word's Arabic audio briefly replays before the new word's audio starts.
@@ -1051,7 +1047,7 @@ export function useReview({
       return;
     }
 
-    if (showTranslation) {
+    if (revealed) {
       recordPromptGate(currentWordKey, 'revealed');
       return;
     }
@@ -1191,7 +1187,7 @@ export function useReview({
     currentWord,
     currentWordKey,
     isComplete,
-    showTranslation,
+    revealed,
     playAudio,
     supersedeAudio,
     isAudioPreloading,
@@ -1413,9 +1409,8 @@ export function useReview({
     });
 
     // The pending grade is already committed above. Start the native exit now.
-    if (onClose) onClose();
     // A widget launch sits on the Explore anchor; land on Practice instead.
-    else if (fromRemember || source === 'widget') router.dismissTo(ROUTE_PATHS.PRACTICE_TAB);
+    if (fromRemember || source === 'widget') router.dismissTo(ROUTE_PATHS.PRACTICE_TAB);
     else dismissOrReplace(ROUTE_PATHS.PRACTICE_TAB);
   };
 
@@ -1487,7 +1482,6 @@ export function useReview({
     currentSentence,
     currentMeaning,
     currentWord,
-    showTranslation,
     revealed,
     isComplete,
     isEmpty,

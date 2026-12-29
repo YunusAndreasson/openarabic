@@ -65,7 +65,7 @@ describe('useAppleAuth', () => {
     await expect(config.executeSignIn(appleAuth)).resolves.toEqual({
       idToken: 'apple-token',
       nonce: 'nonce-1',
-      userInfo: { email: undefined, name: 'Amina Yusuf' },
+      userInfo: { name: 'Amina Yusuf' },
     });
   });
 

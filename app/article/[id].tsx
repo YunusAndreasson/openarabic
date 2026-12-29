@@ -284,13 +284,12 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
       text: activeTooltip?.word.english,
       arabicWord: activeTooltip?.word.word_form,
       layout: activeTooltip?.layout ?? null,
-      onClose: handleCloseTooltip,
       onOpenWordDetails: () => {
         handleOpenWordDetails();
         handleWordTried();
       },
     }),
-    [activeTooltip, handleCloseTooltip, handleOpenWordDetails, handleWordTried],
+    [activeTooltip, handleOpenWordDetails, handleWordTried],
   );
 
   // Only create articleContentProps when article is defined to avoid TypeScript errors

@@ -18,7 +18,7 @@ export type DictionarySortField = 'difficulty' | 'strength' | 'recent';
 export type SortDirection = 'asc' | 'desc';
 
 /** The four the scope picker offers. `all` is the resting state, not a filter. */
-export const PICKER_SCOPES = ['all', 'due', 'struggling', 'mastered'] as const;
+const PICKER_SCOPES = ['all', 'due', 'struggling', 'mastered'] as const;
 
 export type PickerScope = (typeof PICKER_SCOPES)[number];
 
@@ -34,7 +34,7 @@ export type PickerScope = (typeof PICKER_SCOPES)[number];
  * filter, and the sort bar's existing count line already names whichever it is.
  * The depth scopes below join the same slot on the same terms.
  */
-export const HORIZON_SCOPES = [
+const HORIZON_SCOPES = [
   'horizon-days',
   'horizon-weeks',
   'horizon-months',
@@ -57,7 +57,7 @@ export type HorizonScope = (typeof HORIZON_SCOPES)[number];
  * a list can never disagree with the number that opened it — which is the whole
  * reason they are separate rather than shared.
  */
-export const DEPTH_SCOPES = [
+const DEPTH_SCOPES = [
   'depth-deep',
   'depth-solid',
   'depth-few',

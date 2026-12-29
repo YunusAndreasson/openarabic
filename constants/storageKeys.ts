@@ -84,7 +84,7 @@ export const STORAGE_KEYS = {
  *                      removed by rebuilding it for the departing account.
  * - `device`         — genuinely device-level; survives every account change.
  */
-export type StorageKeyScope = 'account' | 'account-scoped' | 'device';
+type StorageKeyScope = 'account' | 'account-scoped' | 'device';
 
 /**
  * Every entry in `STORAGE_KEYS` must classify itself here. The `satisfies

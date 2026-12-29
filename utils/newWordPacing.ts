@@ -25,7 +25,7 @@ import { dueTimestampMs } from '@/utils/wordClassification';
  * is the effective cap on words added today.
  */
 
-export type AdaptiveNewLimitStatus =
+type AdaptiveNewLimitStatus =
   /** No finite ceiling and recall is fine — intake is unlimited. */
   | 'unlimited'
   /** Recall is on target — the full configured ceiling is available. */
@@ -47,13 +47,7 @@ export interface RecentRecall {
 export interface AdaptiveNewLimit {
   /** The throttled allowance (`Infinity` = unlimited, `0` = paused). */
   effective: number;
-  /** The configured ceiling, echoed back (`Infinity` for unlimited). */
-  ceiling: number;
   status: AdaptiveNewLimitStatus;
-  /** Recent recall used for the decision; omitted when warming-up. */
-  recall?: number;
-  /** `desiredRetention - recall`; omitted when warming-up. */
-  gap?: number;
 }
 
 export interface AdaptiveNewLimitInput {
@@ -63,8 +57,6 @@ export interface AdaptiveNewLimitInput {
   recall: RecentRecall;
   /** The recall the schedule aims for (desiredRetention). */
   desiredRetention: number;
-  /** Override the minimum-evidence gate (defaults to NEW_WORD_PACING.MIN_TRIALS). */
-  minTrials?: number;
 }
 
 /**
@@ -74,38 +66,31 @@ export interface AdaptiveNewLimitInput {
  */
 export function computeAdaptiveNewLimit(input: AdaptiveNewLimitInput): AdaptiveNewLimit {
   const { ceiling, recall, desiredRetention } = input;
-  const minTrials = input.minTrials ?? NEW_WORD_PACING.MIN_TRIALS;
 
   // 1. Not enough evidence yet → never throttle. The full ceiling stands.
-  if (recall.trials < minTrials) {
-    return { effective: ceiling, ceiling, status: 'warming-up' };
+  if (recall.trials < NEW_WORD_PACING.MIN_TRIALS) {
+    return { effective: ceiling, status: 'warming-up' };
   }
 
   const gap = desiredRetention - recall.recall;
 
   // 2. Struggling → pause. Applies to every ceiling, including unlimited.
   if (gap >= NEW_WORD_PACING.PAUSE_GAP) {
-    return { effective: 0, ceiling, status: 'paused', recall: recall.recall, gap };
+    return { effective: 0, status: 'paused' };
   }
 
   // 3. Unlimited ceiling, not paused → stays unlimited (no "half of Infinity").
   if (!Number.isFinite(ceiling)) {
-    return { effective: Infinity, ceiling, status: 'unlimited', recall: recall.recall, gap };
+    return { effective: Infinity, status: 'unlimited' };
   }
 
   // 4. Finite ceiling, recall dipping → ease to roughly half, keep a trickle.
   if (gap >= NEW_WORD_PACING.REDUCE_GAP) {
-    return {
-      effective: Math.max(1, Math.floor(ceiling / 2)),
-      ceiling,
-      status: 'reduced',
-      recall: recall.recall,
-      gap,
-    };
+    return { effective: Math.max(1, Math.floor(ceiling / 2)), status: 'reduced' };
   }
 
   // 5. Recall on target → full ceiling.
-  return { effective: ceiling, ceiling, status: 'full', recall: recall.recall, gap };
+  return { effective: ceiling, status: 'full' };
 }
 
 export interface DueBacklogGate {

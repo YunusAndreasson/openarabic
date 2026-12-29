@@ -294,7 +294,6 @@ describe('useReview Hook - Grading', () => {
         .mockResolvedValueOnce({ status: 'rejected', reason: 'scheduler-error' })
         .mockResolvedValueOnce({
           status: 'committed',
-          horizonDays: 7.5,
           scheduled: word,
           confirmed: Promise.resolve(true),
         });
@@ -311,7 +310,6 @@ describe('useReview Hook - Grading', () => {
         expect(result.current.gradeRecoveryEpoch).toBe(1);
       });
       expect(result.current.revealed).toBe(true);
-      expect(result.current.showTranslation).toBe(true);
       expect(result.current.restudying).toBe(false);
       expect(mocks.mockUpdateMetrics).not.toHaveBeenCalled();
 
@@ -447,7 +445,6 @@ describe('useReview Hook - Grading', () => {
         const { result } = await renderHook(() => useReview(), { wrapper });
 
         // Question face first — the answer is hidden until revealed.
-        expect(result.current.showTranslation).toBeFalsy();
         expect(result.current.revealed).toBeFalsy();
 
         await act(() => {
@@ -455,7 +452,6 @@ describe('useReview Hook - Grading', () => {
         });
 
         expect(result.current.revealed).toBeTruthy();
-        expect(result.current.showTranslation).toBeTruthy();
         expect(result.current.currentMeaning).toBe('book');
       });
     });

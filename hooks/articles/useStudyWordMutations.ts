@@ -1,10 +1,5 @@
 import { removeWidgetOccurrence } from '@/services/widgets/storage';
-import {
-  useMutation,
-  useQueryClient,
-  type QueryKey,
-  type UseMutationResult,
-} from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useToast } from '@/components/providers';
@@ -46,10 +41,10 @@ export interface AddRefusal {
 }
 
 /** How a single word was saved: the word card's Save, or a long press on the word. */
-export type WordAddMethod = 'sheet' | 'long_press';
+type WordAddMethod = 'sheet' | 'long_press';
 
 /** Where the saving screen is, as Word Added to Study reports it. */
-export type WordAddSource = 'article' | 'practice' | 'first_run_reader';
+type WordAddSource = 'article' | 'practice' | 'first_run_reader';
 
 /** Refusal reasons as Word Add Refused spells them. */
 const REFUSAL_EVENT_REASON: Record<AddRefusal['reason'], string> = {
@@ -93,12 +88,6 @@ interface StudyWordMutationsResult {
     intent?: StudyWordIntent,
     options?: StudyWordPressOptions,
   ) => Promise<boolean | undefined>;
-  toggleRootMutation: UseMutationResult<
-    StudyWordMutationResult,
-    Error,
-    StudyWordToggleVariables,
-    StudyWordContext
-  >;
 }
 
 /**
@@ -467,6 +456,5 @@ export const useStudyWordMutations = (
 
   return {
     handleRootPress,
-    toggleRootMutation,
   };
 };

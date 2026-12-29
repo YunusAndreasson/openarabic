@@ -190,9 +190,8 @@ describe('PracticeDepthBreakdown', () => {
   });
 
   test('the two headline tiles are readouts, so neither claims a disclosure', async () => {
-    // These are the same `MetricCard` at the same size as the pressable tiles on
-    // the practice screen. Every band row below them that has words is a link and
-    // carries a chevron; the tiles are not, so they must not.
+    // Every band row below them that has words is a link and carries a chevron;
+    // the tiles are not, so they must not.
     const view = await render(<PracticeDepthBreakdown studyWords={words} />);
 
     // Five bands, one word in each, so five linked rows — and nothing else.

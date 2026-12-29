@@ -7,7 +7,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { describe, expect, jest, test } from '@jest/globals';
 import React from 'react';
-import { Pressable } from 'react-native';
 
 import { GlyphButton } from '@/components/ui/GlyphButton';
 
@@ -28,44 +27,24 @@ describe('GlyphButton', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  test('retains selected state and suppresses repeat presses while a save is pending', async () => {
-    const onPress = jest.fn();
+  test('announces the state it is given', async () => {
     await render(
       <GlyphButton
         accessibilityLabel="Remove bookmark"
         accessibilityState={{ selected: true }}
-        disabled
         icon="bookmark"
-        onPress={onPress}
+        onPress={jest.fn()}
       />,
     );
 
-    const button = screen.getByLabelText('Remove bookmark');
-    expect(button).toHaveProp('accessibilityState', { selected: true, disabled: true });
-    await fireEvent.press(button);
-    expect(onPress).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Remove bookmark')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
   });
 
   test('takes a target bigger than the glyph', async () => {
     await render(<GlyphButton accessibilityLabel="Dismiss" icon="close" onPress={jest.fn()} />);
 
     expect(screen.getByLabelText('Dismiss').props.hitSlop).toBeTruthy();
-  });
-
-  test('renders through the Pressable it is given (the reader passes gesture-handler’s)', async () => {
-    const Custom = jest.fn((props: React.ComponentProps<typeof Pressable>) => (
-      <Pressable {...props} />
-    ));
-
-    await render(
-      <GlyphButton
-        accessibilityLabel="Dismiss"
-        icon="close"
-        PressableComponent={Custom}
-        onPress={jest.fn()}
-      />,
-    );
-
-    expect(Custom).toHaveBeenCalled();
   });
 });

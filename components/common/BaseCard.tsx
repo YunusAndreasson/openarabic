@@ -75,7 +75,6 @@ interface PressableCardProps {
   children?: ReactNode;
   onPress: () => void;
   onPressIn?: () => void;
-  disabled: boolean;
   testID?: string;
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
@@ -100,7 +99,6 @@ const PressableCard = ({
   children,
   onPress,
   onPressIn,
-  disabled,
   testID,
   accessibilityLabel,
   // A card you can press is a button. Only OptionCard ever said so; the other
@@ -119,7 +117,6 @@ const PressableCard = ({
   const { handlePress, animatedStyle, handlePressIn, handlePressOut, rippleConfig } =
     useButtonPress({
       onPress,
-      disabled,
       animationOptions: PRESS_ANIMATION_CARD,
       // A card paints its own opaque background, which would hide a ripple
       // drawn behind it.
@@ -143,8 +140,7 @@ const PressableCard = ({
         testID={testID}
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
-        accessibilityState={{ ...accessibilityState, disabled }}
-        disabled={disabled}
+        accessibilityState={accessibilityState}
         android_ripple={highlights ? undefined : rippleConfig}
         {...(PressableComponent === RNPressable && { unstable_pressDelay: LIST_PRESS_DELAY_MS })}
         style={[
@@ -181,7 +177,6 @@ export const BaseCard = ({
   bordered = false,
   contentStyle,
   pressFeedback = 'scale',
-  disabled = false,
   testID,
   accessibilityLabel,
   accessibilityRole,
@@ -190,12 +185,7 @@ export const BaseCard = ({
 }: BaseCardProps) => {
   const colors = useColors();
 
-  const cardStyle = [
-    styles.card,
-    getCardSurface(colors, surface, elevation, bordered),
-    style,
-    disabled && styles.disabled,
-  ];
+  const cardStyle = [styles.card, getCardSurface(colors, surface, elevation, bordered), style];
 
   if (onPress) {
     return (
@@ -204,7 +194,6 @@ export const BaseCard = ({
         contentStyle={contentStyle}
         onPress={onPress}
         onPressIn={onPressIn}
-        disabled={disabled}
         testID={testID}
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
@@ -246,7 +235,6 @@ const styles = StyleSheet.create({
     borderRadius: LAYOUT.CARD.RADIUS,
     overflow: 'hidden', // Clip absolute children (progress bars) to border radius
   },
-  disabled: LAYOUT.COMMON_STYLES.DISABLED,
 });
 
 BaseCard.displayName = 'BaseCard';

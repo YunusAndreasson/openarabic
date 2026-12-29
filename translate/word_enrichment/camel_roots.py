@@ -146,20 +146,6 @@ def analyze(word: str) -> list[CamelRoot]:
     ]
 
 
-def best_root(word: str) -> CamelRoot | None:
-    """Single best candidate, or None when CAMeL offers nothing usable."""
-    candidates = analyze(word)
-    if not candidates or candidates[0].foreign:
-        return None
-    return candidates[0]
-
-
-def is_foreign(word: str) -> bool:
-    """True when CAMeL positively identifies a non-Arabic / transliterated word."""
-    candidates = analyze(word)
-    return bool(candidates) and candidates[0].foreign
-
-
 def dominant_pos(word: str) -> str | None:
     """The part of speech most of CAMeL's analyses agree on, or None.
 

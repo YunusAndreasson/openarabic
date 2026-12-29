@@ -54,8 +54,6 @@ interface ArticleDataResult {
   isLoadingArticle: boolean;
   /** The fetch failed, nothing is cached, and the article may well exist: retryable */
   isArticleError: boolean;
-  /** The lookup completed and there was no published article at this ID */
-  isArticleMissing: boolean;
   refetchArticle: () => void;
   isInReadingList: boolean;
   selectedWordIds: Set<number>;
@@ -96,6 +94,7 @@ export const useArticleData = (
     ?.find(listed => listed.id === articleId);
 
   const isLoadingArticle = isLoading || (!article && isFetching);
+  // The lookup completed and there was no published article at this ID.
   const isArticleMissing = !article && error instanceof ArticleNotFoundError;
   // An offline first read is paused before the service can return an error.
   const isArticleError = !article && !isFetching && !isArticleMissing && (isPaused || !!error);
@@ -158,7 +157,6 @@ export const useArticleData = (
     listedArticle,
     isLoadingArticle,
     isArticleError,
-    isArticleMissing,
     refetchArticle: () => {
       // A missed handover can leave a query paused on its old network state.
       // refresh() notifies onlineManager; the retry joins any reconnect fetch.

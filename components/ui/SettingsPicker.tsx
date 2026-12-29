@@ -18,7 +18,7 @@ export interface SettingsPickerOption<T> {
   icon?: IconName;
 }
 
-export interface SettingsPickerProps<T> {
+interface SettingsPickerProps<T> {
   isVisible: boolean;
   onClose: () => void;
   title: string;

@@ -7,7 +7,7 @@ import { useAndroidBackHandler } from '@/hooks/ui/useAndroidBackHandler';
  * Controls a BottomSheet's visibility by calling snapToIndex() / close()
  * based on the isVisible flag. Returns the ref to pass to the BottomSheet component.
  */
-export function useBottomSheetVisibility(isVisible: boolean, dismissible = true) {
+export function useBottomSheetVisibility(isVisible: boolean) {
   const ref = useRef<BottomSheet>(null);
 
   useEffect(() => {
@@ -22,9 +22,7 @@ export function useBottomSheetVisibility(isVisible: boolean, dismissible = true)
   // A native Android bottom sheet dismisses on hardware/gesture back; this one
   // is JS-driven and doesn't unless we wire it up ourselves. close() replays the
   // same onClose path a swipe-to-dismiss already takes, so callers need no change.
-  useAndroidBackHandler(isVisible, () => {
-    if (dismissible) ref.current?.close();
-  });
+  useAndroidBackHandler(isVisible, () => ref.current?.close());
 
   return ref;
 }

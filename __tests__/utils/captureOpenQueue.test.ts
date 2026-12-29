@@ -114,8 +114,6 @@ describe('CaptureOpenQueue', () => {
       'mic busy',
     );
 
-    expect(queue.isBusy).toBe(false);
-
     let ran = false;
     await queue.run('open', async () => {
       ran = true;

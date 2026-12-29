@@ -500,24 +500,6 @@ def extract_from_source(
     )
 
 
-# Keep backward compatibility
-def extract_from_url(
-    url: str,
-    author_key: str,
-    max_passages: int = 25,
-    skip_review: bool = False,
-    skip_pages: int = 10,
-) -> ExtractionResult:
-    """Legacy wrapper — calls extract_from_source with a URL."""
-    return extract_from_source(
-        author_key=author_key,
-        url=url,
-        max_passages=max_passages,
-        skip_review=skip_review,
-        skip_pages=skip_pages,
-    )
-
-
 # CLI test
 if __name__ == "__main__":
     import argparse

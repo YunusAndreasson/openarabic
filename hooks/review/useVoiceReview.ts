@@ -141,11 +141,6 @@ export interface VoiceResult {
   /** Normalized transcript shown as "you said …". '' when nothing usable was
    *  heard (silence / hallucination) — the panel shows a fallback instead. */
   heard: string;
-  /** Normalized expected meaning, shown as the answer. */
-  expected: string;
-  /** Which matchSingleWord branch fired (debug / suggestion logic). */
-  method: MatchMethod;
-  similarity: number;
   /** The action the recognizer leans toward, used to emphasise one button.
    *  'retry' when the audio was unusable, 'unknown' for a confident wrong
    *  word, null when genuinely ambiguous (let the learner judge). */
@@ -170,7 +165,6 @@ export interface VoiceDebug {
     matched: boolean;
     method: MatchMethod;
     similarity: number;
-    spoken: string;
     expected: string;
   } | null;
   /** Raw recorder stats from the most recent stop. */
@@ -189,7 +183,6 @@ const createEmptyVoiceDebug = (): VoiceDebug => ({
 interface UseVoiceReviewArgs {
   /** Whether the review route is in front of the stack and can own the mic. */
   active?: boolean;
-  manualOnly?: boolean;
   /** The English meaning expected from the user. Empty if no current card. */
   expected: string | null | undefined;
   /** Key that changes when a new card is shown. */
@@ -299,7 +292,6 @@ function transcribeWithTimeout(
 
 export function useVoiceReview({
   active = true,
-  manualOnly = false,
   expected,
   currentWordKey,
   rootId,
@@ -351,8 +343,7 @@ export function useVoiceReview({
    */
   handsFreeActive: boolean;
 } {
-  const preferredVoice = useAppSelectorShallow(selectVoiceEnabled);
-  const voiceEnabled = !manualOnly && preferredVoice;
+  const voiceEnabled = useAppSelectorShallow(selectVoiceEnabled);
   // Advanced dev toggles — snapshotted into each telemetry attempt's `meta`.
   const energyGateEnabled = useAppSelectorShallow(selectVoiceEnergyGateEnabled);
   const gainNormalizeEnabled = useAppSelectorShallow(selectVoiceGainNormalizeEnabled);
@@ -995,7 +986,6 @@ export function useVoiceReview({
           matched: match.matched,
           method: match.method,
           similarity: match.similarity,
-          spoken: match.normalizedSpoken,
           expected: match.normalizedExpected,
         },
       }));
@@ -1095,9 +1085,6 @@ export function useVoiceReview({
       attemptCtxRef.current = buildAttemptCtx(suggestion);
       setResult({
         heard: heardReliable ? match.normalizedSpoken : '',
-        expected: match.normalizedExpected,
-        method: match.method,
-        similarity: match.similarity,
         suggestion,
       });
       setPhase('result');

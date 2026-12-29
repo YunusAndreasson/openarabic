@@ -70,8 +70,3 @@ def is_arabic(text: str) -> bool:
     if not letters:
         return False
     return all("؀" <= c <= "ۿ" or "ﭐ" <= c <= "﻿" for c in letters)
-
-
-def bareword_key(text: str) -> str:
-    """Undiacritised letters only — so عَبْد and عبد compare as one word."""
-    return "".join(c for c in text if c in RADICAL or ("ؠ" <= c <= "ي"))

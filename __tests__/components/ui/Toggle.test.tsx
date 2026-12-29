@@ -41,8 +41,8 @@ describe('Toggle', () => {
   });
 
   test('takes no touches and stays out of the accessibility tree, leaving both to its row', async () => {
-    const { getByTestId } = await render(<Toggle value={false} testID="toggle" />);
-    const wrapper = getByTestId('toggle', HIDDEN);
+    const { root } = await render(<Toggle value={false} />);
+    const wrapper = root!;
 
     expect(StyleSheet.flatten(wrapper.props.style)?.pointerEvents).toBe('none');
     expect(wrapper.props.accessibilityElementsHidden).toBe(true);

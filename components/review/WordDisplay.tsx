@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/primitives/ThemedText';
@@ -110,8 +109,6 @@ const STATIC_STYLES = StyleSheet.create({
 interface Props {
   /** The Arabic word to display */
   word: string;
-  /** Additional style for the container */
-  style?: StyleProp<ViewStyle>;
   /** Replay this word's audio. Omitted when replay is unavailable — the word
    *  then takes no press of its own and the tap falls through to whatever the
    *  face does with it. */
@@ -145,7 +142,6 @@ const absorbPress = (): void => undefined;
  */
 export function WordDisplay({
   word,
-  style,
   onWordPress,
   holdWordPress = false,
   wordType,
@@ -174,7 +170,7 @@ export function WordDisplay({
   );
 
   return (
-    <View style={[STATIC_STYLES.container, style]}>
+    <View style={STATIC_STYLES.container}>
       <View style={STATIC_STYLES.heroLead} pointerEvents="none" />
 
       <ScrollView

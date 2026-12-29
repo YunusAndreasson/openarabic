@@ -39,7 +39,7 @@ export function useSmartNotifications(): void {
   const { data: words } = useQuery(gated(fsrsQueries.all, userId));
 
   const previousOwner = useRef<string | undefined>(undefined);
-  const currentInputs = useEffectEvent(() => ({ userId, reminderTime, words, isAuthLoading }));
+  const currentInputs = useEffectEvent(() => ({ userId, reminderTime, words }));
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**

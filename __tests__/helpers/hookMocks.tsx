@@ -105,7 +105,7 @@ const createFSRSMockDefaults = () => ({
   isLoading: false,
   isComplete: false,
   progress: 0,
-  updateWord: jest.fn(async (..._args: unknown[]) => ({ status: 'committed', horizonDays: 7.5 })),
+  updateWord: jest.fn(async (..._args: unknown[]) => ({ status: 'committed' })),
   previewIntervals: jest.fn((..._args: unknown[]) => ({
     unknown: '1m',
     vague: '10m',
@@ -115,9 +115,6 @@ const createFSRSMockDefaults = () => ({
   // Every review exit awaits this before invalidating, so it must resolve —
   // a mock missing it turns session teardown into a TypeError.
   flushPendingWrites: jest.fn(async (..._args: unknown[]) => undefined),
-  resetQueue: jest.fn(),
-  dueWords: [],
-  totalDue: 0,
 });
 
 export const createFSRSMock = (

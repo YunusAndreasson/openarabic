@@ -12,8 +12,6 @@ export interface TransparentHeaderButtonProps {
   accessibilityLabel: string;
   /** Press handler */
   onPress: () => void;
-  /** Long press handler */
-  onLongPress?: () => void;
   /** Icon colour. Defaults to the title's ink; pass the tint for a selected state. */
   iconColor?: string;
   /** Button size - determines width, height, and icon size */
@@ -22,8 +20,6 @@ export interface TransparentHeaderButtonProps {
   edge?: 'leading' | 'trailing';
   /** Whether the button is disabled */
   disabled?: boolean;
-  /** Test ID for testing */
-  testID?: string;
 }
 
 /**
@@ -47,17 +43,7 @@ export interface TransparentHeaderButtonProps {
  * />
  */
 export const TransparentHeaderButton = memo<TransparentHeaderButtonProps>(
-  ({
-    icon,
-    accessibilityLabel,
-    onPress,
-    onLongPress,
-    iconColor,
-    size = 'medium',
-    edge,
-    disabled = false,
-    testID,
-  }) => {
+  ({ icon, accessibilityLabel, onPress, iconColor, size = 'medium', edge, disabled = false }) => {
     const colors = useColors();
 
     return (
@@ -69,8 +55,6 @@ export const TransparentHeaderButton = memo<TransparentHeaderButtonProps>(
         iconColor={iconColor ?? colors.text}
         size={size}
         edge={edge}
-        testID={testID}
-        onLongPress={onLongPress}
         onPress={onPress}
       />
     );

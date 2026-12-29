@@ -26,7 +26,7 @@ export interface PlannedNotification {
   /** Projected total due words at fire time — becomes the app badge on delivery */
   badgeCount: number;
   /** Most at-risk slipping word, when its root relation is loaded */
-  sampleWord?: { rootId: number; arabic: string; meaning: string };
+  sampleWord?: { rootId: number; arabic: string };
 }
 
 export interface NotificationPlannerInput {
@@ -141,7 +141,7 @@ export function buildNotificationPlan(input: NotificationPlannerInput): PlannedN
         slippingCount++;
         if (slipMs < sampleSlipMs && word.root) {
           sampleSlipMs = slipMs;
-          sample = { rootId: word.root_id, arabic: word.root.letters, meaning: word.root.meaning };
+          sample = { rootId: word.root_id, arabic: word.root.letters };
         }
       }
     }

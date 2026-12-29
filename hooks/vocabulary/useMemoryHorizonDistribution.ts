@@ -17,8 +17,6 @@ import { tallyBands } from '@/utils/list';
 export interface MemoryHorizonDistribution {
   /** One entry per column, counting the practised words whose horizon falls in it. */
   bins: number[];
-  /** Tallest column, before the scale floor is applied. */
-  maxBinCount: number;
   /** How many words each drawn dot stands for. Above 1 only for large collections. */
   wordsPerDot: number;
   /** The four named bands, for the axis legend and the spoken description. */
@@ -85,7 +83,6 @@ export function useMemoryHorizonDistribution(studyWords: StudyWord[]): MemoryHor
     if (practisedCount === 0) {
       return {
         bins: EMPTY_BINS(),
-        maxBinCount: 0,
         wordsPerDot: 1,
         bands,
         medianDays: null,
@@ -121,7 +118,6 @@ export function useMemoryHorizonDistribution(studyWords: StudyWord[]): MemoryHor
 
     return {
       bins,
-      maxBinCount,
       wordsPerDot: getWordsPerDot(maxBinCount),
       bands,
       medianDays,

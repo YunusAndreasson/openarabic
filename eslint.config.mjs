@@ -23,6 +23,17 @@ const patchedExpoConfig = expoConfig.map(item => {
   return item;
 });
 
+const UNUSED_VARS = [
+  'error',
+  {
+    vars: 'all',
+    args: 'after-used',
+    ignoreRestSiblings: true,
+    varsIgnorePattern: '^_',
+    argsIgnorePattern: '^_',
+  },
+];
+
 const HERMES_V1_MISSING =
   'Missing from the Hermes v1 VM RN 0.88 ships — typechecks and passes jest, crashes on device;';
 
@@ -50,16 +61,7 @@ export default defineConfig([
       // Unused imports/vars handling
       '@typescript-eslint/no-unused-vars': 'off',
       'unused-imports/no-unused-imports': 'error',
-      'unused-imports/no-unused-vars': [
-        'error',
-        {
-          vars: 'all',
-          args: 'after-used',
-          ignoreRestSiblings: true,
-          varsIgnorePattern: '^_',
-          argsIgnorePattern: '^_',
-        },
-      ],
+      'unused-imports/no-unused-vars': UNUSED_VARS,
       // Type imports
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
@@ -169,14 +171,15 @@ export default defineConfig([
     },
   },
 
-  // JavaScript files (config files that need require)
+  // JavaScript files (config files that need require, scripts)
   {
-    files: ['**/*.js', '**/*.jsx'],
+    files: ['**/*.{js,jsx,mjs}'],
     plugins: {
       'unused-imports': unusedImportsPlugin,
     },
     rules: {
       'unused-imports/no-unused-imports': 'error',
+      'unused-imports/no-unused-vars': UNUSED_VARS,
       '@typescript-eslint/no-require-imports': 'off', // Config files use require()
       '@typescript-eslint/no-unused-vars': 'off',
       '@typescript-eslint/no-empty-function': 'off',

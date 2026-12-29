@@ -272,7 +272,6 @@ jest.mock('../../hooks/theme/useColors', () => ({
     tint: '#000',
     background: '#fff',
     border: '#ccc',
-    borderOverlay: '#ccc',
     tabIconDefault: '#888',
     tabLabelSelected: '#000',
     navigationRipple: '#000',

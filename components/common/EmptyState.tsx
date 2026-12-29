@@ -21,25 +21,17 @@ interface EmptyStateProps {
   icon: IconName;
   title: string;
   hint?: string;
-  iconSize?: number;
   action?: EmptyStateAction;
 }
 
-export function EmptyState({
-  inline = false,
-  icon,
-  title,
-  hint,
-  iconSize = LAYOUT.BUTTON.ICON_SIZE.HERO,
-  action,
-}: EmptyStateProps) {
+export function EmptyState({ inline = false, icon, title, hint, action }: EmptyStateProps) {
   const colors = useColors();
 
   return (
     <View style={[styles.container, !inline && styles.standalone]}>
       <View style={styles.mark}>
-        <KhatimMark glyphSize={iconSize}>
-          <Icon name={icon} size={iconSize} color={colors.tint} />
+        <KhatimMark glyphSize={LAYOUT.BUTTON.ICON_SIZE.HERO}>
+          <Icon name={icon} size={LAYOUT.BUTTON.ICON_SIZE.HERO} color={colors.tint} />
         </KhatimMark>
       </View>
 

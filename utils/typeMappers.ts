@@ -16,7 +16,7 @@ import type { SentenceWord, StudyWord } from '@/types/vocabulary.types';
  * Raw study word row from database query
  * Handles both full queries (with root relation) and stats queries (without relations)
  */
-export interface StudyWordRow extends Tables<'study_words'> {
+interface StudyWordRow extends Tables<'study_words'> {
   root?: Tables<'roots'> | null;
 }
 

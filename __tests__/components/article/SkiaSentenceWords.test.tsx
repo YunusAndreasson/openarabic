@@ -31,7 +31,6 @@ jest.mock('@/hooks/theme/useColors', () =>
 
 jest.mock('@/hooks/theme/useSkiaFonts', () => ({
   useSkiaFonts: () => ({
-    isReady: true,
     fontSize: 17,
     fontFamily: 'Noto Sans Arabic',
     fontManager: {},

@@ -26,18 +26,6 @@ describe('PriorityQueue', () => {
     expect(queue.pop()).toBe('a');
   });
 
-  test('maintains ordering when replacing the top element', () => {
-    const queue = new PriorityQueue<string>();
-    queue.push('a', 1);
-    queue.push('b', 2);
-
-    const removed = queue.replaceTop('c', 3);
-    expect(removed).toBe('a');
-
-    expect(queue.pop()).toBe('b');
-    expect(queue.pop()).toBe('c');
-  });
-
   test('heapify builds a valid heap from arrays', () => {
     const queue = new PriorityQueue<string>();
     queue.heapify(['a', 'b', 'c', 'd'], [3, 1, 4, 2]);

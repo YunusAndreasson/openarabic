@@ -25,7 +25,7 @@ import { toError } from '@/utils/toError';
 /**
  * OAuth provider type
  */
-export type OAuthProvider = 'google' | 'apple';
+type OAuthProvider = 'google' | 'apple';
 
 /**
  * OAuth sign-in result returned by provider-specific implementation
@@ -40,7 +40,6 @@ export interface OAuthSignInResult extends Pick<SignInWithIdTokenCredentials, 'n
    * Optional user info for analytics
    */
   userInfo?: {
-    email?: string;
     name?: string;
   };
 }
@@ -55,8 +54,7 @@ export interface OAuthSignInResult extends Pick<SignInWithIdTokenCredentials, 'n
  * told the learner "Apple sign-in succeeded, but server authentication failed"
  * and was filed as a Supabase failure.
  */
-export type OAuthSignInStep =
-  'module_load' | 'provider_signin' | 'token_validation' | 'supabase_exchange';
+type OAuthSignInStep = 'module_load' | 'provider_signin' | 'token_validation' | 'supabase_exchange';
 
 /**
  * Provider-specific configuration and implementation
@@ -97,11 +95,6 @@ export interface OAuthProviderConfig<TModule = unknown> {
    * without this (`isNetworkFailure`).
    */
   expectedFailureMessage?: (error: unknown) => string | undefined;
-
-  /**
-   * Module not available error message
-   */
-  moduleNotAvailableMessage?: string;
 }
 
 // Both providers present native UI from the same controller. Their React loading
@@ -166,8 +159,7 @@ export function useOAuthProvider<TModule>(config: OAuthProviderConfig<TModule>) 
             { errorMessage: toError(moduleError).message },
             'error',
           );
-          providerMessage =
-            config.moduleNotAvailableMessage ?? STRINGS.PROVIDER_UNAVAILABLE(providerName);
+          providerMessage = STRINGS.PROVIDER_UNAVAILABLE(providerName);
           throw moduleError;
         }
         authBreadcrumb(`${providerName} Auth native module loaded successfully`);

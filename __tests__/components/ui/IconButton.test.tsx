@@ -118,26 +118,6 @@ describe('IconButton', () => {
     });
   });
 
-  describe('Haptic Feedback', () => {
-    test('hapticType none remains silent while still invoking the action', async () => {
-      const haptics = require('@/utils/haptics');
-      const { getByLabelText } = await render(
-        <IconButton
-          accessibilityLabel="Play"
-          icon="play"
-          hapticType="none"
-          onPress={mockOnPress}
-        />,
-      );
-
-      await fireEvent.press(getByLabelText('Play'));
-
-      expect(mockOnPress).toHaveBeenCalledTimes(1);
-      expect(haptics.lightFeedback).not.toHaveBeenCalled();
-      expect(haptics.selectionFeedback).not.toHaveBeenCalled();
-    });
-  });
-
   describe('Custom Colors', () => {
     test('an explicit icon color overrides the tone contrast color', async () => {
       const { getByTestId } = await render(

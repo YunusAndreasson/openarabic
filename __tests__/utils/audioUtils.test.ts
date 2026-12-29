@@ -246,24 +246,6 @@ describe('audioUtils', () => {
       expect(audioCacheMock.getAudio).not.toHaveBeenCalled();
     });
 
-    test('should use custom track ID prefix', async () => {
-      const word: WordAudioData = {
-        id: 4,
-        audio_url: 'test.mp3',
-        letters: 'test',
-      };
-
-      const remoteUrl = 'https://example.com/test.mp3';
-      const cachedUrl = 'file:///cache/test.mp3';
-
-      generateStorageUrlMock.mockReturnValue(remoteUrl);
-      audioCacheMock.getAudio.mockResolvedValueOnce(cachedUrl);
-
-      const result = await generateWordAudioTrack(word, 'custom');
-
-      expect(result?.id).toBe('custom-4-ar');
-    });
-
     test('should prioritize title fields: letters > meaning > english > word_form', async () => {
       const word1: WordAudioData = {
         id: 1,

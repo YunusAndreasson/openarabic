@@ -8,24 +8,18 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from utils.config_common import (
-    get_audio_config,
     get_environment_config,
     get_storage_url,
     get_supabase_client,
     get_voice_config,
-    validate_required_config,
 )
 from utils.error_handling import (
-    handle_import_error,
-    safe_audio_operation,
     safe_database_operation,
     safe_execute,
     safe_file_operation,
 )
 from utils.exceptions import (
     AudioGenerationError,
-    ConfigurationError,
-    DatabaseError,
     TranslationError,
     ValidationError,
 )
@@ -51,16 +45,6 @@ class TestExceptions:
         """Test AudioGenerationError exception."""
         error = AudioGenerationError("Audio generation failed")
         assert str(error) == "Audio generation failed"
-
-    def test_configuration_error(self):
-        """Test ConfigurationError exception."""
-        error = ConfigurationError("Configuration failed")
-        assert str(error) == "Configuration failed"
-
-    def test_database_error(self):
-        """Test DatabaseError exception."""
-        error = DatabaseError("Database operation failed")
-        assert str(error) == "Database operation failed"
 
     def test_validation_error(self):
         """Test ValidationError exception."""
@@ -157,34 +141,6 @@ class TestConfigCommon:
 
     @patch.dict(
         os.environ,
-        {
-            "ELEVENLABS_API_KEY": "test_key",
-            "SUPABASE_URL": "test_url",
-            "SUPABASE_KEY": "test_key",
-        },
-    )
-    def test_validate_required_config_success(self):
-        """Test validate_required_config function with valid config."""
-        result = validate_required_config(["ELEVENLABS_API_KEY", "SUPABASE_URL"])
-        assert result is True
-
-    @patch.dict(os.environ, {"ELEVENLABS_API_KEY": "test_key"}, clear=True)
-    def test_validate_required_config_missing(self):
-        """Test validate_required_config function with missing config."""
-        with pytest.raises(ValueError, match="Missing required configuration"):
-            validate_required_config(["ELEVENLABS_API_KEY", "MISSING_KEY"])
-
-    def test_get_audio_config(self):
-        """Test get_audio_config function."""
-        config = get_audio_config()
-        assert "voice_configs" in config
-        assert "storage" in config
-        assert "validation" in config
-        assert config["storage"]["bucket"] == "audio"
-        assert config["validation"]["min_file_size"] == 1000
-
-    @patch.dict(
-        os.environ,
         {"SUPABASE_URL": "https://test.supabase.co", "SUPABASE_KEY": "test_key"},
     )
     @patch("utils.config_common.create_client")
@@ -251,15 +207,6 @@ class TestErrorHandling:
         with pytest.raises(ValueError):
             safe_execute(failing_operation, "test operation", log_error=False)
 
-    def test_safe_audio_operation(self):
-        """Test safe_audio_operation wrapper."""
-
-        def audio_operation():
-            return "audio_result"
-
-        result = safe_audio_operation(audio_operation, "test", "item.mp3")
-        assert result == "audio_result"
-
     def test_safe_database_operation(self):
         """Test safe_database_operation wrapper."""
 
@@ -277,16 +224,6 @@ class TestErrorHandling:
 
         result = safe_file_operation(file_operation, "/path/to/file.txt", "read")
         assert result == "file_result"
-
-    def test_handle_import_error_default(self):
-        """handle_import_error should raise; previously returned fallback."""
-        with pytest.raises(ImportError):
-            handle_import_error("test_module")
-
-    def test_handle_import_error_custom_message(self):
-        """Test handle_import_error with custom message."""
-        with pytest.raises(ImportError):
-            handle_import_error("test_module", warning_message="Custom warning")
 
 
 # Removed TestAudioCommon: utils.audio_common was deleted as unused in production

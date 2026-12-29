@@ -105,10 +105,6 @@ export function PracticeDepthBreakdown({ studyWords }: { studyWords: StudyWord[]
 
   return (
     <>
-      {/* Static readouts, so they carry no chevron — `MetricCard` draws one only
-          for a tile that leads somewhere. These are the same card at the same
-          size as the pressable ones on the practice screen, which is exactly why
-          the signifier has to distinguish them. */}
       <MetricCardGrid metrics={metrics} style={styles.metricsRow} />
 
       <BandBreakdown bands={rows} emptyText={totalReviews > 0 ? undefined : STRINGS.DEPTH_EMPTY} />

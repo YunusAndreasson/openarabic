@@ -22,6 +22,7 @@ import { DEFAULT_SESSION_COOLDOWN_HOURS } from '@/constants/fsrs';
 import { fsrsQueries } from '@/constants/queries';
 import { useFSRS } from '@/hooks/vocabulary/useFSRS';
 import type { StudyWord } from '@/types/vocabulary.types';
+import { wordHoldDays } from '@/utils/fsrsScheduler';
 import type { RootId, UserId } from '@/types/branded.types';
 import { rootId, userId } from '@/__tests__/helpers/ids';
 
@@ -449,8 +450,8 @@ describe('useFSRS Hook - Edge Cases', () => {
 
       expect(update.status).toBe('committed');
       if (update.status === 'committed') {
-        expect(update.horizonDays).toBeGreaterThan(0);
-        expect(Number.isFinite(update.horizonDays)).toBeTruthy();
+        expect(wordHoldDays(update.scheduled)).toBeGreaterThan(0);
+        expect(Number.isFinite(wordHoldDays(update.scheduled))).toBeTruthy();
       }
     });
 
@@ -476,7 +477,7 @@ describe('useFSRS Hook - Edge Cases', () => {
       const update = await result.current.updateWord(rootId(1), 'known');
 
       expect(update.status).toBe('committed');
-      if (update.status === 'committed') expect(update.horizonDays).toBeGreaterThan(0);
+      if (update.status === 'committed') expect(wordHoldDays(update.scheduled)).toBeGreaterThan(0);
     });
   });
 

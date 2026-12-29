@@ -84,7 +84,6 @@ const mockColors = {
 
   // UI element colors
   border: '#DDDDDD',
-  borderOverlay: '#DDDDDD',
   cardBorder: '#CCCCCC',
   shadow: '#000000',
   icon: '#666666',

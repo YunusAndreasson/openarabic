@@ -67,7 +67,7 @@ jest.mock('react-native-skia', () => {
 });
 
 import { useMemoryHorizonDistribution } from '@/hooks/vocabulary/useMemoryHorizonDistribution';
-import { useMemoryInsights } from '@/hooks/vocabulary/useMemoryInsights';
+import { useMemoryInsights, useRecallableMemory } from '@/hooks/vocabulary/useMemoryInsights';
 import type { StudyWord } from '@/types/vocabulary.types';
 import {
   calculateDueWordsForecast,
@@ -489,8 +489,7 @@ describe('what the memory-strength surfaces claim to measure', () => {
     // The score is the forgetting curve over words with a review behind them —
     // a word never shown has no memory state to decay. What matters is that the
     // surfaces say so: the copy reads "what you've practised", and wordCount is
-    // carried through as `measuredWords` so the UI can show an empty state
-    // rather than a number that looks like it covers everything.
+    // what the recall count is scaled by, so it never claims to cover everything.
     const forecast = calculateRetrievabilityForecast(MOSTLY_NEW, DAYS_7);
     const reviewed = MOSTLY_NEW.filter(w => (w.fsrs_reps ?? 0) > 0).length;
     expect(forecast[0]?.wordCount).toBe(reviewed);
@@ -524,26 +523,24 @@ describe('what the memory-strength surfaces claim to measure', () => {
     // tapped, divided by its own denominator, has told you nothing. The
     // invariant still holds and still matters — the hero is derived from this
     // average, so if they could disagree the hero would be the one lying.
-    const { result } = await renderHook(() => useMemoryInsights(WORDS));
-    const { recallableWords, currentRetrievability, measuredWords } = result.current;
+    const now = Date.now();
+    const { result } = await renderHook(() => useRecallableMemory(WORDS, now));
+    const { recallableWords } = result.current;
+    const [today] = calculateRetrievabilityForecast(WORDS, 1, new Date(now));
+    const average = today?.averageRetrievability ?? 0;
+    const measuredWords = today?.wordCount ?? 0;
 
-    expect(recallableWords).toBe(
-      Math.min(measuredWords, Math.round((currentRetrievability / 100) * measuredWords)),
-    );
+    expect(measuredWords).toBeGreaterThan(0);
+    expect(recallableWords).toBe(Math.round((average / 100) * measuredWords));
     // And it can never claim more recallable words than there are words.
     expect(recallableWords).toBeLessThanOrEqual(measuredWords);
   });
 
-  test('nothing practised yet reports no recallable words, never zero recall', async () => {
+  test('nothing practised yet reports no recallable words', async () => {
     const allNew = NEVER_REVIEWED.map(makeWord);
-    const { result } = await renderHook(() => useMemoryInsights(allNew));
-    const { recallableWords, measuredWords } = result.current;
+    const { result } = await renderHook(() => useRecallableMemory(allNew, Date.now()));
 
-    // measuredWords 0 is what the hero gates its "—" on. recallableWords is
-    // also 0 here, but the UI must never render it: 0 measured is an absence of
-    // measurement, not a measurement of nothing.
-    expect(measuredWords).toBe(0);
-    expect(recallableWords).toBe(0);
+    expect(result.current.recallableWords).toBe(0);
   });
 
   test('the week-ahead slipping count is a delta, and never negative', async () => {
@@ -562,7 +559,7 @@ describe('what the memory-strength surfaces claim to measure', () => {
 describe('memory horizon constellation', () => {
   test('the dots account for exactly the practised words, and no others', async () => {
     const { result } = await renderHook(() => useMemoryHorizonDistribution(WORDS));
-    const { result: retention } = await renderHook(() => useMemoryInsights(WORDS));
+    const [today] = calculateRetrievabilityForecast(WORDS, DAYS_7);
 
     const plotted = result.current.bins.reduce((sum, count) => sum + count, 0);
 
@@ -570,7 +567,7 @@ describe('memory horizon constellation', () => {
     // about the same population. Both gate on hasBeenPractised, so a word that
     // has a horizon must also be one the forgetting curve can speak for.
     expect(plotted).toBe(result.current.practisedCount);
-    expect(plotted).toBe(retention.current.measuredWords);
+    expect(plotted).toBe(today?.wordCount);
     expect(result.current.practisedCount + result.current.notStartedCount).toBe(WORDS.length);
   });
 

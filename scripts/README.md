@@ -31,8 +31,7 @@ When adding new scripts to this directory:
 1. Use TypeScript with `#!/usr/bin/env npx tsx` shebang
 2. Create standalone utilities in `utils/` for shared code
 3. Document usage in this README
-4. Use `executeQuery()` helper for database queries
-5. Include CLI argument parsing for flexibility
+4. Include CLI argument parsing for flexibility
 
 ## Requirements
 

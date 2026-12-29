@@ -48,7 +48,6 @@ export interface WordDetailsBottomSheetProps {
   isVisible: boolean;
   onClose: () => void;
   word: SentenceWord | null;
-  hideAdd?: boolean;
   onGuidedAdd?: (word: SentenceWord) => void;
   onAddToStudy: (
     word: SentenceWord,
@@ -99,7 +98,6 @@ export function WordDetailsBottomSheet({
   onClose,
   word: selectedWord,
   onAddToStudy,
-  hideAdd = false,
   onGuidedAdd,
   isInStudyList = false,
   isStudyStateLoading = false,
@@ -142,7 +140,7 @@ export function WordDetailsBottomSheet({
   // Use consolidated word audio playback hook
   const playWordAudio = useWordAudioPlayback({ showErrorToast: true });
   // Scales with the learner's reading size, like the review card's hero. It was
-  // pinned to XXHUGE, so the setting that exists to make Arabic bigger left the
+  // pinned to 38pt, so the setting that exists to make Arabic bigger left the
   // word they tapped to inspect at a fixed size.
   const heroFontSize = getArabicHeroFontSize(useDebouncedArabicFontSize(100));
 
@@ -372,24 +370,22 @@ export function WordDetailsBottomSheet({
                     accessibilityLabel={STRINGS.PLAY_AUDIO}
                   />
                 ) : null}
-                {(!hideAdd || optimisticIsInStudyList) && (
-                  <View style={styles.practiceAction}>
-                    <ThemedButton
-                      title={
-                        optimisticIsInStudyList
-                          ? STRINGS.REMOVE_FROM_PRACTICE
-                          : STRINGS.ADD_TO_PRACTICE
-                      }
-                      variant={optimisticIsInStudyList ? 'outlined' : 'filled'}
-                      // handleAddToStudy gives the haptic, once it knows the answer.
-                      hapticType="none"
-                      onPress={handleAddToStudy}
-                      loading={isStudyStateLoading || isToggling}
-                      fullWidth
-                      allowTitleWrap
-                    />
-                  </View>
-                )}
+                <View style={styles.practiceAction}>
+                  <ThemedButton
+                    title={
+                      optimisticIsInStudyList
+                        ? STRINGS.REMOVE_FROM_PRACTICE
+                        : STRINGS.ADD_TO_PRACTICE
+                    }
+                    variant={optimisticIsInStudyList ? 'outlined' : 'filled'}
+                    // handleAddToStudy gives the haptic, once it knows the answer.
+                    hapticType="none"
+                    onPress={handleAddToStudy}
+                    loading={isStudyStateLoading || isToggling}
+                    fullWidth
+                    allowTitleWrap
+                  />
+                </View>
                 {shareLink ? (
                   <IconButton
                     icon="share-outline"

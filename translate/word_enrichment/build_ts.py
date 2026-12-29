@@ -167,13 +167,6 @@ def resolve_member(
     return None
 
 
-def resolve_link(
-    letters: str, meaning: str, roots_index: dict[str, list[dict]]
-) -> str | None:
-    member = resolve_member(letters, meaning, roots_index)
-    return member["path"] if member else None
-
-
 def to_ts_record(rec: dict, roots_index: dict[str, list[dict]]) -> dict:
     family = []
     for m in rec["word_family"]:

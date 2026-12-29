@@ -90,21 +90,6 @@ export interface VoiceArmFailureLog {
   attemptIndex: number;
   reason: VoiceArmFailureReason;
   message: string | null;
-  /** From the dead window, when there was one: 'watchdog' means the
-   *  first-buffer deadline fired with nothing at all. No caller has one today:
-   *  every arm failure is decided before a window opens. Defaults to null. */
-  stopReason?: RecordingStopReason | null;
-  /** Defaults to null, for the same reason as `stopReason`. */
-  durationMs?: number | null;
-  /** Defaults to null, for the same reason as `stopReason`. */
-  bufferCount?: number | null;
-  /** Tap → mic actually capturing, in ms. The number the learner feels, as
-   *  opposed to `first_buffer_ms`, which starts at the window instead. A failed
-   *  arm never captured, so this defaults to null. */
-  tapToCapturingMs?: number | null;
-  /** True if the stream had been force-reopened since the prompt ended.
-   *  Nothing tracks that yet; defaults to false. */
-  streamRefreshed?: boolean;
   meta: Record<string, unknown>;
 }
 
@@ -162,15 +147,16 @@ export async function logVoiceArmFailure(log: VoiceArmFailureLog): Promise<void>
     expected: log.expected,
     resolution: 'arm_failed',
     attemptIndex: log.attemptIndex,
-    durationMs: log.durationMs ?? null,
-    stopReason: log.stopReason ?? null,
-    bufferCount: log.bufferCount ?? null,
+    // Every arm failure is decided before a window opens, so none is measured.
+    durationMs: null,
+    stopReason: null,
+    bufferCount: null,
     meta: {
       ...log.meta,
       armReason: log.reason,
       armMessage: log.message,
-      tapToCapturingMs: log.tapToCapturingMs ?? null,
-      streamRefreshed: log.streamRefreshed ?? false,
+      tapToCapturingMs: null,
+      streamRefreshed: false,
     },
   });
 }

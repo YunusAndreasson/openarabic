@@ -424,8 +424,6 @@ const basePalette = {
 // =============================================================================
 
 const opacity = {
-  subtle: 0.04,
-  medium: 0.08,
   strong: 0.1,
   active: 0.12,
   border: 0.15,
@@ -501,7 +499,6 @@ const lightColors: ThemeColors = {
 
   // Interactive elements
   tint: basePalette.tint.primary,
-  tintBackground: withAlpha(basePalette.tint.primary, opacity.medium),
   onTint: basePalette.pure.white, // Text/icon color on tint backgrounds
   live: basePalette.tint.primary, // = tint: this theme has one accent
   onError: basePalette.pure.white, // Text/icon on an `error` fill (destructive buttons)
@@ -521,7 +518,6 @@ const lightColors: ThemeColors = {
 
   // Overlays
   transparent: basePalette.pure.transparent,
-  borderOverlay: withAlpha(basePalette.tint.primary, opacity.border),
   backdropOverlay: withAlpha(basePalette.forest.dark, opacity.backdrop),
 
   // Elevation system
@@ -583,7 +579,6 @@ const darkColors: ThemeColors = {
 
   // Interactive elements
   tint: basePalette.night.white,
-  tintBackground: withAlpha(basePalette.night.white, opacity.medium),
   onTint: basePalette.night.void, // Dark ink on a lit fill: 17.8:1
   live: basePalette.night.white, // = tint: motion says what is happening now, not a hue
   onError: basePalette.night.void, // 7.1:1; the brick is light enough that dark outreads white
@@ -602,7 +597,6 @@ const darkColors: ThemeColors = {
 
   // Overlays
   transparent: basePalette.pure.transparent,
-  borderOverlay: withAlpha(basePalette.night.white, opacity.border),
   backdropOverlay: withAlpha(basePalette.night.void, opacity.darkBackdrop),
 
   // Elevation system
@@ -664,7 +658,6 @@ const sepiaColors: ThemeColors = {
 
   // Interactive elements
   tint: basePalette.autumn.accent.primary,
-  tintBackground: withAlpha(basePalette.autumn.accent.primary, opacity.medium),
   onTint: basePalette.sepiaPure.white, // Light text/icon on warm tint backgrounds
   live: basePalette.autumn.accent.primary, // = tint: this theme has one accent
   onError: basePalette.sepiaPure.white, // Text/icon on an `error` fill (destructive buttons)
@@ -686,7 +679,6 @@ const sepiaColors: ThemeColors = {
 
   // Overlays
   transparent: basePalette.pure.transparent,
-  borderOverlay: withAlpha(basePalette.autumn.accent.primary, opacity.border),
   backdropOverlay: withAlpha(basePalette.autumn.dark, opacity.backdrop),
 
   // Elevation system

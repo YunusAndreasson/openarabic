@@ -15,7 +15,6 @@ interface BaseSettingsCardProps {
   subtitle?: string;
   iconColor?: string;
   textColor?: 'default' | 'error';
-  backgroundColor?: string;
   onPress?: () => void;
 }
 
@@ -92,11 +91,9 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
     // and switches that can be changed.
     iconColor = colors.secondaryText,
     textColor = 'default',
-    backgroundColor,
     onPress,
   } = props;
 
-  const cardStyle = backgroundColor ? [styles.card, { backgroundColor }] : styles.card;
   // A fixed-width slot, so a chevron and the open-in-new symbol end on the same
   // edge down the list.
   const navigationIndicator = (
@@ -177,7 +174,7 @@ export const SettingsCard = memo((props: SettingsCardProps) => {
     <BaseCard
       elevation="none"
       pressFeedback="highlight"
-      style={cardStyle}
+      style={styles.card}
       contentStyle={styles.cardContent}
       onPress={isToggleRow ? handleToggleRowPress : onPress}
       accessibilityRole={isToggleRow ? 'switch' : isMenuRow ? 'button' : undefined}

@@ -38,7 +38,6 @@ describe('useMemoryInsights', () => {
         date: new Date(Date.now() + i * 24 * 60 * 60 * 1000),
         averageRetrievability: 80 - i * 5, // Declining
         criticalWords: i,
-        urgentWords: i,
         wordCount: measured,
       }));
     });
@@ -49,65 +48,33 @@ describe('useMemoryInsights', () => {
       const { result } = await renderHook(() => useMemoryInsights([]));
 
       expect(result.current).toEqual({
-        currentRetrievability: 0,
-        weekRetrievability: 0,
         criticalWords: 0,
         criticalWordsInWeek: 0,
-        recallableWords: 0,
-        measuredWords: 0,
       });
     });
   });
 
   describe('With Study Words', () => {
-    test('counts only reviewed words as measured', async () => {
-      // fsrs_reps > 0 is what makes these reviewed words rather than saved
-      // ones: a State 2 card has necessarily been through a review, and only
-      // reviewed words carry the memory state the forgetting curve reads.
-      const words = [
-        createTestWord({ fsrs_state: 2, fsrs_stability: 5, fsrs_reps: 3 }),
-        createTestWord({ fsrs_state: 2, fsrs_stability: 3, fsrs_reps: 2 }),
-      ];
-
-      const { result } = await renderHook(() => useMemoryInsights(words));
-
-      expect(result.current.measuredWords).toBe(2);
-    });
-
-    test('words saved but never reviewed measure nothing', async () => {
+    test('words saved but never reviewed are not recallable', async () => {
       const words = [createTestWord({ fsrs_state: 0, fsrs_reps: 0 })];
 
-      const { result } = await renderHook(() => useMemoryInsights(words));
+      const { result } = await renderHook(() => useRecallableMemory(words, Date.now()));
 
-      expect(result.current.measuredWords).toBe(0);
       expect(result.current.recallableWords).toBe(0);
     });
   });
 
   describe('Insights Calculation', () => {
-    test('provides current retrievability as a percentage', async () => {
-      const words = [createTestWord({ fsrs_state: 2, fsrs_stability: 5 })];
-
-      const { result } = await renderHook(() => useMemoryInsights(words));
-
-      expect(typeof result.current.currentRetrievability).toBe('number');
-      expect(result.current.currentRetrievability).toBeGreaterThanOrEqual(0);
-      expect(result.current.currentRetrievability).toBeLessThanOrEqual(100);
-    });
-
-    test('recallableWords is the percentage un-averaged, never more than the population', async () => {
+    test('recallableWords is the average un-averaged, never more than the population', async () => {
       const words = [
         createTestWord({ root_id: rootId(1), fsrs_state: 2, fsrs_stability: 5, fsrs_reps: 3 }),
         createTestWord({ root_id: rootId(2), fsrs_state: 2, fsrs_stability: 40, fsrs_reps: 4 }),
       ];
 
-      const { result } = await renderHook(() => useMemoryInsights(words));
-      const { recallableWords, currentRetrievability, measuredWords } = result.current;
+      const { result } = await renderHook(() => useRecallableMemory(words, Date.now()));
 
-      expect(recallableWords).toBeLessThanOrEqual(measuredWords);
-      expect(recallableWords).toBe(
-        Math.min(measuredWords, Math.round((currentRetrievability / 100) * measuredWords)),
-      );
+      // The mocked forecast averages 80% over both words.
+      expect(result.current).toEqual({ recallableWords: 2 });
     });
 
     test('provides critical words count', async () => {
@@ -149,7 +116,7 @@ describe('useMemoryInsights', () => {
       const now = Date.UTC(2026, 9, 2, 12);
       const { result } = await renderHook(() => useRecallableMemory(words, now));
 
-      expect(result.current).toEqual({ recallableWords: 1, measuredWords: 1 });
+      expect(result.current).toEqual({ recallableWords: 1 });
       expect(jest.mocked(calculateRetrievabilityForecast)).toHaveBeenCalledWith(
         words,
         1,

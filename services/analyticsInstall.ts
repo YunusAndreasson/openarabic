@@ -40,7 +40,7 @@ import { FIRST_TIME_EVENTS } from '@/constants/analytics';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { MILLISECONDS_PER_DAY, toLocalDateString } from '@/utils/dateTimeUtils';
 
-export type InstallKind = 'new' | 'existing';
+type InstallKind = 'new' | 'existing';
 
 export interface InstallRecord {
   /** YYYY-MM-DD, on the device's calendar */

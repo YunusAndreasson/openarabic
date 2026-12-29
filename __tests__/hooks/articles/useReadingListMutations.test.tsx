@@ -92,7 +92,6 @@ describe('useReadingListMutations', () => {
       });
 
       expect(typeof result.current.handleToggleReadingList).toBe('function');
-      expect(result.current.addToReadingListMutation).toBeDefined();
       expect(result.current.removeFromReadingListMutation).toBeDefined();
     });
   });
@@ -217,17 +216,14 @@ describe('useReadingListMutations', () => {
     });
   });
 
-  describe('addToReadingListMutation', () => {
+  describe('adding', () => {
     test('calls bookmark service with correct params', async () => {
       const { result } = await renderHook(() => useReadingListMutations(), {
         wrapper,
       });
 
       await act(async () => {
-        result.current.addToReadingListMutation.mutate({
-          userId: 'test-user-id',
-          articleId: 42 as ArticleId,
-        });
+        await result.current.handleToggleReadingList(42 as ArticleId, false);
       });
 
       await waitFor(() => {
@@ -242,10 +238,7 @@ describe('useReadingListMutations', () => {
       });
 
       await act(async () => {
-        await result.current.addToReadingListMutation.mutateAsync({
-          userId: 'test-user-id',
-          articleId: 42 as ArticleId,
-        });
+        await result.current.handleToggleReadingList(42 as ArticleId, false);
       });
 
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({
@@ -276,11 +269,9 @@ describe('useReadingListMutations', () => {
       let settled = false;
       let mutation: Promise<void> | undefined;
       await act(async () => {
-        mutation = result.current.addToReadingListMutation
-          .mutateAsync({ userId: 'test-user-id', articleId: 42 as ArticleId })
-          .then(() => {
-            settled = true;
-          });
+        mutation = result.current.handleToggleReadingList(42 as ArticleId, false).then(() => {
+          settled = true;
+        });
       });
 
       await waitFor(() => expect(listFetch).toHaveBeenCalled());
@@ -303,14 +294,7 @@ describe('useReadingListMutations', () => {
       });
 
       await act(async () => {
-        try {
-          await result.current.addToReadingListMutation.mutateAsync({
-            userId: 'test-user-id',
-            articleId: 42 as ArticleId,
-          });
-        } catch {
-          // Expected to fail
-        }
+        await result.current.handleToggleReadingList(42 as ArticleId, false);
       });
 
       // Should not log duplicate errors
@@ -390,10 +374,7 @@ describe('useReadingListMutations', () => {
       });
 
       await act(async () => {
-        await result.current.addToReadingListMutation.mutateAsync({
-          userId: 'test-user-id',
-          articleId: 42 as ArticleId,
-        });
+        await result.current.handleToggleReadingList(42 as ArticleId, false);
       });
 
       expect(invalidateQueriesSpy).toHaveBeenCalled();

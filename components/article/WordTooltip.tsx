@@ -127,7 +127,6 @@ export function WordTooltip({
       x: layout.x - containerOffset.x,
       y: layout.y - containerOffset.y,
       width: layout.width,
-      height: layout.height,
     };
 
     return calculateTooltipDimensions(adjustedLayout, analysis.english, windowWidth, fontScale);

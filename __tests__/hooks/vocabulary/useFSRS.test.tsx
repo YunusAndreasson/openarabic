@@ -31,6 +31,7 @@ import {
 import { fsrsQueries } from '@/constants/queries';
 import { useFSRS } from '@/hooks/vocabulary/useFSRS';
 import type { StudyWord } from '@/types/vocabulary.types';
+import { wordHoldDays } from '@/utils/fsrsScheduler';
 import type { RootId, UserId } from '@/types/branded.types';
 import { LEGACY_NULL_TIMESTAMP } from '@/__tests__/helpers/fsrsTestHelpers';
 import { rootId, userId } from '@/__tests__/helpers/ids';
@@ -358,36 +359,6 @@ describe('useFSRS Hook', () => {
       expect(result.current.currentWord).toBeNull();
     });
 
-    test('resetQueue re-arms initialization even when due data has not changed', async () => {
-      // React Query's structural sharing can hand back a dueWords array with an
-      // unchanged identity, so without the session-epoch dep the init effect
-      // would never re-run and a reset queue would stay empty.
-      const mockWords = Array.from({ length: 30 }, (_, i) =>
-        createMockStudyWord({
-          root_id: (i + 1) as RootId,
-          fsrs_due: new Date(Date.now() - (i + 1) * 3600 * 1000).toISOString(),
-        }),
-      );
-      studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => mockWords);
-
-      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
-
-      await waitFor(() => {
-        expect(result.current.wordQueue).toHaveLength(20);
-      });
-
-      await act(async () => {
-        result.current.resetQueue();
-      });
-
-      // Same dueWords identity, but the queue must be rebuilt (not stay empty)
-      await waitFor(() => {
-        expect(result.current.wordQueue).toHaveLength(20);
-      });
-      expect(result.current.currentWord).not.toBeNull();
-      expect(result.current.isComplete).toBeFalsy();
-    });
-
     test('respects session cooldown hours', async () => {
       const userId = 'test-user';
       const cooldownHours = 2;
@@ -692,7 +663,7 @@ describe('useFSRS Hook', () => {
       const update = await result.current.updateWord(1, 'known');
 
       expect(update.status).toBe('committed');
-      if (update.status === 'committed') expect(update.horizonDays).toBeGreaterThan(0);
+      if (update.status === 'committed') expect(wordHoldDays(update.scheduled)).toBeGreaterThan(0);
     });
   });
 
@@ -927,34 +898,9 @@ describe('useFSRS Hook', () => {
   });
 
   describe('Utility Functions', () => {
-    test('resetQueue clears session state and restarts from current due data', async () => {
-      const words = [createMockStudyWord({ root_id: 1 as RootId })];
-      studyWordsFSRSService.getFSRSWords = jest.fn(async (..._args: unknown[]) => words);
-
-      const { result } = await renderHook(() => useFSRS({ userId: 'test-user' }), { wrapper });
-
-      await waitFor(() => {
-        expect(result.current.currentWord).not.toBeNull();
-      });
-
-      await act(async () => {
-        result.current.resetQueue();
-      });
-
-      // resetQueue bumps the session epoch, so the init effect re-runs against
-      // the cached due data and a fresh session starts (the "Review N more"
-      // restart path) — progress and completion are back to their initial state.
-      await waitFor(() => {
-        expect(result.current.currentWord).not.toBeNull();
-      });
-      expect(result.current.progress).toBe(0);
-      expect(result.current.isComplete).toBeFalsy();
-      expect(result.current.wordQueue).toHaveLength(1);
-    });
-
     // Invalidation refreshes the cache and nothing else. It used to re-arm
     // the init effect as well, so the refetch that follows a close rebuilt a
-    // session underneath the dismissing screen. Restarting is resetQueue's job.
+    // session underneath the dismissing screen.
     test('invalidateQueries leaves the running session alone', async () => {
       const getFSRSWords = jest.fn(async (..._args: unknown[]) => [
         createMockStudyWord({ root_id: 1 as RootId }),
@@ -1252,7 +1198,7 @@ describe('useFSRS Hook', () => {
       const update = await result.current.updateWord(1, 'known');
 
       expect(update.status).toBe('committed');
-      if (update.status === 'committed') expect(update.horizonDays).toBeGreaterThan(0);
+      if (update.status === 'committed') expect(wordHoldDays(update.scheduled)).toBeGreaterThan(0);
     });
   });
 

@@ -57,7 +57,6 @@ jest.mock('@/store/hooks', () => ({
 }));
 jest.mock('@/hooks/vocabulary', () => ({
   useDailyWordLimit: () => ({
-    dailyWordLimit: 50,
     canAddWord: jest.fn(async (..._args: unknown[]) => true),
     incrementDailyWordCount: jest.fn(async (..._args: unknown[]) => true),
     decrementDailyWordCount: jest.fn(async (..._args: unknown[]) => undefined),

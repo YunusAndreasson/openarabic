@@ -22,7 +22,6 @@ function ProgressBarComponent({
   progress: rawProgress,
   height = LAYOUT.PROGRESS_BAR.HEIGHT,
   style,
-  fillStyle,
   backgroundColor,
   fillColor,
   animationDuration = TIMING_CONFIG.PROGRESS.duration,
@@ -77,7 +76,6 @@ function ProgressBarComponent({
       width: `${safeProgress}%` as const,
     },
     transition,
-    fillStyle,
   ];
 
   return (

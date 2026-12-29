@@ -1260,18 +1260,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eslint/js@npm:^10.0.1":
-  version: 10.0.1
-  resolution: "@eslint/js@npm:10.0.1"
-  peerDependencies:
-    eslint: ^10.0.0
-  peerDependenciesMeta:
-    eslint:
-      optional: true
-  checksum: 10c0/9f3fcaf71ba7fdf65d82e8faad6ecfe97e11801cc3c362b306a88ea1ed1344ae0d35330dddb0e8ad18f010f6687a70b75491b9e01c8af57acd7987cee6b3ec6c
-  languageName: node
-  linkType: hard
-
 "@eslint/object-schema@npm:^2.1.7":
   version: 2.1.7
   resolution: "@eslint/object-schema@npm:2.1.7"
@@ -4900,7 +4888,6 @@ __metadata:
     "@babel/runtime": "npm:^8.1.8"
     "@dr.pogodin/react-native-fs": "npm:2.41.0"
     "@eslint/compat": "npm:^2.1.1"
-    "@eslint/js": "npm:^10.0.1"
     "@expo-google-fonts/material-symbols": "npm:^0.4.57"
     "@expo/agent-cli": "npm:^1.0.48"
     "@expo/metro-runtime": "npm:~58.0.19"
@@ -4932,7 +4919,6 @@ __metadata:
     eslint: "npm:10.17.0"
     eslint-config-expo: "npm:~58.0.4"
     eslint-config-prettier: "npm:^10.2.0"
-    eslint-plugin-react: "npm:^7.37.5"
     eslint-plugin-react-hooks: "npm:^7.1.1"
     eslint-plugin-react-native: "npm:^5.0.0"
     eslint-plugin-react-perf: "npm:^3.4.0"
@@ -4970,7 +4956,7 @@ __metadata:
     globals: "npm:^17.15.1"
     jest: "npm:~30.5.2"
     jest-expo: "npm:~58.0.18"
-    knip: "npm:^6.58.0"
+    knip: "npm:6.58.0"
     mixpanel-react-native: "npm:^4.1.1"
     moment-hijri: "npm:^3.0.0"
     prettier: "npm:^3.10.3"
@@ -6960,7 +6946,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-react@npm:^7.37.3, eslint-plugin-react@npm:^7.37.5":
+"eslint-plugin-react@npm:^7.37.3":
   version: 7.37.5
   resolution: "eslint-plugin-react@npm:7.37.5"
   dependencies:
@@ -10183,7 +10169,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:^6.58.0":
+"knip@npm:6.58.0":
   version: 6.58.0
   resolution: "knip@npm:6.58.0"
   dependencies:

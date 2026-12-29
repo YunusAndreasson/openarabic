@@ -48,8 +48,6 @@ const EXITING_PRIMING = FadeOut.duration(TIMING_CONFIG.FAST.duration);
 
 interface CompletionScreenProps {
   source?: 'widget';
-  title?: string;
-  iconSize?: number;
   sessionMetrics?: SessionMetrics;
   testID?: string;
   fromRemember?: boolean; // For dismissTo navigation
@@ -66,8 +64,6 @@ interface CompletionScreenProps {
 
 export const CompletionScreen = ({
   source,
-  title = STRINGS.SESSION_COMPLETE,
-  iconSize = LAYOUT.REVIEW.COMPLETION.ICON_DEFAULT_SIZE,
   sessionMetrics,
   testID,
   fromRemember = false,
@@ -141,11 +137,15 @@ export const CompletionScreen = ({
     <SessionEnd action={action} testID={testID}>
       {/* Success Icon - Primary visual element */}
       <Animated.View entering={ENTERING_ICON} style={styles.iconContainer}>
-        <Icon color={colors.success} name="checkmark-circle" size={iconSize} />
+        <Icon
+          color={colors.success}
+          name="checkmark-circle"
+          size={LAYOUT.REVIEW.COMPLETION.ICON_DEFAULT_SIZE}
+        />
       </Animated.View>
 
       <ThemedText style={styles.titleText} type="heading1">
-        {title}
+        {STRINGS.SESSION_COMPLETE}
       </ThemedText>
 
       {/* What the session measured, one plain line each, in one ink. These

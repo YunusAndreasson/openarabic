@@ -14,14 +14,14 @@ export type { ToggleProps } from '@/types/ui/form.types';
  * view takes no touches (the parent intercepts them) and is hidden from
  * TalkBack.
  */
-export function Toggle({ value, testID }: ToggleProps) {
+export function Toggle({ value }: ToggleProps) {
   const colors = useColors();
   // Any role the colours above leave out comes from the host's Material theme,
   // which follows the OS appearance unless told the app's.
   const colorScheme = useNativeColorScheme();
 
   return (
-    <View style={styles.passive} importantForAccessibility="no-hide-descendants" testID={testID}>
+    <View style={styles.passive} importantForAccessibility="no-hide-descendants">
       <Host colorScheme={colorScheme} matchContents>
         <Switch
           value={value}

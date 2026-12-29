@@ -5,7 +5,6 @@ export interface FAQItem {
   id: string;
   question: string;
   answer: string;
-  category: FAQCategoryEnum;
 }
 
 export interface FAQCategoryData {
@@ -21,42 +20,36 @@ export const FAQ_DATA: FAQCategoryData[] = [
         id: 'what-is-app',
         question: 'What is OpenArabic?',
         answer: `OpenArabic is a free Arabic learning app built around classical Islamic texts. You read bilingual sentence pairs, tap words you don't know, and add them to spaced repetition to learn over time.\n\nDeveloped by Yunus Andréasson. Questions or feedback? contact@openarabic.io`,
-        category: FAQCategoryEnum.GETTING_STARTED,
       },
       {
         id: 'is-this-a-course',
         question: 'Is OpenArabic a course?',
         answer:
           'No—OpenArabic is a bilingual reading and listening tool, not a structured course. Use it alongside your studies or after finishing a course to keep building vocabulary.',
-        category: FAQCategoryEnum.GETTING_STARTED,
       },
       {
         id: 'who-is-this-for',
         question: 'Who is this for?',
         answer:
           "Anyone who can read Arabic script and wants to build vocabulary through real texts—especially if you're studying with a course or just finished one and want to read independently.",
-        category: FAQCategoryEnum.GETTING_STARTED,
       },
       {
         id: 'using-with-course',
         question: 'How should I use this with a course?',
         answer:
           'Read alongside your coursework to build fluency with real texts. Even 10–15 minutes daily makes a difference. Reading between classes keeps your momentum going and expands your vocabulary naturally.',
-        category: FAQCategoryEnum.GETTING_STARTED,
       },
       {
         id: 'after-course-gap',
         question: "I finished a course but can't read books—what now?",
         answer:
           "OpenArabic is designed for this gap. Read texts with bilingual support, add unknown words as you encounter them, and move to harder material once you understand 90–95% of what you're reading.",
-        category: FAQCategoryEnum.GETTING_STARTED,
       },
       {
         id: 'learning-speed',
         question: 'How quickly will I learn?',
         answer:
           'It depends on how often you read and review. The app schedules reviews just before you forget—easy words appear less often, harder words more often. Daily 15–30 minute sessions tend to show noticeable progress within a few weeks.',
-        category: FAQCategoryEnum.GETTING_STARTED,
       },
     ],
   },
@@ -68,42 +61,36 @@ export const FAQ_DATA: FAQCategoryData[] = [
         question: 'How are recommended articles selected?',
         answer:
           "Recommended articles contain 90–95% words you already know, with just 5–10% new vocabulary (the i+1 principle). This keeps reading enjoyable while introducing new words at a pace that won't overwhelm your review queue.",
-        category: FAQCategoryEnum.FEATURES,
       },
       {
         id: 'word-difficulty',
         question: 'How is word difficulty determined?',
         answer:
           "There are no fixed difficulty levels. Each word's difficulty adapts to you from the grades you give it (Forgot, Barely or Knew it) and how much time had passed since you last saw it.",
-        category: FAQCategoryEnum.FEATURES,
       },
       {
         id: 'why-review-before-adding',
         question: 'Why should I review before adding more words?',
         answer:
           'Your brain can only consolidate so much at once. Adding too many new words without reviewing existing ones leads to forgetting and wasted effort.\n\nClear the words due today before adding new ones—this strengthens what you already know and saves relearning words you have forgotten. If too many reviews are waiting, the app asks you to clear some first, and new words pause while your recall is low.',
-        category: FAQCategoryEnum.FEATURES,
       },
       {
         id: 'words-you-would-recall',
         question: 'What does "Typical word holds" mean?',
         answer:
           "Every practised word has a memory horizon: how long it holds before recall drops to 90%. The typical word is the one in the middle, with half of your words holding longer and half shorter. Every review you get right pushes a word further out, so the figure grows from days to weeks to months.\n\nTap the card to see how many words you'd recall right now. That is an estimate from each word's review history, and words still waiting for their first review are not counted.\n\nWords come up for review when their horizon runs out.",
-        category: FAQCategoryEnum.FEATURES,
       },
       {
         id: 'how-spaced-repetition-works-detailed',
         question: 'How does the spacing algorithm work?',
         answer:
           "Your memory follows a predictable curve—new information fades quickly at first, then more slowly over time. Spaced repetition uses this to show words just before you'd forget them.\n\nEach successful review strengthens the memory and pushes the next review further out. Easy words appear less often, harder words more often.\n\nThe algorithm adapts to you from the grades you give each word and the time between reviews. Try to clear the words due each day—missing even a few days creates backlogs that are harder to catch up on.",
-        category: FAQCategoryEnum.FEATURES,
       },
       {
         id: 'arabic-text-coloring',
         question: 'Why is Arabic text coloured in the app?',
         answer:
           'Each colour stands for one job. An Arabic part and the English it becomes share a colour, so you can see how the word is built. Tap a word in a text to see its parts one by one.\n\nSometimes the part is only a small mark, such as the last vowel. Then the letter that carries it has the colour too.\n\nA word in [brackets] is written in Arabic but left out in English.',
-        category: FAQCategoryEnum.FEATURES,
       },
     ],
   },
@@ -115,7 +102,6 @@ export const FAQ_DATA: FAQCategoryData[] = [
         question: 'Does this work offline?',
         answer:
           'Yes. You can review vocabulary and play cached audio without a connection. New content and progress syncing require internet.',
-        category: FAQCategoryEnum.OFFLINE_STORAGE,
       },
     ],
   },
@@ -127,28 +113,24 @@ export const FAQ_DATA: FAQCategoryData[] = [
         question: 'How does learning work here?',
         answer:
           'Read bilingual sentence pairs, tap unknown words to add them to spaced repetition, and review regularly. Over time you build pattern recognition naturally—without explicit grammar study.',
-        category: FAQCategoryEnum.LEARNING_APPROACH,
       },
       {
         id: 'i-plus-one',
         question: 'What does i+1 mean?',
         answer:
           'Your current level (i) plus one step beyond (+1). At 90–95% comprehension, you understand enough context to figure out new words from what surrounds them—challenging enough to learn, easy enough to follow.',
-        category: FAQCategoryEnum.LEARNING_APPROACH,
       },
       {
         id: 'why-classical-texts',
         question: 'Why classical texts?',
         answer:
           "Classical texts contain the full Arabic grammatical system and core vocabulary in authentic contexts. You learn Arabic as it's actually used—not simplified textbook versions. Since Modern Standard Arabic evolved from classical Arabic, building a classical foundation makes the transition seamless.",
-        category: FAQCategoryEnum.LEARNING_APPROACH,
       },
       {
         id: 'scope',
         question: 'What’s the scope of this app?',
         answer:
           'OpenArabic is a language tool for reading and vocabulary—not a religious guide. For theological questions, consult qualified scholars and reliable references.',
-        category: FAQCategoryEnum.LEARNING_APPROACH,
       },
     ],
   },
@@ -160,7 +142,6 @@ export const FAQ_DATA: FAQCategoryData[] = [
         question: 'What data do you store?',
         answer:
           'Your email, vocabulary and review history, playlist and preferences, so your progress syncs across devices. There are no ads.\n\nThree outside services see some of it. Mixpanel receives product analytics: events such as signing in or finishing a practice session. Sentry receives crash diagnostics so bugs can be fixed. If you installed OpenArabic from a Facebook or Instagram ad, Meta receives a few app events so we can tell whether the ad worked—never your name, your email or what you study.\n\nThe Privacy Policy, under About in Settings, has the full detail.',
-        category: FAQCategoryEnum.PRIVACY_DATA,
       },
     ],
   },

@@ -32,7 +32,7 @@ const PLAYBACK_STATUS_UPDATE = 'playbackStatusUpdate';
  * and the React Compiler — see a plain object type instead of a
  * `Parameters<typeof play>[1]` indirection.
  */
-export interface AudioPlayOptions {
+interface AudioPlayOptions {
   skipLoadingState?: boolean;
   isRetry?: boolean;
   /** Seconds into the track to start from. */
@@ -1541,18 +1541,6 @@ class SimpleAudioService {
     }
   }
 
-  async seekTo(position: number): Promise<void> {
-    try {
-      if (this.currentPlayer) {
-        await this.currentPlayer.seekTo(position);
-        this.updateStatus({ currentTime: position });
-      }
-    } catch (seekError) {
-      // Re-throw to make the error visible
-      throw new Error(`Failed to seek audio playback: ${toError(seekError).message}`);
-    }
-  }
-
   /**
    * Pause the current article track where it is, keeping the player, the queue
    * and the lock-screen entry, so resume() carries on from the same place.
@@ -1774,12 +1762,8 @@ class SimpleAudioService {
   /**
    * PLAYLIST SUPPORT: Get playlist information
    */
-  getPlaylistInfo(): { isPlaylistMode: boolean; currentIndex: number; totalTracks: number } {
-    return {
-      isPlaylistMode: this.isPlaylistMode,
-      currentIndex: this.currentPlaylistIndex,
-      totalTracks: this.playlist.length,
-    };
+  getPlaylistInfo(): { isPlaylistMode: boolean } {
+    return { isPlaylistMode: this.isPlaylistMode };
   }
 
   /**
@@ -1790,16 +1774,9 @@ class SimpleAudioService {
   }
 
   /**
-   * SLEEP TIMER SUPPORT: Check if sleep timer has expired
-   */
-  isSleepTimerExpired(): boolean {
-    return this.sleepTimerExpired;
-  }
-
-  /**
    * SLEEP TIMER SUPPORT: Reset sleep timer expired flag
    */
-  resetSleepTimerExpired(): void {
+  private resetSleepTimerExpired(): void {
     this.sleepTimerExpired = false;
     // A deadline already behind us has done its job; left in place it would
     // stop the next queue at the end of its first track.

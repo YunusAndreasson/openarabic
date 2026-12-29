@@ -318,10 +318,10 @@ function subjectEndings(letters: readonly Letter[], start: number, end: number):
     found.push({ ...slot('subject', end - 1, end, claimSubject(HE), 3.5), onVowel: true });
   }
   if (end - start < 3) return found;
-  const add = (length: number, english: Phrases, weight = 4.5) => {
+  const add = (length: number, english: Phrases) => {
     // كُنَّا "we were" writes the root's ن and the ending's as one.
     if (end - length - start >= (last.double || before.double ? 1 : 2)) {
-      found.push(slot('subject', end - length, end, claimSubject(english), weight));
+      found.push(slot('subject', end - length, end, claimSubject(english), 4.5));
     }
   };
   const attached = end < letters.length;

@@ -21,15 +21,6 @@ def safe_execute(
         raise
 
 
-def safe_audio_operation(
-    operation: Callable[[], object],
-    context: str,
-    item_name: str,
-) -> object:
-    """Execute audio-related operations; raise on failure."""
-    return safe_execute(operation, f"{context} '{item_name}'", log_error=True)
-
-
 def safe_database_operation(
     operation: Callable[[], object],
     table_name: str,
@@ -46,13 +37,6 @@ def safe_file_operation(
 ) -> object:
     """Execute file operations; raise on failure."""
     return safe_execute(operation, f"{operation_type} on {file_path}", log_error=True)
-
-
-def handle_import_error(module_name: str, warning_message: str | None = None) -> None:
-    """Always surface import errors; do not return fallbacks."""
-    if warning_message:
-        logger.warning(warning_message)
-    raise ImportError(f"Required module '{module_name}' is not available")
 
 
 def is_content_policy_error(e: Exception) -> bool:

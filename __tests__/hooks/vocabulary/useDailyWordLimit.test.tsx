@@ -25,13 +25,11 @@ const mockStorage: Record<string, string> = {};
 // discards the implementation's own types.
 let mockGetItem: jest.Mock<(key: string) => Promise<string | null>>;
 let mockSetItem: jest.Mock<(key: string, value: string) => Promise<void>>;
-let mockRemoveItem: jest.Mock<(key: string) => Promise<void>>;
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   // Delegates so the jest.fn implementations can be reassigned in beforeEach
   getItem: (key: string) => mockGetItem(key),
   setItem: (key: string, value: string) => mockSetItem(key, value),
-  removeItem: (key: string) => mockRemoveItem(key),
 }));
 
 const clearMockStorage = () => {
@@ -42,10 +40,6 @@ const resetMockFunctions = () => {
   mockGetItem = jest.fn((key: string) => Promise.resolve(mockStorage[key] || null));
   mockSetItem = jest.fn((key: string, value: string) => {
     mockStorage[key] = value;
-    return Promise.resolve();
-  });
-  mockRemoveItem = jest.fn((key: string) => {
-    delete mockStorage[key];
     return Promise.resolve();
   });
 };
@@ -77,29 +71,6 @@ describe('useDailyWordLimit', () => {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <Provider store={mockStore}>{children}</Provider>
   );
-
-  describe('Initialization', () => {
-    test('returns dailyWordLimit from Redux store', async () => {
-      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
-
-      // Default store is created with dailyWordLimit: 10
-      expect(result.current.dailyWordLimit).toBe(10);
-    });
-
-    test('hook exposes expected interface', async () => {
-      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
-
-      expect(typeof result.current.dailyWordLimit).toBe('number');
-      expect(typeof result.current.getDailyWordCount).toBe('function');
-      expect(typeof result.current.getEffectiveLimitInfo).toBe('function');
-      expect(typeof result.current.incrementDailyWordCount).toBe('function');
-      expect(typeof result.current.decrementIfAddedToday).toBe('function');
-      expect(typeof result.current.canAddWord).toBe('function');
-      expect(typeof result.current.getRemainingWords).toBe('function');
-      expect(typeof result.current.isApproachingLimit).toBe('function');
-      expect(typeof result.current.resetDailyWordCount).toBe('function');
-    });
-  });
 
   describe('getDailyWordCount', () => {
     test('returns 0 for fresh day', async () => {
@@ -141,7 +112,6 @@ describe('useDailyWordLimit', () => {
         <Provider store={unlimitedStore}>{children}</Provider>
       );
       const { result } = await renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
-      expect(result.current.dailyWordLimit).toBe(0);
       const success = await result.current.incrementDailyWordCount('reader');
       expect(success).toBeTruthy();
       expect(await result.current.getDailyWordCount()).toBe(1);
@@ -209,7 +179,6 @@ describe('useDailyWordLimit', () => {
         <Provider store={unlimitedStore}>{children}</Provider>
       );
       const { result } = await renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
-      expect(result.current.dailyWordLimit).toBe(0);
 
       const canAdd = await result.current.canAddWord();
       expect(canAdd).toBeTruthy();
@@ -220,52 +189,6 @@ describe('useDailyWordLimit', () => {
 
       const canAdd = await result.current.canAddWord();
       expect(canAdd).toBeTruthy();
-    });
-  });
-
-  describe('getRemainingWords', () => {
-    test('returns full limit when no words added', async () => {
-      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
-
-      const remaining = await result.current.getRemainingWords();
-      expect(remaining).toBe(10);
-    });
-  });
-
-  describe('isApproachingLimit', () => {
-    test('returns false when unlimited', async () => {
-      const unlimitedStore = createTestStore(0);
-      const unlimitedWrapper = ({ children }: { children: React.ReactNode }) => (
-        <Provider store={unlimitedStore}>{children}</Provider>
-      );
-      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper: unlimitedWrapper });
-      expect(result.current.dailyWordLimit).toBe(0);
-
-      const approaching = await result.current.isApproachingLimit();
-      expect(approaching).toBeFalsy();
-    });
-
-    test('returns false when under 80% threshold', async () => {
-      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
-
-      const approaching = await result.current.isApproachingLimit();
-      expect(approaching).toBeFalsy();
-    });
-  });
-
-  describe('resetDailyWordCount', () => {
-    test('clears storage without throwing', async () => {
-      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
-
-      await expect(result.current.resetDailyWordCount()).resolves.not.toThrow();
-    });
-
-    test('handles storage errors silently', async () => {
-      mockRemoveItem.mockRejectedValueOnce(new Error('Storage error'));
-
-      const { result } = await renderHook(() => useDailyWordLimit(), { wrapper });
-
-      await expect(result.current.resetDailyWordCount()).resolves.not.toThrow();
     });
   });
 
@@ -344,7 +267,6 @@ describe('useDailyWordLimit', () => {
       expect(info.status).toBe('paused');
       expect(info.effective).toBe(0);
       expect(await result.current.canAddWord()).toBe(false);
-      expect(await result.current.getRemainingWords()).toBe(0);
     });
   });
 });

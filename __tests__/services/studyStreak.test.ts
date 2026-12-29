@@ -105,7 +105,6 @@ describe('StudyStreakService', () => {
       expect(result).toEqual({
         currentStreak: 0,
         longestStreak: 0,
-        lastReadingDate: null,
         totalReadingDays: 0,
       });
     });
@@ -122,7 +121,6 @@ describe('StudyStreakService', () => {
 
       expect(result.currentStreak).toBe(3);
       expect(result.totalReadingDays).toBe(3);
-      expect(result.lastReadingDate).toEqual(localMidnight(today));
     });
 
     test('should maintain streak when reading yesterday but not today', () => {
@@ -136,7 +134,6 @@ describe('StudyStreakService', () => {
       const result = calculateStreak(activities);
 
       expect(result.currentStreak).toBe(3);
-      expect(result.lastReadingDate).toEqual(localMidnight(yesterday));
     });
 
     test('a study day ahead of the local date does not zero the streak', () => {
@@ -219,7 +216,6 @@ describe('StudyStreakService', () => {
       expect(result.currentStreak).toBe(1);
       expect(result.longestStreak).toBe(1);
       expect(result.totalReadingDays).toBe(1);
-      expect(result.lastReadingDate).toEqual(localMidnight(yesterday));
     });
 
     test('should handle consecutive days with gaps', () => {

@@ -5,8 +5,6 @@ from unittest.mock import patch
 import pytest
 
 from utils.error_handling import (
-    handle_import_error,
-    safe_audio_operation,
     safe_database_operation,
     safe_execute,
     safe_file_operation,
@@ -73,41 +71,6 @@ class TestSafeExecute:
             with pytest.raises(ValueError):
                 safe_execute(operation, "test operation", log_error=True)
             mock_logger.error.assert_called_once()
-
-
-class TestSafeAudioOperation:
-    """Test safe audio operation functionality."""
-
-    def test_safe_audio_operation_success(self):
-        """Test successful audio operation."""
-
-        def operation():
-            return "audio_success"
-
-        result = safe_audio_operation(operation, "play", "test_audio.mp3")
-        assert result == "audio_success"
-
-    def test_safe_audio_operation_failure_raises(self):
-        """Failed audio operation should raise."""
-
-        def operation():
-            raise RuntimeError("audio error")
-
-        with pytest.raises(RuntimeError):
-            safe_audio_operation(operation, "play", "test_audio.mp3")
-
-    def test_safe_audio_operation_logging(self):
-        """Test audio operation error logging."""
-
-        def operation():
-            raise RuntimeError("audio error")
-
-        with patch("utils.error_handling.logger") as mock_logger:
-            with pytest.raises(RuntimeError):
-                safe_audio_operation(operation, "play", "test_audio.mp3")
-            mock_logger.error.assert_called_once()
-            error_msg = mock_logger.error.call_args[0][0]
-            assert "play 'test_audio.mp3'" in error_msg
 
 
 class TestSafeDatabaseOperation:
@@ -178,28 +141,3 @@ class TestSafeFileOperation:
             mock_logger.error.assert_called_once()
             error_msg = mock_logger.error.call_args[0][0]
             assert "read on /path/to/file.txt" in error_msg
-
-
-class TestHandleImportError:
-    """Test import error handling functionality."""
-
-    def test_handle_import_error_default_message_raises(self):
-        """Default import errors include the missing module and do not warn."""
-        with patch("utils.error_handling.logger") as mock_logger:
-            with pytest.raises(ImportError, match="Required module 'test_module'"):
-                handle_import_error("test_module")
-            mock_logger.warning.assert_not_called()
-
-    def test_handle_import_error_custom_message_raises(self):
-        """Import error handler should raise with custom warning."""
-        with patch("utils.error_handling.logger") as mock_logger:
-            with pytest.raises(ImportError):
-                handle_import_error("test_module", warning_message="Custom warning")
-            mock_logger.warning.assert_called_once_with("Custom warning")
-
-    def test_handle_import_error_no_warning_raises(self):
-        """An explicit None behaves like the omitted warning."""
-        with patch("utils.error_handling.logger") as mock_logger:
-            with pytest.raises(ImportError, match="Required module 'test_module'"):
-                handle_import_error("test_module", warning_message=None)
-            mock_logger.warning.assert_not_called()

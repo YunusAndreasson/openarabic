@@ -69,53 +69,6 @@ describe('useModalState', () => {
     expect(result.current.data).toBeNull();
   });
 
-  test.each([
-    {
-      description: 'closed to open',
-      setup: () => {},
-      expectedBefore: false,
-      expectedAfter: true,
-    },
-    {
-      description: 'open to closed',
-      setup: async (result: any) => {
-        await act(() => {
-          result.current.open();
-        });
-      },
-      expectedBefore: true,
-      expectedAfter: false,
-    },
-  ])('should toggle modal from $description', async ({ setup, expectedBefore, expectedAfter }) => {
-    const { result } = await renderHook(() => useModalState<TestData>());
-
-    await setup(result);
-
-    expect(result.current.isVisible).toBe(expectedBefore);
-
-    await act(() => {
-      result.current.toggle();
-    });
-
-    expect(result.current.isVisible).toBe(expectedAfter);
-    if (!expectedAfter) {
-      expect(result.current.data).toBeNull();
-    }
-  });
-
-  test('should toggle with data payload when opening', async () => {
-    const { result } = await renderHook(() => useModalState<TestData>());
-
-    const testData: TestData = { id: 2, name: 'Toggle Test' };
-
-    await act(() => {
-      result.current.toggle(testData);
-    });
-
-    expect(result.current.isVisible).toBeTruthy();
-    expect(result.current.data).toEqual(testData);
-  });
-
   test('should update data when opening modal multiple times', async () => {
     const { result } = await renderHook(() => useModalState<TestData>());
 
@@ -142,7 +95,7 @@ describe('useModalState', () => {
   test('should maintain stable function references', async () => {
     const { result } = await renderHook(() => useModalState<TestData>());
 
-    const { open, close, toggle } = result.current;
+    const { open, close } = result.current;
 
     // Open and close to trigger state changes
     await act(() => {
@@ -155,7 +108,6 @@ describe('useModalState', () => {
     // Function references should remain stable
     expect(result.current.open).toBe(open);
     expect(result.current.close).toBe(close);
-    expect(result.current.toggle).toBe(toggle);
   });
 
   test.each([

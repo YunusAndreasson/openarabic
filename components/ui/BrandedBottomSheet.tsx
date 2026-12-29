@@ -12,7 +12,6 @@ import { useScreenReaderEnabled } from '@/hooks/ui/useScreenReaderEnabled';
 import {
   BottomSheetBackdrop,
   ClearBottomSheetBackdrop,
-  FixedBottomSheetBackdrop,
   COMMON_BOTTOM_SHEET_PROPS,
   SHEET_MAX_HEIGHT_RATIO,
   getMediumSnapPoints,
@@ -25,7 +24,6 @@ export interface BrandedBottomSheetMethods {
 interface BrandedBottomSheetProps {
   ref?: Ref<BrandedBottomSheetMethods>;
   isVisible: boolean;
-  dismissible?: boolean;
   /**
    * `medium` opens at a height of its own and pulls up to a taller one, so content
    * that is still loading can't change the height while the sheet opens.
@@ -53,12 +51,11 @@ export function BrandedBottomSheet({
   isVisible,
   onClose,
   children,
-  dismissible = true,
   sizing = 'content',
   clearBackdrop = false,
 }: BrandedBottomSheetProps) {
   const [hasOpened, setHasOpened] = useState(isVisible);
-  const bottomSheetRef = useBottomSheetVisibility(isVisible, dismissible);
+  const bottomSheetRef = useBottomSheetVisibility(isVisible);
   const dynamicStyles = useBottomSheetDynamicStyles();
   const animationConfigs = useBottomSheetSpringConfigs(SPRING_CONFIG.BOTTOM_SHEET);
   const { height: windowHeight, fontScale } = useWindowDimensions();
@@ -83,7 +80,6 @@ export function BrandedBottomSheet({
       ref={bottomSheetRef}
       index={isVisible ? 0 : -1}
       {...COMMON_BOTTOM_SHEET_PROPS}
-      enablePanDownToClose={dismissible}
       maxDynamicContentSize={windowHeight * SHEET_MAX_HEIGHT_RATIO}
       // gorhom defaults the content wrapper to accessible="true" (label "Bottom
       // Sheet", role "adjustable"). On iOS that collapses the whole sheet into
@@ -100,13 +96,7 @@ export function BrandedBottomSheet({
       onClose={onClose}
       backgroundStyle={dynamicStyles.bottomSheet}
       handleComponent={BrandedBottomSheetHandle}
-      backdropComponent={
-        !dismissible
-          ? FixedBottomSheetBackdrop
-          : clearBackdrop
-            ? ClearBottomSheetBackdrop
-            : BottomSheetBackdrop
-      }
+      backdropComponent={clearBackdrop ? ClearBottomSheetBackdrop : BottomSheetBackdrop}
     >
       {children}
     </BottomSheet>

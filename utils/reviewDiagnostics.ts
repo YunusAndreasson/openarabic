@@ -17,7 +17,7 @@
 import { createExternalStore } from '@/utils/createExternalStore';
 
 /** One recorded step in the pipeline. */
-export interface ReviewDiagEntry {
+interface ReviewDiagEntry {
   /** ms since the session started. */
   at: number;
   /** ms since the previous entry — the gap that actually shows the stall. */

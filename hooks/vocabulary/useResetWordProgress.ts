@@ -17,7 +17,6 @@ import { showAlert } from '@/utils/showAlert';
 interface UseResetWordProgressResult {
   /** Confirm with the user (destructive), then reset the word's FSRS progress. */
   confirmReset: (rootId: RootId) => void;
-  isResetting: boolean;
 }
 
 /**
@@ -31,7 +30,7 @@ export function useResetWordProgress(): UseResetWordProgressResult {
   const { user } = useAuth();
   const { showToast } = useToast();
 
-  const { mutate, isPending } = useMutation({
+  const { mutate } = useMutation({
     mutationFn: async (rootId: RootId) => {
       if (!user?.id) throw new Error(STRINGS.PLEASE_SIGN_IN_TO_ADD_WORDS);
       // Managed: the mutation cache reports a failure once, after the last
@@ -76,5 +75,5 @@ export function useResetWordProgress(): UseResetWordProgressResult {
     [mutate, showToast],
   );
 
-  return { confirmReset, isResetting: isPending };
+  return { confirmReset };
 }

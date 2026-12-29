@@ -18,7 +18,7 @@ import { handleError, type ErrorOptions } from '@/utils/errorHandling';
  */
 
 /** How a failed read or write is reported; `false` for a best-effort store that stays silent. */
-export type JsonStoreReporting = false | { read: ErrorOptions; write: ErrorOptions };
+type JsonStoreReporting = false | { read: ErrorOptions; write: ErrorOptions };
 
 export interface JsonStoreOptions<T> {
   /** The AsyncStorage key, or a function read at each call. */
@@ -155,8 +155,4 @@ export async function readFlag(key: string): Promise<boolean> {
 
 export async function setFlag(key: string): Promise<void> {
   await AsyncStorage.setItem(key, FLAG_SET);
-}
-
-export async function clearFlag(key: string): Promise<void> {
-  await AsyncStorage.removeItem(key);
 }

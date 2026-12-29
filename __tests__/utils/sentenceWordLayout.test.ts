@@ -159,7 +159,6 @@ describe('measureSentenceWord', () => {
     expect(metrics.boxWidth).toBe(40 + 5 + 5 + 2 * LAYOUT.SPACING.MICRO);
     // ...but the margins hand all of the bleed back, signed.
     expect(metrics.marginLeft).toBe(visualPad - 5);
-    expect(metrics.marginRight).toBe(visualPad - 5);
     expect(metrics.outerWidth).toBe(40 + 2 * visualPad + 2 * LAYOUT.SPACING.MICRO);
   });
 
@@ -174,7 +173,6 @@ describe('measureSentenceWord', () => {
     const metrics = measureSentenceWord(flush, 40, 'Noto Sans Arabic');
 
     expect(metrics.marginLeft).toBe(Math.ceil(40 * 0.05));
-    expect(metrics.marginRight).toBe(Math.ceil(40 * 0.05));
   });
 
   test('reserves the marker gap under the glyphs', () => {

@@ -51,7 +51,6 @@ interface Attempt {
   expected: string | null;
   transcript: string | null;
   matched: boolean;
-  match_method: string | null;
   resolution: string;
   heard_speech: boolean | null;
   peak_rms: number | null;
@@ -118,7 +117,7 @@ async function main(): Promise<void> {
   const { url, key } = await credentials();
 
   const cols =
-    'created_at,root_id,expected,transcript,matched,match_method,resolution,heard_speech,peak_rms,model_id,app_version';
+    'created_at,root_id,expected,transcript,matched,resolution,heard_speech,peak_rms,model_id,app_version';
   const response = await fetch(
     `${url}/rest/v1/voice_grading_attempts?select=${cols}&order=created_at.asc&limit=5000`,
     { headers: { apikey: key, Authorization: `Bearer ${key}` } },

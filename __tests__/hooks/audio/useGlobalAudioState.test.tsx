@@ -40,7 +40,6 @@ import {
   useAudioProgress,
   useGlobalAudioState,
 } from '@/hooks/audio/useGlobalAudioState';
-import { AUDIO_STATES } from '@/constants/audio';
 import type { AudioStatus } from '@/services/audioPlayer';
 import type { EnhancedAudioTrack } from '@/types/audio.types';
 import { articleId } from '@/__tests__/helpers/ids';
@@ -138,7 +137,6 @@ describe('useGlobalAudioState Hook', () => {
       );
 
       expect(result.current.playing).toBeFalsy();
-      expect(result.current.audioState).toBe(AUDIO_STATES.IDLE);
       expect(result.current.isLoading).toBeFalsy();
       expect(result.current.currentArticle).toBeNull();
       expect(result.current.position).toBe(0);
@@ -156,7 +154,6 @@ describe('useGlobalAudioState Hook', () => {
       );
 
       expect(result.current.playing).toBeTruthy();
-      expect(result.current.audioState).toBe(AUDIO_STATES.PLAYING);
       // The clock is in whole seconds, all the MiniPlayer shows.
       expect(result.current.position).toBe(30);
       expect(result.current.duration).toBe(120);
@@ -170,7 +167,6 @@ describe('useGlobalAudioState Hook', () => {
       });
 
       expect(result.current.playing).toBeFalsy();
-      expect(result.current.audioState).toBe(AUDIO_STATES.LOADING);
       expect(result.current.isLoading).toBeTruthy();
     });
 
@@ -221,18 +217,6 @@ describe('useGlobalAudioState Hook', () => {
       });
 
       expect(simpleAudioService.stop).toHaveBeenCalledTimes(1);
-    });
-
-    test('preconfigureAudioSession calls audio player method', async () => {
-      const { result } = await renderHook(() => useGlobalAudioState(), {
-        wrapper: GlobalAudioStateProvider,
-      });
-
-      await act(async () => {
-        await result.current.preconfigureAudioSession();
-      });
-
-      expect(simpleAudioService.preconfigureAudioSession).toHaveBeenCalledTimes(1);
     });
   });
 

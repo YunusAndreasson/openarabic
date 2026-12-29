@@ -112,11 +112,6 @@ jest.mock('@/utils/onboardingStorage', () => ({
   markOnboardingStep: jest.fn(),
 }));
 
-// Mock constants
-jest.mock('@/constants/animation', () => ({
-  TIMING_CONSTANTS: { QUICK_DELAY: 100 },
-}));
-
 // Mock queries
 const mockFetchReadingList = jest.fn(async (): Promise<unknown[]> => []);
 jest.mock('@/constants/queries', () => ({

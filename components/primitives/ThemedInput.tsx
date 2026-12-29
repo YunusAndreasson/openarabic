@@ -40,12 +40,10 @@ const getSelectionColors = (
       }
     : { selectionColor: colors.tint };
 
-interface ThemedInputBaseProps extends TextInputProps {
+interface ThemedInputBaseProps extends Omit<TextInputProps, 'style'> {
   icon?: IconName;
   error?: string;
-  hint?: string;
   onRightIconPress?: () => void;
-  style?: TextInputProps['style'];
   ref?: Ref<TextInputInstance>;
 }
 
@@ -65,11 +63,9 @@ export function ThemedInput({
   rightIcon,
   rightIconAccessibilityLabel,
   onRightIconPress,
-  style,
   onFocus,
   onBlur,
   error,
-  hint,
   multiline = false,
   ref,
   ...props
@@ -97,9 +93,8 @@ export function ThemedInput({
       isBoldText && styles.inputBoldText,
       multiline && styles.inputMultiline,
       { color: colors.text },
-      style,
     ],
-    [colors.text, isBoldText, multiline, style],
+    [colors.text, isBoldText, multiline],
   );
 
   const handleFocus = useCallback(
@@ -155,15 +150,12 @@ export function ThemedInput({
           />
         ) : null}
       </View>
-      {error || hint ? (
+      {error ? (
         // Announced on change so a screen reader reports a validation failure
         // instead of leaving the field silently rejected.
-        <View
-          accessibilityLiveRegion={error ? 'polite' : 'none'}
-          style={styles.helperTextContainer}
-        >
-          <ThemedText colorName={error ? 'error' : 'secondaryText'} type="caption">
-            {error || hint}
+        <View accessibilityLiveRegion="polite" style={styles.helperTextContainer}>
+          <ThemedText colorName="error" type="caption">
+            {error}
           </ThemedText>
         </View>
       ) : null}

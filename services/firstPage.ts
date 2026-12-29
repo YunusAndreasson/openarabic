@@ -1,6 +1,6 @@
 import { passageFixture } from '@/assets/first-page/passage';
 
-export interface PassageWord {
+interface PassageWord {
   form: string;
   gloss: string;
   /** Static Metro audio module. A missing recording never falls back to the network. */

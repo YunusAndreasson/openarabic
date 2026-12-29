@@ -41,9 +41,7 @@ export interface ReaderSave {
   shown?: boolean;
   /** Keep reading while this account's acknowledged sign-in finishes the durable add. */
   keepReading?: boolean;
-  reviewOffered?: boolean;
   verified?: boolean;
-  offline?: boolean;
   refusal?: { reason: 'due-backlog' | 'daily-limit'; message: string };
   owner?: string;
   phase: 'auth' | 'ready' | 'failed' | 'saved' | 'existing';

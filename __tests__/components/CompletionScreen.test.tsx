@@ -63,7 +63,7 @@ jest.mock('@/hooks/theme/useColors', () =>
 
 jest.mock('@/hooks/practice', () => ({
   useStudyStreak: () => ({
-    streak: { currentStreak: 0, longestStreak: 0, lastReadingDate: null, totalReadingDays: 0 },
+    streak: { currentStreak: 0, longestStreak: 0, totalReadingDays: 0 },
     isLoading: false,
     error: null,
     refetch: jest.fn(),
@@ -141,12 +141,6 @@ describe('CompletionScreen Component', () => {
 
       // Default title from STRINGS.SESSION_COMPLETE
       expect(getByText('Session complete')).toBeTruthy();
-    });
-
-    test('renders with custom title', async () => {
-      const { getByText } = await render(<CompletionScreen title="Great Job!" />);
-
-      expect(getByText('Great Job!')).toBeTruthy();
     });
 
     test('renders success icon', async () => {
@@ -312,11 +306,8 @@ describe('CompletionScreen Component', () => {
         },
       ]);
 
-      const { getByText } = await render(
-        <CompletionScreen title="Excellent Work!" sessionMetrics={metrics} />,
-      );
+      const { getByText } = await render(<CompletionScreen sessionMetrics={metrics} />);
 
-      expect(getByText('Excellent Work!')).toBeTruthy();
       expect(getByText('20 words reviewed')).toBeTruthy();
       expect(getByText('10-day streak')).toBeTruthy();
     });
@@ -353,11 +344,8 @@ describe('CompletionScreen Component', () => {
         },
       ]);
 
-      const { getByText } = await render(
-        <CompletionScreen title="Perfect Session!" sessionMetrics={metrics} />,
-      );
+      const { getByText } = await render(<CompletionScreen sessionMetrics={metrics} />);
 
-      expect(getByText('Perfect Session!')).toBeTruthy();
       expect(getByText('Perfect session!')).toBeTruthy();
     });
   });
@@ -365,35 +353,6 @@ describe('CompletionScreen Component', () => {
   describe('Edge Cases', () => {
     test('handles undefined sessionMetrics', async () => {
       await expect(render(<CompletionScreen />)).resolves.not.toThrow();
-    });
-
-    test('handles empty title', async () => {
-      const { queryByText } = await render(<CompletionScreen title="" />);
-
-      // Empty title should render but be empty
-      expect(queryByText('Session complete')).toBeFalsy();
-    });
-
-    test('handles very long title', async () => {
-      const longTitle = 'A'.repeat(200);
-
-      const { getByText } = await render(<CompletionScreen title={longTitle} />);
-
-      expect(getByText(longTitle)).toBeTruthy();
-    });
-
-    test('handles special characters in title', async () => {
-      const { getByText } = await render(
-        <CompletionScreen title="Great! You've completed 100% 🎉" />,
-      );
-
-      expect(getByText("Great! You've completed 100% 🎉")).toBeTruthy();
-    });
-
-    test('handles RTL text in title', async () => {
-      const { getByText } = await render(<CompletionScreen title="أحسنت! جلسة ممتازة" />);
-
-      expect(getByText('أحسنت! جلسة ممتازة')).toBeTruthy();
     });
   });
 
