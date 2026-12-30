@@ -1,15 +1,15 @@
 === APP NAME (max 30) ===
-OpenArabic: Read the Classics
+OpenArabic: Classical Arabic
 
 === SUBTITLE (max 30) ===
-Classical Arabic made readable
+Learn by reading, with audio
 
 === PROMOTIONAL TEXT (max 170) ===
 Excerpts from 22 classical works by six scholars. English above every Arabic line.
 Arabic audio on every word and every line.
 
 === KEYWORDS (max 100, comma-separated, no spaces) ===
-arabic,quran,islam,hadith,tafsir,vocabulary,flashcards,spaced,repetition,nawawi,fusha,reading
+quran,hadith,vocabulary,words,flashcards,islamic,texts,stories,fusha,beginners,dictionary,tafsir
 
 === DESCRIPTION (max 4000) ===
 If you can sound out Arabic script, you can start reading classical texts.
@@ -46,7 +46,7 @@ WORDS RETURN WHEN YOUR PREDICTED RECALL FALLS TO 90%
 • You choose 10, 20 or 30 new words a day
 • Track your vocabulary, your streak and how long each word holds
 
-Free. No ads. No subscription. An account is needed in the app.
+Free. No ads. No subscription. You can read and listen without an account. Practice and saved words need one.
 
 Choose your Arabic face — Scheherazade, Amiri, Madina, Nastaliq or Noto — and read
 in light, dark or sepia.
