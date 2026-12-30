@@ -147,8 +147,15 @@ export function useArticleScreen({
   };
 
   // One of the text's most used words: the same save as any other, under the same limits.
-  const handleSaveTextWord = async (word: SentenceWord): Promise<boolean> =>
-    (await handleRootPress(word.root_id, 'add', { method: 'text_words' })) === true;
+  // Its answer is not waited for: offline it comes much later, and a refused write takes
+  // the word back and says so by itself.
+  const handleSaveTextWord = (word: SentenceWord): Promise<boolean> =>
+    new Promise(resolve => {
+      void handleRootPress(word.root_id, 'add', {
+        method: 'text_words',
+        onAllowed: () => resolve(true),
+      }).then(saved => resolve(saved === true));
+    });
 
   useArticleRootsPrefetch(wordDetailsModal.isVisible ? articleId : undefined, sentenceWordsMap);
 

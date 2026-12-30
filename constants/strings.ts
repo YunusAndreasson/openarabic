@@ -86,10 +86,10 @@ export const STRINGS = {
   READER_ENGLISH_TAP: 'When asked',
   READER_ENGLISH_FULL_HINT: 'A translation above every sentence.',
   READER_ENGLISH_NOTES_HINT:
-    'Only the words you haven’t learned. A note goes when you learn its word, and returns if you forget it.',
-  READER_ENGLISH_TAP_HINT: 'Arabic only. Tap English for a sentence, or a word for its meaning.',
-  SHOW_ENGLISH: 'English',
-  HIDE_ENGLISH: 'Hide English',
+    'Notes on only the words you haven’t learned. The arrow under a sentence shows its English.',
+  READER_ENGLISH_TAP_HINT:
+    'Arabic only. The arrow under a sentence shows its English. Tap a word for its meaning.',
+  SENTENCE_ENGLISH_HINT: 'The arrow under a sentence shows its English.',
   SHOW_ENGLISH_LABEL: 'Show English for sentence {number}',
   HIDE_ENGLISH_LABEL: 'Hide English for sentence {number}',
   WORD_NOTE_LABEL: '{arabic}: {english}',
@@ -102,7 +102,7 @@ export const STRINGS = {
   THESE_ARE_IN_PRACTICE: 'They are in practice now.',
   SENTENCES_WITHOUT_NOTES: '{bare} of {sentences} sentences had no notes.',
   WORD_IS_KNOWN: 'I know this word',
-  WORD_IS_NOT_KNOWN: 'Note this word again',
+  WORD_IS_NOT_KNOWN: 'Show this word’s note again',
   FONT_SIZE: 'Text size',
   // The small and the large letter either side of the font-size slider
   FONT_SIZE_SAMPLE_LETTER: 'A',

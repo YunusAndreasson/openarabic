@@ -280,10 +280,19 @@ export const useStudyWordMutations = (
 
       return { previousStudyWords, previousDueWords };
     },
-    onError: (error: Error, { userId }: StudyWordToggleVariables, context?: StudyWordContext) => {
-      // Revert optimistic update on error
+    onError: (
+      error: Error,
+      { userId, rootId }: StudyWordToggleVariables,
+      context?: StudyWordContext,
+    ) => {
+      // Take back this word alone: a text's words are saved together, and the others in
+      // the list may have been saved, or taken back, since.
       if (context?.previousStudyWords) {
-        queryClient.setQueryData(fsrsQueries.all(userId).queryKey, context.previousStudyWords);
+        const before = context.previousStudyWords.find(sw => sw.root_id === rootId);
+        queryClient.setQueryData(fsrsQueries.all(userId).queryKey, (now = []) => {
+          const others = now.filter(sw => sw.root_id !== rootId);
+          return before ? [...others, before] : others;
+        });
       }
       for (const [queryKey, words] of context?.previousDueWords ?? []) {
         queryClient.setQueryData(queryKey, words);

@@ -360,7 +360,10 @@ const SentenceWordsInternal = function SkiaSentenceWords({
         ref={blockRef}
         testID="sentence-words-block"
         onLayout={handleBlockLayout}
-        style={{ height: blockHeight }}
+        // The words are placed by hand. The direction, on a view that is kept, is for
+        // TalkBack: it reads every line from its left end otherwise.
+        collapsable={false}
+        style={{ direction: 'rtl', height: blockHeight }}
       >
         {layout && (
           // The list hands this row to another sentence as it scrolls. A canvas

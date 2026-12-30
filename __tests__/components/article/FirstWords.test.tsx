@@ -36,6 +36,18 @@ test('stops at the first word the day has no room for', async () => {
   expect(save).toHaveBeenCalledTimes(2);
 });
 
+test('says which of them were saved when the limit came between', async () => {
+  const list = (saved: ReadonlySet<number>) => (
+    <FirstWords recurring={words} savedRootIds={saved} onSaveWord={jest.fn()} />
+  );
+  const { rerender } = await renderWithProviders(list(NONE));
+  await fireEvent.press(screen.getByText('Words to learn first'));
+  expect(screen.queryByLabelText('In practice')).toBeNull();
+  await rerender(list(new Set([1, 2])));
+  expect(screen.getAllByLabelText('In practice')).toHaveLength(2);
+  expect(screen.getByText('Add them to practice')).toBeTruthy();
+});
+
 test('is not there when nearly all of them are in practice already', async () => {
   await renderWithProviders(
     <FirstWords recurring={words} savedRootIds={new Set([1, 2, 3, 4])} onSaveWord={jest.fn()} />,

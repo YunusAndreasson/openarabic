@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
 import { Provider } from 'react-redux';
@@ -43,10 +44,10 @@ const remembered = (root_id: number) =>
     fsrs_last_review: new Date().toISOString(),
   }) as StudyWord;
 
-async function open(studied: StudyWord[]) {
+async function open(studied: StudyWord[] | undefined) {
   const { wrapper: Queries, queryClient } = createHookTestWrapper();
   const { queryKey } = fsrsQueries.all('reader');
-  queryClient.setQueryData(queryKey, studied);
+  if (studied) queryClient.setQueryData(queryKey, studied);
   const store = setupTestStore();
   store.dispatch(setReaderEnglish('notes'));
   const { result } = await renderHook(() => useWordNotes(text), {
@@ -56,7 +57,7 @@ async function open(studied: StudyWord[]) {
       </Provider>
     ),
   });
-  await waitFor(() => expect(result.current.text).toBeDefined());
+  await waitFor(() => expect(result.current.count).toBeDefined());
   const notes = () => result.current.notesOf(1)?.map(({ root_id }) => root_id);
   return {
     result,
@@ -73,6 +74,20 @@ test('what is learned while a text is open does not move its lines', async () =>
   expect(notes()).toEqual([2]);
 });
 
+test('without a connection every word is noted, until the practice list answers', async () => {
+  onlineManager.setOnline(false);
+  try {
+    const { notes, study } = await open(undefined);
+    expect(notes()).toEqual([1, 2]);
+    await act(async () => study([remembered(1)]));
+    await waitFor(() => expect(notes()).toEqual([2]));
+    await act(async () => study([remembered(1), remembered(2)]));
+    expect(notes()).toEqual([2]);
+  } finally {
+    onlineManager.setOnline(true);
+  }
+});
+
 test('a word the reader says they know goes at once, and can come back', async () => {
   const { notes, store } = await open([]);
   expect(notes()).toEqual([1, 2]);
@@ -86,6 +101,7 @@ test('with the translation in place there are no notes, and on request none eith
   const { result, store } = await open([]);
   await act(async () => store.dispatch(setReaderEnglish('full')));
   expect(result.current.notesOf(1)).toBeUndefined();
+  expect(result.current).toMatchObject({ text: undefined, count: { words: 2, known: 0 } });
   await act(async () => store.dispatch(setReaderEnglish('tap')));
   expect(result.current.notesOf(1)).toEqual([]);
 });

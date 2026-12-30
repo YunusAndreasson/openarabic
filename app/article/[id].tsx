@@ -131,7 +131,9 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
 
   const {
     mode,
+    count: wordCount,
     text: textNotes,
+    isPracticeKnown,
     notesOf,
     isEnglishShown,
     toggleEnglish,
@@ -321,9 +323,10 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
     return {
       article: shownArticle,
       coverArrival,
+      wordCount,
       textNotes,
       readerEnglish: mode,
-      onSaveWord: session ? handleSaveTextWord : undefined,
+      onSaveWord: session && isPracticeKnown ? handleSaveTextWord : undefined,
       sortedSentences,
       renderSentenceItem,
       handleScroll,
@@ -340,9 +343,11 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
   }, [
     shownArticle,
     coverArrival,
+    wordCount,
     textNotes,
     mode,
     session,
+    isPracticeKnown,
     handleSaveTextWord,
     sortedSentences,
     renderSentenceItem,

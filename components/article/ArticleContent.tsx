@@ -28,7 +28,7 @@ import { readerCoverLayout } from '@/utils/readerCover';
 import { STRINGS } from '@/constants/strings';
 import { getArticleMetadata } from '@/utils/stringUtils';
 import { fillTemplate } from '@/utils/fillTemplate';
-import type { TextNotes } from '@/utils/wordNotes';
+import type { TextNotes, WordCount } from '@/utils/wordNotes';
 
 // Animated version of FlashList for UI-thread scroll handling
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<Tables<'article_sentences'>>);
@@ -85,9 +85,14 @@ interface ArticleContentProps {
   article: Article;
   coverArrival: CoverArrival;
   /** What its reader knows of the text, once that is worked out */
+  wordCount: WordCount | undefined;
+  /** The words to explain in it. Absent while the translation stands over every sentence */
   textNotes: TextNotes | undefined;
   readerEnglish: ReaderEnglish;
-  /** Resolves to whether the word was saved. Absent for a reader without an account. */
+  /**
+   * Resolves to whether the word was saved. Absent without an account, or while it is not
+   * known which words are new.
+   */
   onSaveWord?: (word: SentenceWord) => Promise<boolean>;
   /** Empty while they, or the photograph, are on their way */
   sortedSentences: Tables<'article_sentences'>[];
@@ -111,6 +116,7 @@ interface ArticleContentProps {
 const ArticleContentInternal = function ArticleContent({
   article,
   coverArrival,
+  wordCount,
   textNotes,
   readerEnglish,
   onSaveWord,
@@ -170,8 +176,8 @@ const ArticleContentInternal = function ArticleContent({
           {article.summary}
         </ThemedText>
       )}
-      {textNotes && <KnownWordsLine mode={readerEnglish} notes={textNotes} />}
-      {textNotes && readerEnglish !== 'full' && onSaveWord && (
+      {wordCount && <KnownWordsLine mode={readerEnglish} count={wordCount} />}
+      {textNotes && onSaveWord && (
         <FirstWords
           recurring={textNotes.recurring}
           savedRootIds={selectedRootIds}

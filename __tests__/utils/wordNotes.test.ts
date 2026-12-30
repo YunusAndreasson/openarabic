@@ -1,6 +1,6 @@
 import type { ArticleSentence } from '@/types/articles.types';
 import type { SentenceWord, StudyWord } from '@/types/vocabulary.types';
-import { isRemembered, knownWords, notesForText } from '@/utils/wordNotes';
+import { isRemembered, countWords, knownWords, notesForText } from '@/utils/wordNotes';
 
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-12-29T12:00:00Z');
@@ -104,6 +104,7 @@ describe('the notes under a text', () => {
     const known = knownWords([studied(1)], NOW);
     expect(formsOf(notesForText(text, known, NONE), 1)).toEqual(['بَيْت']);
     expect(notesForText(text, known, new Set([3]))).toMatchObject({ bare: 1, words: 2, known: 2 });
+    expect(countWords(text, known, NONE)).toEqual({ words: 2, known: 1 });
   });
 
   it('count one word stored twice in the dictionary as the same word', () => {
@@ -128,6 +129,13 @@ describe('the notes under a text', () => {
     ];
     const { recurring } = notesForText(text, NOBODY, new Set([5]));
     expect(recurring.map(({ root_id }) => root_id)).toEqual([1, 3]);
+  });
+
+  it('note a name, and leave it out of the words to learn', () => {
+    const name = [word('حَنْظَلَة', 'Hanzala', 1, 'proper noun'), word('بَاب', 'door', 2)];
+    const notes = notesForText([sentence(1, name), sentence(2, name)], NOBODY, NONE);
+    expect(formsOf(notes, 1)).toEqual(['حَنْظَلَة', 'بَاب']);
+    expect(notes.recurring.map(({ root_id }) => root_id)).toEqual([2]);
   });
 
   it('list a word once when the dictionary has it as one and as many', () => {

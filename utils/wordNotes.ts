@@ -23,6 +23,9 @@ const SMALL_WORD_TYPES: ReadonlySet<string> = new Set([
   'interjection',
 ]);
 
+/** A name is noted, and is no word to practise. */
+const isName = ({ word_type }: NotedWord): boolean => word_type?.name === 'proper noun';
+
 type NotedWord = Pick<SentenceWord, 'root_id' | 'word_form' | 'english' | 'root' | 'word_type'>;
 
 type Dictionary = NonNullable<SentenceWord['root']>;
@@ -53,10 +56,11 @@ function lettersOf(word: string): { letter: string; marks: string }[] {
   return letters;
 }
 
+const MARKS_AND_TATWEEL = /[\u0640\u064B-\u0652\u0670]/gu;
+
+/** The same letters as `lettersOf`, in one pass: this runs over a whole practice list. */
 const bareSpelling = (word: string): string =>
-  lettersOf(word)
-    .map(({ letter }) => letter)
-    .join('');
+  word.replace(MARKS_AND_TATWEEL, '').replace(/ٱ/gu, 'ا').trim();
 
 const sorted = (marks: string): string => Array.from(marks).sort().join('');
 
@@ -112,8 +116,16 @@ export function isRemembered(word: StudyWord, now: number): boolean {
   return wordRetrievability(word, days) >= CRITICAL_RETRIEVABILITY_THRESHOLD;
 }
 
+// One list serves every text opened until practice changes it, and an hour moves no word
+// over the line that `isRemembered` draws.
+let lastKnown: { studied: readonly StudyWord[]; now: number; known: KnownWords } | undefined;
+const KEEP_KNOWN_MS = MILLISECONDS_PER_DAY / 24;
+
 /** What the practice list says its owner remembers at `now`. */
 export function knownWords(studied: readonly StudyWord[], now: number): KnownWords {
+  if (lastKnown?.studied === studied && Math.abs(now - lastKnown.now) < KEEP_KNOWN_MS) {
+    return lastKnown.known;
+  }
   const remembered = studied.filter(word => isRemembered(word, now));
   const spellings = new Map<string, Dictionary[]>();
   for (const { root } of remembered) {
@@ -121,7 +133,9 @@ export function knownWords(studied: readonly StudyWord[], now: number): KnownWor
     const bare = bareSpelling(root.letters);
     spellings.set(bare, [...(spellings.get(bare) ?? []), root]);
   }
-  return { roots: new Set(remembered.map(word => word.root_id)), spellings };
+  const known = { roots: new Set(remembered.map(word => word.root_id)), spellings };
+  lastKnown = { studied, now, known };
+  return known;
 }
 
 function isKnown({ root_id, root }: NotedWord, known: KnownWords): boolean {
@@ -133,27 +147,22 @@ function isKnown({ root_id, root }: NotedWord, known: KnownWords): boolean {
 const isSmallWord = ({ word_type }: NotedWord): boolean =>
   !!word_type && SMALL_WORD_TYPES.has(word_type.name);
 
-export interface TextNotes {
-  /** By sentence, in the order they are read. A sentence without notes has an empty list. */
-  bySentence: ReadonlyMap<number, readonly SentenceWord[]>;
+export interface WordCount {
   /** Different words in the text, the small ones left out. */
   words: number;
   /** How many of those the reader knows. */
   known: number;
+}
+
+export interface TextNotes extends WordCount {
+  /** By sentence, in the order they are read. A sentence without notes has an empty list. */
+  bySentence: ReadonlyMap<number, readonly SentenceWord[]>;
   /** Sentences with nothing to note. */
   bare: number;
-  /** Unknown words that come more than once, the most used first. */
+  /** Unknown words that come more than once, the most used first. Names are left out. */
   recurring: readonly SentenceWord[];
 }
 
-/**
- * The words of a text its reader doesn't know, each noted where it first comes.
- *
- * A word is noted again when it returns with another meaning: نَفْس is "himself" in one
- * sentence and "soul" in the next.
- *
- * @param told - Words the reader has said they know, by root
- */
 /** "Verse" and "verses" are two entries in the dictionary, and one word to learn. */
 function oneOfEachMeaning(words: readonly SentenceWord[]): SentenceWord[] {
   const taken: Set<string>[] = [];
@@ -165,12 +174,45 @@ function oneOfEachMeaning(words: readonly SentenceWord[]): SentenceWord[] {
   });
 }
 
+/** Which of a text's words its reader knows, by root. */
+function wordsMet(
+  sentences: readonly ArticleSentence[],
+  known: KnownWords,
+  told: ReadonlySet<number>,
+): Map<RootId, boolean> {
+  const met = new Map<RootId, boolean>();
+  for (const { sentence_words } of sentences) {
+    for (const word of sentence_words ?? []) {
+      if (!word.root_id || met.has(word.root_id) || isSmallWord(word)) continue;
+      met.set(word.root_id, told.has(word.root_id) || isKnown(word, known));
+    }
+  }
+  return met;
+}
+
+const countOf = (met: ReadonlyMap<RootId, boolean>): WordCount => ({
+  words: met.size,
+  known: [...met.values()].filter(Boolean).length,
+});
+
+/** The count alone, for a text read with its translation: opening one works out no notes. */
+export const countWords = (...text: Parameters<typeof wordsMet>): WordCount =>
+  countOf(wordsMet(...text));
+
+/**
+ * The words of a text its reader doesn't know, each noted where it first comes.
+ *
+ * A word is noted again when it returns with another meaning: نَفْس is "himself" in one
+ * sentence and "soul" in the next.
+ *
+ * @param told - Words the reader has said they know, by root
+ */
 export function notesForText(
   sentences: readonly ArticleSentence[],
   known: KnownWords,
   told: ReadonlySet<number>,
 ): TextNotes {
-  const met = new Map<RootId, boolean>();
+  const met = wordsMet(sentences, known, told);
   const uses = new Map<RootId, { word: SentenceWord; count: number }>();
   // By entry and by spelling: some words have more than one entry.
   const noted = new Map<RootId | string, Set<string>[]>();
@@ -182,9 +224,7 @@ export function notesForText(
     const notes: SentenceWord[] = [];
     for (const { word } of sentencePieces(words, sentence.arabic)) {
       if (!word?.root_id || isSmallWord(word)) continue;
-      const isKnownWord = met.get(word.root_id) ?? (told.has(word.root_id) || isKnown(word, known));
-      met.set(word.root_id, isKnownWord);
-      if (isKnownWord || !word.english) continue;
+      if (met.get(word.root_id) || !word.english) continue;
       const use = uses.get(word.root_id);
       if (use) use.count += 1;
       else uses.set(word.root_id, { word, count: 1 });
@@ -208,11 +248,10 @@ export function notesForText(
   return {
     bySentence,
     bare,
-    words: met.size,
-    known: [...met.values()].filter(Boolean).length,
+    ...countOf(met),
     recurring: oneOfEachMeaning(
       [...uses.values()]
-        .filter(({ count }) => count > 1)
+        .filter(({ word, count }) => count > 1 && !isName(word))
         .sort((a, b) => b.count - a.count)
         .map(({ word }) => word),
     ),

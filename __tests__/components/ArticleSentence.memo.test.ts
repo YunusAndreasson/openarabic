@@ -35,6 +35,14 @@ describe('ArticleSentence memo comparison', () => {
     expect(areArticleSentencePropsEqual(previous, next)).toBe(false);
   });
 
+  it('stays when its notes are listed anew, and updates when one of them goes', () => {
+    const previous = { ...createProps(new Set(), words), notes: words };
+    expect(areArticleSentencePropsEqual(previous, { ...previous, notes: [...words] })).toBe(true);
+    const fewer = { ...previous, notes: words.slice(1) };
+    expect(areArticleSentencePropsEqual(previous, fewer)).toBe(false);
+    expect(areArticleSentencePropsEqual(previous, { ...previous, notes: undefined })).toBe(false);
+  });
+
   it('updates when FlashList recycles the view for different words', () => {
     const previous = createProps(new Set([100]), words);
     const next = { ...previous, words: [...words] };

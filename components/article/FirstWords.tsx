@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ReaderPressable } from '@/components/article/ReaderPressable';
 import { ThemedText } from '@/components/primitives/ThemedText';
-import { Spinner } from '@/components/ui';
+import { Icon, Spinner } from '@/components/ui';
 import { LAYOUT, MIN_TOUCH_TARGET } from '@/constants/layout';
 import { STRINGS } from '@/constants/strings';
 import { useColors } from '@/hooks/theme/useColors';
@@ -64,15 +64,25 @@ export function FirstWords({ recurring, savedRootIds, onSaveWord }: FirstWordsPr
       {isOpen && (
         <View style={styles.words}>
           <ThemedText type="caption">{STRINGS.WORDS_TO_LEARN_FIRST_HINT}</ThemedText>
-          {words.map(({ id, root, word_form, english }) => (
+          {words.map(({ id, root_id, root, word_form, english }) => (
             <View key={id} accessible style={styles.word}>
               <ThemedText style={styles.meaning}>{root?.meaning ?? english}</ThemedText>
+              {/* The day's limit can stop between two words: this says which were saved. */}
+              {savedRootIds.has(root_id) && (
+                <Icon
+                  accessibilityLabel={STRINGS.PUBLIC_DICTIONARY_IN_PRACTICE}
+                  color={colors.tint}
+                  name="checkmark-circle-outline"
+                  size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+                />
+              )}
               <ThemedText type="arabicCompact">{root?.letters ?? word_form}</ThemedText>
             </View>
           ))}
           {unsaved.length > 0 ? (
             // Not ThemedButton: inside the page only the reader's own Pressable gets the tap.
             <ReaderPressable
+              accessibilityLabel={STRINGS.ADD_THESE_TO_PRACTICE}
               accessibilityRole="button"
               accessibilityState={{ busy: isSaving, disabled: isSaving }}
               disabled={isSaving}
@@ -86,9 +96,12 @@ export function FirstWords({ recurring, savedRootIds, onSaveWord }: FirstWordsPr
               )}
             </ReaderPressable>
           ) : (
-            <ThemedText accessibilityLiveRegion="polite" type="caption">
-              {STRINGS.THESE_ARE_IN_PRACTICE}
-            </ThemedText>
+            // As tall as the button, so that the text below stays where it is.
+            <View style={styles.button}>
+              <ThemedText accessibilityLiveRegion="polite" type="caption">
+                {STRINGS.THESE_ARE_IN_PRACTICE}
+              </ThemedText>
+            </View>
           )}
         </View>
       )}
@@ -113,5 +126,5 @@ const styles = StyleSheet.create({
     marginTop: LAYOUT.SPACING.SMALL,
     minHeight: MIN_TOUCH_TARGET.MEDIUM,
   },
-  meaning: { flexShrink: 1 },
+  meaning: { flex: 1 },
 });

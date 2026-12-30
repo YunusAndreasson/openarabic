@@ -47,6 +47,17 @@ export interface ArticleSentenceProps {
   number?: number;
 }
 
+/** One word told as known makes every sentence a new list, most of them with the same words. */
+const sameNotes = (
+  previous: ArticleSentenceProps['notes'],
+  next: ArticleSentenceProps['notes'],
+): boolean =>
+  previous === next ||
+  (!!previous &&
+    !!next &&
+    previous.length === next.length &&
+    previous.every((word, index) => word === next[index]));
+
 /**
  * A selected-root set is shared by the whole reader and gets a new identity
  * whenever one word is saved. Only invalidate this sentence when membership
@@ -67,7 +78,7 @@ export const areArticleSentencePropsEqual = (
     previous.activeWordIdSV !== next.activeWordIdSV ||
     previous.highlightRootId !== next.highlightRootId ||
     previous.width !== next.width ||
-    previous.notes !== next.notes ||
+    !sameNotes(previous.notes, next.notes) ||
     previous.isEnglishShown !== next.isEnglishShown ||
     previous.onToggleEnglish !== next.onToggleEnglish ||
     previous.onNotePress !== next.onNotePress ||
@@ -131,7 +142,8 @@ const ArticleSentenceInternal = function ArticleSentence({
       )}
 
       {(words.length > 0 || sentence.arabic) && (
-        <View style={notes ? styles.arabicFirst : styles.arabic}>
+        // Kept as a view over the notes, so that TalkBack reads the words before them.
+        <View collapsable={!notes} style={notes ? styles.arabicFirst : styles.arabic}>
           <SkiaSentenceWords
             words={words}
             arabic={sentence.arabic}

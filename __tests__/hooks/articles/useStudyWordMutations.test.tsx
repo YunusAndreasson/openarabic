@@ -636,6 +636,24 @@ describe('useStudyWordMutations', () => {
       expect(queryClient.getQueryData(['fsrs-words', 'test-user-id'])).toEqual(originalData);
     });
 
+    test('a refused word leaves the others saved with it in the list', async () => {
+      queryClient.setQueryData(['fsrs-words', 'test-user-id'], [{ root_id: 999 }]);
+      mockToggleFSRSStudyRoot
+        .mockRejectedValueOnce(new Error('Server error'))
+        .mockResolvedValue(true);
+      const { result } = await renderHook(() => useStudyWordMutations(), { wrapper });
+
+      await act(async () => {
+        await Promise.all([
+          result.current.handleRootPress(1 as RootId, 'add'),
+          result.current.handleRootPress(2 as RootId, 'add'),
+        ]);
+      });
+
+      const words = queryClient.getQueryData<{ root_id: number }[]>(['fsrs-words', 'test-user-id']);
+      expect(words?.map(({ root_id }) => root_id)).toEqual([999, 2]);
+    });
+
     test('a removed word leaves the due lists at once, and returns if the removal fails', async () => {
       const dueKey = ['fsrs-words', 'test-user-id', 'due', { limit: 20 }];
       const words = [{ root_id: 1 }, { root_id: 2 }];
