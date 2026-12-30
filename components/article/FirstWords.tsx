@@ -55,15 +55,18 @@ export function FirstWords({ recurring, savedRootIds, onSaveWord }: FirstWordsPr
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         hitSlop={LAYOUT.HIT_SLOP.MEDIUM}
+        style={styles.heading}
         onPress={() => setIsOpen(open => !open)}
       >
-        <ThemedText style={styles.link} type="label">
-          {STRINGS.WORDS_TO_LEARN_FIRST}
-        </ThemedText>
+        <ThemedText type="label">{STRINGS.WORDS_TO_LEARN_FIRST}</ThemedText>
+        <Icon
+          color={colors.textTertiary}
+          name={isOpen ? 'chevron-up' : 'chevron-down'}
+          size={LAYOUT.BUTTON.ICON_SIZE.MEDIUM}
+        />
       </ReaderPressable>
       {isOpen && (
         <View style={styles.words}>
-          <ThemedText type="caption">{STRINGS.WORDS_TO_LEARN_FIRST_HINT}</ThemedText>
           {words.map(({ id, root_id, root, word_form, english }) => (
             <View key={id} accessible style={styles.word}>
               <ThemedText style={styles.meaning}>{root?.meaning ?? english}</ThemedText>
@@ -99,7 +102,7 @@ export function FirstWords({ recurring, savedRootIds, onSaveWord }: FirstWordsPr
             // As tall as the button, so that the text below stays where it is.
             <View style={styles.button}>
               <ThemedText accessibilityLiveRegion="polite" type="caption">
-                {STRINGS.THESE_ARE_IN_PRACTICE}
+                {STRINGS.PUBLIC_DICTIONARY_IN_PRACTICE}
               </ThemedText>
             </View>
           )}
@@ -111,7 +114,12 @@ export function FirstWords({ recurring, savedRootIds, onSaveWord }: FirstWordsPr
 
 const styles = StyleSheet.create({
   container: { marginTop: LAYOUT.SPACING.TINY },
-  link: { alignSelf: 'flex-start', textDecorationLine: 'underline' },
+  heading: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    gap: LAYOUT.SPACING.TINY,
+  },
   words: { gap: LAYOUT.SPACING.SMALL, paddingTop: LAYOUT.SPACING.MEDIUM },
   word: {
     alignItems: 'center',

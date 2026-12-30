@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ReaderPressable } from '@/components/article/ReaderPressable';
@@ -17,14 +16,12 @@ const ENOUGH_TO_TRY = 0.15;
  * How much of the text its reader already knows, before they begin.
  *
  * Where the translation still stands over every sentence, it is also the one place
- * that says it can be put away, and only to someone who knows enough words here. Taking
- * the offer puts in its place how a sentence's English comes back.
+ * that says it can be put away, and only to someone who knows enough words here.
  */
 export function KnownWordsLine({ mode, count }: { mode: ReaderEnglish; count: WordCount }) {
   const dispatch = useAppDispatch();
   const { known, words } = count;
   const isOffer = mode === 'full';
-  const [isTaken, setIsTaken] = useState(false);
   if (known === 0 || (isOffer && known < words * ENOUGH_TO_TRY)) return null;
 
   return (
@@ -36,20 +33,12 @@ export function KnownWordsLine({ mode, count }: { mode: ReaderEnglish; count: Wo
         <ReaderPressable
           accessibilityRole="button"
           hitSlop={LAYOUT.HIT_SLOP.MEDIUM}
-          onPress={() => {
-            setIsTaken(true);
-            dispatch(setReaderEnglish('notes'));
-          }}
+          onPress={() => dispatch(setReaderEnglish('notes'))}
         >
           <ThemedText style={styles.offer} type="label">
             {STRINGS.READ_WITH_NOTES}
           </ThemedText>
         </ReaderPressable>
-      )}
-      {isTaken && !isOffer && (
-        <ThemedText accessibilityLiveRegion="polite" type="caption">
-          {STRINGS.SENTENCE_ENGLISH_HINT}
-        </ThemedText>
       )}
     </View>
   );

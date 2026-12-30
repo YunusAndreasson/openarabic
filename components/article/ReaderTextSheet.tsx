@@ -63,7 +63,6 @@ export function ReaderTextSheet({ isVisible, onClose }: ReaderTextSheetProps) {
             value={english}
             onChange={choice => dispatch(setReaderEnglish(choice))}
           />
-          <ThemedText type="caption">{ENGLISH_HINTS[english]}</ThemedText>
         </View>
         <SheetBottomInset />
       </BottomSheetView>
@@ -76,12 +75,6 @@ const ENGLISH_CHOICES: readonly { value: ReaderEnglish; label: string }[] = [
   { value: 'notes', label: STRINGS.READER_ENGLISH_NOTES },
   { value: 'tap', label: STRINGS.READER_ENGLISH_TAP },
 ];
-
-const ENGLISH_HINTS: Record<ReaderEnglish, string> = {
-  full: STRINGS.READER_ENGLISH_FULL_HINT,
-  notes: STRINGS.READER_ENGLISH_NOTES_HINT,
-  tap: STRINGS.READER_ENGLISH_TAP_HINT,
-};
 
 /** One word with a joined letter, a tail and its vowels: enough to tell the faces apart. */
 const FACE_SAMPLE = 'كِتَابِي';

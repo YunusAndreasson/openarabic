@@ -12,15 +12,14 @@ function Line({ known }: { known: number }) {
 const renderLine = (known: number) =>
   render(<Line known={known} />, { wrapper: createHookTestWrapper({ withRedux: true }).wrapper });
 
-test('taking the offer says where the English went', async () => {
+test('taking the offer puts it away', async () => {
   await renderLine(12);
-  expect(screen.queryByText('The arrow under a sentence shows its English.')).toBeNull();
-  await fireEvent.press(screen.getByText('Read with word notes'));
-  expect(screen.queryByText('Read with word notes')).toBeNull();
-  expect(screen.getByText('The arrow under a sentence shows its English.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('English for new words only'));
+  expect(screen.queryByText('English for new words only')).toBeNull();
+  expect(screen.getByText('12 of 40 words known')).toBeTruthy();
 });
 
 test('nothing is offered to a reader who knows few of the words', async () => {
   await renderLine(5);
-  expect(screen.queryByText('Read with word notes')).toBeNull();
+  expect(screen.queryByText('English for new words only')).toBeNull();
 });
