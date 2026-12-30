@@ -76,6 +76,28 @@ describe('Query Persistence', () => {
       }
     });
 
+    test('a waiting write is kept without the lists it was made from', () => {
+      const state = {
+        status: 'pending',
+        isPaused: true,
+        variables: { rootId: 7, intent: 'add' },
+        context: { previousStudyWords: [{ root_id: 1 }] },
+      };
+      const clientState = {
+        queries: [],
+        mutations: [{ meta: { persistPending: 'withIntent' }, state }],
+      };
+      for (const options of captured.allOptions) {
+        const saved = JSON.parse(options.serialize({ timestamp: 1, buster: 'v2', clientState }));
+        expect(saved.clientState.mutations[0].state).toEqual({
+          status: 'pending',
+          isPaused: true,
+          failureReason: null,
+          variables: { rootId: 7, intent: 'add' },
+        });
+      }
+    });
+
     test('a word write in flight is persisted only when it says which way it goes', () => {
       const { shouldDehydrateMutation } = PERSISTENCE_OPTIONS.dehydrateOptions;
       const inFlight = (variables: object) =>
