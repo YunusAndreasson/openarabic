@@ -26,6 +26,8 @@ import { useWordAudioPlayback } from '@/hooks/audio/useWordAudioPlayback';
 import { useColors } from '@/hooks/theme/useColors';
 import { useDebouncedArabicFontSize } from '@/hooks/theme/useDebouncedArabicFontSize';
 import { useRootEnrichment } from '@/hooks/vocabulary/useRootEnrichment';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { selectReaderEnglish, selectToldRootIds, wordTold } from '@/store/settingsSlice';
 import { useStudyWordByRoot } from '@/hooks/vocabulary/useStudyWordByRoot';
 import { useWordMemory } from '@/hooks/vocabulary/useWordMemory';
 
@@ -91,6 +93,29 @@ function RootSection({ rootId }: { rootId: RootId }) {
   // Null, since React takes an initial `undefined` for none and defers nothing.
   const enrichment = useRootEnrichment(useDeferredValue(rootId, null) ?? undefined);
   return enrichment ? <RootExplanation enrichment={enrichment} variant="sheet" /> : null;
+}
+
+/**
+ * "I know this word", for someone reading by notes. Practice holds only the words they
+ * chose to practise, so without this the page would go on explaining what they knew
+ * before they came. It says nothing to practice: knowing is not a review.
+ */
+function ToldKnown({ rootId, onTold }: { rootId: RootId; onTold: () => void }) {
+  const dispatch = useAppDispatch();
+  const isByNotes = useAppSelector(selectReaderEnglish) === 'notes';
+  const isTold = useAppSelector(state => selectToldRootIds(state).includes(rootId));
+  if (!isByNotes || !rootId) return null;
+  return (
+    <ThemedButton
+      title={isTold ? STRINGS.WORD_IS_NOT_KNOWN : STRINGS.WORD_IS_KNOWN}
+      variant="ghost"
+      hapticType="selection"
+      onPress={() => {
+        dispatch(wordTold({ rootId, known: !isTold }));
+        if (!isTold) onTold();
+      }}
+    />
+  );
 }
 
 export function WordDetailsBottomSheet({
@@ -397,6 +422,8 @@ export function WordDetailsBottomSheet({
                   />
                 ) : null}
               </View>
+
+              <ToldKnown rootId={word.root_id} onTold={() => sheetRef.current?.close()} />
 
               <View style={styles.contentSection}>
                 {word.grammar_note && <SentenceNote note={word.grammar_note} />}

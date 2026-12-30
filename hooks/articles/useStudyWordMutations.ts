@@ -40,8 +40,8 @@ export interface AddRefusal {
   message: string;
 }
 
-/** How a single word was saved: the word card's Save, or a long press on the word. */
-type WordAddMethod = 'sheet' | 'long_press';
+/** How a word was saved: the word card's Save, a long press on it, or with a text's most used. */
+type WordAddMethod = 'sheet' | 'long_press' | 'text_words';
 
 /** Where the saving screen is, as Word Added to Study reports it. */
 type WordAddSource = 'article' | 'practice' | 'first_run_reader';
@@ -280,10 +280,19 @@ export const useStudyWordMutations = (
 
       return { previousStudyWords, previousDueWords };
     },
-    onError: (error: Error, { userId }: StudyWordToggleVariables, context?: StudyWordContext) => {
-      // Revert optimistic update on error
+    onError: (
+      error: Error,
+      { userId, rootId }: StudyWordToggleVariables,
+      context?: StudyWordContext,
+    ) => {
+      // Take back this word alone: a text's words are saved together, and the others in
+      // the list may have been saved, or taken back, since.
       if (context?.previousStudyWords) {
-        queryClient.setQueryData(fsrsQueries.all(userId).queryKey, context.previousStudyWords);
+        const before = context.previousStudyWords.find(sw => sw.root_id === rootId);
+        queryClient.setQueryData(fsrsQueries.all(userId).queryKey, (now = []) => {
+          const others = now.filter(sw => sw.root_id !== rootId);
+          return before ? [...others, before] : others;
+        });
       }
       for (const [queryKey, words] of context?.previousDueWords ?? []) {
         queryClient.setQueryData(queryKey, words);

@@ -67,6 +67,22 @@ export const STRINGS = {
   // "Arabic font" undersold the row: it opens face *and* reading size, and the
   // size is the setting people actually come looking for.
   ARABIC_FONT: 'Arabic text',
+  // How much English the reader shows
+  READER_ENGLISH: 'English',
+  READER_ENGLISH_FULL: 'Every sentence',
+  READER_ENGLISH_NOTES: 'New words',
+  READER_ENGLISH_TAP: 'On tap',
+  SHOW_ENGLISH_LABEL: 'Show English for sentence {number}',
+  HIDE_ENGLISH_LABEL: 'Hide English for sentence {number}',
+  WORD_NOTE_LABEL: '{arabic}: {english}',
+  WORD_NOTE_HINT: 'Opens the word',
+  WORDS_KNOWN_HERE: '{known} of {words} words known',
+  READ_WITH_NOTES: 'English for new words only',
+  WORDS_TO_LEARN_FIRST: 'Words to learn first',
+  ADD_THESE_TO_PRACTICE: 'Add to practice',
+  SENTENCES_WITHOUT_NOTES: '{bare} of {sentences} sentences without notes',
+  WORD_IS_KNOWN: 'I know this word',
+  WORD_IS_NOT_KNOWN: 'Show this word’s note again',
   FONT_SIZE: 'Text size',
   // The small and the large letter either side of the font-size slider
   FONT_SIZE_SAMPLE_LETTER: 'A',

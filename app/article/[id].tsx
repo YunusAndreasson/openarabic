@@ -36,6 +36,7 @@ import { TutorialId } from '@/constants/tutorials';
 import { useAuth } from '@/hooks/auth/useAuth';
 import { useArticleListen } from '@/hooks/articles/useArticleListen';
 import { useArticleScreen } from '@/hooks/articles/useArticleScreen';
+import { useWordNotes } from '@/hooks/articles/useWordNotes';
 import { useCoverArrival, type CoverArrival } from '@/hooks/articles/useCoverArrival';
 import { useFirstWordMeaning } from '@/hooks/articles/useFirstWordMeaning';
 import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
@@ -110,6 +111,9 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
     showWordTooltip,
     handleCloseTooltip,
     handleOpenWordDetails,
+    handleNotePress,
+    handleSaveTextWord,
+    restoringPosition,
     handleAddWordToStudy,
     handleFlashListLoad,
   } = useArticleScreen({
@@ -124,6 +128,16 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
   // The photograph, title and summary are in the catalogue the learner came from,
   // so the text opens on them at once and its sentences follow.
   const shownArticle = article ?? (isLoadingArticle ? listedArticle : undefined);
+
+  const {
+    mode,
+    count: wordCount,
+    text: textNotes,
+    isPracticeKnown,
+    notesOf,
+    isEnglishShown,
+    toggleEnglish,
+  } = useWordNotes(hasArrived ? article?.article_sentences : undefined);
 
   const completed = pendingSave?.phase === 'saved' || pendingSave?.phase === 'existing';
   const handledWordTarget = useRef<string | undefined>(undefined);
@@ -196,11 +210,12 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
     completeTutorial(TutorialId.WORD_TAP);
   }, [isWordTapNew, completeTutorial]);
 
-  // Off while a card is up: its bubble would open behind it.
+  // Off while a card is up: its bubble would open behind it. Off for a text that opens
+  // further down too: measured as the page moves away, it stood over another word.
   const firstSentence = sortedSentences[0];
   const lookForFirstWord = useFirstWordMeaning({
     word:
-      isWordTapNew && firstSentence && !wordDetailsModal.isVisible
+      isWordTapNew && firstSentence && !restoringPosition && !wordDetailsModal.isVisible
         ? sentenceWordsMap.get(firstSentence.id)?.[0]
         : undefined,
     onShow: showWordTooltip,
@@ -263,10 +278,19 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
           activeWordIdSV={activeWordIdSV}
           width={columnWidth}
           selectedRootIds={selectedWordIds}
+          notes={notesOf(item.id)}
+          isEnglishShown={isEnglishShown(item.id)}
+          onToggleEnglish={toggleEnglish}
+          onNotePress={handleNotePress}
+          number={index + 1}
         />
       );
     },
     [
+      notesOf,
+      isEnglishShown,
+      toggleEnglish,
+      handleNotePress,
       sentenceWordsMap,
       colors,
       handleWordPressWithTutorial,
@@ -299,6 +323,10 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
     return {
       article: shownArticle,
       coverArrival,
+      wordCount,
+      textNotes,
+      readerEnglish: mode,
+      onSaveWord: session && isPracticeKnown ? handleSaveTextWord : undefined,
       sortedSentences,
       renderSentenceItem,
       handleScroll,
@@ -315,6 +343,12 @@ const ArticleScreenContent = memo(({ id, coverArrival }: ArticleScreenContentPro
   }, [
     shownArticle,
     coverArrival,
+    wordCount,
+    textNotes,
+    mode,
+    session,
+    isPracticeKnown,
+    handleSaveTextWord,
     sortedSentences,
     renderSentenceItem,
     handleScroll,

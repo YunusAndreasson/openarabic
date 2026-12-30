@@ -676,6 +676,8 @@ describe('useArticleScreen Hook', () => {
         // The safe-area mock supplies 44pt; the toolbar is 44pt plus an 8pt gap.
         viewOffset: -96,
       });
+      // The first word's bubble may be up already, and the page moves away under it.
+      expect(mockHandleCloseTooltip).toHaveBeenCalledTimes(1);
     });
 
     test('a text that was read to its end opens at the start', async () => {

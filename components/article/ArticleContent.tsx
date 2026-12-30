@@ -8,7 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadingState } from '@/components/common/LoadingState';
 import { ThemedText } from '@/components/primitives/ThemedText';
+import { FirstWords } from '@/components/article/FirstWords';
 import { HeaderScrim } from '@/components/article/HeaderScrim';
+import { KnownWordsLine, SentencesWithoutNotes } from '@/components/article/KnownWordsLine';
 import { ReaderCover } from '@/components/article/ReaderCover';
 import { RelatedArticlesSection } from '@/components/article/RelatedArticlesSection';
 import { SCROLL_EVENT_THROTTLE, TIMING_CONFIG, fadeInStyle } from '@/constants/animation';
@@ -17,13 +19,16 @@ import { useTextLayout } from '@/hooks/ui/useTextLayout';
 import type { CoverArrival } from '@/hooks/articles/useCoverArrival';
 import { useArticleScrollHandler } from '@/hooks/articles/useArticleScrollHandler';
 import { useMiniPlayerOverlap } from '@/hooks/audio/useMiniPlayerClearance';
+import type { ReaderEnglish } from '@/store/settingsSlice';
 import type { Article } from '@/types/articles.types';
 import type { Tables } from '@/types/database.types';
 import type { ThemeColors } from '@/types/ui/theme.types';
+import type { SentenceWord } from '@/types/vocabulary.types';
 import { readerCoverLayout } from '@/utils/readerCover';
 import { STRINGS } from '@/constants/strings';
 import { getArticleMetadata } from '@/utils/stringUtils';
 import { fillTemplate } from '@/utils/fillTemplate';
+import type { TextNotes, WordCount } from '@/utils/wordNotes';
 
 // Animated version of FlashList for UI-thread scroll handling
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<Tables<'article_sentences'>>);
@@ -79,6 +84,16 @@ const sentenceKeyExtractor = (item: Tables<'article_sentences'>) => item.id.toSt
 interface ArticleContentProps {
   article: Article;
   coverArrival: CoverArrival;
+  /** What its reader knows of the text, once that is worked out */
+  wordCount: WordCount | undefined;
+  /** The words to explain in it. Absent while the translation stands over every sentence */
+  textNotes: TextNotes | undefined;
+  readerEnglish: ReaderEnglish;
+  /**
+   * Resolves to whether the word was saved. Absent without an account, or while it is not
+   * known which words are new.
+   */
+  onSaveWord?: (word: SentenceWord) => Promise<boolean>;
   /** Empty while they, or the photograph, are on their way */
   sortedSentences: Tables<'article_sentences'>[];
   renderSentenceItem: ({
@@ -101,6 +116,10 @@ interface ArticleContentProps {
 const ArticleContentInternal = function ArticleContent({
   article,
   coverArrival,
+  wordCount,
+  textNotes,
+  readerEnglish,
+  onSaveWord,
   sortedSentences,
   renderSentenceItem,
   handleScroll,
@@ -157,11 +176,24 @@ const ArticleContentInternal = function ArticleContent({
           {article.summary}
         </ThemedText>
       )}
+      {wordCount && <KnownWordsLine mode={readerEnglish} count={wordCount} />}
+      {textNotes && onSaveWord && (
+        <FirstWords
+          recurring={textNotes.recurring}
+          savedRootIds={selectedRootIds}
+          onSaveWord={onSaveWord}
+        />
+      )}
     </View>
   );
 
   // React Compiler auto-memoizes
-  const footerComponent = <RelatedArticlesSection article={article} />;
+  const footerComponent = (
+    <>
+      {textNotes && readerEnglish === 'notes' && <SentencesWithoutNotes notes={textNotes} />}
+      <RelatedArticlesSection article={article} />
+    </>
+  );
 
   // The reader hosts its own MiniPlayer (app/article/[id].tsx), floating at
   // `insets.bottom + SMALL` and at least 112pt tall. With only the reading space

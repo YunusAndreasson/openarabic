@@ -21,6 +21,7 @@ import { useReadingProgress } from '@/hooks/articles/useReadingProgress';
 import { useAuth } from '@/hooks/auth/useAuth';
 import type { ArticleId } from '@/types/branded.types';
 import type { Tables } from '@/types/database.types';
+import type { SentenceWord } from '@/types/vocabulary.types';
 import { stopNonPlaylistAudioSafely } from '@/utils/audioUtils';
 import { handleError } from '@/utils/errorHandling';
 import { markOnboardingStep } from '@/utils/onboardingStorage';
@@ -136,6 +137,25 @@ export function useArticleScreen({
     handleRootPress,
     refetchStudyWords,
   });
+
+  // A note opens its word: the reading, the root, and "I know this word".
+  const { open: openWord } = wordDetailsModal;
+  const handleNotePress = (note: SentenceWord) => {
+    handleCloseTooltip();
+    const word = sentenceWordsMap.get(note.sentence_id)?.find(({ id: own }) => own === note.id);
+    openWord(word ?? note);
+  };
+
+  // One of the text's most used words: the same save as any other, under the same limits.
+  // Its answer is not waited for: offline it comes much later, and a refused write takes
+  // the word back and says so by itself.
+  const handleSaveTextWord = (word: SentenceWord): Promise<boolean> =>
+    new Promise(resolve => {
+      void handleRootPress(word.root_id, 'add', {
+        method: 'text_words',
+        onAllowed: () => resolve(true),
+      }).then(saved => resolve(saved === true));
+    });
 
   useArticleRootsPrefetch(wordDetailsModal.isVisible ? articleId : undefined, sentenceWordsMap);
 
@@ -298,6 +318,8 @@ export function useArticleScreen({
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           if (readerHasDragged.current) return;
+          // Opened over the first word, it would stay where that was while the page moves.
+          handleCloseTooltip();
           try {
             void scrollViewRef.current?.scrollToIndex({
               index: targetIndex,
@@ -331,6 +353,7 @@ export function useArticleScreen({
     targetSentenceId,
     initialLastSentenceRead,
     readerTopClearance,
+    handleCloseTooltip,
   ]);
 
   // Refetch on app state change — useEffectEvent keeps the listener stable so
@@ -387,6 +410,10 @@ export function useArticleScreen({
     showWordTooltip,
     handleCloseTooltip,
     handleOpenWordDetails,
+    handleNotePress,
+    handleSaveTextWord,
+    /** The page moves by itself to a sentence further down. */
+    restoringPosition,
     handleAddWordToStudy,
     handleFlashListLoad,
   };

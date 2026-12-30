@@ -40,12 +40,19 @@ function isRepeatable({
 
 // A lost response leaves these idempotent writes safe to repeat. TanStack
 // resumes only paused snapshots, including when the app died mid-transfer.
+//
+// The context goes: it is the way back for the hook that made the write, which a
+// restart does not have, and a saved word's holds the whole practice list. Two of those
+// passed the 2 MB Android reads back from one row, and every waiting write was lost.
 function serializeClient(client: PersistedClient): string {
-  const mutations = client.clientState.mutations.map(mutation =>
-    isRepeatable(mutation)
-      ? { ...mutation, state: { ...mutation.state, isPaused: true, failureReason: null } }
-      : mutation,
-  );
+  const mutations = client.clientState.mutations.map(mutation => ({
+    ...mutation,
+    state: {
+      ...mutation.state,
+      context: undefined,
+      ...(isRepeatable(mutation) && { isPaused: true, failureReason: null }),
+    },
+  }));
   return JSON.stringify({ ...client, clientState: { ...client.clientState, mutations } });
 }
 
