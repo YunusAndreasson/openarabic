@@ -10,6 +10,8 @@
 /*
 !/.easignore
 !/package.json
+# The entry file (`main` in package.json).
+!/index.ts
 !/yarn.lock
 !/.yarnrc.yml
 !/.yarn
