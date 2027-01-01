@@ -2,7 +2,7 @@
   "expo": {
     "name": "Open Arabic",
     "slug": "open-arabic",
-    "version": "1448.7.13",
+    "version": "1448.7.14",
     "description": "Learn Arabic through immersive reading, listening, and spaced repetition practice. Master vocabulary with authentic articles and audio content.",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -15,7 +15,7 @@
       "icon": "./assets/images/OpenArabic.icon",
       "supportsTablet": false,
       "bundleIdentifier": "openarabic",
-      "buildNumber": "298",
+      "buildNumber": "299",
       "deploymentTarget": "17.0",
       "appStoreUrl": "https://apps.apple.com/app/openarabic/id1594031029",
       "usesAppleSignIn": true,
@@ -123,14 +123,22 @@
         "monochromeImage": "./assets/images/adaptive-monochrome.png"
       },
       "package": "com.edenmind.OpenArabic",
-      "versionCode": 298,
+      "versionCode": 299,
       "intentFilters": [
         {
           "action": "VIEW",
           "autoVerify": true,
           "data": [
-            { "scheme": "https", "host": "openarabic.io", "pathPrefix": "/read/" },
-            { "scheme": "https", "host": "openarabic.io", "pathPrefix": "/word/" }
+            {
+              "scheme": "https",
+              "host": "openarabic.io",
+              "pathPrefix": "/read/"
+            },
+            {
+              "scheme": "https",
+              "host": "openarabic.io",
+              "pathPrefix": "/word/"
+            }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }
@@ -387,8 +395,14 @@
         "./plugins/with-android-backup-rules.js",
         {
           "never": [
-            { "domain": "file", "path": "sherpa-onnx" },
-            { "domain": "external", "path": "react-native-executorch" }
+            {
+              "domain": "file",
+              "path": "sherpa-onnx"
+            },
+            {
+              "domain": "external",
+              "path": "react-native-executorch"
+            }
           ]
         }
       ],

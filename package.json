@@ -1,7 +1,7 @@
 {
   "name": "OpenArabic",
   "main": "index.ts",
-  "version": "1448.7.13+298",
+  "version": "1448.7.14+299",
   "description": "Read the classics in Arabic: the OpenArabic app for iPhone and Android.",
   "license": "MIT",
   "repository": "github:YunusAndreasson/openarabic",
