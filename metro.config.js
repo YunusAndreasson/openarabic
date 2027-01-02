@@ -1,3 +1,5 @@
+const { join } = require('node:path');
+
 const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
 /** @type {import('expo/metro-config').MetroConfig} */
@@ -19,9 +21,18 @@ const config = getSentryExpoConfig(__dirname);
 
 // On Android a released app loads each module when it is first used, not every one
 // before the first screen: Explore stands 0.3 s sooner (release build, 2026-12-29).
-// A library that counts on being loaded early crashes the app as it opens, and only
-// in a release build; see index.ts for the one that does. So after a native library
-// is added or updated, open a release build. Not on iOS, where nobody has tried it.
+// A library that counts on being loaded early crashes the app, and only in a release
+// build: as it opens (index.ts has the one that does) or when it is first used (the list
+// below). So after a native library is added or updated, open a release build and use the
+// library there. Not on iOS, where nobody has tried it.
+//
+// The files listed here load what they import at once. The audio library sets up its native
+// half in a file that this one only passes on, so nothing ever ran it, and "Speak to answer"
+// closed the app. The library itself still loads on first use.
+const loadsAtOnce = {
+  [join(__dirname, 'node_modules/react-native-audio-api/lib/module/AudioAPIModule/index.js')]: true,
+};
+
 const { getTransformOptions } = config.transformer;
 config.transformer.getTransformOptions = async (entryPoints, options, getDependenciesOf) => {
   const base = await getTransformOptions(entryPoints, options, getDependenciesOf);
@@ -29,7 +40,8 @@ config.transformer.getTransformOptions = async (entryPoints, options, getDepende
     ...base,
     transform: {
       ...base.transform,
-      inlineRequires: !options.dev && options.platform === 'android',
+      inlineRequires:
+        !options.dev && options.platform === 'android' ? { blockList: loadsAtOnce } : false,
     },
   };
 };
